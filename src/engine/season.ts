@@ -77,7 +77,8 @@ import {
   resolveProposal,
   resolveRenewal,
 } from './transfers';
-import { addDecision, addNews, clamp, club as getClub, fmtMoney, sortTable, standings, userClub } from './util';
+import { addDecision, addNews, addResult, clamp, club as getClub, fmtMoney, sortTable, standings, userClub } from './util';
+import { finishUserMatch, injurySnapshot, liveFixture, startLiveMatchday, timelineSide } from './timeline';
 import { wRef } from './valuation';
 
 /* ------------------------------------------------------------------ */
@@ -350,26 +351,7 @@ function recordTable(g: Game, tier: Tier, h: string, a: string, hg: number, ag: 
   const H = T[h];
   const A = T[a];
   if (!H || !A) return;
-  H.p++;
-  A.p++;
-  H.gf += hg;
-  H.ga += ag;
-  A.gf += ag;
-  A.ga += hg;
-  if (hg > ag) {
-    H.w++;
-    A.l++;
-    H.pts += 3;
-  } else if (hg < ag) {
-    A.w++;
-    H.l++;
-    A.pts += 3;
-  } else {
-    H.d++;
-    A.d++;
-    H.pts++;
-    A.pts++;
-  }
+  addResult(H, A, hg, ag);
 }
 
 function payWinBonus(c: Club): void {
@@ -400,6 +382,7 @@ function leagueEffects(g: Game, c: Club, gf: number, ga: number, home: boolean):
 
 function playLeague(g: Game, report: WeekReport): void {
   const md = g.week - CALENDAR.leagueStart;
+  const live = startLiveMatchday(g, md + 1);
   for (const t of TIER_LIST) {
     const pairs = g.fixtures[t][md] ?? [];
     for (const [h, a] of pairs) {
@@ -411,13 +394,17 @@ function playLeague(g: Game, report: WeekReport): void {
       credit(home, 'hospitality', inc.hospitality);
       result.attendance = inc.attendance;
       recordTable(g, t, h, a, result.hg, result.ag);
-      aftermath(g, home, homeXI, result.hg, result.ag, 'Liga');
-      aftermath(g, away, awayXI, result.ag, result.hg, 'Liga');
+      const before = home.isUser || away.isUser ? injurySnapshot(homeXI, awayXI) : null;
+      const homeScorers = aftermath(g, home, homeXI, result.hg, result.ag, 'Liga');
+      const awayScorers = aftermath(g, away, awayXI, result.ag, result.hg, 'Liga');
+      if (before) result.events = finishUserMatch(g, result, timelineSide(home, homeXI, homeScorers, before), timelineSide(away, awayXI, awayScorers, before));
       leagueEffects(g, home, result.hg, result.ag, true);
       leagueEffects(g, away, result.ag, result.hg, false);
+      if (live && t === live.tier) live.fixtures.push(liveFixture(g, result));
       if (home.isUser || away.isUser) report.matches.push(result);
     }
   }
+  if (live) report.live = live;
 }
 
 function knockout(g: Game, h: Club, a: Club, comp: 'Copa' | 'Playoff', round: string, neutral: boolean): MatchResult {
@@ -428,8 +415,10 @@ function knockout(g: Game, h: Club, a: Club, comp: 'Copa' | 'Playoff', round: st
     credit(h, 'hospitality', inc.hospitality);
     result.attendance = inc.attendance;
   }
-  aftermath(g, h, homeXI, result.hg, result.ag, comp);
-  aftermath(g, a, awayXI, result.ag, result.hg, comp);
+  const before = h.isUser || a.isUser ? injurySnapshot(homeXI, awayXI) : null;
+  const homeScorers = aftermath(g, h, homeXI, result.hg, result.ag, comp);
+  const awayScorers = aftermath(g, a, awayXI, result.ag, result.hg, comp);
+  if (before) result.events = finishUserMatch(g, result, timelineSide(h, homeXI, homeScorers, before), timelineSide(a, awayXI, awayScorers, before));
   if (h.isUser || a.isUser) {
     const pens = result.pens ? ` (penales ${result.pens.home}–${result.pens.away})` : '';
     const won = result.winner === g.userId;

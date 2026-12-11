@@ -163,8 +163,11 @@ export function simulateMatch(g: Game, home: Club, away: Club, ctx: MatchContext
 
 const SCORER_W = { POR: 0.02, DEF: 0.6, MED: 2, DEL: 4 } as const;
 
-/** Efectos posteriores: forma, apariciones, goles, lesiones, adaptación y fatiga. */
-export function aftermath(g: Game, club: Club, xi: XISlot[], gf: number, ga: number, comp: Comp): void {
+/**
+ * Efectos posteriores: forma, apariciones, goles, lesiones, adaptación y fatiga.
+ * Devuelve los goleadores en el orden en que se eligieron (uno por gol), sin consumir números extra del RNG.
+ */
+export function aftermath(g: Game, club: Club, xi: XISlot[], gf: number, ga: number, comp: Comp): Player[] {
   const res: Result = gf > ga ? 'G' : gf < ga ? 'P' : 'E';
   if (comp === 'Liga') {
     club.form.push(res);
@@ -175,10 +178,12 @@ export function aftermath(g: Game, club: Club, xi: XISlot[], gf: number, ga: num
     p.apps++;
     if (p.adaptLeft > 0) p.adaptLeft--;
   }
+  const scorers: Player[] = [];
   for (let i = 0; i < gf; i++) {
     if (players.length === 0) break;
     const s = weighted(g.rng, players.map((p) => [p, SCORER_W[p.pos]] as const));
     s.goals++;
+    scorers.push(s);
   }
   for (const p of players) {
     if (next(g.rng) < MATCH.injuryChance) p.injury = weighted(g.rng, MATCH.injuryWeeks);
@@ -186,4 +191,5 @@ export function aftermath(g: Game, club: Club, xi: XISlot[], gf: number, ga: num
   // El desgaste continental se aplica aparte (exactamente CONTINENTAL.fatigue).
   if (comp !== 'Liga' && comp !== 'Continental') club.fatigue = Math.min(-MATCH.physical.min, club.fatigue + MATCH.physical.cupFatigue);
   if (club.manager.styleAdaptLeft > 0) club.manager.styleAdaptLeft--;
+  return scorers;
 }

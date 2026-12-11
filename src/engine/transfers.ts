@@ -5,6 +5,7 @@ import { approvalBand, clubDebtCap, credit, debit } from './economy';
 import { bestXI, makePlayer, neededPosition, weeklyWages } from './players';
 import { playerValue, roundMoney, wRef } from './valuation';
 import { addDecision, addNews, club as getClub, fmtMoney, fmtWeekly } from './util';
+import { noteTransferRecord, resetCareer } from './timeline';
 
 export { wRef, playerValue } from './valuation';
 
@@ -300,6 +301,8 @@ export function executeSigning(g: Game, buyer: Club, prop: TransferProposal): bo
   player.underpaid = false;
   player.noRenew = false;
   player.wantsOut = false;
+  resetCareer(player);
+  noteTransferRecord(buyer, 'recordSigning', player, prop.fee, g.season);
   if (prop.kind === 'free' && TIERS[buyer.tier].paidTransfers) {
     const A = PLAYERS.adaptation;
     player.adaptDelta = Math.round(range(g.rng, -A.range, A.range) * (1 - buyer.manager.S / 150));
@@ -350,7 +353,7 @@ export function resolveProposal(g: Game, d: Extract<Decision, { kind: 'proposal'
 /* ------------------------------------------------------------------ */
 /* Ofertas entrantes                                                   */
 /* ------------------------------------------------------------------ */
-export function sellPlayer(seller: Club, player: Player, buyer: Club, amount: number): void {
+export function sellPlayer(seller: Club, player: Player, buyer: Club, amount: number, season = 0): void {
   const idx = seller.squad.findIndex((p) => p.id === player.id);
   if (idx < 0) return;
   seller.squad.splice(idx, 1);
@@ -362,6 +365,8 @@ export function sellPlayer(seller: Club, player: Player, buyer: Club, amount: nu
   player.morale = 65;
   player.underpaid = false;
   player.noRenew = false;
+  noteTransferRecord(seller, 'recordSale', player, amount, season);
+  resetCareer(player);
   buyer.squad.push(player);
 }
 
@@ -386,7 +391,7 @@ export function generateBid(g: Game, club: Club): Decision | null {
   );
   if (buyer.balance < amount * TRANSFERS.bidBuyerCash) return null;
   if (player.clause !== null && amount >= player.clause) {
-    sellPlayer(club, player, buyer, player.clause);
+    sellPlayer(club, player, buyer, player.clause, g.season);
     addNews(g, `${buyer.name} pagó la cláusula de ${player.name}: ${fmtMoney(player.clause)}.`);
     return null;
   }
@@ -478,7 +483,7 @@ export function resolveBid(g: Game, d: Extract<Decision, { kind: 'bid' }>, optio
   const player = club.squad.find((p) => p.id === d.bid.playerId);
   if (!player) return 'El jugador ya no está en el club.';
   if (option === 'accept') {
-    sellPlayer(club, player, getClub(g, d.bid.clubId), d.bid.amount);
+    sellPlayer(club, player, getClub(g, d.bid.clubId), d.bid.amount, g.season);
     player.transferListed = false;
     return `Vendiste a ${player.name} por ${fmtMoney(d.bid.amount)}.`;
   }

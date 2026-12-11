@@ -38,6 +38,30 @@ export function addDecision(g: Game, d: NewDecision): Decision {
   return full;
 }
 
+/** Suma un resultado a dos filas de tabla (PJ, G/E/P, GF, GC y PTS). */
+export function addResult(H: TableRow, A: TableRow, hg: number, ag: number): void {
+  H.p++;
+  A.p++;
+  H.gf += hg;
+  H.ga += ag;
+  A.gf += ag;
+  A.ga += hg;
+  if (hg > ag) {
+    H.w++;
+    A.l++;
+    H.pts += 3;
+  } else if (hg < ag) {
+    A.w++;
+    H.l++;
+    A.pts += 3;
+  } else {
+    H.d++;
+    A.d++;
+    H.pts++;
+    A.pts++;
+  }
+}
+
 export function sortTable(rows: TableRow[], g?: Game): TableRow[] {
   return rows.sort(
     (a, b) =>
