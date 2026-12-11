@@ -38,8 +38,8 @@ function ActionButton({
 }) {
   const tones = {
     neutral: 'bg-[#2C2C2E] text-[#F5F5F7]',
-    primary: 'bg-emerald-600 text-white',
-    danger: 'bg-red-700/80 text-white',
+    primary: 'bg-[#10B981] text-[#121212]',
+    danger: 'bg-[#EF4444] text-white',
   };
   return (
     <button
@@ -54,7 +54,7 @@ function ActionButton({
 }
 
 const INPUT =
-  'mt-1 min-h-[44px] w-full min-w-0 rounded-lg border border-[#2C2C2E] bg-[#121212] px-3 text-base text-[#F5F5F7] tabular-nums placeholder:text-neutral-600 focus:border-[#38BDF8] focus:outline-none';
+  'mt-1 min-h-[44px] w-full min-w-0 rounded-lg border border-[#2C2C2E] bg-[#121212] px-3 text-base text-[#F5F5F7] tabular-nums placeholder:text-[#A1A1AA]/60 focus:border-[#38BDF8] focus:outline-none';
 
 export function CloudBackup({ game, onReplace }: { game: Game; onReplace: (g: Game) => void }) {
   const ids = useId();
@@ -131,7 +131,7 @@ export function CloudBackup({ game, onReplace }: { game: Game; onReplace: (g: Ga
         onClick={() => setOpen((v) => !v)}
         className="flex min-h-[44px] w-full items-center gap-2 px-3 py-2 text-left"
       >
-        <span className="min-w-0 flex-1 text-sm font-semibold text-[#F5F5F7]">Respaldo en la nube (GitHub Gist privado)</span>
+        <span className="min-w-0 flex-1 text-sm font-semibold text-[#F5F5F7]">Respaldo GitHub Gist privado</span>
         {linked && <span className="shrink-0 rounded bg-[#10B981]/15 px-1.5 py-0.5 text-[11px] font-semibold text-[#10B981]">Vinculado</span>}
         <span aria-hidden className="shrink-0 text-[#A1A1AA]">
           {open ? '▾' : '▸'}
@@ -156,7 +156,10 @@ export function CloudBackup({ game, onReplace }: { game: Game; onReplace: (g: Ga
               onChange={(e) => setToken(e.target.value)}
               className={INPUT}
             />
-            <p className="mt-1 text-xs text-[#A1A1AA]">Personal Access Token con permiso gist. Se guarda solo en este navegador, nunca dentro de la partida.</p>
+            <p className="mt-1 text-xs text-[#A1A1AA]">
+              Personal Access Token con permiso <code className="text-[#F5F5F7]">gist</code> (clásico) o con el permiso de cuenta Gists en lectura y escritura
+              (fine-grained). Se guarda solo en este dispositivo, nunca dentro de la partida ni del JSON exportado.
+            </p>
           </div>
 
           <div>
@@ -180,7 +183,7 @@ export function CloudBackup({ game, onReplace }: { game: Game; onReplace: (g: Ga
           </div>
 
           {pending ? (
-            <div className="space-y-2 rounded-lg border border-[#F59E0B]/50 bg-[#F59E0B]/10 p-2 text-sm">
+            <div className="space-y-2 rounded-lg border border-[#F59E0B]/50 bg-[#F59E0B]/10 p-2 text-sm tabular-nums">
               <p className="font-semibold text-[#F59E0B]">¿Reemplazar la partida actual por la del gist?</p>
               <p className="text-[#F5F5F7]">
                 <span className="text-[#A1A1AA]">Actual: </span>
@@ -212,7 +215,7 @@ export function CloudBackup({ game, onReplace }: { game: Game; onReplace: (g: Ga
           </ActionButton>
 
           {status && (
-            <p role={status.tone === 'error' ? 'alert' : 'status'} className={`rounded-lg border px-2 py-1.5 text-sm ${TONES[status.tone]}`}>
+            <p role={status.tone === 'error' ? 'alert' : 'status'} className={`rounded-lg border px-2 py-1.5 text-sm tabular-nums ${TONES[status.tone]}`}>
               {status.text}
             </p>
           )}

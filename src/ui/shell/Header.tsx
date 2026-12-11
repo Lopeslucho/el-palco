@@ -1,26 +1,14 @@
-import { MATCH, TIERS, approvalBand, clubDebtCap, fmtMoney, positionOf, standings, userClub, type Game } from '../../engine';
-import { Crest } from '../Crest';
-import { tint, weekLabel } from '../kit';
-import { seasonYears } from './format';
+import type { ReactNode } from 'react';
+import { CALENDAR, TIERS, approvalBand, fmtMoney, positionOf, standings, userClub, type ApprovalBandName, type Game } from '../../engine';
+import { tint } from '../kit';
 
-type Tone = 'good' | 'bad' | 'warn' | undefined;
-
-const TONE_TEXT: Record<NonNullable<Tone>, string> = {
-  good: 'text-emerald-400',
-  bad: 'text-red-400',
-  warn: 'text-amber-300',
+/** Color del punto de aprobación por banda (semáforos de la paleta). */
+const BAND_DOT: Record<ApprovalBandName, string> = {
+  Euforia: 'bg-[#10B981]',
+  Estable: 'bg-[#38BDF8]',
+  Crisis: 'bg-[#F59E0B]',
+  Boicot: 'bg-[#EF4444]',
 };
-
-/** Indicador compacto del encabezado (más chico que el Stat del kit para que entren 4 en 360 px). */
-function Kpi({ label, value, sub, tone, subTone }: { label: string; value: string; sub: string; tone?: Tone; subTone?: Tone }) {
-  return (
-    <div className="min-w-0 rounded-lg border border-white/5 bg-[#121212]/70 px-1.5 py-1">
-      <div className="truncate text-[9px] font-semibold uppercase tracking-wider text-neutral-400">{label}</div>
-      <div className={`truncate font-display text-base font-bold leading-tight tabular-nums ${tone ? TONE_TEXT[tone] : 'text-neutral-50'}`}>{value}</div>
-      <div className={`truncate text-[10px] leading-tight ${subTone ? `${TONE_TEXT[subTone]} font-semibold` : 'text-neutral-400'}`}>{sub}</div>
-    </div>
-  );
-}
 
 function BellIcon() {
   return (
@@ -40,62 +28,72 @@ function GearIcon() {
   );
 }
 
-const ICON_BTN = 'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-neutral-200 active:bg-white/10';
+const ICON_BTN = 'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#F5F5F7] active:bg-white/10';
+/** Alto exacto de la barra (sin la zona segura). */
+const BAR_H = 52;
 
-/** Encabezado fijo: escudo, club, división, temporada, semana, 4 KPIs, campana de noticias y ajustes. */
+/** Una celda de la barra: valor arriba, rótulo abajo. */
+function Cell({ children, sub, subClass = 'text-[#A1A1AA]', label }: { children: ReactNode; sub: string; subClass?: string; label: string }) {
+  return (
+    <div role="group" aria-label={label} className="flex min-w-0 flex-1 flex-col justify-center">
+      <div className="truncate font-display text-[15px] font-bold leading-tight tabular-nums">{children}</div>
+      <div className={`truncate text-[10px] font-semibold uppercase leading-tight tracking-wide tabular-nums ${subClass}`}>{sub}</div>
+    </div>
+  );
+}
+
+/**
+ * Barra superior fija de 52 px (+ zona segura): división y puesto con la semana, caja (alerta de administración),
+ * aprobación con su banda, campana de noticias y ajustes. Deja en el flujo un separador del mismo alto.
+ */
 export function Header({ game, unread, onBell, onSettings }: { game: Game; unread: number; onBell: () => void; onSettings: () => void }) {
   const club = userClub(game);
   const tier = TIERS[club.tier];
   const played = standings(game, club.tier).some((r) => r.p > 0);
   const pos = played ? `${positionOf(game, club.id)}°` : '—';
   const band = approvalBand(club.approval);
-  const bandTone: Tone = band.name === 'Euforia' ? 'good' : band.name === 'Crisis' ? 'warn' : band.name === 'Boicot' ? 'bad' : undefined;
-  const conf = Math.round(club.manager.confidence);
-  const confTone: Tone = conf < MATCH.tactic.lowConfidence ? 'bad' : undefined;
   const admin = club.adminWeeksLeft;
+  const approval = Math.round(club.approval);
   const badge = unread > 99 ? '99+' : String(unread);
-  const phase = game.gameOver ? 'Fin de la gestión' : game.closing ? 'Cierre de temporada' : weekLabel(game.week);
+  const cashClass = admin !== null ? 'animate-pulse text-[#EF4444]' : club.balance < 0 ? 'text-[#F59E0B]' : 'text-[#F5F5F7]';
 
   return (
-    <header
-      className="sticky top-0 z-30 border-b border-[#2C2C2E] px-3 pb-2 pt-[max(6px,env(safe-area-inset-top))]"
-      style={{ backgroundColor: '#121212', backgroundImage: `linear-gradient(180deg, ${tint(club.primary, 0.2)}, ${tint(club.primary, 0.08)})` }}
-    >
-      <div className="flex items-center gap-2">
-        <div className="shrink-0">
-          <Crest crest={club.crest} size={40} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display text-lg font-bold uppercase leading-tight">{club.name}</h1>
-          <p className="truncate text-[11px] leading-tight text-neutral-300">
-            <span className="font-semibold">{tier.name}</span> · {seasonYears(game.year)}
-          </p>
-          <p className="truncate text-[11px] leading-tight text-neutral-400">{phase}</p>
-        </div>
-        <button type="button" className={ICON_BTN} onClick={onBell} aria-label={unread > 0 ? `Noticias: ${unread} sin leer` : 'Noticias'}>
-          <BellIcon />
-          {unread > 0 && (
-            <span className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white tabular-nums">
-              {badge}
+    <>
+      <div aria-hidden className="shrink-0" style={{ height: `calc(${BAR_H}px + env(safe-area-inset-top))` }} />
+      <header
+        className="fixed left-1/2 top-0 z-30 w-full max-w-[480px] -translate-x-1/2 pt-[env(safe-area-inset-top)] text-[#F5F5F7] shadow-[0_1px_0_#2C2C2E]"
+        style={{ backgroundColor: '#121212', backgroundImage: `linear-gradient(180deg, ${tint(club.primary, 0.2)}, ${tint(club.primary, 0.15)})` }}
+      >
+        <div className="flex items-center gap-1.5 pl-3 pr-1" style={{ height: BAR_H }}>
+          <Cell label={`${tier.name}, puesto ${pos}, semana ${game.week} de ${CALENDAR.weeks}`} sub={`Sem ${game.week}/${CALENDAR.weeks}`}>
+            {tier.code} · {pos}
+          </Cell>
+          <Cell
+            label={admin !== null ? `Caja ${fmtMoney(club.balance)}, alerta de administración: ${admin} semanas` : `Caja ${fmtMoney(club.balance)}`}
+            sub={admin !== null ? `¡Alerta! ${admin} sem` : 'Caja'}
+            subClass={admin !== null ? 'animate-pulse text-[#EF4444]' : undefined}
+          >
+            <span className={cashClass}>{fmtMoney(club.balance)}</span>
+          </Cell>
+          <Cell label={`Aprobación ${approval} %, ${band.name}`} sub={band.name}>
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${BAND_DOT[band.name]}`} />
+              <span className="truncate">{approval}%</span>
             </span>
-          )}
-        </button>
-        <button type="button" className={ICON_BTN} onClick={onSettings} aria-label="Ajustes">
-          <GearIcon />
-        </button>
-      </div>
-      <div className="mt-1.5 grid grid-cols-4 gap-1.5">
-        <Kpi label="Posición" value={pos} sub={`${tier.code} · de ${game.divisions[club.tier].length}`} />
-        <Kpi
-          label="Caja"
-          value={fmtMoney(club.balance)}
-          tone={admin !== null ? 'bad' : club.balance < 0 ? 'warn' : undefined}
-          sub={admin !== null ? `¡Alerta! ${admin} sem` : `Tope ${fmtMoney(-clubDebtCap(club))}`}
-          subTone={admin !== null ? 'bad' : undefined}
-        />
-        <Kpi label="Aprobación" value={String(Math.round(club.approval))} sub={band.name} subTone={bandTone} />
-        <Kpi label="Confianza DT" value={String(conf)} tone={confTone} sub={confTone ? 'Baja' : `DT ${club.manager.name.split(' ').slice(-1)[0] ?? ''}`} />
-      </div>
-    </header>
+          </Cell>
+          <button type="button" className={ICON_BTN} onClick={onBell} aria-label={unread > 0 ? `Noticias: ${unread} sin leer` : 'Noticias'}>
+            <BellIcon />
+            {unread > 0 && (
+              <span className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#EF4444] px-1 text-[10px] font-bold leading-none text-[#F5F5F7] tabular-nums">
+                {badge}
+              </span>
+            )}
+          </button>
+          <button type="button" className={ICON_BTN} onClick={onSettings} aria-label="Ajustes">
+            <GearIcon />
+          </button>
+        </div>
+      </header>
+    </>
   );
 }

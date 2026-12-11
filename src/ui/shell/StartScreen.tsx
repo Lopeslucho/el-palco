@@ -46,13 +46,13 @@ export function StartScreen({ onStart, onError, toast }: { onStart: (g: Game) =>
 
   return (
     <main
-      className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col justify-center gap-4 overflow-x-hidden bg-[#121212] px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(24px,env(safe-area-inset-top))] text-neutral-100"
+      className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col justify-center gap-4 overflow-x-hidden bg-[#121212] px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(24px,env(safe-area-inset-top))] text-[#F5F5F7] tabular-nums"
       style={{ backgroundImage: `linear-gradient(180deg, ${tint(club.primary, 0.18)}, transparent 320px)` }}
     >
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-400">Simulador de presidencia</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#10B981]">Simulador de presidencia</p>
         <h1 className="font-display text-5xl font-bold uppercase leading-none tracking-tight">Chairman XI</h1>
-        <p className="mt-2 text-sm text-neutral-400">Sos el presidente. El DT ficha, vos decidís. Del amateurismo a la Premier League.</p>
+        <p className="mt-2 text-sm text-[#A1A1AA]">Sos el presidente. El DT ficha, vos decidís. Del amateurismo a la Premier League.</p>
       </div>
 
       <section aria-label="Tu club" className="overflow-hidden rounded-xl border border-[#2C2C2E] bg-[#1C1C1E]">
@@ -61,9 +61,9 @@ export function StartScreen({ onStart, onError, toast }: { onStart: (g: Game) =>
             <Crest crest={club.crest} size={72} />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">Tu club</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Tu club</div>
             <h2 className="font-display text-2xl font-bold uppercase leading-tight [overflow-wrap:anywhere]">{club.name}</h2>
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-neutral-300">
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[#A1A1AA]">
               <span className="truncate">
                 {TIERS[club.tier].code} · {TIERS[club.tier].name}
               </span>
@@ -87,7 +87,7 @@ export function StartScreen({ onStart, onError, toast }: { onStart: (g: Game) =>
       </Btn>
 
       <fieldset className="min-w-0">
-        <legend className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">División inicial</legend>
+        <legend className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">División inicial</legend>
         <div className="grid grid-cols-6 gap-1">
           {TIER_CHOICES.map((t) => {
             const active = tier === t;
@@ -99,7 +99,7 @@ export function StartScreen({ onStart, onError, toast }: { onStart: (g: Game) =>
                 aria-label={TIERS[t].name}
                 onClick={() => setTier(t)}
                 className={`min-h-[44px] min-w-0 rounded-lg border font-display text-sm font-bold tabular-nums ${
-                  active ? 'border-emerald-500 bg-emerald-600/25 text-white' : 'border-[#2C2C2E] bg-[#1C1C1E] text-neutral-400'
+                  active ? 'border-[#10B981] bg-[#10B981]/15 text-[#F5F5F7]' : 'border-[#2C2C2E] bg-[#1C1C1E] text-[#A1A1AA]'
                 }`}
               >
                 {TIERS[t].code}
@@ -107,7 +107,7 @@ export function StartScreen({ onStart, onError, toast }: { onStart: (g: Game) =>
             );
           })}
         </div>
-        <p className="mt-1 text-xs text-neutral-400">
+        <p className="mt-1 text-xs text-[#A1A1AA]">
           {tier === LOWEST_TIER
             ? 'Carrera clásica: arrancás desde abajo. Si descendés de la Regional Amateur, el club queda desafiliado.'
             : `Arranque rápido en la ${TIERS[tier].name}: plantel promedio de la división.`}
@@ -124,10 +124,10 @@ export function StartScreen({ onStart, onError, toast }: { onStart: (g: Game) =>
         <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
       </div>
 
-      <p className="text-center text-[11px] text-neutral-500 tabular-nums">Semilla {seed}</p>
+      <p className="text-center text-[11px] text-[#A1A1AA] tabular-nums">Semilla {seed}</p>
 
       {toast && (
-        <div role="status" className="fixed left-1/2 top-3 z-50 w-[calc(100%-24px)] max-w-[456px] -translate-x-1/2 rounded-lg border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-2 text-sm text-amber-200 shadow-lg">
+        <div role="status" className="fixed left-1/2 top-3 z-50 w-[calc(100%-24px)] max-w-[456px] -translate-x-1/2 rounded-lg border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-2 text-sm text-[#F59E0B] shadow-lg">
           {toast}
         </div>
       )}

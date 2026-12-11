@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, TIERS, fmtMoney, positionOf, standings, userClub, type Game, type Tier } from '../../engine';
+import { ACHIEVEMENTS, LOWEST_TIER, TIERS, clubDebtCap, fmtMoney, positionOf, standings, userClub, type Game, type Tier } from '../../engine';
 import { Btn, Card, Empty, Pill, Stat } from '../kit';
 import { fmtInt, seasonYears } from './format';
 
@@ -55,6 +55,13 @@ function careerRows(g: Game): CareerRow[] {
   return [...byYear.values()].sort((a, b) => a.season - b.season);
 }
 
+/** Causa del Game Over a partir del motivo que deja el motor (texto plano). */
+function causeOf(reason: string): { title: string; kind: 'admin' | 'descenso' | 'otro' } {
+  if (/administraci/i.test(reason)) return { title: 'Administración: 4 semanas bajo el tope de deuda', kind: 'admin' };
+  if (/descend/i.test(reason)) return { title: `Descenso de ${TIERS[LOWEST_TIER].code}: club desafiliado`, kind: 'descenso' };
+  return { title: 'Fin de la gestión', kind: 'otro' };
+}
+
 function TrophyIcon({ className = '' }: { className?: string }) {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
@@ -67,10 +74,10 @@ function TrophyIcon({ className = '' }: { className?: string }) {
 function RecordRow({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-1.5">
-      <dt className="shrink-0 text-sm text-neutral-400">{label}</dt>
+      <dt className="shrink-0 text-sm text-[#A1A1AA]">{label}</dt>
       <dd className="min-w-0 text-right">
         <div className="truncate text-sm font-semibold tabular-nums">{value}</div>
-        {sub && <div className="truncate text-[11px] text-neutral-500">{sub}</div>}
+        {sub && <div className="truncate text-[11px] text-[#A1A1AA]">{sub}</div>}
       </dd>
     </div>
   );
@@ -89,15 +96,22 @@ export function GameOver({ game, onRestart }: { game: Game; onRestart: () => voi
   const unlocked = ACHIEVEMENTS.filter((a) => game.achievements[a.id]).length;
   const rec = club.records;
   const over = game.gameOver;
+  const cause = causeOf(over?.reason ?? '');
 
   return (
-    <main className="min-w-0 flex-1 px-3 pb-[max(32px,env(safe-area-inset-bottom))] pt-3">
-      <section className="mb-3 rounded-xl border border-red-500/40 bg-gradient-to-b from-red-950/60 to-[#1C1C1E] p-3">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-red-300">Fin de la gestión</p>
-        <h2 className="font-display text-3xl font-bold uppercase leading-tight text-red-400">Game Over</h2>
-        <p className="mt-1 text-sm text-neutral-200">{over?.reason ?? 'La gestión terminó.'}</p>
+    <main className="min-w-0 flex-1 px-3 pb-[max(32px,env(safe-area-inset-bottom))] pt-3 text-[#F5F5F7] tabular-nums">
+      <section className="mb-3 rounded-xl border border-[#EF4444]/40 bg-gradient-to-b from-[#EF4444]/15 to-[#1C1C1E] p-3">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#EF4444]">Fin de la gestión</p>
+        <h2 className="font-display text-3xl font-bold uppercase leading-tight text-[#EF4444]">Game Over</h2>
+        <p className="mt-1 font-display text-lg font-bold uppercase leading-tight text-[#F5F5F7]">{cause.title}</p>
+        <p className="mt-1 text-sm text-[#F5F5F7]">{over?.reason ?? 'La gestión terminó.'}</p>
+        {cause.kind === 'admin' && (
+          <p className="mt-1 text-sm text-[#A1A1AA] tabular-nums">
+            Caja final <span className="font-semibold text-[#EF4444]">{fmtMoney(club.balance)}</span> · tope de deuda {fmtMoney(-clubDebtCap(club))}
+          </p>
+        )}
         {over && (
-          <p className="mt-1 text-xs text-neutral-400 tabular-nums">
+          <p className="mt-1 text-xs text-[#A1A1AA] tabular-nums">
             {seasonName(over.season)} · semana {over.week}
           </p>
         )}
@@ -121,15 +135,15 @@ export function GameOver({ game, onRestart }: { game: Game; onRestart: () => voi
                   <div className="truncate text-sm font-semibold tabular-nums">
                     {seasonYears(r.year)} · {TIERS[r.tier].code}
                   </div>
-                  <div className="truncate text-[11px] text-neutral-400">{TIERS[r.tier].name}</div>
+                  <div className="truncate text-[11px] text-[#A1A1AA]">{TIERS[r.tier].name}</div>
                 </div>
                 <div className="shrink-0 text-right">
                   <div className="font-display text-lg font-bold leading-tight tabular-nums">
                     {r.position > 0 ? `${r.position}°` : '—'}
-                    {r.move === 'up' && <span className="ml-1 text-emerald-400" aria-label="ascenso">▲</span>}
-                    {r.move === 'down' && <span className="ml-1 text-red-400" aria-label="descenso">▼</span>}
+                    {r.move === 'up' && <span className="ml-1 text-[#10B981]" aria-label="ascenso">▲</span>}
+                    {r.move === 'down' && <span className="ml-1 text-[#EF4444]" aria-label="descenso">▼</span>}
                   </div>
-                  <div className="text-[11px] text-neutral-400 tabular-nums">{r.unfinished ? 'sin terminar' : `${r.points} pts`}</div>
+                  <div className="text-[11px] text-[#A1A1AA] tabular-nums">{r.unfinished ? 'sin terminar' : `${r.points} pts`}</div>
                 </div>
               </div>
               {r.titles.length > 0 && (
@@ -146,17 +160,17 @@ export function GameOver({ game, onRestart }: { game: Game; onRestart: () => voi
         </ol>
       </Card>
 
-      <Card title="Vitrina" right={<span className="text-xs text-neutral-400 tabular-nums">{game.trophies.length}</span>}>
+      <Card title="Vitrina" right={<span className="text-xs text-[#A1A1AA] tabular-nums">{game.trophies.length}</span>}>
         {game.trophies.length === 0 ? (
           <Empty>Sin trofeos esta vez.</Empty>
         ) : (
           <ul className="space-y-1.5">
             {game.trophies.map((t, i) => (
               <li key={`${t.season}:${t.kind}:${i}`} className="flex items-center gap-2 rounded-lg bg-[#121212]/60 px-2 py-1.5">
-                <TrophyIcon className="shrink-0 text-amber-300" />
+                <TrophyIcon className="shrink-0 text-[#F59E0B]" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold">{t.name}</div>
-                  <div className="truncate text-[11px] text-neutral-400 tabular-nums">
+                  <div className="truncate text-[11px] text-[#A1A1AA] tabular-nums">
                     {seasonName(t.season)} · {TIERS[t.tier].code}
                   </div>
                 </div>
@@ -166,13 +180,13 @@ export function GameOver({ game, onRestart }: { game: Game; onRestart: () => voi
         )}
       </Card>
 
-      <Card title="Logros" right={<span className="text-xs text-neutral-400 tabular-nums">{`${unlocked}/${ACHIEVEMENTS.length}`}</span>}>
+      <Card title="Logros" right={<span className="text-xs text-[#A1A1AA] tabular-nums">{`${unlocked}/${ACHIEVEMENTS.length}`}</span>}>
         <ul className="space-y-1.5">
           {ACHIEVEMENTS.map((a) => {
             const u = game.achievements[a.id];
             return (
-              <li key={a.id} className={`flex items-start gap-2 rounded-lg px-2 py-1.5 ${u ? 'bg-emerald-900/25' : 'bg-[#121212]/60 opacity-60'}`}>
-                <span aria-hidden className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${u ? 'bg-emerald-500 text-[#121212]' : 'bg-[#2C2C2E] text-neutral-500'}`}>
+              <li key={a.id} className={`flex items-start gap-2 rounded-lg px-2 py-1.5 ${u ? 'bg-[#10B981]/10' : 'bg-[#121212]/60 opacity-60'}`}>
+                <span aria-hidden className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${u ? 'bg-[#10B981] text-[#121212]' : 'bg-[#2C2C2E] text-[#A1A1AA]'}`}>
                   {u ? '✓' : '·'}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -180,8 +194,8 @@ export function GameOver({ game, onRestart }: { game: Game; onRestart: () => voi
                     {a.name}
                     <span className="sr-only">{u ? ' (desbloqueado)' : ' (bloqueado)'}</span>
                   </div>
-                  <div className="text-[11px] leading-snug text-neutral-400">{a.description}</div>
-                  {u && <div className="text-[11px] text-emerald-300 tabular-nums">{seasonName(u.season)}</div>}
+                  <div className="text-[11px] leading-snug text-[#A1A1AA]">{a.description}</div>
+                  {u && <div className="text-[11px] text-[#10B981] tabular-nums">{seasonName(u.season)}</div>}
                 </div>
               </li>
             );
@@ -221,9 +235,9 @@ export function GameOver({ game, onRestart }: { game: Game; onRestart: () => voi
       </Card>
 
       <Btn tone="primary" full onClick={onRestart}>
-        Nueva partida
+        Nueva Carrera
       </Btn>
-      <p className="mt-2 text-center text-xs text-neutral-500">Antes de empezar de nuevo podés exportar esta partida desde Ajustes.</p>
+      <p className="mt-2 text-center text-xs text-[#A1A1AA]">Antes de empezar de nuevo podés exportar esta partida desde Ajustes.</p>
     </main>
   );
 }

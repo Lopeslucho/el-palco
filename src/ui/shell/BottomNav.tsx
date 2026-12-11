@@ -44,12 +44,12 @@ const ICONS: Record<Tab, ReactNode> = {
   ),
 };
 
-/** Barra inferior fija de 5 pestañas con insignias de pendientes. Alto 52 px + zona segura (la ContinueBar se apoya encima). */
+/** Barra inferior fija de 5 pestañas con insignias numéricas de pendientes. Alto 56 px + zona segura (la ContinueBar se apoya encima). */
 export function BottomNav({ tab, onTab, badges }: { tab: Tab; onTab: (t: Tab) => void; badges: Partial<Record<Tab, number>> }) {
   return (
     <nav
       aria-label="Secciones"
-      className="fixed bottom-0 left-1/2 z-20 grid w-full max-w-[480px] -translate-x-1/2 grid-cols-5 border-t border-[#2C2C2E] bg-[#121212]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+      className="fixed bottom-0 left-1/2 z-20 grid w-full max-w-[480px] -translate-x-1/2 grid-cols-5 bg-[#121212]/95 shadow-[0_-1px_0_#2C2C2E] pb-[env(safe-area-inset-bottom)] backdrop-blur"
     >
       {TABS.map((t) => {
         const active = tab === t.id;
@@ -61,9 +61,9 @@ export function BottomNav({ tab, onTab, badges }: { tab: Tab; onTab: (t: Tab) =>
             onClick={() => onTab(t.id)}
             aria-current={active ? 'page' : undefined}
             aria-label={n > 0 ? `${t.label}: ${n} pendiente${n === 1 ? '' : 's'}` : t.label}
-            className={`relative flex h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 ${active ? 'text-white' : 'text-neutral-500 active:text-neutral-300'}`}
+            className={`relative flex h-14 min-w-0 flex-col items-center justify-center gap-1 ${active ? 'text-[#F5F5F7]' : 'text-[#A1A1AA] active:text-[#F5F5F7]'}`}
           >
-            {active && <span aria-hidden className="absolute inset-x-3 top-0 h-0.5 rounded-b bg-emerald-400" />}
+            {active && <span aria-hidden className="absolute inset-x-3 top-0 h-0.5 rounded-b bg-[#10B981]" />}
             <span className="relative">
               <svg
                 width="22"
@@ -79,7 +79,7 @@ export function BottomNav({ tab, onTab, badges }: { tab: Tab; onTab: (t: Tab) =>
                 {ICONS[t.id]}
               </svg>
               {n > 0 && (
-                <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white tabular-nums">
+                <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#EF4444] px-1 text-[10px] font-bold leading-none text-[#F5F5F7] tabular-nums">
                   {n > 9 ? '9+' : n}
                 </span>
               )}
