@@ -11,4 +11,5 @@ export * from './util';
 export * from './migrate';
 export * from './ffp';
 export * from './continental';
+export * from './timeline';
 export { playerValue, wRef, roundMoney } from './valuation';
