@@ -4,6 +4,7 @@ import {
   APPROVAL,
   CALENDAR,
   ECONOMY,
+  FFP,
   MANAGER,
   PLAYERS,
   TIERS,
@@ -18,6 +19,7 @@ import {
   type Club,
   type Decision,
   type Directive,
+  type FfpVerdict,
   type Game,
   type MatchResult,
   type Player,
@@ -60,6 +62,9 @@ import {
   neededPosition,
   loansOut,
 } from './players';
+import { assignRivals, emptyRecords } from './migrate';
+import { ffpSeasonNet, ffpVerdict } from './ffp';
+import { playContinentalRound, qualifyContinental, startContinental } from './continental';
 import { aiDividend, aiManageSquad, aiPreseason, aiRenewOrRelease, ensureMinimumSquad } from './ai';
 import {
   createRenewals,
@@ -134,6 +139,10 @@ function buildClub(g: Game, idx: number, tier: Tier, stature: number): Club {
     wageBudget: 0,
     adminWeeksLeft: null,
     parachute: null,
+    rivalClubId: '',
+    ffpHistory: [],
+    ffpRestrictionSeason: null,
+    records: emptyRecords(),
     fatigue: 0,
     form: [],
     ledger: {},
@@ -151,7 +160,7 @@ function buildClub(g: Game, idx: number, tier: Tier, stature: number): Club {
 
 export function createCareer(opts: CareerOptions): Game {
   const g: Game = {
-    version: 1,
+    version: 2,
     seed: opts.seed,
     rng: createRng(opts.seed),
     season: 1,
@@ -172,6 +181,12 @@ export function createCareer(opts: CareerOptions): Game {
     nextId: 1,
     gameOver: null,
     options: { userInCup: opts.userInCup ?? true },
+    closing: null,
+    preseason: { season: 1, sponsorDone: false, pricingDone: false, directiveDone: false },
+    continentalCup: null,
+    seasonHistory: [],
+    trophies: [],
+    achievements: {},
   };
   const order = shuffle(g.rng, CLUBS.map((_, i) => i));
   order.forEach((idx, i) => {
@@ -205,6 +220,7 @@ export function createCareer(opts: CareerOptions): Game {
   u.transferBudget = Math.round(Math.max(0, u.balance) * ECONOMY.startTransferShare);
   if (!g.options.userInCup) g.options.userInCup = false;
   assignAiProfiles(g);
+  assignRivals(g);
   startSeason(g);
   addNews(g, `Asumiste la presidencia de ${u.name}, en la ${TIERS[u.tier].name}.`);
   return g;
@@ -281,7 +297,7 @@ export function startSeason(g: Game): void {
     if (c.isUser) userPreseason(g, c);
     else aiPreseason(g, c);
   }
-  for (const id of g.continental) credit(getClub(g, id), 'continental', ECONOMY.continentalEntry);
+  startContinental(g);
 }
 
 function userPreseason(g: Game, c: Club): void {
@@ -617,6 +633,7 @@ export function advanceWeek(g: Game): WeekReport {
     }
   }
   windowsAndMarket(g, u);
+  playContinentalRound(g, report);
   if (w >= CALENDAR.leagueStart && w <= CALENDAR.leagueEnd) playLeague(g, report);
   if ((CALENDAR.cupWeeks as readonly number[]).includes(w)) playCupRound(g, report);
   if (w === CALENDAR.playoffSemis) playPlayoffs(g, report, false);
@@ -678,14 +695,25 @@ function movements(g: Game): Record<string, Movement> {
   return out;
 }
 
-function continentalRun(g: Game, c: Club): void {
-  let rounds = 0;
-  for (let i = 0; i < 4; i++) {
-    const ovr = bestXI(c).reduce((s, x) => s + x.eff, 0) / 11;
-    if (next(g.rng) < 1 / (1 + Math.exp(-(ovr - 89) / 3))) rounds++;
-    else break;
-  }
-  credit(c, 'continental', rounds * ECONOMY.continentalRound);
+/**
+ * FFP al cierre (Paso 1): registra el resultado FFP de la temporada y, en N2–N1, evalúa la ventana de 3 años.
+ * Leve: multa del 30 % del exceso y −3 puntos. Grave: multa del 50 %, −6 puntos y mercado con gasto neto <= £0.
+ */
+export function applyFfp(g: Game, c: Club): FfpVerdict | null {
+  c.ffpHistory.push({ season: g.season, tier: c.tier, net: ffpSeasonNet(c) });
+  if (c.ffpHistory.length > FFP.window) c.ffpHistory.splice(0, c.ffpHistory.length - FFP.window);
+  if (!TIERS[c.tier].ffp) return null;
+  const v = ffpVerdict(c.ffpHistory);
+  if (v.level === 'ok') return v;
+  debit(c, 'fines', v.fine);
+  c.pointsDeduction += v.points;
+  if (v.level === 'grave') c.ffpRestrictionSeason = g.season + 1;
+  if (c.isUser)
+    addNews(
+      g,
+      `FFP: infracción ${v.level}. Déficit de ${fmtMoney(v.accumulatedDeficit)} sobre un tope de ${fmtMoney(v.allowedLimit)}: multa de ${fmtMoney(v.fine)} y −${v.points} puntos${v.level === 'grave' ? ', y la temporada próxima el gasto neto en traspasos no puede superar £0' : ''}.`,
+    );
+  return v;
 }
 
 /**
@@ -708,7 +736,6 @@ export function transition(g: Game): void {
     if (!m) continue;
     credit(c, 'tvMerit', tvMerit(c.tier, m.position));
     if (c.sponsor?.kind === 'objective' && c.sponsor.target !== null && m.position <= c.sponsor.target) credit(c, 'sponsor', c.sponsor.bonus);
-    if (g.continental.includes(c.id)) continentalRun(g, c);
     weeklyRecurring(c, CALENDAR.playoffFinal + 1, CALENDAR.recessWeeks);
     let a = c.approval + APPROVAL.positionK * (c.expectedRank - m.position);
     if (m.promoted) a += APPROVAL.promotion;
@@ -737,15 +764,10 @@ export function transition(g: Game): void {
     if (m.position === 1) c.stats.titles++;
     const net = ledgerIncome(c.ledger) - ledgerExpense(c.ledger);
     c.seasonNet.push(net);
-    if (c.seasonNet.length > ECONOMY.ffpWindow) c.seasonNet.shift();
-    if (TIERS[c.tier].ffp) {
-      const deficit = -c.seasonNet.reduce((s, v) => s + v, 0);
-      const rev = TIERS[c.tier].annualRevenue;
-      if (deficit > rev * ECONOMY.ffpPointsThreshold) c.pointsDeduction += ECONOMY.ffpPoints;
-      if (deficit > rev * ECONOMY.ffpFineThreshold) debit(c, 'fines', rev * ECONOMY.ffpFine);
-    }
+    if (c.seasonNet.length > FFP.window) c.seasonNet.shift();
+    applyFfp(g, c);
   }
-  g.continental = standings(g, 1).slice(0, ECONOMY.continentalSlots).map((r) => r.id);
+  g.continental = qualifyContinental(g);
 
   const um = mv[u.id];
   const summary: SeasonSummary = {

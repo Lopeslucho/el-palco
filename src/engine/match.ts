@@ -183,6 +183,7 @@ export function aftermath(g: Game, club: Club, xi: XISlot[], gf: number, ga: num
   for (const p of players) {
     if (next(g.rng) < MATCH.injuryChance) p.injury = weighted(g.rng, MATCH.injuryWeeks);
   }
-  if (comp !== 'Liga') club.fatigue = Math.min(-MATCH.physical.min, club.fatigue + MATCH.physical.cupFatigue);
+  // El desgaste continental se aplica aparte (exactamente CONTINENTAL.fatigue).
+  if (comp !== 'Liga' && comp !== 'Continental') club.fatigue = Math.min(-MATCH.physical.min, club.fatigue + MATCH.physical.cupFatigue);
   if (club.manager.styleAdaptLeft > 0) club.manager.styleAdaptLeft--;
 }

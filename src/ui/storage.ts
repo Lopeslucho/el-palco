@@ -2,16 +2,16 @@
  * Persistencia de la partida: autoguardado en localStorage y exportar/importar JSON.
  * Es la única capa que toca el navegador; el motor nunca importa este archivo.
  */
-import type { Game } from '../engine';
+import { migrateGame, type Game } from '../engine';
 
 const SAVE_KEY = 'chairman-xi:partida:v1';
 
 /** Validación mínima de forma para no cargar cualquier JSON como partida. */
 export function isGame(value: unknown): value is Game {
   if (typeof value !== 'object' || value === null) return false;
-  const g = value as Partial<Game>;
+  const g = value as Partial<Omit<Game, 'version'>> & { version?: number };
   return (
-    g.version === 1 &&
+    (g.version === 1 || g.version === 2) &&
     typeof g.seed === 'number' &&
     typeof g.season === 'number' &&
     typeof g.week === 'number' &&
@@ -38,7 +38,7 @@ export function loadGame(): Game | null {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
-    return isGame(parsed) ? parsed : null;
+    return isGame(parsed) ? migrateGame(parsed) : null;
   } catch {
     return null;
   }
@@ -79,5 +79,5 @@ export async function importGame(file: File): Promise<Game> {
     throw new Error('El archivo no es un JSON válido.');
   }
   if (!isGame(parsed)) throw new Error('El archivo no es una partida de Chairman XI.');
-  return parsed;
+  return migrateGame(parsed);
 }
