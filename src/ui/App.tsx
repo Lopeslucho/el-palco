@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   CALENDAR,
   ECONOMY,
+  PLAYERS,
   TIERS,
   advanceSeason,
   advanceWeek,
@@ -12,7 +13,11 @@ import {
   createCareer,
   fmtMoney,
   fmtWeekly,
+  inWindow,
   infraWeekly,
+  loanOutCount,
+  loanOutPlayer,
+  loansOut,
   positionOf,
   projectAnnual,
   releasePlayer,
@@ -34,6 +39,7 @@ import {
   type Directive,
   type Game,
   type MatchResult,
+  type Player,
   type Style,
   type WorkKind,
 } from '../engine';
@@ -511,58 +517,122 @@ function Table({ game }: { game: Game }) {
   );
 }
 
+const WINDOWS_LABEL = `semanas ${CALENDAR.windows.map(([a, b]) => `${a}–${b}`).join(' y ')}`;
+
+/** Motivo por el que hoy no se puede ceder a un juvenil elegible (null si se puede). */
+function loanOutBlock(game: Game, club: Club, p: Player): string | null {
+  if (p.years <= 1) return 'Su contrato vence esta temporada: no se puede ceder.';
+  if (!inWindow(game.week)) return `Las cesiones se acuerdan en las ventanas (${WINDOWS_LABEL}).`;
+  if (loanOutCount(club) >= PLAYERS.maxLoansOut) return `Cupo lleno: ya tenés ${PLAYERS.maxLoansOut} juveniles cedidos.`;
+  if (club.squad.length <= PLAYERS.minSquad) return `El plantel no puede bajar de ${PLAYERS.minSquad}.`;
+  return null;
+}
+
 function Squad({ game, act, say }: { game: Game; act: Act; say: Say }) {
   const club = userClub(game);
   const xi = new Set(bestXI(club).map((x) => x.player?.id));
   const order = { POR: 0, DEF: 1, MED: 2, DEL: 3 } as const;
   const players = [...club.squad].sort((a, b) => order[a.pos] - order[b.pos] || b.ovr - a.ovr);
+  const loaned = loansOut(club);
   const [open, setOpen] = useState<number | null>(null);
   return (
-    <Card title={`Plantel · ${club.squad.length} jugadores`}>
-      <div className="grid grid-cols-[40px_1fr_40px_44px_72px] gap-x-1 border-b border-[#2C2C2E] pb-1 text-[11px] uppercase tracking-wider text-neutral-500">
-        <span>Pos</span>
-        <span>Jugador</span>
-        <span className="text-right">OVR</span>
-        <span className="text-right">Moral</span>
-        <span className="text-right">Sueldo</span>
-      </div>
-      {players.map((p) => (
-        <div key={p.id} className="border-b border-[#2C2C2E]/60">
-          <button
-            type="button"
-            onClick={() => setOpen(open === p.id ? null : p.id)}
-            className="grid min-h-[44px] w-full grid-cols-[40px_1fr_40px_44px_72px] items-center gap-x-1 text-left text-sm tabular-nums"
-          >
-            <span className="text-xs text-neutral-400">{p.pos}</span>
-            <span className="min-w-0 truncate">
-              {xi.has(p.id) ? '● ' : ''}
-              {p.name} <span className="text-xs text-neutral-500">{p.age}</span>
-            </span>
-            <span className="text-right font-semibold">{p.ovr}</span>
-            <span className={`text-right ${p.morale < 40 ? 'text-red-400' : p.morale > 70 ? 'text-emerald-400' : ''}`}>{Math.round(p.morale)}</span>
-            <span className="text-right text-xs">{fmtMoney(p.wage)}</span>
-          </button>
-          {open === p.id && (
-            <div className="mb-2 rounded-lg bg-[#121212] p-2 text-xs text-neutral-300">
-              <div>
-                {p.personality} · potencial {p.pot} · contrato {p.years} año{p.years === 1 ? '' : 's'}
-                {p.loanFrom ? ' · cedido' : ''}
-                {p.underpaid ? ' · mal pago (no renueva)' : ''}
-                {p.injury > 0 ? ` · lesionado ${p.injury} sem` : ''}
-              </div>
-              {!p.loanFrom && (
-                <div className="mt-2">
-                  <Btn tone="danger" onClick={() => say(act((g) => releasePlayer(g, p.id).message))}>
-                    Rescindir: indemnización {fmtMoney(severanceCost(p, game.week))}
-                  </Btn>
-                </div>
-              )}
-            </div>
-          )}
+    <>
+      <Card title={`Plantel · ${club.squad.length} jugadores`}>
+        <div className="grid grid-cols-[40px_1fr_40px_44px_72px] gap-x-1 border-b border-[#2C2C2E] pb-1 text-[11px] uppercase tracking-wider text-neutral-500">
+          <span>Pos</span>
+          <span>Jugador</span>
+          <span className="text-right">OVR</span>
+          <span className="text-right">Moral</span>
+          <span className="text-right">Sueldo</span>
         </div>
-      ))}
-      <p className="mt-2 text-[11px] text-neutral-500">● titular. Los fichajes llegan solo como pedidos del DT en las ventanas (semanas 1–4 y 24–27).</p>
-    </Card>
+        {players.map((p) => (
+          <div key={p.id} className="border-b border-[#2C2C2E]/60">
+            <button
+              type="button"
+              onClick={() => setOpen(open === p.id ? null : p.id)}
+              className="grid min-h-[44px] w-full grid-cols-[40px_1fr_40px_44px_72px] items-center gap-x-1 text-left text-sm tabular-nums"
+            >
+              <span className="text-xs text-neutral-400">{p.pos}</span>
+              <span className="min-w-0 truncate">
+                {xi.has(p.id) ? '● ' : ''}
+                {p.name} <span className="text-xs text-neutral-500">{p.age}</span>
+              </span>
+              <span className="text-right font-semibold">{p.ovr}</span>
+              <span className={`text-right ${p.morale < 40 ? 'text-red-400' : p.morale > 70 ? 'text-emerald-400' : ''}`}>{Math.round(p.morale)}</span>
+              <span className="text-right text-xs">{fmtMoney(p.wage)}</span>
+            </button>
+            {open === p.id && (
+              <div className="mb-2 rounded-lg bg-[#121212] p-2 text-xs text-neutral-300">
+                <div>
+                  {p.personality} · potencial {p.pot} · contrato {p.years} año{p.years === 1 ? '' : 's'}
+                  {p.loanFrom ? ' · cedido' : ''}
+                  {p.underpaid ? ' · mal pago (no renueva)' : ''}
+                  {p.injury > 0 ? ` · lesionado ${p.injury} sem` : ''}
+                </div>
+                {!p.loanFrom && p.age <= PLAYERS.loanOutMaxAge && (
+                  <LoanOutAction
+                    p={p}
+                    squadSize={club.squad.length}
+                    block={loanOutBlock(game, club, p)}
+                    onLoan={() => say(act((g) => loanOutPlayer(g, p.id).message))}
+                  />
+                )}
+                {!p.loanFrom && (
+                  <div className="mt-2">
+                    <Btn tone="danger" onClick={() => say(act((g) => releasePlayer(g, p.id).message))}>
+                      Rescindir: indemnización {fmtMoney(severanceCost(p, game.week))}
+                    </Btn>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+        <p className="mt-2 text-[11px] text-neutral-500">● titular. Fichajes (pedidos del DT) y cesiones de juveniles: solo en las ventanas ({WINDOWS_LABEL}).</p>
+      </Card>
+      {loaned.length > 0 && (
+        <Card title={`Cedidos (${loaned.length}/${PLAYERS.maxLoansOut})`}>
+          <div className="grid grid-cols-[40px_1fr_40px_minmax(0,1fr)] gap-x-1 border-b border-[#2C2C2E] pb-1 text-[11px] uppercase tracking-wider text-neutral-500">
+            <span>Pos</span>
+            <span>Jugador</span>
+            <span className="text-right">OVR</span>
+            <span className="text-right">Cedido a</span>
+          </div>
+          {loaned.map((p) => (
+            <div
+              key={p.id}
+              className="grid min-h-[44px] grid-cols-[40px_1fr_40px_minmax(0,1fr)] items-center gap-x-1 border-b border-[#2C2C2E]/60 text-sm tabular-nums"
+            >
+              <span className="text-xs text-neutral-400">{p.pos}</span>
+              <span className="min-w-0 truncate">
+                {p.name} <span className="text-xs text-neutral-500">{p.age}</span>
+              </span>
+              <span className="text-right font-semibold">{p.ovr}</span>
+              <span className="truncate text-right text-xs text-neutral-300">{(p.loanTo && game.clubs[p.loanTo]?.name) || '—'}</span>
+            </div>
+          ))}
+          <p className="mt-2 text-[11px] text-neutral-500">
+            Vuelven a fin de temporada. Seguís pagando el {Math.round((1 - PLAYERS.loanWageShare) * 100)} % de sus sueldos:{' '}
+            {fmtWeekly(loaned.reduce((s, p) => s + p.wage * (1 - PLAYERS.loanWageShare), 0))}.
+          </p>
+        </Card>
+      )}
+    </>
+  );
+}
+
+function LoanOutAction({ p, squadSize, block, onLoan }: { p: Player; squadSize: number; block: string | null; onLoan: () => void }) {
+  const saving = p.wage * PLAYERS.loanWageShare;
+  return (
+    <div className="mt-2">
+      <Btn disabled={block !== null} onClick={onLoan}>
+        Ceder hasta fin de temporada
+      </Btn>
+      <p className={`mt-1 ${block ? 'text-amber-300' : 'text-neutral-400'}`}>
+        {block ??
+          `Ahorrás ${fmtWeekly(saving)} (el club que lo recibe paga el ${Math.round(PLAYERS.loanWageShare * 100)} % del sueldo) y liberás un lugar del plantel (quedan ${squadSize - 1}/${PLAYERS.maxSquad}). Vuelve a fin de temporada.`}
+      </p>
+    </div>
   );
 }
 
