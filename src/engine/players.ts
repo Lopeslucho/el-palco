@@ -1,0 +1,241 @@
+import { chance, int, normal, pick, range, weighted, type RngState } from './rng';
+import { MATCH, PLAYERS, TIERS, tierMid, type Tier } from './tiers.config';
+import type { Club, Game, Manager, Personality, Player, Pos, Style } from './types';
+import { reserveOvr, wRef } from './valuation';
+
+const FIRST = [
+  'Alfie', 'Archie', 'Ben', 'Callum', 'Charlie', 'Connor', 'Dan', 'Dylan', 'Eddie', 'Elliot', 'Finn', 'Freddie',
+  'George', 'Harry', 'Harvey', 'Isaac', 'Jack', 'Jake', 'James', 'Joe', 'Jordan', 'Kai', 'Kieran', 'Leo', 'Liam',
+  'Lewis', 'Luke', 'Mason', 'Max', 'Nathan', 'Noah', 'Oliver', 'Ollie', 'Owen', 'Reece', 'Rhys', 'Ryan', 'Sam',
+  'Scott', 'Sean', 'Theo', 'Toby', 'Tom', 'Tyler', 'Will', 'Zach', 'Aaron', 'Declan', 'Jamie', 'Marcus',
+] as const;
+const LAST = [
+  'Ashby', 'Barlow', 'Birch', 'Booth', 'Bramley', 'Brook', 'Carver', 'Cole', 'Cotton', 'Crane', 'Dawes', 'Denton',
+  'Ellery', 'Farrow', 'Fenn', 'Fletcher', 'Garside', 'Hale', 'Harker', 'Hollis', 'Hurst', 'Ingram', 'Kemp',
+  'Lacey', 'Lister', 'Lomax', 'Marsh', 'Mercer', 'Nash', 'Oakes', 'Parfitt', 'Pryce', 'Quayle', 'Radley',
+  'Rook', 'Sefton', 'Shaw', 'Slater', 'Tate', 'Thorne', 'Tolley', 'Vane', 'Wade', 'Walsh', 'Webb', 'Whitlock',
+  'Wilde', 'Yates', 'Ainsley', 'Calloway', 'Dunmore', 'Everitt', 'Hartley', 'Pemberton', 'Royle', 'Stanway',
+] as const;
+
+export function personName(rng: RngState): string {
+  return `${pick(rng, FIRST)} ${pick(rng, LAST)}`;
+}
+
+export const POSITIONS: readonly Pos[] = ['POR', 'DEF', 'MED', 'DEL'];
+/** Composición estándar de 20 jugadores (11 titulares + 9 suplentes). */
+export const STANDARD_ROSTER: readonly Pos[] = [
+  'POR', 'POR', 'DEF', 'DEF', 'DEF', 'DEF', 'DEF', 'DEF', 'MED', 'MED',
+  'MED', 'MED', 'MED', 'MED', 'DEL', 'DEL', 'DEL', 'DEL', 'MED', 'DEF',
+];
+
+export const clampOvr = (v: number): number => Math.max(20, Math.min(99, Math.round(v)));
+
+export interface MakePlayerOpts {
+  pos: Pos;
+  ovr: number;
+  age: number;
+  tier: Tier;
+  pot?: number;
+  wageMult?: number;
+  years?: number;
+}
+
+export function makePlayer(g: Game, o: MakePlayerOpts): Player {
+  const rng = g.rng;
+  const ovr = clampOvr(o.ovr);
+  const growth = o.age <= 21 ? int(rng, 4, 16) : o.age <= 24 ? int(rng, 1, 8) : o.age <= 28 ? int(rng, 0, 3) : 0;
+  const pot = clampOvr(Math.max(ovr, o.pot ?? ovr + growth));
+  const [ymin, ymax] = TIERS[o.tier].contractYears;
+  return {
+    id: g.nextId++,
+    name: personName(rng),
+    pos: o.pos,
+    age: o.age,
+    ovr,
+    pot,
+    wage: Math.round(wRef(ovr) * (o.wageMult ?? 1)),
+    years: o.years ?? int(rng, ymin, ymax),
+    bonuses: true,
+    clause: null,
+    relegationCut: false,
+    morale: int(rng, 58, 70),
+    personality: weighted(rng, PLAYERS.personality) as Personality,
+    injury: 0,
+    adaptDelta: 0,
+    adaptLeft: 0,
+    underpaid: false,
+    noRenew: false,
+    wantsOut: false,
+    paid: 0,
+    loanFrom: null,
+    loanShare: 1,
+    youth: false,
+    apps: 0,
+    goals: 0,
+  };
+}
+
+export function randomAge(rng: RngState): number {
+  return Math.round(Math.max(17, Math.min(35, 26 + normal(rng) * 4)));
+}
+
+/**
+ * Plantel estándar de 20: 11 titulares alrededor del OVR del equipo y 9 suplentes ~5 abajo.
+ * Su masa salarial a W_ref cae entre 95 % y 105 % de la masa semanal de la división (invariante 3).
+ */
+export function standardSquad(g: Game, tier: Tier, teamOvr: number): Player[] {
+  const out: Player[] = [];
+  STANDARD_ROSTER.forEach((pos, i) => {
+    const starter = i < 2 ? i === 0 : isStarterSlot(i);
+    const ovr = starter
+      ? teamOvr + range(g.rng, -PLAYERS.starterSpread, PLAYERS.starterSpread)
+      : reserveOvr(teamOvr) + range(g.rng, -PLAYERS.reserveSpread, PLAYERS.reserveSpread);
+    out.push(makePlayer(g, { pos, ovr, age: randomAge(g.rng), tier }));
+  });
+  return out;
+}
+
+/** Índices de STANDARD_ROSTER que son titulares en el 1-4-4-2. */
+function isStarterSlot(i: number): boolean {
+  return (i >= 2 && i <= 5) || (i >= 8 && i <= 11) || i === 14 || i === 15;
+}
+
+export function weeklyWages(club: Club): number {
+  return club.squad.reduce((s, p) => s + p.wage * (p.loanFrom ? p.loanShare : 1), 0);
+}
+
+/* ------------------------------------------------------------------ */
+/* Mejor XI                                                            */
+/* ------------------------------------------------------------------ */
+export interface XISlot {
+  player: Player | null;
+  pos: Pos;
+  eff: number;
+}
+
+export function effectiveOvr(p: Player): number {
+  return p.ovr + (p.adaptLeft > 0 ? p.adaptDelta : 0);
+}
+
+export function bestXI(club: Club): XISlot[] {
+  const avail = club.squad.filter((p) => p.injury <= 0);
+  const used = new Set<number>();
+  const out: XISlot[] = [];
+  for (const pos of POSITIONS) {
+    const k = MATCH.formation[pos];
+    const cands = avail.filter((p) => p.pos === pos).sort((a, b) => effectiveOvr(b) - effectiveOvr(a));
+    for (let i = 0; i < k; i++) {
+      const c = cands[i];
+      if (c) {
+        used.add(c.id);
+        out.push({ player: c, pos, eff: effectiveOvr(c) });
+      } else out.push({ player: null, pos, eff: 0 });
+    }
+  }
+  for (const slot of out) {
+    if (slot.player) continue;
+    const f = avail.filter((p) => !used.has(p.id)).sort((a, b) => effectiveOvr(b) - effectiveOvr(a))[0];
+    if (f) {
+      used.add(f.id);
+      slot.player = f;
+      slot.eff = effectiveOvr(f) - MATCH.outOfPosition;
+    } else slot.eff = MATCH.missingPlayer;
+  }
+  return out;
+}
+
+export function xiOvr(xi: XISlot[]): number {
+  return xi.reduce((s, x) => s + x.eff, 0) / xi.length;
+}
+
+export function teamOvr(club: Club): number {
+  return xiOvr(bestXI(club));
+}
+
+export function xiMorale(xi: XISlot[]): number {
+  const ps = xi.filter((x) => x.player);
+  if (ps.length === 0) return 50;
+  return ps.reduce((s, x) => s + (x.player as Player).morale, 0) / ps.length;
+}
+
+/* ------------------------------------------------------------------ */
+/* DT                                                                  */
+/* ------------------------------------------------------------------ */
+const STYLES: readonly Style[] = ['Posesión', 'Mixto', 'Directo'];
+
+export function makeManager(rng: RngState, tier: Tier, quality = 0): Manager {
+  const mean = 34 + (6 - tier) * 7 + quality;
+  const attr = (): number => Math.max(1, Math.min(99, Math.round(mean + normal(rng) * 8)));
+  const C = attr();
+  const M = attr();
+  const S = attr();
+  return {
+    name: personName(rng),
+    age: int(rng, 34, 62),
+    C,
+    M,
+    S,
+    pot: Math.min(99, Math.max(C, M, S) + int(rng, 8, 30)),
+    style: pick(rng, STYLES),
+    confidence: 60,
+    lastCourseSeason: 0,
+    styleAdaptLeft: 0,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Evolución anual                                                     */
+/* ------------------------------------------------------------------ */
+export function developPlayer(rng: RngState, p: Player, coachC: number, academy: number): void {
+  p.age += 1;
+  const coach = 0.8 + coachC / 250;
+  let d: number;
+  if (p.age <= 20) d = range(rng, 2, 5.5);
+  else if (p.age <= 23) d = range(rng, 1, 4);
+  else if (p.age <= 27) d = range(rng, -0.5, 2);
+  else if (p.age <= 30) d = range(rng, -1.5, 1);
+  else if (p.age <= 32) d = range(rng, -3, -0.5);
+  else d = range(rng, -4.5, -1.5);
+  if (d > 0) {
+    d *= coach * (p.youth ? 1 + academy * 0.04 : 1);
+    d = Math.min(d, Math.max(0, p.pot - p.ovr));
+  }
+  p.ovr = clampOvr(p.ovr + d);
+  if (p.ovr > p.pot) p.pot = p.ovr;
+}
+
+export function retires(rng: RngState, p: Player): boolean {
+  if (p.age >= PLAYERS.retireAlways) return true;
+  if (p.age < PLAYERS.retireFrom) return false;
+  return chance(rng, (p.age - PLAYERS.retireFrom + 1) * 0.25);
+}
+
+export function youthPlayer(g: Game, club: Club, pos: Pos): Player {
+  const base = tierMid(club.tier) - 13 + club.stadium.academy * 1.5;
+  const p = makePlayer(g, {
+    pos,
+    ovr: base + range(g.rng, -4, 4),
+    age: int(g.rng, 16, 18),
+    tier: club.tier,
+    years: 3,
+  });
+  p.pot = clampOvr(p.ovr + int(g.rng, 8, 22) + club.stadium.academy);
+  p.youth = true;
+  p.wage = Math.round(wRef(p.ovr) * PLAYERS.youthWageShare);
+  return p;
+}
+
+/** Posición más necesitada según la composición estándar. */
+export function neededPosition(club: Club): Pos {
+  const want: Record<Pos, number> = { POR: 2, DEF: 7, MED: 7, DEL: 4 };
+  let best: Pos = 'MED';
+  let gap = -Infinity;
+  for (const pos of POSITIONS) {
+    const g2 = (want[pos] - club.squad.filter((p) => p.pos === pos).length) / want[pos];
+    if (g2 > gap) {
+      gap = g2;
+      best = pos;
+    }
+  }
+  return best;
+}

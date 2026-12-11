@@ -1,0 +1,946 @@
+import { createRng, int, next, range, shuffle } from './rng';
+import {
+  APPROVAL,
+  CALENDAR,
+  ECONOMY,
+  MANAGER,
+  PLAYERS,
+  TIERS,
+  TIER_LIST,
+  LOWEST_TIER,
+  tierMid,
+  type Tier,
+} from './tiers.config';
+import {
+  CLUBS,
+  type Club,
+  type Decision,
+  type Directive,
+  type Game,
+  type MatchResult,
+  type Player,
+  type SeasonSummary,
+  type Style,
+  type TableRow,
+  type WeekReport,
+  type WorkKind,
+} from './types';
+import {
+  clampDiscount,
+  clampPrice,
+  collectSeasonTickets,
+  credit,
+  cupAttendance,
+  debit,
+  clubDebtCap,
+  fanCeiling,
+  leagueAttendance,
+  ledgerExpense,
+  ledgerIncome,
+  matchIncome,
+  namingOffer,
+  severanceCost,
+  sponsorOffers,
+  stdCapacity,
+  tvMerit,
+  weeklyRecurring,
+  worksQuote,
+} from './economy';
+import { aftermath, simulateMatch } from './match';
+import {
+  bestXI,
+  developPlayer,
+  makeManager,
+  retires,
+  standardSquad,
+  weeklyWages,
+  youthPlayer,
+  neededPosition,
+} from './players';
+import { aiDividend, aiManageSquad, aiPreseason, aiRenewOrRelease, ensureMinimumSquad } from './ai';
+import {
+  createRenewals,
+  generateBid,
+  generateProposals,
+  improveContract,
+  inWindow,
+  resolveBid,
+  resolveProposal,
+  resolveRenewal,
+} from './transfers';
+import { addDecision, addNews, clamp, club as getClub, fmtMoney, sortTable, standings, userClub } from './util';
+import { wRef } from './valuation';
+
+/* ------------------------------------------------------------------ */
+/* Creación                                                            */
+/* ------------------------------------------------------------------ */
+export interface CareerOptions {
+  seed: number;
+  /** Club elegido (por defecto, uno de N6). */
+  clubId?: string;
+  /** Solo para tests: división inicial del usuario. */
+  tier?: Tier;
+  /** Solo para tests: OVR del plantel inicial del usuario. */
+  squadOvr?: number;
+  /** Solo para tests: hinchada inicial del usuario. */
+  fanbase?: number;
+  /** Solo para tests: caja inicial del usuario. */
+  balance?: number;
+  userInCup?: boolean;
+}
+
+function emptyTables(): Record<Tier, Record<string, TableRow>> {
+  return { 1: {}, 2: {}, 3: {}, 4: {}, 5: {}, 6: {} };
+}
+
+function buildClub(g: Game, idx: number, tier: Tier, stature: number): Club {
+  const id = CLUBS[idx];
+  if (!id) throw new Error('club fuera de rango');
+  const rep = 0.2 + 0.6 * stature;
+  const comfort = clamp(0.3 + 0.4 * stature + range(g.rng, -0.05, 0.05), 0, 1);
+  const fanbase = Math.round(fanCeiling(tier, rep, comfort));
+  const capacity = Math.max(Math.round(stdCapacity(tier) * (0.8 + 0.5 * stature)), Math.round(fanbase * 1.2));
+  const t = TIERS[tier];
+  const teamOvr = t.ovrMin + (t.ovrMax - t.ovrMin) * (0.1 + 0.8 * stature) + range(g.rng, -1, 1);
+  const c: Club = {
+    id: id.id,
+    name: id.name,
+    short: id.short,
+    primary: id.primary,
+    secondary: id.secondary,
+    crest: id.crest,
+    stature,
+    tier,
+    isUser: false,
+    squad: [],
+    manager: makeManager(g.rng, tier),
+    balance: Math.round(t.annualRevenue * ECONOMY.startBalanceShare),
+    fanbase,
+    reputation: rep,
+    approval: APPROVAL.start + range(g.rng, -5, 5),
+    boycottStreak: 0,
+    worksApproval: 0,
+    pricing: { p: ECONOMY.defaultPrice, d: ECONOMY.defaultDiscount },
+    seasonTickets: 0,
+    stadium: { capacity, comfort, academy: int(g.rng, 0, 2), works: [] },
+    sponsor: null,
+    naming: null,
+    loans: [],
+    directive: 'Equilibrado',
+    transferBudget: 0,
+    wageBudget: 0,
+    adminWeeksLeft: null,
+    parachute: null,
+    fatigue: 0,
+    form: [],
+    ledger: {},
+    seasonNet: [],
+    pointsDeduction: 0,
+    contagionCooldown: 0,
+    expectedRank: 10,
+    stats: { promotions: 0, relegations: 0, titles: 0, cups: 0, contagions: 0, administrations: 0, underpaidCapped: 0 },
+  };
+  c.squad = standardSquad(g, tier, teamOvr);
+  c.squad.push(youthPlayer(g, c, neededPosition(c)), youthPlayer(g, c, neededPosition(c)));
+  c.wageBudget = Math.round(weeklyWages(c) * ECONOMY.startWageBudgetAi);
+  return c;
+}
+
+export function createCareer(opts: CareerOptions): Game {
+  const g: Game = {
+    version: 1,
+    seed: opts.seed,
+    rng: createRng(opts.seed),
+    season: 1,
+    year: CALENDAR.firstYear,
+    week: 1,
+    userId: '',
+    clubs: {},
+    divisions: { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] },
+    fixtures: { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] },
+    tables: emptyTables(),
+    cup: { round: 0, alive: [], winner: null, eliminated: {} },
+    playoffs: { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null },
+    continental: [],
+    decisions: [],
+    news: [],
+    history: [],
+    lastReport: null,
+    nextId: 1,
+    gameOver: null,
+    options: { userInCup: opts.userInCup ?? true },
+  };
+  const order = shuffle(g.rng, CLUBS.map((_, i) => i));
+  order.forEach((idx, i) => {
+    const tier = (1 + Math.floor(i / 20)) as Tier;
+    const stature = ((i % 20) + next(g.rng)) / 20;
+    const c = buildClub(g, idx, tier, 1 - stature);
+    g.clubs[c.id] = c;
+    g.divisions[tier].push(c.id);
+  });
+  const userTier = opts.tier ?? LOWEST_TIER;
+  let uid = opts.clubId;
+  if (!uid || !g.clubs[uid]) uid = g.divisions[userTier][Math.floor(g.divisions[userTier].length / 2)] as string;
+  const u = getClub(g, uid);
+  if (u.tier !== userTier) {
+    const other = getClub(g, g.divisions[userTier][10] as string);
+    g.divisions[u.tier] = g.divisions[u.tier].map((x) => (x === u.id ? other.id : x));
+    g.divisions[userTier] = g.divisions[userTier].map((x) => (x === other.id ? u.id : x));
+    other.tier = u.tier;
+    u.tier = userTier;
+  }
+  u.isUser = true;
+  g.userId = u.id;
+  if (opts.squadOvr !== undefined) u.squad = standardSquad(g, u.tier, opts.squadOvr);
+  else if (opts.tier !== undefined) u.squad = standardSquad(g, u.tier, tierMid(u.tier));
+  if (opts.fanbase !== undefined) u.fanbase = opts.fanbase;
+  u.stadium.capacity = Math.max(u.stadium.capacity, Math.round(u.fanbase * 1.3));
+  u.balance = opts.balance ?? Math.round(TIERS[u.tier].annualRevenue * ECONOMY.startBalanceShare);
+  u.approval = APPROVAL.start;
+  u.manager.confidence = MANAGER.startConfidence;
+  u.wageBudget = Math.round(weeklyWages(u) * ECONOMY.startWageBudgetUser);
+  u.transferBudget = Math.round(Math.max(0, u.balance) * ECONOMY.startTransferShare);
+  if (!g.options.userInCup) g.options.userInCup = false;
+  startSeason(g);
+  addNews(g, `Asumiste la presidencia de ${u.name}, en la ${TIERS[u.tier].name}.`);
+  return g;
+}
+
+/* ------------------------------------------------------------------ */
+/* Temporada                                                           */
+/* ------------------------------------------------------------------ */
+function roundRobin(ids: string[]): [string, string][][] {
+  const n = ids.length;
+  const arr = [...ids];
+  const rounds: [string, string][][] = [];
+  for (let r = 0; r < n - 1; r++) {
+    const pairs: [string, string][] = [];
+    for (let i = 0; i < n / 2; i++) {
+      const a = arr[i] as string;
+      const b = arr[n - 1 - i] as string;
+      pairs.push(r % 2 === 0 ? [a, b] : [b, a]);
+    }
+    rounds.push(pairs);
+    arr.splice(1, 0, arr.pop() as string);
+  }
+  return [...rounds, ...rounds.map((rd) => rd.map(([h, a]) => [a, h] as [string, string]))];
+}
+
+function expectedPoints(rank: number, home: boolean): number {
+  return APPROVAL.expectedPtsMean + (10.5 - rank) * APPROVAL.expectedPtsPerRank + (home ? APPROVAL.expectedPtsHome : -APPROVAL.expectedPtsHome);
+}
+
+export function startSeason(g: Game): void {
+  g.week = 1;
+  g.tables = emptyTables();
+  for (const t of TIER_LIST) {
+    g.fixtures[t] = roundRobin(shuffle(g.rng, [...g.divisions[t]]));
+    for (const id of g.divisions[t]) {
+      const c = getClub(g, id);
+      g.tables[t][id] = { id, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: -c.pointsDeduction };
+      if (c.pointsDeduction > 0 && c.isUser) addNews(g, `Arrancamos con ${c.pointsDeduction} puntos menos por sanción.`);
+      c.pointsDeduction = 0;
+    }
+    const byWage = [...g.divisions[t]].sort((a, b) => weeklyWages(getClub(g, b)) - weeklyWages(getClub(g, a)));
+    byWage.forEach((id, i) => (getClub(g, id).expectedRank = i + 1));
+    g.playoffs[t] = null;
+  }
+  const entrants = Object.keys(g.clubs).filter((id) => g.options.userInCup || id !== g.userId);
+  g.cup = { round: 0, alive: entrants, winner: null, eliminated: {} };
+  for (const c of Object.values(g.clubs)) {
+    c.ledger = {};
+    c.seasonTickets = 0;
+    c.worksApproval = 0;
+    c.form = [];
+    c.fatigue = 0;
+    for (const p of c.squad) {
+      p.apps = 0;
+      p.goals = 0;
+    }
+    if (c.isUser) userPreseason(g, c);
+    else aiPreseason(g, c);
+  }
+  for (const id of g.continental) credit(getClub(g, id), 'continental', ECONOMY.continentalEntry);
+}
+
+function userPreseason(g: Game, c: Club): void {
+  if (!c.sponsor) {
+    const offers = sponsorOffers(g.rng, c, c.expectedRank);
+    addDecision(g, {
+      kind: 'sponsor',
+      offers,
+      title: 'Elegí el sponsor principal',
+      body: `Hay tres propuestas para la camiseta de ${g.year}/${String(g.year + 1).slice(2)}.`,
+      options: offers.map((o, i) => ({
+        id: String(i),
+        label: o.name,
+        consequence:
+          o.kind === 'high1'
+            ? `${fmtMoney(o.annual)} por 1 año. Se renegocia el año que viene.`
+            : o.kind === 'fixed3'
+              ? `${fmtMoney(o.annual)} por año durante 3 años, pase lo que pase.`
+              : `${fmtMoney(o.annual)} por año (2 años) + ${fmtMoney(o.bonus)} si terminás ${o.target}° o mejor.`,
+      })),
+      defaultOption: '1',
+      expires: 1,
+    });
+  }
+  if (!c.naming && TIERS[c.tier].namingEnabled) {
+    const offer = namingOffer(g.rng, c);
+    if (offer)
+      addDecision(g, {
+        kind: 'naming',
+        offer,
+        title: 'Naming del estadio',
+        body: `${offer.name} quiere ponerle nombre al estadio.`,
+        options: [
+          { id: 'accept', label: 'Aceptar', consequence: `${fmtMoney(offer.annual)} por año durante ${offer.yearsLeft} años.` },
+          { id: 'reject', label: 'Rechazar', consequence: 'El estadio conserva su nombre. Vuelve a ofrecerse la próxima temporada.' },
+        ],
+        defaultOption: 'accept',
+        expires: 4,
+      });
+  }
+  c.transferBudget = Math.min(c.transferBudget, Math.max(0, c.balance));
+}
+
+/* ------------------------------------------------------------------ */
+/* Partidos                                                            */
+/* ------------------------------------------------------------------ */
+function recordTable(g: Game, tier: Tier, h: string, a: string, hg: number, ag: number): void {
+  const T = g.tables[tier];
+  const H = T[h];
+  const A = T[a];
+  if (!H || !A) return;
+  H.p++;
+  A.p++;
+  H.gf += hg;
+  H.ga += ag;
+  A.gf += ag;
+  A.ga += hg;
+  if (hg > ag) {
+    H.w++;
+    A.l++;
+    H.pts += 3;
+  } else if (hg < ag) {
+    A.w++;
+    H.l++;
+    A.pts += 3;
+  } else {
+    H.d++;
+    A.d++;
+    H.pts++;
+    A.pts++;
+  }
+}
+
+function payWinBonus(c: Club): void {
+  const amt = c.squad.filter((p) => p.bonuses && !p.loanFrom).reduce((s, p) => s + p.wage * PLAYERS.winBonusShare, 0);
+  debit(c, 'bonuses', amt);
+}
+
+function leagueEffects(g: Game, c: Club, gf: number, ga: number, home: boolean): void {
+  const pts = gf > ga ? 3 : gf === ga ? 1 : 0;
+  const exp = expectedPoints(c.expectedRank, home);
+  let delta = APPROVAL.resultK * (pts - exp);
+  if (home) {
+    const p = c.pricing.p;
+    delta += p > 1 ? -(p - 1) * APPROVAL.priceAboveK : (1 - p) * APPROVAL.priceBelowK;
+  }
+  c.approval = clamp(c.approval + delta, 0, 100);
+  c.manager.confidence = clamp(c.manager.confidence + MANAGER.confidenceK * 0.5 * (pts - exp), 0, 100);
+  if (pts === 3) payWinBonus(c);
+  c.boycottStreak = c.approval < APPROVAL.boycottLimit ? c.boycottStreak + 1 : 0;
+  if (c.boycottStreak >= APPROVAL.boycottMatches) {
+    c.boycottStreak = 0;
+    replaceManager(g, c, 'renunció por el boicot de la hinchada');
+    const best = [...c.squad].filter((p) => !p.loanFrom).sort((a, b) => b.ovr - a.ovr).slice(0, 2);
+    for (const p of best) p.wantsOut = true;
+    if (c.isUser) addNews(g, `Boicot: ${best.map((p) => p.name).join(' y ')} piden el traspaso.`);
+  }
+}
+
+function playLeague(g: Game, report: WeekReport): void {
+  const md = g.week - CALENDAR.leagueStart;
+  for (const t of TIER_LIST) {
+    const pairs = g.fixtures[t][md] ?? [];
+    for (const [h, a] of pairs) {
+      const home = getClub(g, h);
+      const away = getClub(g, a);
+      const { result, homeXI, awayXI } = simulateMatch(g, home, away, { comp: 'Liga', round: `Fecha ${md + 1}`, neutral: false, knockout: false });
+      const inc = matchIncome(home, leagueAttendance(home));
+      credit(home, 'gate', inc.gate);
+      credit(home, 'hospitality', inc.hospitality);
+      result.attendance = inc.attendance;
+      recordTable(g, t, h, a, result.hg, result.ag);
+      aftermath(g, home, homeXI, result.hg, result.ag, 'Liga');
+      aftermath(g, away, awayXI, result.ag, result.hg, 'Liga');
+      leagueEffects(g, home, result.hg, result.ag, true);
+      leagueEffects(g, away, result.ag, result.hg, false);
+      if (home.isUser || away.isUser) report.matches.push(result);
+    }
+  }
+}
+
+function knockout(g: Game, h: Club, a: Club, comp: 'Copa' | 'Playoff', round: string, neutral: boolean): MatchResult {
+  const { result, homeXI, awayXI } = simulateMatch(g, h, a, { comp, round, neutral, knockout: true });
+  if (!neutral) {
+    const inc = matchIncome(h, cupAttendance(h));
+    credit(h, comp === 'Copa' ? 'cup' : 'gate', inc.gate);
+    credit(h, 'hospitality', inc.hospitality);
+    result.attendance = inc.attendance;
+  }
+  aftermath(g, h, homeXI, result.hg, result.ag, comp);
+  aftermath(g, a, awayXI, result.ag, result.hg, comp);
+  return result;
+}
+
+const CUP_ROUNDS = ['Primera ronda', 'Segunda ronda', 'Tercera ronda', 'Octavos de final', 'Cuartos de final', 'Semifinal', 'Final'];
+
+function playCupRound(g: Game, report: WeekReport): void {
+  const cup = g.cup;
+  if (cup.winner || cup.alive.length < 2) return;
+  const r = cup.round;
+  const prize = (id: string, i: number): void => credit(getClub(g, id), 'cup', ECONOMY.cupPrizes[i] ?? 0);
+  const playRound = (ids: string[], label: string, prizeIdx: number, neutral: boolean): string[] => {
+    const winners: string[] = [];
+    for (let i = 0; i + 1 < ids.length; i += 2) {
+      const res = knockout(g, getClub(g, ids[i] as string), getClub(g, ids[i + 1] as string), 'Copa', label, neutral);
+      const w = res.winner as string;
+      const l = w === res.home ? res.away : res.home;
+      cup.eliminated[l] = label;
+      winners.push(w);
+      prize(w, prizeIdx);
+      if (res.home === g.userId || res.away === g.userId) report.matches.push(res);
+    }
+    return winners;
+  };
+  let alive = shuffle(g.rng, [...cup.alive]);
+  if (r === 0) {
+    const target = Math.pow(2, Math.floor(Math.log2(alive.length)));
+    const matches = alive.length - target;
+    const byes = [...alive].sort((x, y) => getClub(g, x).tier - getClub(g, y).tier || getClub(g, y).reputation - getClub(g, x).reputation).slice(0, alive.length - 2 * matches);
+    const playing = alive.filter((id) => !byes.includes(id));
+    alive = [...byes, ...playRound(playing, CUP_ROUNDS[0] as string, 0, false)];
+  } else if (r < 5) {
+    alive = playRound(alive, CUP_ROUNDS[r] as string, r, false);
+  } else {
+    const finalists = playRound(alive, CUP_ROUNDS[5] as string, 5, true);
+    alive = playRound(finalists, CUP_ROUNDS[6] as string, 6, true);
+    cup.winner = alive[0] ?? null;
+    if (cup.winner) {
+      const w = getClub(g, cup.winner);
+      w.stats.cups++;
+      w.approval = clamp(w.approval + APPROVAL.cupWin, 0, 100);
+      addNews(g, `${w.name} es campeón de la Copa Nacional.`);
+    }
+  }
+  cup.alive = alive;
+  cup.round++;
+}
+
+function playPlayoffs(g: Game, report: WeekReport, final: boolean): void {
+  for (const t of TIER_LIST) {
+    if (t === 1) continue;
+    if (!final) {
+      const table = standings(g, t);
+      const seeds = table.slice(2, 6).map((r) => r.id);
+      const finalists: string[] = [];
+      for (const [hi, lo] of [[0, 3], [1, 2]] as const) {
+        const res = knockout(g, getClub(g, seeds[hi] as string), getClub(g, seeds[lo] as string), 'Playoff', 'Semifinal play-off', false);
+        finalists.push(res.winner as string);
+        if (res.home === g.userId || res.away === g.userId) report.matches.push(res);
+      }
+      g.playoffs[t] = { seeds, finalists, winner: null };
+    } else {
+      const po = g.playoffs[t];
+      if (!po || po.finalists.length < 2) continue;
+      const res = knockout(g, getClub(g, po.finalists[0] as string), getClub(g, po.finalists[1] as string), 'Playoff', 'Final play-off', true);
+      po.winner = res.winner;
+      if (res.home === g.userId || res.away === g.userId) report.matches.push(res);
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Semana                                                              */
+/* ------------------------------------------------------------------ */
+function weeklyPlayers(g: Game, c: Club): void {
+  const xi = bestXI(c);
+  const xiIds = new Set(xi.map((x) => x.player?.id));
+  const M = PLAYERS.morale;
+  const last = c.form.slice(-5);
+  const formPts = last.length ? last.reduce((s, r) => s + (r === 'G' ? 3 : r === 'E' ? 1 : 0), 0) / last.length : 1.37;
+  const formAdj = clamp((formPts - 1.37) * M.formK, -8, 8);
+  for (const p of c.squad) {
+    if (p.injury > 0) p.injury--;
+    const starter = xiIds.has(p.id);
+    let target = M.base + (c.manager.M - 50) / 10 + formAdj + (starter ? M.starter : p.injury > 0 ? 0 : M.unused);
+    if (p.wantsOut) target += M.wantsOut;
+    if (starter && !p.loanFrom && p.wage < M.underpaidRatio * wRef(p.ovr)) {
+      if (!p.underpaid) c.stats.underpaidCapped++;
+      p.underpaid = true;
+      p.noRenew = true;
+    }
+    if (p.underpaid) target = Math.min(target, M.underpaidCap) + M.underpaidPull;
+    p.morale = clamp(p.morale + M.drift * (target - p.morale), 0, 100);
+    if (p.underpaid) p.morale = Math.min(p.morale, M.underpaidCap);
+  }
+  if (c.contagionCooldown > 0) c.contagionCooldown--;
+  const low = xi.filter((x) => x.player && x.player.morale < M.contagionThreshold).length;
+  if (low >= M.contagionCount && c.contagionCooldown === 0) {
+    for (const p of c.squad) if (p.morale >= M.contagionThreshold) p.morale = Math.max(0, p.morale - M.contagionHit);
+    c.contagionCooldown = M.contagionCooldown;
+    c.stats.contagions++;
+    if (c.isUser) addNews(g, `Contagio en el vestuario: ${low} titulares con la moral por el piso arrastran al resto.`);
+  }
+  c.fatigue = Math.max(0, c.fatigue - 0.5);
+}
+
+function progressWorks(g: Game, c: Club): void {
+  for (const w of c.stadium.works) w.weeksLeft--;
+  const done = c.stadium.works.filter((w) => w.weeksLeft <= 0);
+  c.stadium.works = c.stadium.works.filter((w) => w.weeksLeft > 0);
+  for (const w of done) {
+    if (w.kind === 'capacity') c.stadium.capacity += w.amount;
+    else if (w.kind === 'comfort') c.stadium.comfort = Math.min(1, c.stadium.comfort + w.amount);
+    else c.stadium.academy += 1;
+    const gain = Math.min(APPROVAL.worksGain, APPROVAL.worksCapPerSeason - c.worksApproval);
+    if (gain > 0) {
+      c.approval = clamp(c.approval + gain, 0, 100);
+      c.worksApproval += gain;
+    }
+    if (c.isUser) addNews(g, `Terminó la obra: ${WORK_NAMES[w.kind]}.`);
+  }
+}
+
+const WORK_NAMES: Record<WorkKind, string> = { capacity: 'ampliación de tribunas', comfort: 'comodidad y palcos', academy: 'cantera' };
+
+function checkAdministration(g: Game, c: Club, inRecess: boolean): void {
+  const cap = clubDebtCap(c);
+  if (c.balance >= -cap) {
+    c.adminWeeksLeft = null;
+    return;
+  }
+  if (inRecess) {
+    c.adminWeeksLeft = ECONOMY.adminAlertWeeks;
+    if (c.isUser) addNews(g, 'Alerta de Administración: la caja quedó bajo el tope de deuda en el receso. Tenés hasta la semana 4.');
+    return;
+  }
+  if (c.adminWeeksLeft === null) {
+    c.adminWeeksLeft = ECONOMY.adminAlertWeeks;
+    if (c.isUser) addNews(g, `Alerta de Administración: la deuda superó ${fmtMoney(cap)}. Tenés 4 semanas para volver bajo el tope.`);
+    return;
+  }
+  c.adminWeeksLeft--;
+  if (c.adminWeeksLeft > 0) return;
+  if (c.isUser) {
+    g.gameOver = { reason: 'El club entró en administración: cuatro semanas seguidas por debajo del tope de deuda.', season: g.season, week: g.week };
+    return;
+  }
+  c.stats.administrations++;
+  c.balance = -cap * ECONOMY.adminResetShare;
+  const row = g.tables[c.tier][c.id];
+  if (row) row.pts -= ECONOMY.aiAdministrationPoints;
+  c.adminWeeksLeft = null;
+}
+
+export function replaceManager(g: Game, c: Club, why: string): void {
+  const old = c.manager.name;
+  c.manager = makeManager(g.rng, c.tier, -4);
+  c.manager.confidence = MANAGER.startConfidence;
+  if (c.isUser) addNews(g, `${old} ${why}. Asume ${c.manager.name}.`);
+}
+
+function autoResolve(g: Game, filter: (d: Decision) => boolean, news: string[]): void {
+  const due = g.decisions.filter(filter);
+  for (const d of due) news.push(resolveDecision(g, d.id, d.defaultOption));
+}
+
+function windowsAndMarket(g: Game, u: Club): void {
+  const w = g.week;
+  if (w === CALENDAR.windows[0][0] || w === CALENDAR.windows[1][0]) {
+    generateProposals(g, u);
+    for (const c of Object.values(g.clubs)) {
+      const leaving = c.squad.filter((p) => p.wantsOut && !TIERS[c.tier].paidTransfers);
+      for (const p of leaving) {
+        c.squad.splice(c.squad.indexOf(p), 1);
+        if (c.isUser) addNews(g, `${p.name} rescindió y se fue libre.`);
+      }
+      ensureMinimumSquad(g, c);
+    }
+  }
+  if (inWindow(w)) generateBid(g, u);
+}
+
+/** Avanza una semana. El motor solo muta el Game recibido. */
+export function advanceWeek(g: Game): WeekReport {
+  const report: WeekReport = { season: g.season, week: g.week, matches: [], news: [], income: 0, expense: 0 };
+  if (g.gameOver) return report;
+  const u = userClub(g);
+  const before = { inc: ledgerIncome(u.ledger), exp: ledgerExpense(u.ledger) };
+  const newsStart = g.news.length;
+  autoResolve(g, (d) => d.expires <= g.week && d.kind === 'sponsor', report.news);
+  const w = g.week;
+
+  if (w === 1) {
+    for (const c of Object.values(g.clubs)) {
+      collectSeasonTickets(c);
+      c.approval = clamp(c.approval + c.pricing.d * APPROVAL.discountK, 0, 100);
+    }
+  }
+  windowsAndMarket(g, u);
+  if (w >= CALENDAR.leagueStart && w <= CALENDAR.leagueEnd) playLeague(g, report);
+  if ((CALENDAR.cupWeeks as readonly number[]).includes(w)) playCupRound(g, report);
+  if (w === CALENDAR.playoffSemis) playPlayoffs(g, report, false);
+  if (w === CALENDAR.playoffFinal) playPlayoffs(g, report, true);
+
+  for (const c of Object.values(g.clubs)) {
+    if (w >= CALENDAR.leagueStart && w <= CALENDAR.leagueEnd) c.approval += APPROVAL.weeklyReversion * (APPROVAL.neutral - c.approval);
+    weeklyRecurring(c, w);
+    progressWorks(g, c);
+    weeklyPlayers(g, c);
+    if (c.manager.confidence < MANAGER.resignBelow) replaceManager(g, c, 'renunció: no tenía más confianza');
+  }
+  if (w === CALENDAR.renewalFrom) createRenewals(g, u);
+  for (const c of Object.values(g.clubs)) checkAdministration(g, c, false);
+  autoResolve(g, (d) => d.expires <= w && d.kind !== 'sponsor' && d.kind !== 'renewal', report.news);
+
+  report.income = ledgerIncome(u.ledger) - before.inc;
+  report.expense = ledgerExpense(u.ledger) - before.exp;
+  if (w >= CALENDAR.playoffFinal) {
+    transition(g, report);
+  } else {
+    g.week++;
+  }
+  report.news.push(...g.news.slice(newsStart).map((n) => n.text));
+  g.lastReport = report;
+  return report;
+}
+
+/* ------------------------------------------------------------------ */
+/* Transición anual (4 pasos)                                          */
+/* ------------------------------------------------------------------ */
+interface Movement {
+  next: Tier;
+  promoted: boolean;
+  relegated: boolean;
+  position: number;
+}
+
+function movements(g: Game): Record<string, Movement> {
+  const out: Record<string, Movement> = {};
+  for (const t of TIER_LIST) {
+    const table = standings(g, t);
+    const po = g.playoffs[t];
+    table.forEach((row, i) => {
+      const pos = i + 1;
+      let nextTier: Tier = t;
+      let promoted = false;
+      let relegated = false;
+      if (t > 1 && (pos <= 2 || po?.winner === row.id)) {
+        nextTier = (t - 1) as Tier;
+        promoted = true;
+      } else if (pos >= 18) {
+        relegated = true;
+        if (t < LOWEST_TIER) nextTier = (t + 1) as Tier;
+      }
+      out[row.id] = { next: nextTier, promoted, relegated, position: pos };
+    });
+  }
+  return out;
+}
+
+function continentalRun(g: Game, c: Club): void {
+  let rounds = 0;
+  for (let i = 0; i < 4; i++) {
+    const ovr = bestXI(c).reduce((s, x) => s + x.eff, 0) / 11;
+    if (next(g.rng) < 1 / (1 + Math.exp(-(ovr - 89) / 3))) rounds++;
+    else break;
+  }
+  credit(c, 'continental', rounds * ECONOMY.continentalRound);
+}
+
+export function transition(g: Game, report: WeekReport): void {
+  const u = userClub(g);
+  autoResolve(g, () => true, report.news);
+  const mv = movements(g);
+
+  // Paso 1: premios TV, receso, aprobación, hinchada, DT, FFP y cláusula de descenso.
+  for (const c of Object.values(g.clubs)) {
+    const m = mv[c.id];
+    if (!m) continue;
+    credit(c, 'tvMerit', tvMerit(c.tier, m.position));
+    if (c.sponsor?.kind === 'objective' && c.sponsor.target !== null && m.position <= c.sponsor.target) credit(c, 'sponsor', c.sponsor.bonus);
+    if (g.continental.includes(c.id)) continentalRun(g, c);
+    weeklyRecurring(c, CALENDAR.playoffFinal + 1, CALENDAR.recessWeeks);
+    let a = c.approval + APPROVAL.positionK * (c.expectedRank - m.position);
+    if (m.promoted) a += APPROVAL.promotion;
+    if (m.relegated) a += APPROVAL.relegation;
+    if (m.position === 1) a += APPROVAL.title;
+    c.approval = clamp(APPROVAL.memory * clamp(a, 0, 100) + (1 - APPROVAL.memory) * APPROVAL.neutral, 0, 100);
+    const R = ECONOMY.reputation;
+    const repTarget = clamp(
+      0.5 + (R.positionSpan * (10.5 - m.position)) / 9.5 + R.overK * (c.expectedRank - m.position) + (m.promoted ? R.promotion : 0) - (m.relegated ? R.promotion : 0),
+      0,
+      1,
+    );
+    c.reputation = clamp(c.reputation + R.speed * (repTarget - c.reputation), 0, 1);
+    const ceiling = fanCeiling(m.next, c.reputation, c.stadium.comfort);
+    const rate = ceiling >= c.fanbase ? ECONOMY.fanConvergence : ECONOMY.fanConvergenceDown;
+    c.fanbase = Math.round(c.fanbase + rate * (ceiling - c.fanbase));
+    const dt = c.manager;
+    dt.confidence = clamp(dt.confidence + (c.expectedRank - m.position) * MANAGER.seasonConfidenceK + (m.promoted ? MANAGER.promotionConfidence : 0) - (m.relegated ? MANAGER.relegationConfidence : 0), 0, 100);
+    if (m.promoted || m.position < c.expectedRank) {
+      const gain = int(g.rng, MANAGER.progressGain[0], MANAGER.progressGain[1]);
+      dt.C = Math.min(dt.pot, dt.C + gain);
+      dt.M = Math.min(dt.pot, dt.M + int(g.rng, 0, gain));
+      dt.S = Math.min(dt.pot, dt.S + int(g.rng, 0, gain));
+    }
+    if (m.relegated) for (const p of c.squad) if (p.relegationCut) p.wage = Math.round(p.wage * (1 - PLAYERS.relegationCut));
+    if (m.promoted) c.stats.promotions++;
+    if (m.relegated) c.stats.relegations++;
+    if (m.position === 1) c.stats.titles++;
+    const net = ledgerIncome(c.ledger) - ledgerExpense(c.ledger);
+    c.seasonNet.push(net);
+    if (c.seasonNet.length > ECONOMY.ffpWindow) c.seasonNet.shift();
+    if (TIERS[c.tier].ffp) {
+      const deficit = -c.seasonNet.reduce((s, v) => s + v, 0);
+      const rev = TIERS[c.tier].annualRevenue;
+      if (deficit > rev * ECONOMY.ffpPointsThreshold) c.pointsDeduction += ECONOMY.ffpPoints;
+      if (deficit > rev * ECONOMY.ffpFineThreshold) debit(c, 'fines', rev * ECONOMY.ffpFine);
+    }
+  }
+  g.continental = standings(g, 1).slice(0, ECONOMY.continentalSlots).map((r) => r.id);
+
+  const um = mv[u.id];
+  const summary: SeasonSummary = {
+    season: g.season,
+    year: g.year,
+    tier: u.tier,
+    position: um?.position ?? 0,
+    points: g.tables[u.tier][u.id]?.pts ?? 0,
+    promoted: um?.promoted ?? false,
+    relegated: um?.relegated ?? false,
+    cup: g.cup.winner === u.id ? 'Campeón' : (g.cup.eliminated[u.id] ?? '—'),
+    net: ledgerIncome(u.ledger) - ledgerExpense(u.ledger),
+    balance: u.balance,
+    approval: u.approval,
+  };
+  g.history.push(summary);
+  if (um?.relegated && u.tier === LOWEST_TIER) {
+    g.gameOver = { reason: 'Descendimos de la Regional Amateur: el club quedó desafiliado.', season: g.season, week: g.week };
+    return;
+  }
+
+  // Paso 2: evolución, retiros y vencimientos.
+  for (const c of Object.values(g.clubs)) {
+    const keep: Player[] = [];
+    for (const p of c.squad) {
+      if (p.loanFrom) {
+        const origin = g.clubs[p.loanFrom];
+        p.loanFrom = null;
+        p.loanShare = 1;
+        if (origin) origin.squad.push(p);
+        continue;
+      }
+      developPlayer(g.rng, p, c.manager.C, c.stadium.academy);
+      if (retires(g.rng, p)) continue;
+      p.years -= 1;
+      if (p.years <= 0) {
+        if (c.isUser) continue;
+        if (!aiRenewOrRelease(g, c, p)) continue;
+      }
+      if (p.adaptLeft > 0) p.adaptLeft = 0;
+      keep.push(p);
+    }
+    c.squad = keep;
+    c.manager.age++;
+  }
+
+  // Paso 3: camada juvenil (3–5, tope 25) y mínimo de 16 con arquero de emergencia.
+  for (const c of Object.values(g.clubs)) {
+    const n = int(g.rng, PLAYERS.youthIntake[0], PLAYERS.youthIntake[1]);
+    for (let i = 0; i < n && c.squad.length < PLAYERS.maxSquad; i++) c.squad.push(youthPlayer(g, c, neededPosition(c)));
+    ensureMinimumSquad(g, c);
+  }
+
+  // Paso 4: balance anual y cambio de división (contratos conservan plazo y monto).
+  for (const c of Object.values(g.clubs)) {
+    const m = mv[c.id];
+    if (m) {
+      c.parachute = m.relegated && m.next !== c.tier ? c.tier : null;
+      c.tier = m.next;
+    }
+    for (const k of ['sponsor', 'naming'] as const) {
+      const ct = c[k];
+      if (!ct) continue;
+      ct.yearsLeft--;
+      if (ct.yearsLeft <= 0) c[k] = null;
+    }
+    checkAdministration(g, c, true);
+  }
+  for (const t of TIER_LIST) g.divisions[t] = Object.values(g.clubs).filter((c) => c.tier === t).map((c) => c.id);
+  for (const c of Object.values(g.clubs)) {
+    if (c.isUser) continue;
+    aiDividend(c);
+    aiManageSquad(g, c);
+  }
+  for (const c of Object.values(g.clubs)) ensureMinimumSquad(g, c);
+
+  if (um?.promoted) addNews(g, `¡Ascenso! ${u.name} jugará en la ${TIERS[u.tier].name}.`);
+  if (um?.relegated) addNews(g, `Descenso: ${u.name} jugará en la ${TIERS[u.tier].name}.`);
+  u.wageBudget = Math.max(u.wageBudget, Math.round(weeklyWages(u) * 1.05));
+  g.season++;
+  g.year++;
+  startSeason(g);
+}
+
+/* ------------------------------------------------------------------ */
+/* Acciones del presidente                                             */
+/* ------------------------------------------------------------------ */
+export type ActionResult = { ok: true; message: string } | { ok: false; message: string };
+
+export function resolveDecision(g: Game, id: number, option: string): string {
+  const i = g.decisions.findIndex((d) => d.id === id);
+  if (i < 0) return 'La decisión ya no está.';
+  const d = g.decisions[i] as Decision;
+  g.decisions.splice(i, 1);
+  const u = userClub(g);
+  switch (d.kind) {
+    case 'sponsor': {
+      const o = d.offers[Number(option)] ?? d.offers[1];
+      if (!o) return 'Sin sponsor.';
+      u.sponsor = { ...o };
+      return `Firmaste con ${o.name}: ${fmtMoney(o.annual)} por año.`;
+    }
+    case 'naming':
+      if (option === 'accept') {
+        u.naming = { ...d.offer };
+        return `El estadio lleva el nombre de ${d.offer.name}.`;
+      }
+      return 'Rechazaste el naming del estadio.';
+    case 'proposal':
+      return resolveProposal(g, d, option);
+    case 'bid':
+      return resolveBid(g, d, option);
+    case 'renewal':
+      return resolveRenewal(g, d, option);
+  }
+}
+
+export function setPricing(g: Game, p: number, d?: number): ActionResult {
+  const u = userClub(g);
+  u.pricing.p = clampPrice(p);
+  if (d !== undefined) {
+    if (g.week !== 1) return { ok: false, message: 'El descuento de abonos solo se define en la pretemporada, antes de la semana 1.' };
+    u.pricing.d = clampDiscount(d);
+  }
+  return { ok: true, message: 'Precios actualizados.' };
+}
+
+export function setDirective(g: Game, directive: Directive): ActionResult {
+  const u = userClub(g);
+  if (directive === 'Ganar Ya' && u.manager.confidence < MANAGER.ganarYaMin)
+    return { ok: false, message: `Ganar Ya requiere confianza del DT de ${MANAGER.ganarYaMin} o más.` };
+  u.directive = directive;
+  return { ok: true, message: `Directiva: ${directive}.` };
+}
+
+export function setBudgets(g: Game, transfer: number, wageWeekly: number): ActionResult {
+  const u = userClub(g);
+  u.transferBudget = Math.max(0, Math.round(transfer));
+  u.wageBudget = Math.max(0, Math.round(wageWeekly));
+  return { ok: true, message: 'Presupuestos actualizados.' };
+}
+
+export function courseCost(c: Club): number {
+  return TIERS[c.tier].annualRevenue * ECONOMY.managerCourseCost;
+}
+
+export function sendManagerToCourse(g: Game): ActionResult {
+  const u = userClub(g);
+  const m = u.manager;
+  if (m.lastCourseSeason === g.season) return { ok: false, message: 'El DT ya hizo un curso esta temporada.' };
+  const cost = courseCost(u);
+  debit(u, 'course', cost);
+  m.lastCourseSeason = g.season;
+  const [a, b] = MANAGER.courseGain;
+  m.C = Math.min(m.pot, m.C + int(g.rng, a, b));
+  m.M = Math.min(m.pot, m.M + int(g.rng, a, b));
+  m.S = Math.min(m.pot, m.S + int(g.rng, a, b));
+  return { ok: true, message: `${m.name} hizo el curso (${fmtMoney(cost)}). C ${m.C} · M ${m.M} · S ${m.S}.` };
+}
+
+export function requestStyleChange(g: Game, style: Style): ActionResult {
+  const u = userClub(g);
+  const m = u.manager;
+  if (m.style === style) return { ok: false, message: `Ya juega ${style}.` };
+  m.style = style;
+  m.confidence = clamp(m.confidence + MANAGER.styleChangeConfidence, 0, 100);
+  m.styleAdaptLeft = MANAGER.styleAdaptMatches;
+  return { ok: true, message: `Nuevo estilo: ${style}. Seis partidos de adaptación.` };
+}
+
+export function startWorks(g: Game, kind: WorkKind): ActionResult {
+  const u = userClub(g);
+  if (u.stadium.works.some((w) => w.kind === kind)) return { ok: false, message: 'Ya hay una obra de ese tipo en curso.' };
+  const q = worksQuote(u, kind);
+  if (!q.available) return { ok: false, message: 'No se puede mejorar más.' };
+  if (u.balance - q.cost < -clubDebtCap(u) * ECONOMY.spendFloorShare) return { ok: false, message: 'No alcanza la caja para esa obra.' };
+  debit(u, 'works', q.cost);
+  u.stadium.works.push({ kind, weeksLeft: q.weeks, cost: q.cost, amount: q.amount });
+  return { ok: true, message: `Obra iniciada: ${WORK_NAMES[kind]} (${q.weeks} semanas).` };
+}
+
+export function takeLoan(g: Game, amount: number): ActionResult {
+  const u = userClub(g);
+  if (!TIERS[u.tier].bankLoans) return { ok: false, message: 'Los bancos prestan desde la League Three.' };
+  const max = TIERS[u.tier].annualRevenue * ECONOMY.loanMaxRatio - u.loans.reduce((s, l) => s + l.weekly * l.weeksLeft, 0);
+  const principal = Math.min(amount, max);
+  if (principal <= 0) return { ok: false, message: 'El banco no presta más.' };
+  const weekly = (principal * (1 + ECONOMY.loanAnnualRate * (ECONOMY.loanWeeks / CALENDAR.weeks))) / ECONOMY.loanWeeks;
+  u.loans.push({ principal, weekly, weeksLeft: ECONOMY.loanWeeks });
+  u.balance += principal;
+  return { ok: true, message: `Préstamo de ${fmtMoney(principal)}: ${fmtMoney(weekly)} por semana durante 2 años.` };
+}
+
+export function releasePlayer(g: Game, playerId: number): ActionResult {
+  const u = userClub(g);
+  const p = u.squad.find((x) => x.id === playerId);
+  if (!p) return { ok: false, message: 'El jugador no está en el plantel.' };
+  if (p.loanFrom) return { ok: false, message: 'Es un cedido: vuelve solo a fin de temporada.' };
+  if (u.squad.length <= PLAYERS.minSquad) return { ok: false, message: `El plantel no puede bajar de ${PLAYERS.minSquad}.` };
+  const cost = severanceCost(p);
+  debit(u, 'severance', cost);
+  u.squad.splice(u.squad.indexOf(p), 1);
+  return { ok: true, message: `Rescindiste a ${p.name}: ${fmtMoney(cost)}.` };
+}
+
+export function improvePlayerContract(g: Game, playerId: number): ActionResult {
+  const u = userClub(g);
+  const p = u.squad.find((x) => x.id === playerId);
+  if (!p || p.loanFrom) return { ok: false, message: 'Jugador no disponible.' };
+  const before = p.wage;
+  if (!improveContract(g, u, p)) return { ok: false, message: `${p.name} no acepta o ya cobra lo justo.` };
+  return { ok: true, message: `${p.name} pasa de ${fmtMoney(before)} a ${fmtMoney(p.wage)} por semana.` };
+}
+
+export function fireManager(g: Game): ActionResult {
+  const u = userClub(g);
+  const cost = TIERS[u.tier].annualRevenue * MANAGER.fireCost;
+  debit(u, 'fines', cost);
+  replaceManager(g, u, 'fue despedido');
+  return { ok: true, message: `Indemnización: ${fmtMoney(cost)}.` };
+}
+
+/** Avanza hasta terminar la temporada actual (para tests y simulación rápida). */
+export function advanceSeason(g: Game, onWeek?: (g: Game) => void): void {
+  const s = g.season;
+  while (!g.gameOver && g.season === s) {
+    onWeek?.(g);
+    advanceWeek(g);
+  }
+}
+
+export { sortTable };

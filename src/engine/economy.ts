@@ -1,0 +1,317 @@
+import { pick, range, type RngState } from './rng';
+import {
+  APPROVAL_BANDS,
+  CALENDAR,
+  ECONOMY,
+  TIERS,
+  type ApprovalBand,
+  type Tier,
+} from './tiers.config';
+import type { Club, Contract, Ledger, LedgerKey } from './types';
+import { weeklyWages } from './players';
+import { roundMoney } from './valuation';
+
+/* ------------------------------------------------------------------ */
+/* Aprobación                                                          */
+/* ------------------------------------------------------------------ */
+export function approvalBand(approval: number): ApprovalBand {
+  for (const b of APPROVAL_BANDS) if (approval >= b.min) return b;
+  return APPROVAL_BANDS[APPROVAL_BANDS.length - 1] as ApprovalBand;
+}
+
+/* ------------------------------------------------------------------ */
+/* Precios y demanda                                                   */
+/* ------------------------------------------------------------------ */
+export const clampPrice = (p: number): number => Math.max(ECONOMY.priceMin, Math.min(ECONOMY.priceMax, p));
+export const clampDiscount = (d: number): number => Math.max(ECONOMY.discountMin, Math.min(ECONOMY.discountMax, d));
+
+/** E(p) = 1 + 0.35·(1 − p) si p ≤ 1; si no p^−2.2. */
+export function elasticity(p: number): number {
+  return p <= 1 ? 1 + ECONOMY.elasticityBelow * (1 - p) : Math.pow(p, ECONOMY.elasticityAbove);
+}
+
+export const repFactor = (rep: number): number => ECONOMY.repBase + ECONOMY.repSlope * rep;
+export const comfortFactor = (comfort: number): number => ECONOMY.comfortBase + ECONOMY.comfortSlope * comfort;
+
+/** Techo visible de hinchada: BaseDiv × (0.70 + 0.60·Rep) × (0.85 + 0.30·Comodidad). */
+export function fanCeiling(tier: Tier, rep: number, comfort: number): number {
+  return TIERS[tier].avgAttendance * repFactor(rep) * comfortFactor(comfort);
+}
+
+export function stdCapacity(tier: Tier): number {
+  return Math.round(TIERS[tier].avgAttendance * ECONOMY.stdCapacityFactor);
+}
+
+/** Consumo por asistente (incluye palcos): consumoBase × (0.85 + 0.30·comodidad). */
+export function consumptionPerHead(tier: Tier, comfort: number): number {
+  return TIERS[tier].consumption * comfortFactor(comfort);
+}
+
+export function ticketPrice(club: Club): number {
+  return TIERS[club.tier].refTicket * club.pricing.p;
+}
+
+/** Abonados: hinchada × cuota × E(p·(1−d)) × multiplicador de aprobación. */
+export function seasonTicketHolders(club: Club): number {
+  const pst = club.pricing.p * (1 - club.pricing.d);
+  const h = club.fanbase * ECONOMY.seasonTicketShare * elasticity(pst) * approvalBand(club.approval).seasonTickets;
+  return Math.round(Math.min(h, club.stadium.capacity * ECONOMY.seasonTicketCapShare));
+}
+
+export interface Attendance {
+  attendance: number;
+  holdersPresent: number;
+  walkups: number;
+}
+
+/** Asistencia de liga: los abonados ocupan su lugar; la entrada suelta es solo para el resto. */
+export function leagueAttendance(club: Club): Attendance {
+  const band = approvalBand(club.approval);
+  let cap = club.stadium.capacity;
+  if (band.attendanceCap !== null) cap = Math.min(cap, club.fanbase * band.attendanceCap);
+  const demand = club.fanbase * elasticity(club.pricing.p) * band.attendance;
+  const holdersPresent = Math.min(club.seasonTickets, cap);
+  const walkups = Math.max(0, Math.min(demand - club.seasonTickets, cap - holdersPresent));
+  return {
+    attendance: Math.round(holdersPresent + walkups),
+    holdersPresent: Math.round(holdersPresent),
+    walkups: Math.round(walkups),
+  };
+}
+
+/** Copa: el abono no cubre, todos pagan entrada. */
+export function cupAttendance(club: Club): Attendance {
+  const band = approvalBand(club.approval);
+  let cap = club.stadium.capacity;
+  if (band.attendanceCap !== null) cap = Math.min(cap, club.fanbase * band.attendanceCap);
+  const a = Math.round(Math.min(cap, club.fanbase * elasticity(club.pricing.p) * band.attendance));
+  return { attendance: a, holdersPresent: 0, walkups: a };
+}
+
+export interface GateIncome extends Attendance {
+  gate: number;
+  hospitality: number;
+}
+
+export function matchIncome(club: Club, att: Attendance): GateIncome {
+  return {
+    ...att,
+    gate: att.walkups * ticketPrice(club),
+    hospitality: att.attendance * consumptionPerHead(club.tier, club.stadium.comfort),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Bloque no-taquilla                                                  */
+/* ------------------------------------------------------------------ */
+export const tvAnnual = (tier: Tier): number => TIERS[tier].nonGateBlock * ECONOMY.tvShare;
+export const tvFixedPerMatchday = (tier: Tier): number => (tvAnnual(tier) * ECONOMY.tvFixed) / CALENDAR.matchdays;
+
+/** Mérito por puesto: lineal de 1.5 (1°) a 0.5 (20°), media exacta 1.0. */
+export function tvMerit(tier: Tier, position: number, teams = 20): number {
+  const mid = (teams + 1) / 2;
+  const f = 1 + (ECONOMY.tvMeritSpread * (mid - position)) / (mid - 1);
+  return tvAnnual(tier) * ECONOMY.tvMerit * f;
+}
+
+export function sponsorBase(tier: Tier): number {
+  return TIERS[tier].nonGateBlock * TIERS[tier].sponsorShare;
+}
+
+export function namingBase(tier: Tier): number {
+  return TIERS[tier].namingEnabled ? TIERS[tier].nonGateBlock * ECONOMY.namingShare : 0;
+}
+
+/** Camisetas: 10 % × Hinchada/Base × factorAprobación × factorReputación. */
+export function merchAnnual(club: Club): number {
+  const t = TIERS[club.tier];
+  return (
+    t.nonGateBlock *
+    ECONOMY.merchShare *
+    (club.fanbase / t.avgAttendance) *
+    approvalBand(club.approval).merch *
+    repFactor(club.reputation)
+  );
+}
+
+const SPONSOR_NAMES = [
+  'Halden Freight', 'Corvex Telecom', 'Brightwell Bank', 'Marlo Motors', 'Tessaline Energy', 'Quarry & Finch',
+  'Northgate Ales', 'Pemberley Foods', 'Orbis Insurance', 'Vantor Logistics', 'Greystone Homes', 'Kestle Cars',
+  'Redfern Bakery', 'Aldwick Builders', 'Lumora Tech', 'Copperline Rail',
+] as const;
+
+export function sponsorOffers(rng: RngState, club: Club, expectedRank: number): Contract[] {
+  const base = sponsorBase(club.tier) * repFactor(club.reputation) * approvalBand(club.approval).sponsors;
+  const o = ECONOMY.sponsorOffers;
+  const names = [pick(rng, SPONSOR_NAMES), pick(rng, SPONSOR_NAMES), pick(rng, SPONSOR_NAMES)];
+  const target = Math.max(1, Math.min(18, Math.round(expectedRank)));
+  return [
+    { name: names[0] as string, kind: 'high1', annual: roundMoney(base * o.high1.mult), yearsLeft: o.high1.years, bonus: 0, target: null },
+    { name: names[1] as string, kind: 'fixed3', annual: roundMoney(base * o.fixed3.mult), yearsLeft: o.fixed3.years, bonus: 0, target: null },
+    {
+      name: names[2] as string,
+      kind: 'objective',
+      annual: roundMoney(base * o.objective.mult),
+      yearsLeft: o.objective.years,
+      bonus: roundMoney(base * o.objective.bonus),
+      target,
+    },
+  ];
+}
+
+export function namingOffer(rng: RngState, club: Club): Contract | null {
+  const b = namingBase(club.tier);
+  if (b <= 0) return null;
+  const amt = b * repFactor(club.reputation) * approvalBand(club.approval).sponsors * range(rng, 1 - ECONOMY.offerNoise, 1 + ECONOMY.offerNoise);
+  return { name: pick(rng, SPONSOR_NAMES), kind: 'naming', annual: roundMoney(amt), yearsLeft: ECONOMY.namingYears, bonus: 0, target: null };
+}
+
+/* ------------------------------------------------------------------ */
+/* Costos                                                              */
+/* ------------------------------------------------------------------ */
+export function infraWeekly(club: Club): number {
+  const t = TIERS[club.tier];
+  const comfort = ECONOMY.infraComfortBase + ECONOMY.infraComfortSlope * club.stadium.comfort;
+  // Un estadio sobredimensionado (club que bajó varias divisiones) cierra sectores: el costo se topea.
+  const ratio = Math.min(ECONOMY.infraCapRatioMax, club.stadium.capacity / stdCapacity(club.tier));
+  const cap = ECONOMY.infraFixed + (1 - ECONOMY.infraFixed) * ratio;
+  return t.weeklyInfraStaff * comfort * cap * (1 + club.stadium.academy * ECONOMY.infraAcademy);
+}
+
+export const debtCap = (tier: Tier): number => TIERS[tier].annualRevenue * ECONOMY.debtCapRatio;
+
+/** Tope de deuda del club: el de su división, o el de la anterior la temporada siguiente a un descenso. */
+export function clubDebtCap(club: Club): number {
+  return Math.max(debtCap(club.tier), club.parachute ? debtCap(club.parachute) : 0);
+}
+
+/* ------------------------------------------------------------------ */
+/* Obras                                                               */
+/* ------------------------------------------------------------------ */
+export interface WorksQuote {
+  kind: 'capacity' | 'comfort' | 'academy';
+  cost: number;
+  weeks: number;
+  amount: number;
+  available: boolean;
+}
+
+export function worksQuote(club: Club, kind: WorksQuote['kind']): WorksQuote {
+  const W = ECONOMY.works;
+  const rev = TIERS[club.tier].annualRevenue;
+  if (kind === 'capacity') {
+    const seats = Math.round(Math.max(stdCapacity(club.tier) * W.capacity.minStep, club.stadium.capacity * W.capacity.step));
+    const cost = roundMoney(seats * TIERS[club.tier].refTicket * ECONOMY.capacityCostGames * W.capacity.costPerSeatFactor);
+    return { kind, cost, weeks: W.capacity.weeks, amount: seats, available: true };
+  }
+  if (kind === 'comfort') {
+    return { kind, cost: roundMoney(rev * W.comfort.cost), weeks: W.comfort.weeks, amount: W.comfort.step, available: club.stadium.comfort < 1 - 1e-9 };
+  }
+  return { kind, cost: roundMoney(rev * W.academy.cost), weeks: W.academy.weeks, amount: 1, available: club.stadium.academy < W.academy.max };
+}
+
+/* ------------------------------------------------------------------ */
+/* Libro mayor                                                         */
+/* ------------------------------------------------------------------ */
+export const INCOME_KEYS: readonly LedgerKey[] = [
+  'tv', 'tvMerit', 'sponsor', 'merch', 'naming', 'seasonTickets', 'gate', 'hospitality', 'cup', 'prizes', 'transfersIn', 'continental',
+];
+export const EXPENSE_KEYS: readonly LedgerKey[] = [
+  'wages', 'bonuses', 'infra', 'interest', 'transfersOut', 'signing', 'severance', 'loans', 'fines', 'works', 'course',
+];
+
+export function credit(club: Club, key: LedgerKey, amount: number): void {
+  if (!Number.isFinite(amount) || amount === 0) return;
+  club.balance += amount;
+  club.ledger[key] = (club.ledger[key] ?? 0) + amount;
+}
+
+export function debit(club: Club, key: LedgerKey, amount: number): void {
+  if (!Number.isFinite(amount) || amount === 0) return;
+  club.balance -= amount;
+  club.ledger[key] = (club.ledger[key] ?? 0) + amount;
+}
+
+export const sumKeys = (l: Ledger, keys: readonly LedgerKey[]): number => keys.reduce((s, k) => s + (l[k] ?? 0), 0);
+export const ledgerIncome = (l: Ledger): number => sumKeys(l, INCOME_KEYS);
+export const ledgerExpense = (l: Ledger): number => sumKeys(l, EXPENSE_KEYS);
+
+/* ------------------------------------------------------------------ */
+/* Flujos                                                              */
+/* ------------------------------------------------------------------ */
+export function collectSeasonTickets(club: Club): number {
+  club.seasonTickets = seasonTicketHolders(club);
+  const amount = club.seasonTickets * ticketPrice(club) * (1 - club.pricing.d) * CALENDAR.homeGames;
+  credit(club, 'seasonTickets', amount);
+  return amount;
+}
+
+export function weeklyCommercial(club: Club): number {
+  return ((club.sponsor?.annual ?? 0) + (club.naming?.annual ?? 0)) / CALENDAR.weeks + merchAnnual(club) / CALENDAR.weeks;
+}
+
+/** Ingresos y costos recurrentes de una semana (sin taquilla). */
+export function weeklyRecurring(club: Club, week: number, weeks = 1): void {
+  if (week >= CALENDAR.leagueStart && week <= CALENDAR.leagueEnd) credit(club, 'tv', tvFixedPerMatchday(club.tier) * weeks);
+  credit(club, 'sponsor', ((club.sponsor?.annual ?? 0) / CALENDAR.weeks) * weeks);
+  credit(club, 'naming', ((club.naming?.annual ?? 0) / CALENDAR.weeks) * weeks);
+  credit(club, 'merch', (merchAnnual(club) / CALENDAR.weeks) * weeks);
+  debit(club, 'wages', weeklyWages(club) * weeks);
+  debit(club, 'infra', infraWeekly(club) * weeks);
+  let loanPay = 0;
+  for (const l of club.loans) {
+    const n = Math.min(weeks, l.weeksLeft);
+    loanPay += l.weekly * n;
+    l.weeksLeft -= n;
+  }
+  club.loans = club.loans.filter((l) => l.weeksLeft > 0);
+  debit(club, 'loans', loanPay);
+  if (club.balance < 0) debit(club, 'interest', -club.balance * (Math.pow(1 + ECONOMY.weeklyInterest, weeks) - 1));
+}
+
+/* ------------------------------------------------------------------ */
+/* Proyecciones y anclas                                               */
+/* ------------------------------------------------------------------ */
+export interface AnnualBreakdown {
+  tv: number;
+  sponsor: number;
+  merch: number;
+  naming: number;
+  seasonTickets: number;
+  gate: number;
+  hospitality: number;
+  total: number;
+}
+
+/** Ingreso anual esperado de un club con su estado actual (mérito TV medio). */
+export function projectAnnual(club: Club, sponsorAnnual?: number, namingAnnual?: number): AnnualBreakdown {
+  const holders = seasonTicketHolders(club);
+  const probe: Club = { ...club, seasonTickets: holders };
+  const inc = matchIncome(probe, leagueAttendance(probe));
+  const tv = tvAnnual(club.tier);
+  const sponsor = sponsorAnnual ?? club.sponsor?.annual ?? sponsorBase(club.tier);
+  const naming = namingAnnual ?? club.naming?.annual ?? 0;
+  const merch = merchAnnual(club);
+  const seasonTickets = holders * ticketPrice(club) * (1 - club.pricing.d) * CALENDAR.homeGames;
+  const gate = inc.gate * CALENDAR.homeGames;
+  const hospitality = inc.hospitality * CALENDAR.homeGames;
+  return {
+    tv,
+    sponsor,
+    merch,
+    naming,
+    seasonTickets,
+    gate,
+    hospitality,
+    total: tv + sponsor + merch + naming + seasonTickets + gate + hospitality,
+  };
+}
+
+/** Rescisión: se paga esta fracción de lo que resta de contrato (mínimo un año). */
+export function severanceCost(p: { wage: number; years: number }): number {
+  return p.wage * CALENDAR.weeks * Math.max(1, p.years) * ECONOMY.severanceShare;
+}
+
+export function annualCosts(club: Club): number {
+  return (weeklyWages(club) + infraWeekly(club)) * CALENDAR.weeks;
+}

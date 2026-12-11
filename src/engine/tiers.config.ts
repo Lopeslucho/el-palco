@@ -1,0 +1,399 @@
+/**
+ * Todas las anclas económicas y constantes de balance del juego.
+ * Regla: ningún otro archivo del motor define números de economía.
+ */
+
+export type Tier = 1 | 2 | 3 | 4 | 5 | 6;
+export const TIER_LIST: readonly Tier[] = [1, 2, 3, 4, 5, 6];
+export const LOWEST_TIER: Tier = 6;
+
+export interface TierConfig {
+  tier: Tier;
+  code: string;
+  name: string;
+  ovrMin: number;
+  ovrMax: number;
+  /** Ingreso total anual de referencia. */
+  annualRevenue: number;
+  /** Asistencia media de referencia (BaseDiv). */
+  avgAttendance: number;
+  /** Entrada de referencia P_ref. */
+  refTicket: number;
+  /** Consumo base por asistente (incluye palcos). */
+  consumption: number;
+  /** Bloque no-taquilla anual (TV + comercial). */
+  nonGateBlock: number;
+  weeklyWageBill: number;
+  weeklyInfraStaff: number;
+  sponsorShare: number;
+  namingEnabled: boolean;
+  paidTransfers: boolean;
+  bankLoans: boolean;
+  ffp: boolean;
+  continental: boolean;
+  contractYears: readonly [number, number];
+}
+
+export const TIERS: Record<Tier, TierConfig> = {
+  6: {
+    tier: 6, code: 'N6', name: 'Regional Amateur', ovrMin: 35, ovrMax: 44,
+    annualRevenue: 120_000, avgAttendance: 400, refTicket: 7, consumption: 3, nonGateBlock: 44_000,
+    weeklyWageBill: 1_500, weeklyInfraStaff: 700, sponsorShare: 0.35,
+    namingEnabled: false, paidTransfers: false, bankLoans: false, ffp: false, continental: false, contractYears: [1, 3],
+  },
+  5: {
+    tier: 5, code: 'N5', name: 'Semi-Pro League', ovrMin: 45, ovrMax: 54,
+    annualRevenue: 500_000, avgAttendance: 1_200, refTicket: 10, consumption: 5, nonGateBlock: 158_000,
+    weeklyWageBill: 6_200, weeklyInfraStaff: 3_200, sponsorShare: 0.35,
+    namingEnabled: false, paidTransfers: false, bankLoans: false, ffp: false, continental: false, contractYears: [1, 3],
+  },
+  4: {
+    tier: 4, code: 'N4', name: 'League Three', ovrMin: 55, ovrMax: 64,
+    annualRevenue: 2_500_000, avgAttendance: 3_500, refTicket: 15, consumption: 7, nonGateBlock: 1_037_000,
+    weeklyWageBill: 31_000, weeklyInfraStaff: 16_000, sponsorShare: 0.25,
+    namingEnabled: true, paidTransfers: true, bankLoans: true, ffp: false, continental: false, contractYears: [2, 4],
+  },
+  3: {
+    tier: 3, code: 'N3', name: 'League Two', ovrMin: 65, ovrMax: 74,
+    annualRevenue: 10_000_000, avgAttendance: 8_500, refTicket: 21, consumption: 9, nonGateBlock: 5_155_000,
+    weeklyWageBill: 125_000, weeklyInfraStaff: 65_000, sponsorShare: 0.25,
+    namingEnabled: true, paidTransfers: true, bankLoans: true, ffp: false, continental: false, contractYears: [2, 4],
+  },
+  2: {
+    tier: 2, code: 'N2', name: 'Championship', ovrMin: 75, ovrMax: 84,
+    annualRevenue: 35_000_000, avgAttendance: 18_000, refTicket: 28, consumption: 12, nonGateBlock: 21_320_000,
+    weeklyWageBill: 450_000, weeklyInfraStaff: 225_000, sponsorShare: 0.25,
+    namingEnabled: true, paidTransfers: true, bankLoans: true, ffp: true, continental: true, contractYears: [2, 4],
+  },
+  1: {
+    tier: 1, code: 'N1', name: 'Premier League', ovrMin: 85, ovrMax: 95,
+    annualRevenue: 120_000_000, avgAttendance: 38_000, refTicket: 40, consumption: 15, nonGateBlock: 80_290_000,
+    weeklyWageBill: 1_600_000, weeklyInfraStaff: 750_000, sponsorShare: 0.25,
+    namingEnabled: true, paidTransfers: true, bankLoans: true, ffp: true, continental: true, contractYears: [2, 4],
+  },
+};
+
+export const tierMid = (t: Tier): number => (TIERS[t].ovrMin + TIERS[t].ovrMax) / 2;
+
+/* ------------------------------------------------------------------ */
+/* Calendario                                                          */
+/* ------------------------------------------------------------------ */
+export const CALENDAR = {
+  weeks: 52,
+  preseason: [1, 4] as const,
+  leagueStart: 5,
+  leagueEnd: 42,
+  matchdays: 38,
+  playoffSemis: 43,
+  playoffFinal: 44,
+  recessWeeks: 8,
+  cupWeeks: [10, 16, 22, 28, 34, 40] as const,
+  windows: [[1, 4], [24, 27]] as const,
+  renewalFrom: 30,
+  homeGames: 19,
+  firstYear: 2026,
+};
+
+/* ------------------------------------------------------------------ */
+/* Economía                                                            */
+/* ------------------------------------------------------------------ */
+export const ECONOMY = {
+  /** Demanda E(p): 1 + 0.35·(1 − p) si p ≤ 1; si no, p^−2.2. */
+  elasticityBelow: 0.35,
+  elasticityAbove: -2.2,
+  /** Techo de hinchada: (0.70 + 0.60·Rep) × (0.85 + 0.30·Comodidad). */
+  repBase: 0.7,
+  repSlope: 0.6,
+  comfortBase: 0.85,
+  comfortSlope: 0.3,
+  /** Los abonados no ocupan más que esta fracción del estadio. */
+  seasonTicketCapShare: 0.95,
+  /** Ruido de las ofertas comerciales (±). */
+  offerNoise: 0.05,
+  /** Costo de ampliar: butacas × entrada × este número de partidos equivalentes. */
+  capacityCostGames: 25,
+  /** Caja inicial de cada club, como fracción del ingreso anual. */
+  startBalanceShare: 0.15,
+  /** Margen inicial del presupuesto salarial sobre la masa real (IA / usuario). */
+  startWageBudgetAi: 1.08,
+  startWageBudgetUser: 1.1,
+  startTransferShare: 0.3,
+  /** Un gasto (fichaje, obra) no puede dejar la caja por debajo de esta fracción del tope de deuda. */
+  spendFloorShare: 0.5,
+  /** Tras la administración de un club IA, su caja queda en esta fracción del tope. */
+  adminResetShare: 0.5,
+  tvShare: 0.55,
+  tvFixed: 0.6,
+  tvMerit: 0.4,
+  /** Mérito por posición: lineal de (1 + spread) a (1 − spread), media 1.0. */
+  tvMeritSpread: 0.5,
+  merchShare: 0.1,
+  namingShare: 0.1,
+  debtCapRatio: 0.35,
+  weeklyInterest: 0.0022,
+  adminAlertWeeks: 4,
+  priceMin: 0.7,
+  priceMax: 1.5,
+  discountMin: 0,
+  discountMax: 0.25,
+  /** Proporción de la hinchada que saca abono a precio de referencia. */
+  seasonTicketShare: 0.4,
+  fanConvergence: 0.25,
+  /** Convergencia anual cuando la hinchada está por encima del techo (tras un descenso). */
+  fanConvergenceDown: 0.25,
+  /** Reputación: objetivo por puesto final (±span), sobre-rendimiento, ascenso; velocidad anual. */
+  reputation: { positionSpan: 0.3, overK: 0.01, promotion: 0.1, speed: 0.3 },
+  comfortStd: 0.5,
+  repStd: 0.5,
+  /** Capacidad estándar = asistencia media × este factor. */
+  stdCapacityFactor: 1.6,
+  defaultPrice: 1,
+  defaultDiscount: 0.1,
+  sponsorOffers: {
+    high1: { mult: 1.15, years: 1 },
+    fixed3: { mult: 1.0, years: 3 },
+    objective: { mult: 0.8, bonus: 0.45, years: 2 },
+  },
+  namingYears: 5,
+  severanceShare: 0.5,
+  managerCourseCost: 0.02,
+  /** Préstamo bancario: tope sobre ingreso anual, interés anual y plazo en semanas. */
+  loanMaxRatio: 0.25,
+  loanAnnualRate: 0.08,
+  loanWeeks: 104,
+  ffpWindow: 3,
+  ffpFineThreshold: 0.15,
+  ffpPointsThreshold: 0.3,
+  ffpFine: 0.05,
+  ffpPoints: 6,
+  /** Premios de copa (absolutos, fuera de las anclas). Índice = ronda ganada. */
+  cupPrizes: [5_000, 12_000, 30_000, 70_000, 160_000, 400_000, 1_200_000] as const,
+  continentalEntry: 5_000_000,
+  continentalRound: 4_000_000,
+  continentalSlots: 4,
+  aiAdministrationPoints: 9,
+  /** Obras: costo relativo al ingreso anual de la división y semanas. */
+  works: {
+    capacity: { costPerSeatFactor: 0.9, step: 0.25, minStep: 0.08, weeks: 12 },
+    comfort: { cost: 0.06, step: 0.1, weeks: 10 },
+    academy: { cost: 0.05, weeks: 12, max: 5 },
+  },
+  /** Upkeep: infra × (0.8 + 0.4·comodidad) × (fijo + (1 − fijo)·capacidad/capacidadStd). Estándar = 1.0x. */
+  infraFixed: 0.55,
+  /** Tope del cociente capacidad / capacidad estándar en el costo de infraestructura. */
+  infraCapRatioMax: 1.5,
+  /** Costo extra de infraestructura por nivel de cantera. */
+  infraAcademy: 0.02,
+  infraComfortBase: 0.8,
+  infraComfortSlope: 0.4,
+};
+
+/* ------------------------------------------------------------------ */
+/* Aprobación del dueño                                                */
+/* ------------------------------------------------------------------ */
+export type ApprovalBandName = 'Euforia' | 'Estable' | 'Crisis' | 'Boicot';
+export interface ApprovalBand {
+  name: ApprovalBandName;
+  min: number;
+  attendance: number;
+  attendanceCap: number | null;
+  seasonTickets: number;
+  sponsors: number;
+  wages: number;
+  offers: number;
+  home: number;
+  merch: number;
+}
+
+export const APPROVAL_BANDS: readonly ApprovalBand[] = [
+  { name: 'Euforia', min: 75, attendance: 1.1, attendanceCap: null, seasonTickets: 1, sponsors: 1.1, wages: 1, offers: 1, home: 2.5, merch: 1.1 },
+  { name: 'Estable', min: 40, attendance: 1, attendanceCap: null, seasonTickets: 1, sponsors: 1, wages: 1, offers: 1, home: 1.8, merch: 1 },
+  { name: 'Crisis', min: 20, attendance: 0.8, attendanceCap: null, seasonTickets: 0.75, sponsors: 0.75, wages: 1.2, offers: 0.85, home: 0.5, merch: 0.85 },
+  { name: 'Boicot', min: 0, attendance: 1, attendanceCap: 0.4, seasonTickets: 0.45, sponsors: 0.55, wages: 1.35, offers: 0.75, home: 0, merch: 0.6 },
+];
+
+export const APPROVAL = {
+  /** Puntos esperados por partido: media, pendiente por puesto esperado y localía. */
+  expectedPtsMean: 1.37,
+  expectedPtsPerRank: 0.05,
+  expectedPtsHome: 0.17,
+  start: 55,
+  memory: 0.8,
+  neutral: 50,
+  worksCapPerSeason: 8,
+  worksGain: 2,
+  boycottLimit: 20,
+  boycottMatches: 8,
+  /** Delta por partido = resultK × (puntos − puntos esperados). */
+  resultK: 1.1,
+  /** Reversión semanal hacia la aprobación neutral (amortigua rachas). */
+  weeklyReversion: 0.03,
+  /** Penalización por partido de local cuando p > 1: −(p−1)·k. */
+  priceAboveK: 5,
+  priceBelowK: 1.5,
+  /** Suma única en semana 1 por descuento de abono: d·k. */
+  discountK: 12,
+  promotion: 10,
+  relegation: -12,
+  title: 5,
+  cupWin: 6,
+  positionK: 0.8,
+};
+
+/* ------------------------------------------------------------------ */
+/* Motor de partidos                                                   */
+/* ------------------------------------------------------------------ */
+export const MATCH = {
+  baseLambda: 1.25,
+  k: 0.055,
+  lambdaHome: [0.25, 4.5] as const,
+  lambdaAway: [0.2, 4.2] as const,
+  moral: { center: 55, div: 12, min: -3, max: 2.5 },
+  form: { max: 1.5, k: 1.1, avgPts: 1.37 },
+  tactic: { max: 2, lowConfidence: 35, lowConfidencePenalty: 1, styleChangePenalty: 1, styleEdge: 0.3 },
+  physical: { min: -2.5, cupFatigue: 1, decay: 0.5, thinSquad: 16, thinPenalty: 0.3 },
+  outOfPosition: 6,
+  missingPlayer: 25,
+  formation: { POR: 1, DEF: 4, MED: 4, DEL: 2 } as const,
+  penalties: { base: 0.76, gkK: 0.004, moraleK: 0.0015, min: 0.55, max: 0.92, maxRounds: 40 },
+  injuryChance: 0.011,
+  injuryWeeks: [[1, 4], [2, 3], [3, 2], [4, 1], [6, 0.5]] as const,
+};
+
+/* ------------------------------------------------------------------ */
+/* Jugadores, DT, fichajes                                             */
+/* ------------------------------------------------------------------ */
+export const PLAYERS = {
+  /** Renovación a la baja: fracción de W_ref ofrecida. */
+  lowballShare: 0.65,
+  /** Sueldo de un juvenil de la cantera, como fracción de W_ref. */
+  youthWageShare: 0.6,
+  wageRefShare: 0.063,
+  /** Plantel estándar de referencia: titulares y suplentes. */
+  starters: 11,
+  reserves: 9,
+  /** Dispersión de OVR al generar un plantel estándar (titulares / suplentes). */
+  starterSpread: 0.8,
+  reserveSpread: 1.2,
+  minSquad: 16,
+  maxSquad: 25,
+  aiSquad: 22,
+  youthIntake: [3, 5] as const,
+  retireFrom: 34,
+  retireAlways: 38,
+  personality: [['Leal', 0.25], ['Profesional', 0.5], ['Ambicioso', 0.25]] as const,
+  morale: {
+    base: 60,
+    drift: 0.3,
+    starter: 4,
+    unused: -6,
+    formK: 6,
+    underpaidRatio: 0.7,
+    underpaidCap: 45,
+    underpaidPull: -18,
+    contagionThreshold: 40,
+    contagionCount: 3,
+    contagionHit: 8,
+    contagionCooldown: 4,
+    wantsOut: -10,
+  },
+  /** Varianza de adaptación de agentes libres en N4–N1. */
+  adaptation: { range: 3, matches: 10 },
+  freeAgent: { bonusMin: 0.2, bonusMax: 0.35, wageMin: 0.15, wageMax: 0.25 },
+  noBonusesRaise: [0.07, 0.1] as const,
+  relegationCutRaise: 0.03,
+  relegationCut: 0.2,
+  clauseFactor: 2.5,
+  winBonusShare: 0.12,
+  /** Probabilidad de que un Profesional acepte una oferta baja (>= ratio Leal). */
+  reluctantAccept: 0.5,
+  loanWageShare: 0.5,
+  /** Máximo de cedidos en el plantel. */
+  maxLoans: 2,
+  /** Exigencia salarial por personalidad. */
+  personalityWage: { Leal: 0.95, Profesional: 1, Ambicioso: 1.1 } as const,
+  /** Aceptación de una oferta por debajo de lo exigido (ratio mínimo). */
+  acceptRatio: { Leal: 0.6, Profesional: 0.9, Ambicioso: 1 } as const,
+};
+
+export const VALUATION = {
+  base: 300_000,
+  growth: 1.142,
+  pivot: 60,
+  age: [[19, 1.3], [21, 1.25], [24, 1.15], [28, 1], [30, 0.8], [32, 0.55], [99, 0.35]] as const,
+  contract: [0.4, 0.75, 0.95, 1] as const,
+  potentialK: 0.04,
+  potentialMax: 1.6,
+  division: { 1: 1.3, 2: 1.1, 3: 1, 4: 0.9, 5: 0.8, 6: 0.7 } as Record<Tier, number>,
+};
+
+export const MANAGER = {
+  courseGain: [1, 2] as const,
+  progressGain: [1, 3] as const,
+  styleChangeConfidence: -10,
+  styleAdaptMatches: 6,
+  resignBelow: 15,
+  ganarYaMin: 40,
+  vetoConfidence: -3,
+  approveConfidence: 1,
+  confidenceK: 1.2,
+  startConfidence: 60,
+  /** Indemnización por despedir al DT, como fracción del ingreso anual de la división. */
+  fireCost: 0.04,
+  /** Confianza al cierre: por puesto respecto de la expectativa, y por ascenso / descenso. */
+  seasonConfidenceK: 1.5,
+  promotionConfidence: 10,
+  relegationConfidence: 15,
+};
+
+export const TRANSFERS = {
+  /** Probabilidad de que el vendedor acepte una contraoferta por un traspaso. */
+  counterSellerAccept: 0.45,
+  /** Probabilidad de que el DT proponga una cesión (N6–N5) cuando hay cupo. */
+  loanProposalChance: 0.35,
+  /** El comprador IA necesita en caja esta fracción del monto ofertado. */
+  bidBuyerCash: 0.5,
+  /** Un solo fichaje no puede llevarse más de esta fracción del presupuesto salarial. */
+  maxWageShare: 0.18,
+  /** Techo de OVR de agentes libres: OVR medio de la división + este valor. */
+  freeAgentCeiling: 10,
+  /** Alcance del scouting: OVR por encima del XI actual, o por encima del medio de la división. */
+  freeAgentReach: 6,
+  freeAgentTierReach: 3,
+  proposalsPerWindow: [1, 3] as const,
+  maxCounterRounds: 2,
+  counterFee: 0.85,
+  counterWage: 0.9,
+  askMin: 1,
+  askMax: 1.25,
+  bidChance: 0.18,
+  /** Cada jugador por encima del OVR máximo de la división suma esta fracción a la chance de oferta. */
+  bidChanceAbove: 0.5,
+  bidChanceMax: 0.8,
+  bidMin: 0.85,
+  bidMax: 1.3,
+};
+
+/** IA de gestión conservadora: apunta su masa salarial a esta fracción del dinero libre. */
+export const AI = {
+  /** Banda de tolerancia de la homeostasis salarial (sobre / bajo el tope). */
+  overTolerance: 1.04,
+  underTolerance: 0.95,
+  /** La IA amplía tribunas si la hinchada supera esta fracción de la capacidad y tiene caja para 1.5 obras. */
+  expandAt: 0.95,
+  expandCash: 1.5,
+  wageShare: 0.6,
+  debtRepayPerYear: 0.35,
+  surplusSpend: 0.25,
+  surplusFloor: 0.2,
+  /** La IA no gasta reservas en sueldos; el excedente sobre este tope se retira como dividendo. */
+  aiSurplusSpend: 0,
+  reserveCap: 0.5,
+  signingFee: 0.1,
+  sellShare: 0.5,
+  maxChanges: 4,
+  /** Por encima de este múltiplo del tope salarial, la IA ajusta sin límite de cambios. */
+  overspendLimit: 1.25,
+  /** Piso de la masa salarial de la IA, como fracción de la masa de referencia de su división. */
+  minWageBill: 0.3,
+};

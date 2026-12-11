@@ -1,19 +1,25 @@
-# El Palco
+# Chairman XI
 
-Juego de gestión de fútbol para el navegador. Sos el presidente de un club chico del ascenso inglés: manejás la caja, tu fortuna, el estadio, las entradas, los patrocinios, el entrenador y los fichajes para llegar a Primera.
+Simulador móvil de presidencia de un club del fútbol inglés **ficticio**. Empezás en la Regional Amateur (N6) y el objetivo es llegar a la Premier League (N1). El DT ficha y vos decidís: aprobás, contraofertás o vetás.
 
-## Cómo jugar
+## Desarrollo
 
-Abrí `index.html` en el navegador. Es un solo archivo, sin instalación.
+```bash
+npm ci
+npm run dev        # servidor local
+npm test           # 10 invariantes de balance (Vitest, headless)
+npm run build      # tsc --noEmit + build de Vite en dist/
+```
 
-## Qué tiene
+## Estructura
 
-- 5 divisiones con ascensos, descensos y play-offs.
-- Copa Nacional.
-- Relato corto de cada partido.
-- Estadio que crece con cada obra.
-- Fichajes propuestos por el DT o comprados desde el mercado.
-- Fortuna personal del presidente.
-- Récords, salón de la fama e historial.
+- `src/engine/`: motor puro en TypeScript (sin React ni DOM). Todas las anclas en `tiers.config.ts`.
+- `src/tests/`: invariantes de balance con bots que solo usan acciones del presidente.
+- `src/ui/`: interfaz React + Tailwind, autoguardado en `localStorage` y exportar/importar JSON.
 
-Clubes, jugadores y empresas son ficticios.
+## Despliegue
+
+Cada push a `main` construye y publica `dist/` en GitHub Pages (`.github/workflows/deploy.yml`).
+Requiere activar una vez **Settings → Pages → Source: GitHub Actions** en el repositorio.
+
+Las reglas del proyecto están en `CLAUDE.md`.

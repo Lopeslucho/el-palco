@@ -1,0 +1,298 @@
+/**
+ * Bots headless para los tests de balance. Solo usan acciones públicas del presidente.
+ */
+import {
+  advanceWeek,
+  sustainableWage,
+  bestXI,
+  courseCost,
+  createCareer,
+  clubDebtCap,
+  positionOf,
+  resolveDecision,
+  sendManagerToCourse,
+  setBudgets,
+  setDirective,
+  setPricing,
+  squadValue,
+  startWorks,
+  improvePlayerContract,
+  demandedWage,
+  wRef,
+  releasePlayer,
+  severanceCost,
+  weeklyWages,
+  takeLoan,
+  TIERS,
+  userClub,
+  valueOf,
+  worksQuote,
+  type CareerOptions,
+  type Club,
+  type Decision,
+  type Game,
+} from '../engine';
+
+export type BotName = 'competente' | 'cero' | 'arbitraje' | 'lowball' | 'justo';
+
+export interface BotPolicy {
+  name: BotName;
+  week(g: Game): void;
+  decide(g: Game, d: Decision): string;
+}
+
+const starters = (c: Club): Set<number> => new Set(bestXI(c).map((x) => x.player?.id ?? -1));
+
+function budgetWage(c: Club, aggressive: number): number {
+  // Disciplina de caja: en rojo recorta, con colchón se estira y gasta parte del superávit.
+  const rev = TIERS[c.tier].annualRevenue;
+  if (c.balance < 0) return sustainableWage(c, 0.8, 0);
+  if (c.balance < rev * 0.1) return sustainableWage(c, 0.9, 0);
+  return c.balance < rev * 0.3 ? sustainableWage(c, 0.97, 0) : sustainableWage(c, aggressive, 0.3);
+}
+
+function preseason(g: Game, c: Club, opts: { course: boolean; works: boolean; aggressive: number; transferShare: number }): void {
+  if (g.week !== 1) return;
+  setPricing(g, 1, 0.1);
+  if (opts.course && c.balance > courseCost(c) * 3) sendManagerToCourse(g);
+  setBudgets(g, Math.max(0, c.balance * opts.transferShare), budgetWage(c, opts.aggressive));
+  if (opts.works) {
+    const academy = worksQuote(c, 'academy');
+    const cushion = TIERS[c.tier].annualRevenue * 0.15;
+    if (academy.available && c.balance - academy.cost > cushion * 1.5) startWorks(g, 'academy');
+    const comfort = worksQuote(c, 'comfort');
+    if (comfort.available && c.balance > Math.max(comfort.cost * 3, TIERS[c.tier].annualRevenue * 0.4)) startWorks(g, 'comfort');
+  }
+}
+
+/** Tras un descenso: rescinde a los más caros que no son clave hasta acercarse al presupuesto. */
+function trimWages(g: Game, c: Club): void {
+  const target = sustainableWage(c, 1, 0) * 1.1;
+  const keep = new Set([...c.squad].sort((a, b) => b.ovr - a.ovr).slice(0, 11).map((p) => p.id));
+  const cands = c.squad.filter((p) => !keep.has(p.id) && !p.loanFrom).sort((a, b) => b.wage - a.wage);
+  for (const p of cands) {
+    if (weeklyWages(c) <= target || c.squad.length <= 18) break;
+    if (severanceCost(p) > Math.max(0, c.balance) * 0.5) continue;
+    releasePlayer(g, p.id);
+  }
+}
+
+/** Deja lugar para los pedidos del DT: rescinde a los suplentes más flojos con indemnización baja. */
+function pruneSquad(g: Game, c: Club, keepSize: number): void {
+  const xi = starters(c);
+  const cands = c.squad
+    .filter((p) => !xi.has(p.id) && !p.loanFrom && !(p.pos === 'POR' && c.squad.filter((x) => x.pos === 'POR').length <= 2))
+    .sort((a, b) => a.ovr - b.ovr || b.age - a.age);
+  for (const p of cands) {
+    if (c.squad.length <= keepSize) break;
+    if (severanceCost(p) > Math.max(0, c.balance) * 0.25) continue;
+    releasePlayer(g, p.id);
+  }
+}
+
+/** Sube el sueldo a titulares mal pagos (juveniles que crecieron), solo si entra en el presupuesto. */
+function fixUnderpaid(g: Game, c: Club): void {
+  const xi = starters(c);
+  const cap = budgetWage(c, 1.02);
+  const cands = c.squad.filter((p) => !p.loanFrom && xi.has(p.id) && p.wage < wRef(p.ovr) * 0.75).sort((a, b) => b.ovr - a.ovr);
+  for (const p of cands) {
+    // Solo mejora si el aumento entra en el presupuesto salarial.
+    if (weeklyWages(c) + demandedWage(p, c) - p.wage > cap) continue;
+    improvePlayerContract(g, p.id);
+  }
+}
+
+/** Amplía tribunas cuando la demanda roza la capacidad (con préstamo si hace falta). */
+function expandIfNeeded(g: Game, c: Club): void {
+  if (c.stadium.works.some((w) => w.kind === 'capacity')) return;
+  if (c.fanbase < c.stadium.capacity * 0.92) return;
+  const q = worksQuote(c, 'capacity');
+  const cushion = TIERS[c.tier].annualRevenue * 0.1;
+  if (c.balance - q.cost < cushion && c.balance > 0 && TIERS[c.tier].bankLoans) takeLoan(g, q.cost);
+  if (c.balance - q.cost > (g.week <= 4 ? cushion : 0)) startWorks(g, 'capacity');
+}
+
+function sponsorChoice(d: Extract<Decision, { kind: 'sponsor' }>): string {
+  const i = d.offers.findIndex((o) => o.kind === 'high1');
+  return String(i < 0 ? 1 : i);
+}
+
+/**
+ * Plan de renovaciones: ordena a los que vencen por OVR y renueva mientras la masa
+ * comprometida para la temporada próxima entre en el presupuesto (deja aire para fichar).
+ */
+function renewChoice(g: Game, d: Extract<Decision, { kind: 'renewal' }>): string {
+  const c = userClub(g);
+  const p = c.squad.find((x) => x.id === d.playerId);
+  if (!p || p.noRenew || p.age > 32) return 'release';
+  const pending = new Set(g.decisions.filter((x) => x.kind === 'renewal').map((x) => (x as Extract<Decision, { kind: 'renewal' }>).playerId));
+  pending.add(p.id);
+  const committed = c.squad.filter((x) => x.years > 1 && !x.loanFrom).reduce((s2, x) => s2 + x.wage, 0);
+  // Si pelea el ascenso, planifica con el presupuesto de la división de arriba.
+  const pos = positionOf(g, c.id);
+  const budget = sustainableWage(c, 1, 0) * 0.9 * (c.tier > 1 && pos <= 2 ? 1.3 : 1);
+  const queue = c.squad
+    .filter((x) => pending.has(x.id) && !x.noRenew && x.age <= 32)
+    .sort((a, b) => b.ovr - a.ovr);
+  let sum = committed;
+  for (const x of queue) {
+    const ask = x.wage * 1.05;
+    if (sum + ask > budget) continue;
+    sum += ask;
+    if (x.id === p.id) return d.options.some((o) => o.id === 'renewCut') ? 'renewCut' : 'renew';
+  }
+  return 'release';
+}
+
+export const competent: BotPolicy = {
+  name: 'competente',
+  week(g) {
+    const c = userClub(g);
+    if (g.week === 1 || g.week === 24) fixUnderpaid(g, c);
+    if (g.week === 1 || g.week === 24) trimWages(g, c);
+    if (g.week === 1 || g.week === 24) pruneSquad(g, c, 22);
+    if (g.week === 1) {
+      // Recién llegado a una división con bancos y sin caja: préstamo para reforzarse.
+      const rev = TIERS[c.tier].annualRevenue;
+      const justPromoted = g.history.at(-1)?.promoted === true;
+      if (justPromoted && TIERS[c.tier].bankLoans && c.loans.length === 0 && c.balance < rev * 0.2 && c.balance > 0) takeLoan(g, rev * 0.15);
+    }
+    preseason(g, c, { course: true, works: true, aggressive: 1.02, transferShare: c.balance > 0 ? 0.8 : 0 });
+    expandIfNeeded(g, c);
+    // Cantera en el ascenso amateur; en el profesionalismo, perfil equilibrado (los veteranos se deprecian rápido).
+    setDirective(g, TIERS[c.tier].paidTransfers ? 'Equilibrado' : 'Formar y Vender');
+    if (g.week === 24) setBudgets(g, Math.max(0, c.balance * 0.7), budgetWage(c, 1.02));
+  },
+  decide(g, d) {
+    const c = userClub(g);
+    switch (d.kind) {
+      case 'sponsor':
+        return sponsorChoice(d);
+      case 'naming':
+        return 'accept';
+      case 'proposal':
+        return 'approve';
+      case 'bid': {
+        const p = c.squad.find((x) => x.id === d.bid.playerId);
+        if (!p) return 'reject';
+        // Venta de emergencia: si la masa salarial ahoga al club, se vende al precio de mercado.
+        const choking = weeklyWages(c) > sustainableWage(c, 1, 0) * 1.15;
+        if (choking && d.bid.amount >= valueOf(p, c) * 0.85) return 'accept';
+        // Vende a precio de mercado todo lo que no sea de los 5 mejores.
+        const top5 = new Set([...c.squad].sort((a, b) => b.ovr - a.ovr).slice(0, 5).map((x) => x.id));
+        if (!top5.has(p.id) && d.bid.amount >= valueOf(p, c)) return 'accept';
+        return d.bid.amount >= valueOf(p, c) * 1.25 && !starters(c).has(p.id) ? 'accept' : 'reject';
+      }
+      case 'renewal':
+        return renewChoice(g, d);
+    }
+  },
+};
+
+/** Igual que el competente pero sin cursos ni obras: referencia de sueldos justos. */
+export const fair: BotPolicy = {
+  name: 'justo',
+  week(g) {
+    const c = userClub(g);
+    preseason(g, c, { course: false, works: false, aggressive: 1, transferShare: 0.5 });
+    setDirective(g, 'Equilibrado');
+  },
+  decide(g, d) {
+    if (d.kind === 'sponsor') return '1';
+    if (d.kind === 'naming') return 'accept';
+    if (d.kind === 'proposal') return 'approve';
+    if (d.kind === 'bid') return 'reject';
+    return renewChoice(g, d);
+  },
+};
+
+/** Paga 65 % de W_ref: renovaciones a la baja, presupuesto salarial al 65 % y contraoferta todo. */
+export const lowball: BotPolicy = {
+  name: 'lowball',
+  week(g) {
+    fair.week(g);
+    const c = userClub(g);
+    if (g.week === 1 || g.week === 24) setBudgets(g, c.transferBudget, budgetWage(c, 1) * 0.65);
+  },
+  decide(g, d) {
+    if (d.kind === 'renewal') {
+      const c = userClub(g);
+      const p = c.squad.find((x) => x.id === d.playerId);
+      return p && !p.noRenew ? 'lowball' : 'release';
+    }
+    if (d.kind === 'proposal') return d.proposal.round < 2 ? 'counter' : 'veto';
+    return fair.decide(g, d);
+  },
+};
+
+/** Presupuesto £0: no gasta en fichajes, solo libres sin prima. */
+export const zero: BotPolicy = {
+  name: 'cero',
+  week(g) {
+    const c = userClub(g);
+    if (g.week === 1) {
+      setPricing(g, 1, 0.1);
+      setBudgets(g, 0, budgetWage(c, 1));
+    }
+    setDirective(g, 'Equilibrado');
+  },
+  decide(g, d) {
+    if (d.kind === 'proposal') return d.proposal.fee === 0 && d.proposal.signingBonus === 0 ? 'approve' : 'veto';
+    if (d.kind === 'bid') return 'reject';
+    return fair.decide(g, d);
+  },
+};
+
+/** Arbitraje: compra jóvenes con potencial y los revende con ganancia. */
+export const arbitrage: BotPolicy = {
+  name: 'arbitraje',
+  week(g) {
+    const c = userClub(g);
+    preseason(g, c, { course: true, works: false, aggressive: 1, transferShare: 0.8 });
+    if (g.week === 24) setBudgets(g, Math.max(0, c.balance * 0.7), budgetWage(c, 1));
+    setDirective(g, 'Formar y Vender');
+  },
+  decide(g, d) {
+    const c = userClub(g);
+    if (d.kind === 'proposal') return 'approve';
+    if (d.kind === 'bid') {
+      const p = c.squad.find((x) => x.id === d.bid.playerId);
+      if (!p) return 'reject';
+      const profit = p.paid > 0 && d.bid.amount >= p.paid * 1.3;
+      const peak = p.age >= 25 && d.bid.amount >= valueOf(p, c) * 1.1;
+      return profit || peak ? 'accept' : 'reject';
+    }
+    return competent.decide(g, d);
+  },
+};
+
+export const BOTS = { competent, fair, lowball, zero, arbitrage };
+
+/** Juega una semana con el bot: decide todo lo pendiente y avanza. */
+export function botWeek(g: Game, bot: BotPolicy): void {
+  bot.week(g);
+  let guard = 0;
+  while (g.decisions.length > 0 && guard++ < 50) {
+    const d = g.decisions[0] as Decision;
+    resolveDecision(g, d.id, bot.decide(g, d));
+  }
+  advanceWeek(g);
+}
+
+export function botSeason(g: Game, bot: BotPolicy): void {
+  const s = g.season;
+  while (!g.gameOver && g.season === s) botWeek(g, bot);
+}
+
+export function netWorth(g: Game): number {
+  const c = userClub(g);
+  return c.balance + squadValue(c) - c.loans.reduce((s, l) => s + l.weekly * l.weeksLeft, 0);
+}
+
+export function newBotCareer(opts: CareerOptions): Game {
+  return createCareer(opts);
+}
+
+export const solvent = (c: Club): boolean => c.balance >= -clubDebtCap(c) && c.adminWeeksLeft === null;
+
+export { positionOf };
