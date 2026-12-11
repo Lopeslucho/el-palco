@@ -6,6 +6,7 @@ import { bestXI, makePlayer, neededPosition, weeklyWages } from './players';
 import { playerValue, roundMoney, wRef } from './valuation';
 import { addDecision, addNews, club as getClub, fmtMoney, fmtWeekly } from './util';
 import { noteTransferRecord, resetCareer } from './timeline';
+import { ffpTransferRoom } from './ffp';
 
 export { wRef, playerValue } from './valuation';
 
@@ -241,6 +242,7 @@ export function generateProposals(g: Game, club: Club): number {
   const taken = new Set<number>();
   // Cada pedido reserva su parte del presupuesto: la suma de la ventana no puede excederlo.
   const budgets = { transfer: club.transferBudget, wage: club.wageBudget };
+  club.transferBudget = Math.min(budgets.transfer, ffpTransferRoom(g, club));
   // Un pedido por puesto flojo del XI, del peor al mejor (si para uno no hay candidato, pasa al siguiente).
   const targets = weakSlots(club).slice(0, n + 2);
   let made = 0;
@@ -270,6 +272,8 @@ export function generateProposals(g: Game, club: Club): number {
 export function executeSigning(g: Game, buyer: Club, prop: TransferProposal): boolean {
   const cost = prop.fee + prop.signingBonus;
   if (!canSpend(buyer, cost) || buyer.squad.length >= PLAYERS.maxSquad) return false;
+  // Sanción FFP grave: el gasto neto en traspasos y primas de la temporada no puede pasar de £0.
+  if (cost > ffpTransferRoom(g, buyer)) return false;
   if (prop.kind === 'loan' && buyer.squad.filter((p) => p.loanFrom).length >= PLAYERS.maxLoansIn) return false;
   let player = prop.player;
   if (prop.fromClub) {
@@ -344,6 +348,8 @@ export function resolveProposal(g: Game, d: Extract<Decision, { kind: 'proposal'
     if (club.squad.length >= PLAYERS.maxSquad) return `No hay lugar para ${prop.player.name}: el plantel está completo (${PLAYERS.maxSquad}).`;
     if (prop.kind === 'loan' && club.squad.filter((p) => p.loanFrom).length >= PLAYERS.maxLoansIn)
       return `No entra otra cesión: ya hay ${PLAYERS.maxLoansIn} cedidos en el plantel.`;
+    if (prop.fee + prop.signingBonus > ffpTransferRoom(g, club))
+      return `Sanción FFP: el gasto neto en traspasos de esta temporada no puede superar £0. Vendé antes de cerrar a ${prop.player.name}.`;
     return `No alcanza la caja para cerrar a ${prop.player.name}.`;
   }
   m.confidence = Math.min(100, m.confidence + MANAGER.approveConfidence);
@@ -449,7 +455,8 @@ export function liquidationRange(club: Club, p: Player): { buyerTier: Tier; min:
  */
 export function generateLiquidationBids(g: Game, club: Club): number {
   const [w0, w1] = CALENDAR.windows[0];
-  if (g.week < w0 || g.week > w1 || !TIERS[club.tier].paidTransfers) return 0;
+  // También desde N5: el comprador es de una división con traspasos pagos (igual que la IA descendida).
+  if (g.week < w0 || g.week > w1 || !TIERS[Math.max(1, club.tier - 1) as Tier].paidTransfers) return 0;
   const pending = new Set(g.decisions.filter((d) => d.kind === 'bid').map((d) => (d as Extract<Decision, { kind: 'bid' }>).bid.playerId));
   let made = 0;
   for (const p of club.squad) {

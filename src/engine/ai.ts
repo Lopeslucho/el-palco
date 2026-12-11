@@ -144,8 +144,9 @@ export function aiManageSquad(g: Game, club: Club, maxChanges: number = AI.maxCh
     sign(g, club, pricey.pos, (starter ? T : R) + range(g.rng, -1.5, 1), !starter);
     changes++;
   }
-  // Bajo el tope: mejorar el titular más flojo.
-  while (weeklyWages(club) < WT * AI.underTolerance && changes < maxChanges) {
+  // Bajo el tope: mejorar el titular más flojo (no con sanción FFP grave: gasto neto <= £0).
+  const ffpBlocked = club.ffpRestrictionSeason !== null && club.ffpRestrictionSeason >= g.season;
+  while (!ffpBlocked && weeklyWages(club) < WT * AI.underTolerance && changes < maxChanges) {
     const xi = bestXI(club);
     const weakest = [...xi].sort((a, b) => a.eff - b.eff)[0];
     if (!weakest || weakest.eff >= T - 1) break;

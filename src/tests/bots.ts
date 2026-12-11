@@ -36,6 +36,7 @@ import {
   type Club,
   type Decision,
   type Game,
+  type Tier,
 } from '../engine';
 
 export type BotName = 'competente' | 'cero' | 'arbitraje' | 'lowball' | 'justo';
@@ -189,7 +190,7 @@ export const competent: BotPolicy = {
       const justPromoted = g.history.at(-1)?.promoted === true;
       if (justPromoted && TIERS[c.tier].bankLoans && c.loans.length === 0 && c.balance < rev * 0.2 && c.balance > 0) takeLoan(g, rev * 0.15);
     }
-    if (g.week <= 4 && g.history.at(-1)?.relegated === true && TIERS[c.tier].paidTransfers) liquidate(g, c);
+    if (g.week <= 4 && g.history.at(-1)?.relegated === true && TIERS[Math.max(1, c.tier - 1) as Tier].paidTransfers) liquidate(g, c);
     // Cerrada la ventana de verano, nada queda en venta (si no, las ofertas normales se llevarían titulares).
     if (g.week === 5) for (const p of c.squad) if (p.transferListed) setTransferListed(g, p.id, false);
     preseason(g, c, { course: true, works: true, aggressive: 1.02, transferShare: c.balance > 0 ? 0.8 : 0 });
