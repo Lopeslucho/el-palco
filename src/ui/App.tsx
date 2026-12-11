@@ -4,6 +4,7 @@ import {
   ECONOMY,
   PLAYERS,
   TIERS,
+  addNews,
   advanceSeason,
   advanceWeek,
   approvalBand,
@@ -379,7 +380,19 @@ function Home({ game, act, say }: { game: Game; act: Act; say: Say }) {
   return (
     <>
       {game.decisions.map((d) => (
-        <DecisionCard key={d.id} d={d} onPick={(opt) => say(act((g) => resolveDecision(g, d.id, opt)))} />
+        <DecisionCard
+          key={d.id}
+          d={d}
+          onPick={(opt) =>
+            say(
+              act((g) => {
+                const msg = resolveDecision(g, d.id, opt);
+                addNews(g, msg);
+                return msg;
+              }),
+            )
+          }
+        />
       ))}
       {mine.map((m, i) => (
         <MatchCard key={i} game={game} m={m} />
@@ -791,7 +804,7 @@ function News({ game }: { game: Game }) {
     <Card title="Noticias">
       {game.news.length === 0 && <p className="text-sm text-neutral-400">Sin novedades.</p>}
       <ul className="space-y-2">
-        {game.news.map((n, i) => (
+        {[...game.news].reverse().map((n, i) => (
           <li key={i} className="border-b border-[#2C2C2E]/60 pb-2 text-sm">
             <div className="text-[11px] text-neutral-500">
               Temporada {n.season} · semana {n.week}

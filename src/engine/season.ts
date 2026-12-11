@@ -413,6 +413,12 @@ function knockout(g: Game, h: Club, a: Club, comp: 'Copa' | 'Playoff', round: st
   }
   aftermath(g, h, homeXI, result.hg, result.ag, comp);
   aftermath(g, a, awayXI, result.ag, result.hg, comp);
+  if (h.isUser || a.isUser) {
+    const pens = result.pens ? ` (penales ${result.pens.home}–${result.pens.away})` : '';
+    const won = result.winner === g.userId;
+    const outcome = won ? (round.startsWith('Final') ? 'Ganamos la final.' : 'Avanzamos.') : 'Quedamos eliminados.';
+    addNews(g, `${comp === 'Copa' ? 'Copa Nacional · ' : ''}${round}: ${h.name} ${result.hg}–${result.ag} ${a.name}${pens}. ${outcome}`);
+  }
   return result;
 }
 
@@ -573,9 +579,9 @@ export function replaceManager(g: Game, c: Club, why: string): void {
   if (c.isUser) addNews(g, `${old} ${why}. Asume ${c.manager.name}.`);
 }
 
-function autoResolve(g: Game, filter: (d: Decision) => boolean, news: string[]): void {
+function autoResolve(g: Game, filter: (d: Decision) => boolean): void {
   const due = g.decisions.filter(filter);
-  for (const d of due) news.push(resolveDecision(g, d.id, d.defaultOption));
+  for (const d of due) addNews(g, resolveDecision(g, d.id, d.defaultOption));
 }
 
 function windowsAndMarket(g: Game, u: Club): void {
@@ -600,8 +606,8 @@ export function advanceWeek(g: Game): WeekReport {
   if (g.gameOver) return report;
   const u = userClub(g);
   const before = { inc: ledgerIncome(u.ledger), exp: ledgerExpense(u.ledger) };
-  const newsStart = g.news.length;
-  autoResolve(g, (d) => d.expires <= g.week && d.kind === 'sponsor', report.news);
+  const lastNews = g.news[g.news.length - 1];
+  autoResolve(g, (d) => d.expires <= g.week && d.kind === 'sponsor');
   const w = g.week;
 
   if (w === 1) {
@@ -625,16 +631,16 @@ export function advanceWeek(g: Game): WeekReport {
   }
   if (w === CALENDAR.renewalFrom) createRenewals(g, u);
   for (const c of Object.values(g.clubs)) checkAdministration(g, c, false);
-  autoResolve(g, (d) => d.expires <= w && d.kind !== 'sponsor' && d.kind !== 'renewal', report.news);
+  autoResolve(g, (d) => d.expires <= w && d.kind !== 'sponsor' && d.kind !== 'renewal');
 
   report.income = ledgerIncome(u.ledger) - before.inc;
   report.expense = ledgerExpense(u.ledger) - before.exp;
   if (w >= CALENDAR.playoffFinal) {
-    transition(g, report);
+    transition(g);
   } else {
     g.week++;
   }
-  report.news.push(...g.news.slice(newsStart).map((n) => n.text));
+  report.news.push(...g.news.slice(lastNews ? g.news.indexOf(lastNews) + 1 : 0).map((n) => n.text));
   g.lastReport = report;
   return report;
 }
@@ -691,9 +697,9 @@ export function convergeFanbase(fanbase: number, ceiling: number, nextTier: Tier
   return Math.round(fanbase + rate * (ceiling - fanbase));
 }
 
-export function transition(g: Game, report: WeekReport): void {
+export function transition(g: Game): void {
   const u = userClub(g);
-  autoResolve(g, () => true, report.news);
+  autoResolve(g, () => true);
   const mv = movements(g);
 
   // Paso 1: premios TV, receso, aprobación, hinchada, DT, FFP y cláusula de descenso.
@@ -756,6 +762,12 @@ export function transition(g: Game, report: WeekReport): void {
     approval: u.approval,
   };
   g.history.push(summary);
+  addNews(
+    g,
+    summary.position === 1
+      ? `Fin de la temporada ${summary.season}: ¡${u.name} campeón de la ${TIERS[summary.tier].name} con ${summary.points} puntos!`
+      : `Fin de la temporada ${summary.season}: ${u.name} terminó ${summary.position}° en la ${TIERS[summary.tier].name} con ${summary.points} puntos.`,
+  );
   if (um?.relegated && u.tier === LOWEST_TIER) {
     g.gameOver = { reason: 'Descendimos de la Regional Amateur: el club quedó desafiliado.', season: g.season, week: g.week };
     return;
