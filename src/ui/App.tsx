@@ -30,6 +30,7 @@ import {
   severanceCost,
   standings,
   startWorks,
+  stdCapacity,
   takeLoan,
   teamOvr,
   userClub,
@@ -44,7 +45,9 @@ import {
   type Style,
   type WorkKind,
 } from '../engine';
+import { CloudBackup } from './CloudBackup';
 import { Crest } from './Crest';
+import { STADIUM_LEVEL_LABELS, StadiumVisual, stadiumLevelFor } from './StadiumVisual';
 import { clearGame, exportGame, importGame, loadGame, saveGame } from './storage';
 
 type Tab = 'inicio' | 'tabla' | 'plantel' | 'club' | 'noticias';
@@ -667,6 +670,8 @@ function ClubTab({
   const file = useRef<HTMLInputElement>(null);
   const course = courseCost(club);
   const canCourse = club.manager.lastCourseSeason !== game.season;
+  const std = stdCapacity(club.tier);
+  const stadiumLevel = stadiumLevelFor(club.stadium.capacity, std, club.stadium.comfort);
   return (
     <>
       <Card title="Finanzas">
@@ -738,6 +743,13 @@ function ClubTab({
         <p className="mt-2 text-xs text-neutral-400">Cambiar el estilo cuesta −10 de confianza y −1.0 táctico durante 6 partidos.</p>
       </Card>
 
+      <Card title="Estadio" right={<span className="text-xs font-semibold tabular-nums text-neutral-400">Nivel {stadiumLevel}/6</span>}>
+        <StadiumVisual level={stadiumLevel} primary={club.primary} />
+        <p className="mt-1 text-xs text-neutral-400">
+          {STADIUM_LEVEL_LABELS[stadiumLevel]} · {club.stadium.capacity.toLocaleString('es-AR')} lugares (estándar de la división {std.toLocaleString('es-AR')})
+        </p>
+      </Card>
+
       <Card title="Obras">
         <div className="space-y-2">
           {WORKS.map((w) => {
@@ -768,6 +780,7 @@ function ClubTab({
           <Btn onClick={() => exportGame(game, club.short)}>Exportar JSON</Btn>
           <Btn onClick={() => file.current?.click()}>Importar JSON</Btn>
         </div>
+        <CloudBackup game={game} onReplace={onImport} />
         <input
           ref={file}
           type="file"
