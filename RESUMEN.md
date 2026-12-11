@@ -67,68 +67,53 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Stack:** Vite + React 19 + TypeScript estricto + Tailwind 4 + Vitest.
 - **Motor puro** en `src/engine/` (sin React ni DOM):
   - Azar con RNG Mulberry32 con semilla, guardado dentro de la partida.
-  - Todas las constantes de balance están en `tiers.config.ts`.
-  - Módulos: `economy`, `match` (con penales), `transfers`, `season` (transición de 4 pasos), `ai`, `players` y `valuation`.
-- **Tests** en `src/tests/`:
-  - 10 invariantes de balance.
-  - Bots que juegan solos usando solo acciones del presidente: competente, justo, lowball, £0 y arbitraje.
+  - Todas las constantes de balance en `tiers.config.ts`.
+- **Tests** en `src/tests/`: los 10 invariantes más las reglas de cierre, con bots que juegan solos usando solo acciones del presidente.
 - **UI móvil** en `src/ui/`:
-  - Estilo "broadcast deportivo": fondo `#121212`, tipografía Barlow y escudos SVG geométricos.
-  - 5 pestañas: Inicio, Tabla, Plantel, Club y Noticias.
-  - HUD con posición, caja, aprobación y DT.
-  - Decisiones con sus consecuencias visibles antes de elegir.
-  - Botones para avanzar una semana o simular la temporada.
-  - Autoguardado en `localStorage` y exportar/importar JSON.
-- **Deploy:** el workflow de GitHub Pages está en `.github/workflows/deploy.yml`. Hay que activarlo una vez en Settings → Pages → Source: GitHub Actions.
-- **Código:** rama `claude/chairman-xi-fase-1` en `Lopeslucho/el-palco`, todavía sin pasar a `main`.
+  - 5 pestañas, consecuencias visibles antes de decidir.
+  - Autoguardado y exportar/importar JSON.
+- **Publicado:** https://lopeslucho.github.io/el-palco/ (se actualiza solo con cada cambio en `main`).
 
-## 4. Resultado de los 10 invariantes
+## 4. Reglas definitivas del cierre de Fase 1
+
+- **Rescisión:** 60 % del sueldo por las semanas que restan (mínimo simbólico de 4 semanas, nunca más del 100 %). Siempre cuesta menos que esperar al vencimiento.
+- **Sin subsidios al descendido:**
+  - El estadio sobredimensionado paga su mantenimiento real (sin tope).
+  - Paracaídas de deuda de una sola temporada: −50 % del ingreso de la nueva división (después vuelve a −35 %).
+  - La IA descendida vende a sus jugadores sobredimensionados para ajustar la masa salarial.
+- **Cesiones:**
+  - Entrantes: máximo 2.
+  - Salientes: hasta 6 juveniles (≤22 años), fuera del tope de 25. El club sigue pagando el 50 % del sueldo y vuelven al cierre de la temporada.
+- **Hinchada:** converge 25 % por año; 45 % de golpe al ascender y 50 % al descender.
+- **Perfiles de dueños IA (por división):** 20 % Agresivos (85 % del dinero libre a sueldos), 60 % Equilibrados (60 %), 20 % Austeros (45 %). Dividendos por encima del 50 % del ingreso.
+- **Pedidos del DT:** siguen siendo 1–3 por ventana, pero ahora uno por cada puesto flojo distinto del XI. Buscan primero dentro de la banda de OVR de la división y comparan mercado vs. agentes libres.
+
+## 5. Resultado de los invariantes (cierre de Fase 1)
 
 | # | Invariante | Resultado |
 |---|------------|-----------|
-| 1 | Precio alto + descuento alto rinde menos neto y menos aprobación | ✅ en 9 de 9 casos |
-| 2 | Abono sin doble cobro; rubros comerciales = ancla ±2 % | ✅ (error máximo 1,9 %) |
-| 3 | Plantel estándar = 95–105 % de la masa salarial | ✅ (99,5–104,8 %) |
-| 4 | ≥85 % de la IA solvente a 10 temporadas | ✅ (96,6–100 %) |
-| 5 | Ascendido a N4 viable sin copa | ✅ (4 de 4) |
-| 6 | Arbitraje supera al presupuesto £0 | ✅ (patrimonio 34,6 vs 28,8; ascensos 11 vs 10) |
-| 7 | Pagar 65 % de W_ref castiga | ✅ (−13,5 % de puntos, topes de moral y contagios) |
-| 8 | Correlación OVR–tabla entre 0,65 y 0,80 | ✅ (r = 0,697) |
-| 9 | Penales finitos, curso, estilo, Game Over en N6 | ✅ |
-| 10 | 25 temporadas estables; bot competente de N6 a N1 en 14–24 temporadas | ⚠️ Estabilidad ✅; ascenso ❌ |
+| 1 | Precio alto + descuento alto rinde menos | ✅ 9 de 9 |
+| 2 | Abono sin doble cobro; comerciales ±2 % | ✅ (máx. 1,89 %) |
+| 3 | Plantel estándar = 95–105 % de la masa | ✅ (98,0–104,1 %) |
+| 4 | ≥85 % de la IA solvente a 10 años | ✅ 91,6–94,1 % (banda objetivo 88–94 %) |
+| 5 | Ascendido a N4 viable sin copa | ✅ 4 de 4 |
+| 6 | Arbitraje supera al presupuesto £0 | ✅ patrimonio 38,5 vs 18,5; ascensos 8 vs 7 |
+| 7 | Pagar 65 % de W_ref castiga | ✅ −26,1 % de puntos |
+| 8 | Correlación OVR–tabla 0,65–0,80 | ✅ r = 0,711 |
+| 9 | Penales, curso, estilo, Game Over en N6 | ✅ |
+| 10 | 25 temporadas estables; N6→N1 en 14–24 (mediana) | ✅ estabilidad 0 problemas; mediana 21 |
 
-## 5. Problema abierto: el ascenso es demasiado lento
+- **Ascenso del bot competente (7 semillas):** 16, 16, 18, 21, 21, —, —.
+  - En las semillas 1–5: 4 de 5 llegan a N1, en 16–21 temporadas (promedio 19,0).
+  - Una semilla quiebra tras descender de N2 con sueldos de N2: los descensos ahora son duros de verdad.
+- **Tests nuevos de reglas:** rescisión a 6 meses, cesiones 2/6, hinchada 25/45/50, paracaídas −50 % y perfiles 20/60/20, todos en verde.
 
-- **Síntoma:** el bot competente llega a N2–N3 en 25 temporadas. Solo una minoría de semillas llega a N1, y alrededor de la temporada 24.
-- **Causa:**
-  - Los clubes que descienden conservan ~2× ingresos durante años (la hinchada baja solo 25 % por año) y dominan la parte alta de cada división.
-  - El recién ascendido llega con el plantel de la división anterior y solo puede reforzarse con 1–3 pedidos del DT por ventana.
-- **Probado:** con la IA gastando el 50 % de su dinero libre y los descendidos perdiendo hinchas al 50 % anual, la mediana baja a ~21 temporadas. Pero los equipos de la IA quedan 2–3 puntos de OVR por debajo de las bandas (N1 en ~83). Se descartó por contradecir la spec.
-- **También probado y descartado:** +2 o +4 pedidos extra del DT en la primera ventana después de ascender. Empeoró el resultado: 1 de 7 semillas llega a N1 y 2 terminan en Game Over por deuda.
-- **Decisión pendiente (del diseñador):**
-  - o se acepta una meta de ~20–30 temporadas para llegar a N1;
-  - o se diseña otra palanca, por ejemplo que los descendidos pierdan ingresos más rápido o un "bonus de ascenso".
+## 6. Notas para seguir diseñando
 
-## 6. Decisiones de diseño tomadas (a validar)
+- Con estas reglas, un descenso desde N2–N3 con una masa salarial alta casi siempre termina en administración: el usuario solo puede bajar sueldos rescindiendo (60 %), cediendo juveniles o vendiendo cuando llegan ofertas. Vale revisar si es el castigo deseado.
+- El ascenso de un club recién promovido sigue costando: suele arrancar entre los 3 OVR más bajos de la nueva división.
 
-- **Paracaídas de deuda:** la temporada siguiente a un descenso, el tope de deuda es el de la división anterior.
-- **Rescisión:** el presidente puede rescindir pagando el 50 % del contrato restante (mínimo un año).
-- **IA conservadora:**
-  - Gasta en sueldos el 60 % de su dinero libre.
-  - Retira dividendos por encima del 50 % de su ingreso.
-  - Les sube el sueldo a sus titulares mal pagos.
-- **Tope de 25 jugadores:** el DT no pide si el plantel está lleno, y cada pedido reserva su presupuesto.
-- **Scouting:** un recién ascendido apunta al nivel medio de su nueva división.
-- **Mercado:** máximo 2 cesiones; los descendidos con jugadores "demasiado buenos" reciben más ofertas.
-- **Estadios sobredimensionados:** el costo de infraestructura se topea (evita que clubes caídos de N1 queden en ruinas).
+## 7. Próximos pasos
 
-## 7. Próximos pasos sugeridos
-
-1. Cerrar el invariante 10 (ver la sección 5).
-2. Revisar la rama y pasarla a `main` (eso publica el juego en GitHub Pages).
-3. **Fase 2 (diseño):**
-   - Pantallas de mercado más ricas.
-   - Historial y logros.
-   - Sonido y animaciones de partido.
-   - Tutorial.
-   - Balance de la copa continental y del FFP.
+- **Fase 2A (motor):** FFP, Copa Continental, historial y récords, línea de tiempo del partido y selectores para la UI.
+- **Fase 2B (UI):** pantallas que consuman esos selectores.

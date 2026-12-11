@@ -77,6 +77,7 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - Masa salarial por semana: £1.5k / £6.2k / £31k / £125k / £450k / £1.60M.
 - Infraestructura más staff por semana: £0.7k / £3.2k / £16k / £65k / £225k / £750k.
 - Tope de deuda (descubierto): −35 % del ingreso anual de la división. El saldo negativo paga 0,22 % de interés semanal.
+  - **Paracaídas acotado:** la temporada siguiente a un descenso, el tope es −50 % del ingreso de la **nueva** división. Desde la segunda temporada vuelve a −35 %.
   - Superar el tope activa una Alerta de Administración de 4 semanas. Si al cumplirse la semana 4 sigue por debajo, es Game Over.
   - El receso nunca dispara un Game Over directo: traslada la alerta a la semana 1.
 
@@ -87,7 +88,8 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - Los abonos usan el precio efectivo `p_st = p·(1 − d)`, nunca `d` aislado.
   - Se cobran 100 % en efectivo en la semana 1.
   - En cada partido de local la entrada suelta se cobra SOLO sobre `Asistencia − AbonadosPresentes`. El consumo y los palcos sí se cobran sobre la asistencia total.
-- Techo de hinchada visible: `BaseDiv × (0.70 + 0.60·Rep) × (0.85 + 0.30·Comodidad)`, con convergencia anual del 25 %.
+- Techo de hinchada visible: `BaseDiv × (0.70 + 0.60·Rep) × (0.85 + 0.30·Comodidad)`.
+  - Convergencia anual hacia el techo: 25 % si el club sigue en la misma división, 45 % de golpe al ascender (euforia) y 50 % al descender (fuga del público casual).
 
 ## Aprobación del dueño único (0–100, memoria del 80 % entre temporadas)
 
@@ -162,16 +164,28 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - Consecuencias visibles antes de confirmar.
 - Persistencia con `localStorage` más exportar/importar JSON.
 
-## Decisiones de diseño tomadas al calibrar (Fase 1, a revisar)
+## Reglas de cierre de Fase 1 (definitivas)
 
-- **Paracaídas de deuda:** la temporada siguiente a un descenso, el tope de deuda es el de la división anterior.
-- **Rescisión:** el presidente puede rescindir pagando el 50 % de lo que resta de contrato (mínimo un año).
-- **IA conservadora:** gasta en sueldos el 60 % de su dinero libre (`AI.wageShare`), sin tocar reservas; el excedente sobre el 50 % del ingreso se retira como dividendo. Piso salarial del 30 % de la masa de referencia.
-- **IA justa con sus titulares:** si un titular de la IA cobra menos del 70 % de `W_ref`, la IA le sube el sueldo a `W_ref` (la misma regla que castiga al usuario).
+- **Rescisión:** `0.60 × sueldo semanal × semanas restantes`, con un mínimo simbólico de 4 semanas y nunca más del 100 % de lo que resta. Rescindir siempre cuesta menos que esperar al vencimiento (salvo en las últimas 2 semanas, donde iguala).
+- **Sin subsidios al descendido:**
+  - El costo de infraestructura no tiene tope: un estadio sobredimensionado paga su mantenimiento real.
+  - Paracaídas de deuda de una sola temporada, a −50 % del ingreso de la nueva división.
+  - La IA recién descendida vende a sus jugadores sobredimensionados (OVR por encima del máximo de la nueva división) al 85 % del valor de su división anterior, hasta acercar la masa salarial a su tope.
+- **Cesiones:**
+  - Entrantes: máximo 2 en simultáneo (cuentan en el plantel y pagan el 50 % del sueldo).
+  - Salientes: hasta 6 juveniles de hasta 22 años, solo en ventanas y con contrato de más de una temporada. No ocupan lugar en el tope de 25, el club sigue pagando el 50 % del sueldo y vuelven al cierre de la temporada (siguen desarrollándose afuera).
+- **Hinchada:** convergencia asimétrica 25 % / 45 % (ascenso) / 50 % (descenso).
+- **Perfiles de riesgo de los dueños IA** (asignados con el RNG al crear la partida, por división):
+  - 20 % Agresivos: 85 % del dinero libre a sueldos; devuelven deuda más despacio.
+  - 60 % Equilibrados: 60 %.
+  - 20 % Austeros: 45 %.
+  - Todos retiran como dividendo lo que supera el 50 % del ingreso anual. Meta de solvencia IA a 10 años: banda de 88–94 %.
+- **Pedidos del DT:** 1–3 por ventana, uno por cada puesto flojo distinto del XI (del peor al mejor). Si el puesto está por debajo de la banda de la división, busca primero candidatos dentro de la banda. En divisiones con traspasos compara mercado y agentes libres y pide la mejora más grande.
+
+## Otras decisiones de diseño (a revisar)
+
+- **IA:** el excedente sobre el 50 % del ingreso se retira como dividendo; piso salarial del 30 % de la masa de referencia. Si un titular de la IA cobra menos del 70 % de `W_ref`, la IA le sube el sueldo a `W_ref` (la misma regla que castiga al usuario).
 - **Plantel estándar:** 11 titulares a `W_ref(T)` y 9 suplentes al OVR cuyo sueldo completa exactamente la masa de referencia.
 - **Tope de 25:** el DT no pide refuerzos si el plantel (más los pedidos pendientes) llega a 25; cada pedido reserva su parte del presupuesto de la ventana.
-- **Scouting:** el DT busca hasta `max(XI + 6, medio de la división + 3) + S/25` OVR; un recién ascendido apunta al nivel de su nueva liga.
-- **Cesiones:** máximo 2 a la vez (contando los pedidos pendientes).
+- **Scouting:** el DT busca hasta `max(XI + 6, medio de la división + 3) + S/25` OVR.
 - **Ofertas por descendidos:** cada jugador por encima del OVR máximo de la división aumenta la chance de recibir ofertas.
-- **Estadios sobredimensionados:** el costo de infraestructura se topea en 1,5 veces la capacidad estándar de la división.
-- **Convergencia de hinchada:** 25 % anual hacia el techo, hacia arriba y hacia abajo (`fanConvergenceDown` queda configurable).

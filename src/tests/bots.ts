@@ -20,9 +20,12 @@ import {
   demandedWage,
   wRef,
   releasePlayer,
+  loanOutPlayer,
+  loanOutCount,
   severanceCost,
   weeklyWages,
   takeLoan,
+  PLAYERS,
   TIERS,
   userClub,
   valueOf,
@@ -65,27 +68,39 @@ function preseason(g: Game, c: Club, opts: { course: boolean; works: boolean; ag
   }
 }
 
-/** Tras un descenso: rescinde a los más caros que no son clave hasta acercarse al presupuesto. */
+/**
+ * Masa salarial por encima de lo sostenible (típico tras un descenso): rescinde a los más caros que no son clave.
+ * Rescindir cuesta el 60 % de lo que resta, así que conviene aunque la caja esté en rojo, mientras no acerque el tope.
+ */
 function trimWages(g: Game, c: Club): void {
   const target = sustainableWage(c, 1, 0) * 1.1;
   const keep = new Set([...c.squad].sort((a, b) => b.ovr - a.ovr).slice(0, 11).map((p) => p.id));
   const cands = c.squad.filter((p) => !keep.has(p.id) && !p.loanFrom).sort((a, b) => b.wage - a.wage);
   for (const p of cands) {
     if (weeklyWages(c) <= target || c.squad.length <= 18) break;
-    if (severanceCost(p) > Math.max(0, c.balance) * 0.5) continue;
+    if (c.balance - severanceCost(p, g.week) < -clubDebtCap(c) * 0.6) continue;
     releasePlayer(g, p.id);
   }
 }
 
-/** Deja lugar para los pedidos del DT: rescinde a los suplentes más flojos con indemnización baja. */
+/**
+ * Deja lugar para los pedidos del DT: primero cede juveniles suplentes (no ocupan cupo y siguen creciendo);
+ * después rescinde a los suplentes más flojos, sin pagar contratos que vencen esta misma temporada.
+ */
 function pruneSquad(g: Game, c: Club, keepSize: number): void {
   const xi = starters(c);
-  const cands = c.squad
-    .filter((p) => !xi.has(p.id) && !p.loanFrom && !(p.pos === 'POR' && c.squad.filter((x) => x.pos === 'POR').length <= 2))
-    .sort((a, b) => a.ovr - b.ovr || b.age - a.age);
-  for (const p of cands) {
+  const spare = (): typeof c.squad =>
+    c.squad
+      .filter((p) => !xi.has(p.id) && !p.loanFrom && !(p.pos === 'POR' && c.squad.filter((x) => x.pos === 'POR').length <= 2))
+      .sort((a, b) => a.ovr - b.ovr || b.age - a.age);
+  for (const p of spare()) {
+    if (c.squad.length <= keepSize || loanOutCount(c) >= PLAYERS.maxLoansOut) break;
+    if (p.age <= PLAYERS.loanOutMaxAge && p.years > 1) loanOutPlayer(g, p.id);
+  }
+  for (const p of spare()) {
     if (c.squad.length <= keepSize) break;
-    if (severanceCost(p) > Math.max(0, c.balance) * 0.25) continue;
+    if (p.years <= 1) continue;
+    if (severanceCost(p, g.week) > Math.max(0, c.balance) * 0.25) continue;
     releasePlayer(g, p.id);
   }
 }
@@ -161,7 +176,11 @@ export const competent: BotPolicy = {
     expandIfNeeded(g, c);
     // Cantera en el ascenso amateur; en el profesionalismo, perfil equilibrado (los veteranos se deprecian rápido).
     setDirective(g, TIERS[c.tier].paidTransfers ? 'Equilibrado' : 'Formar y Vender');
-    if (g.week === 24) setBudgets(g, Math.max(0, c.balance * 0.7), budgetWage(c, 1.02));
+    if (g.week === 24) {
+      // Con descensos duros, peleando abajo no se compromete más masa salarial: se cuida la caja para sobrevivir.
+      if (positionOf(g, c.id) >= 15) setBudgets(g, 0, Math.min(budgetWage(c, 1.02), weeklyWages(c)));
+      else setBudgets(g, Math.max(0, c.balance * 0.7), budgetWage(c, 1.02));
+    }
   },
   decide(g, d) {
     const c = userClub(g);
