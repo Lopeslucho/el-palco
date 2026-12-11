@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ClosingPanel } from './ClosingPanel';
 import {
   CALENDAR,
   ECONOMY,
   PLAYERS,
   TIERS,
   addNews,
-  advanceSeason,
   advanceWeek,
   approvalBand,
   bestXI,
@@ -128,10 +128,11 @@ export default function App() {
         />
       ) : (
         <main className="flex-1 overflow-y-auto px-3 pb-36 pt-3">
-          {tab === 'inicio' && <Home game={game} act={act} say={say} />}
-          {tab === 'tabla' && <Table game={game} />}
-          {tab === 'plantel' && <Squad game={game} act={act} say={say} />}
-          {tab === 'club' && (
+          {game.closing && <ClosingPanel game={game} act={act} say={say} />}
+          {!game.closing && tab === 'inicio' && <Home game={game} act={act} say={say} />}
+          {!game.closing && tab === 'tabla' && <Table game={game} />}
+          {!game.closing && tab === 'plantel' && <Squad game={game} act={act} say={say} />}
+          {!game.closing && tab === 'club' && (
             <ClubTab
               game={game}
               act={act}
@@ -146,15 +147,22 @@ export default function App() {
               }}
             />
           )}
-          {tab === 'noticias' && <News game={game} />}
+          {!game.closing && tab === 'noticias' && <News game={game} />}
         </main>
       )}
-      {!game.gameOver && (
+      {!game.gameOver && !game.closing && (
         <>
           <AdvanceBar
             game={game}
             onWeek={() => act((g) => advanceWeek(g))}
-            onSeason={() => act((g) => advanceSeason(g))}
+            onSeason={() =>
+              act((g) => {
+                // El humano decide el cierre: se simula hasta la semana 44 y se abre el asistente.
+                const s = g.season;
+                let guard = 0;
+                while (!g.gameOver && !g.closing && g.season === s && guard++ < 60) advanceWeek(g);
+              })
+            }
           />
           <nav className="fixed bottom-0 left-1/2 z-20 grid w-full max-w-[480px] -translate-x-1/2 grid-cols-5 border-t border-[#2C2C2E] bg-[#121212] pb-[env(safe-area-inset-bottom)]">
             {TABS.map((t) => (

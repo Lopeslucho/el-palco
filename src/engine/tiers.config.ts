@@ -454,3 +454,15 @@ export const AI = {
   /** Piso de la masa salarial de la IA, como fracción de la masa de referencia de su división. */
   minWageBill: 0.3,
 };
+
+/** Umbrales de los logros del club. */
+export const ACHIEVEMENT_RULES = {
+  /** Paliza histórica: diferencia de goles en un partido. */
+  bigWinMargin: 5,
+  /** Caja fuerte: caja al cierre / ingreso anual de la división. */
+  cashShare: 0.5,
+  /** Estadio en llamas: aprobación al cierre. */
+  approval: 75,
+  /** Ídolo de la casa: temporadas en el club. */
+  idolSeasons: 8,
+} as const;

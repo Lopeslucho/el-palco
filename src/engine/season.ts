@@ -28,6 +28,7 @@ import {
   type TableRow,
   type WeekReport,
   type WorkKind,
+  type ClosingState,
 } from './types';
 import {
   clampDiscount,
@@ -65,6 +66,7 @@ import {
 import { assignRivals, emptyRecords } from './migrate';
 import { ffpSeasonNet, ffpVerdict } from './ffp';
 import { playContinentalRound, qualifyContinental, startContinental } from './continental';
+import { recordSeason } from './achievements';
 import { aiDividend, aiManageSquad, aiPreseason, aiRenewOrRelease, ensureMinimumSquad } from './ai';
 import {
   createRenewals,
@@ -296,8 +298,10 @@ export function startSeason(g: Game): void {
       p.apps = 0;
       p.goals = 0;
     }
-    if (c.isUser) userPreseason(g, c);
-    else aiPreseason(g, c);
+    if (c.isUser) {
+      g.preseason = { season: g.season, sponsorDone: c.sponsor !== null, pricingDone: false, directiveDone: false };
+      userPreseason(g, c);
+    } else aiPreseason(g, c);
   }
   startContinental(g);
 }
@@ -600,28 +604,46 @@ function windowsAndMarket(g: Game, u: Club): void {
         c.squad.splice(c.squad.indexOf(p), 1);
         if (c.isUser) addNews(g, `${p.name} rescindió y se fue libre.`);
       }
-      ensureMinimumSquad(g, c);
+      // El usuario tiene la pretemporada para completar el plantel (autocompletado de emergencia en la Sem 4).
+      if (!(c.isUser && w === CALENDAR.windows[0][0])) ensureMinimumSquad(g, c);
     }
   }
   if (inWindow(w)) generateBid(g, u);
   generateLiquidationBids(g, u);
 }
 
-/** Avanza una semana. El motor solo muta el Game recibido. */
-export function advanceWeek(g: Game): WeekReport {
+export interface AdvanceOptions {
+  /**
+   * Solo bots y simulaciones headless: el cierre de temporada se resuelve solo
+   * (vencidos libres, juveniles hasta 25, DT renovado). El jugador humano decide a mano.
+   */
+  auto?: boolean;
+}
+
+/** Avanza una semana. El motor solo muta el Game recibido. Durante el cierre (sin auto) no hace nada: usar advanceClosing. */
+export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
   const report: WeekReport = { season: g.season, week: g.week, matches: [], news: [], income: 0, expense: 0 };
   if (g.gameOver) return report;
   const u = userClub(g);
   const before = { inc: ledgerIncome(u.ledger), exp: ledgerExpense(u.ledger) };
   const lastNews = g.news[g.news.length - 1];
+  if (g.closing) {
+    if (!opts.auto) return report;
+    runClosingAuto(g);
+    report.news.push(...g.news.slice(lastNews ? g.news.indexOf(lastNews) + 1 : 0).map((n) => n.text));
+    g.lastReport = report;
+    return report;
+  }
   autoResolve(g, (d) => d.expires <= g.week && d.kind === 'sponsor');
   const w = g.week;
 
   if (w === 1) {
     for (const c of Object.values(g.clubs)) {
-      collectSeasonTickets(c);
-      c.approval = clamp(c.approval + c.pricing.d * APPROVAL.discountK, 0, 100);
+      // El usuario que confirmó precios ya cobró sus abonos.
+      if (c.isUser && g.preseason.pricingDone) continue;
+      sellSeasonTickets(c);
     }
+    g.preseason.pricingDone = true;
   }
   windowsAndMarket(g, u);
   playContinentalRound(g, report);
@@ -638,13 +660,15 @@ export function advanceWeek(g: Game): WeekReport {
     if (c.manager.confidence < MANAGER.resignBelow) replaceManager(g, c, 'renunció: no tenía más confianza');
   }
   if (w === CALENDAR.renewalFrom) createRenewals(g, u);
+  if (w === CALENDAR.windows[0][1] || w === CALENDAR.windows[1][1]) emergencySquad(g, u);
   for (const c of Object.values(g.clubs)) checkAdministration(g, c, false);
   autoResolve(g, (d) => d.expires <= w && d.kind !== 'sponsor' && d.kind !== 'renewal');
 
   report.income = ledgerIncome(u.ledger) - before.inc;
   report.expense = ledgerExpense(u.ledger) - before.exp;
   if (w >= CALENDAR.playoffFinal) {
-    transition(g);
+    beginClosing(g, opts.auto === true);
+    if (opts.auto) runClosingAuto(g);
   } else {
     g.week++;
   }
@@ -716,18 +740,52 @@ export function convergeFanbase(fanbase: number, ceiling: number, nextTier: Tier
   return Math.round(fanbase + rate * (ceiling - fanbase));
 }
 
-export function transition(g: Game): void {
-  const u = userClub(g);
-  autoResolve(g, () => true);
-  const mv = movements(g);
+/* ------------------------------------------------------------------ */
+/* Cierre de temporada: máquina de 4 pasos                             */
+/* ------------------------------------------------------------------ */
 
-  // Paso 1: premios TV, receso, aprobación, hinchada, DT, FFP y cláusula de descenso.
+/** Venta de abonos (una vez por temporada) y efecto del descuento en la aprobación. */
+function sellSeasonTickets(c: Club): number {
+  const amount = collectSeasonTickets(c);
+  c.approval = clamp(c.approval + c.pricing.d * APPROVAL.discountK, 0, 100);
+  return amount;
+}
+
+/** Autocompletado de emergencia al cerrar una ventana: menos de 16 jugadores o sin arquero. */
+function emergencySquad(g: Game, u: Club): void {
+  const own = u.squad.filter((p) => !p.loanFrom);
+  if (u.squad.length >= PLAYERS.minSquad && own.some((p) => p.pos === 'POR')) return;
+  const before = u.squad.length;
+  ensureMinimumSquad(g, u);
+  addNews(g, `Autocompletado de emergencia: se sumaron ${u.squad.length - before} jugadores libres para llegar al mínimo de ${PLAYERS.minSquad} con arquero.`);
+}
+
+/** Paso 1 (veredicto): premios TV, receso, aprobación, hinchada, DT, FFP y cláusula de descenso. */
+function beginClosing(g: Game, auto: boolean): void {
+  const u = userClub(g);
+  if (auto) autoResolve(g, () => true);
+  else {
+    autoResolve(g, (d) => d.kind !== 'renewal');
+    // Las renovaciones pendientes pasan al Paso 2, con el contrato ya vencido.
+    g.decisions = g.decisions.filter((d) => d.kind !== 'renewal');
+  }
+  const mv = movements(g);
+  let tvMeritUser = 0;
+  let recessUser = 0;
+  let ffpUser: FfpVerdict | null = null;
+
   for (const c of Object.values(g.clubs)) {
     const m = mv[c.id];
     if (!m) continue;
-    credit(c, 'tvMerit', tvMerit(c.tier, m.position));
+    const merit = tvMerit(c.tier, m.position);
+    credit(c, 'tvMerit', merit);
     if (c.sponsor?.kind === 'objective' && c.sponsor.target !== null && m.position <= c.sponsor.target) credit(c, 'sponsor', c.sponsor.bonus);
+    const netBefore = ledgerIncome(c.ledger) - ledgerExpense(c.ledger);
     weeklyRecurring(c, CALENDAR.playoffFinal + 1, CALENDAR.recessWeeks);
+    if (c.isUser) {
+      tvMeritUser = merit;
+      recessUser = ledgerIncome(c.ledger) - ledgerExpense(c.ledger) - netBefore;
+    }
     let a = c.approval + APPROVAL.positionK * (c.expectedRank - m.position);
     if (m.promoted) a += APPROVAL.promotion;
     if (m.relegated) a += APPROVAL.relegation;
@@ -756,7 +814,8 @@ export function transition(g: Game): void {
     const net = ledgerIncome(c.ledger) - ledgerExpense(c.ledger);
     c.seasonNet.push(net);
     if (c.seasonNet.length > FFP.window) c.seasonNet.shift();
-    applyFfp(g, c);
+    const v = applyFfp(g, c);
+    if (c.isUser) ffpUser = v;
   }
   g.continental = qualifyContinental(g);
 
@@ -775,6 +834,24 @@ export function transition(g: Game): void {
     approval: u.approval,
   };
   g.history.push(summary);
+  g.closing = {
+    step: 'STEP_1_VERDICT',
+    season: g.season,
+    movements: mv,
+    verdict: {
+      tier: u.tier,
+      position: summary.position,
+      points: summary.points,
+      promoted: summary.promoted,
+      relegated: summary.relegated,
+      tvMerit: tvMeritUser,
+      recess: recessUser,
+      ffp: ffpUser,
+    },
+    expired: [],
+    managerExpired: false,
+    youth: [],
+  };
   addNews(
     g,
     summary.position === 1
@@ -783,10 +860,12 @@ export function transition(g: Game): void {
   );
   if (um?.relegated && u.tier === LOWEST_TIER) {
     g.gameOver = { reason: 'Descendimos de la Regional Amateur: el club quedó desafiliado.', season: g.season, week: g.week };
-    return;
   }
+}
 
-  // Paso 2: evolución, retiros y vencimientos (los juveniles cedidos se desarrollan afuera y vuelven).
+/** Paso 2 (plantel): evolución, retiros y vencimientos. Los juveniles cedidos se desarrollan afuera y vuelven. */
+function closingSquad(g: Game, auto: boolean): void {
+  const cl = g.closing as ClosingState;
   for (const c of Object.values(g.clubs)) {
     for (const p of loansOut(c)) {
       p.loanTo = null;
@@ -806,24 +885,71 @@ export function transition(g: Game): void {
       if (retires(g.rng, p)) continue;
       p.years -= 1;
       if (p.years <= 0) {
-        if (c.isUser) continue;
+        if (c.isUser) {
+          // El humano decide en este paso; en modo automático se van libres.
+          if (!auto) {
+            p.adaptLeft = 0;
+            cl.expired.push(p);
+          }
+          continue;
+        }
         if (!aiRenewOrRelease(g, c, p)) continue;
       }
       if (p.adaptLeft > 0) p.adaptLeft = 0;
+      p.seasonsAtClub++;
       keep.push(p);
     }
     c.squad = keep;
-    c.manager.age++;
+    const m = c.manager;
+    m.age++;
+    m.years--;
+    if (m.years <= 0) {
+      if (c.isUser && !auto) cl.managerExpired = true;
+      else m.years = MANAGER.renewYears;
+    }
   }
+  cl.step = 'STEP_2_SQUAD';
+  if (cl.expired.length > 0) addNews(g, `Cierre: ${cl.expired.length} contratos vencidos para decidir (renovar o dejar libre).`);
+  if (cl.managerExpired) addNews(g, `Cierre: venció el contrato del DT ${userClub(g).manager.name}.`);
+}
 
-  // Paso 3: camada juvenil (3–5, tope 25) y mínimo de 16 con arquero de emergencia.
+/** Paso 3 (cantera): camada de 3–5 por club. La IA completa hasta 25; el humano promueve o descarta. */
+function closingYouth(g: Game, auto: boolean): void {
+  const cl = g.closing as ClosingState;
+  const u = userClub(g);
+  // Lo que quedó sin decidir en el Paso 2 (solo si se fuerza el modo automático): libres y DT renovado.
+  if (auto) {
+    cl.expired = [];
+    if (cl.managerExpired) {
+      u.manager.years = MANAGER.renewYears;
+      cl.managerExpired = false;
+    }
+  }
   for (const c of Object.values(g.clubs)) {
     const n = int(g.rng, PLAYERS.youthIntake[0], PLAYERS.youthIntake[1]);
+    if (c.isUser && !auto) {
+      const base = c.squad.length;
+      for (let i = 0; i < n; i++) c.squad.push(youthPlayer(g, c, neededPosition(c)));
+      cl.youth.push(...c.squad.splice(base));
+      continue;
+    }
     for (let i = 0; i < n && c.squad.length < PLAYERS.maxSquad; i++) c.squad.push(youthPlayer(g, c, neededPosition(c)));
     ensureMinimumSquad(g, c);
   }
+  cl.step = 'STEP_3_YOUTH';
+  if (cl.youth.length > 0) addNews(g, `Cierre: llegaron ${cl.youth.length} juveniles de la cantera para promover o descartar.`);
+}
 
-  // Paso 4: balance anual y cambio de división (contratos conservan plazo y monto).
+/** Paso 4 (resumen): balance anual, cambio de división, administración, mercado IA, historial, trofeos y logros. */
+function closingSummary(g: Game, auto: boolean): void {
+  const cl = g.closing as ClosingState;
+  const u = userClub(g);
+  if (auto && cl.youth.length > 0) {
+    for (const p of cl.youth) if (u.squad.length < PLAYERS.maxSquad) u.squad.push(p);
+    cl.youth = [];
+  }
+  const mv = cl.movements;
+  const playedTier = u.tier;
   for (const c of Object.values(g.clubs)) {
     const m = mv[c.id];
     if (m) {
@@ -844,14 +970,114 @@ export function transition(g: Game): void {
     aiDividend(c);
     aiManageSquad(g, c);
   }
-  for (const c of Object.values(g.clubs)) ensureMinimumSquad(g, c);
+  // El humano completa el mínimo en la pretemporada (autocompletado de emergencia en la Sem 4).
+  for (const c of Object.values(g.clubs)) if (auto || !c.isUser) ensureMinimumSquad(g, c);
 
+  const um = mv[u.id];
   if (um?.promoted) addNews(g, `¡Ascenso! ${u.name} jugará en la ${TIERS[u.tier].name}.`);
   if (um?.relegated) addNews(g, `Descenso: ${u.name} jugará en la ${TIERS[u.tier].name}.`);
   u.wageBudget = Math.max(u.wageBudget, Math.round(weeklyWages(u) * 1.05));
+  recordSeason(g, playedTier, um);
+  cl.step = 'STEP_4_SUMMARY';
+}
+
+function finishClosing(g: Game): void {
+  g.closing = null;
   g.season++;
   g.year++;
   startSeason(g);
+}
+
+/** Bots y simulaciones headless: completa el cierre en curso con las decisiones automáticas. */
+function runClosingAuto(g: Game): void {
+  let guard = 0;
+  while (g.closing && !g.gameOver && guard++ < 8) advanceClosing(g, { auto: true });
+}
+
+/**
+ * Avanza un paso del cierre. Idempotente: los efectos de cada paso se aplican una sola vez, al entrar,
+ * y si hay decisiones pendientes (vencidos, DT o juveniles) no avanza ni cambia nada.
+ */
+export function advanceClosing(g: Game, opts: AdvanceOptions = {}): ActionResult {
+  const cl = g.closing;
+  if (!cl) return { ok: false, message: 'No hay un cierre de temporada en curso.' };
+  if (g.gameOver) return { ok: false, message: 'La partida terminó.' };
+  const auto = opts.auto === true;
+  switch (cl.step) {
+    case 'STEP_1_VERDICT':
+      closingSquad(g, auto);
+      return { ok: true, message: 'Paso 2: contratos vencidos y plantel.' };
+    case 'STEP_2_SQUAD': {
+      const pending = cl.expired.length + (cl.managerExpired ? 1 : 0);
+      if (!auto && pending > 0)
+        return { ok: false, message: `Faltan ${pending} decisiones de contrato${cl.managerExpired ? ' (incluye al DT)' : ''}: renovar o dejar libre.` };
+      closingYouth(g, auto);
+      return { ok: true, message: 'Paso 3: cantera.' };
+    }
+    case 'STEP_3_YOUTH':
+      if (!auto && cl.youth.length > 0) return { ok: false, message: `Faltan decidir ${cl.youth.length} juveniles: promover o descartar.` };
+      closingSummary(g, auto);
+      return { ok: true, message: 'Paso 4: resumen de la temporada.' };
+    case 'STEP_4_SUMMARY':
+      finishClosing(g);
+      return { ok: true, message: `Arranca la temporada ${g.season}.` };
+  }
+}
+
+/** Compatibilidad: transición anual completa en modo automático (bots y tests headless). */
+export function transition(g: Game): void {
+  if (!g.closing) beginClosing(g, true);
+  runClosingAuto(g);
+}
+
+/* ------------------------------------------------------------------ */
+/* Pretemporada                                                        */
+/* ------------------------------------------------------------------ */
+
+/** Confirma precios y descuento: vende los abonos en el momento (una sola vez, en la Sem 1). */
+export function confirmPricing(g: Game): ActionResult {
+  const u = userClub(g);
+  if (g.closing) return { ok: false, message: 'Primero terminá el cierre de temporada.' };
+  if (g.preseason.pricingDone) return { ok: false, message: 'Los abonos de esta temporada ya se vendieron.' };
+  if (g.week !== 1) return { ok: false, message: 'Los abonos se venden en la semana 1 de la pretemporada.' };
+  const amount = sellSeasonTickets(u);
+  g.preseason.pricingDone = true;
+  return { ok: true, message: `Vendiste ${u.seasonTickets.toLocaleString('es-AR')} abonos: ${fmtMoney(amount)} en caja.` };
+}
+
+export function confirmDirective(g: Game): ActionResult {
+  if (g.closing) return { ok: false, message: 'Primero terminá el cierre de temporada.' };
+  g.preseason.directiveDone = true;
+  return { ok: true, message: `Directiva confirmada: ${userClub(g).directive}.` };
+}
+
+export type SkipStop = 'proposal' | 'bid' | 'admin' | 'closing' | 'gameOver' | null;
+
+/**
+ * Avanza la pretemporada hasta la fecha 1. Se detiene (sin avanzar más) si hay pedidos del DT,
+ * ofertas entrantes o una alerta de administración.
+ */
+export function skipToMatchday1(g: Game): { reports: WeekReport[]; stoppedBy: SkipStop } {
+  const reports: WeekReport[] = [];
+  const u = userClub(g);
+  const blocker = (): SkipStop =>
+    g.gameOver
+      ? 'gameOver'
+      : g.closing
+        ? 'closing'
+        : g.decisions.some((d) => d.kind === 'proposal')
+          ? 'proposal'
+          : g.decisions.some((d) => d.kind === 'bid')
+            ? 'bid'
+            : u.adminWeeksLeft !== null
+              ? 'admin'
+              : null;
+  let stop = blocker();
+  while (stop === null && g.week < CALENDAR.leagueStart) {
+    reports.push(advanceWeek(g));
+    stop = blocker();
+  }
+  return { reports, stoppedBy: stop };
 }
 
 /* ------------------------------------------------------------------ */
@@ -870,6 +1096,7 @@ export function resolveDecision(g: Game, id: number, option: string): string {
       const o = d.offers[Number(option)] ?? d.offers[1];
       if (!o) return 'Sin sponsor.';
       u.sponsor = { ...o };
+      g.preseason.sponsorDone = true;
       return `Firmaste con ${o.name}: ${fmtMoney(o.annual)} por año.`;
     }
     case 'naming':
@@ -892,6 +1119,7 @@ export function setPricing(g: Game, p: number, d?: number): ActionResult {
   u.pricing.p = clampPrice(p);
   if (d !== undefined) {
     if (g.week !== 1) return { ok: false, message: 'El descuento de abonos solo se define en la pretemporada, antes de la semana 1.' };
+    if (g.preseason.pricingDone) return { ok: false, message: 'Los abonos de esta temporada ya se vendieron.' };
     u.pricing.d = clampDiscount(d);
   }
   return { ok: true, message: 'Precios actualizados.' };
@@ -1026,7 +1254,7 @@ export function advanceSeason(g: Game, onWeek?: (g: Game) => void): void {
   const s = g.season;
   while (!g.gameOver && g.season === s) {
     onWeek?.(g);
-    advanceWeek(g);
+    advanceWeek(g, { auto: true });
   }
 }
 

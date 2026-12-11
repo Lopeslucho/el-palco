@@ -489,6 +489,8 @@ export interface ContinentalTie {
   ga: number;
   pens: { for: number; against: number } | null;
   won: boolean;
+  /** Línea de tiempo del partido (solo el usuario). */
+  events?: MatchEvent[];
 }
 
 export interface ContinentalState {

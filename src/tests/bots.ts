@@ -318,7 +318,7 @@ export function botWeek(g: Game, bot: BotPolicy): void {
     const d = g.decisions[0] as Decision;
     resolveDecision(g, d.id, bot.decide(g, d));
   }
-  advanceWeek(g);
+  advanceWeek(g, { auto: true });
 }
 
 export function botSeason(g: Game, bot: BotPolicy): void {

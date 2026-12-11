@@ -6,6 +6,7 @@ import { int, pick, poisson, range } from './rng';
 import { APPROVAL_BANDS, CONTINENTAL, MATCH } from './tiers.config';
 import type { Club, ContinentalTie, Game, WeekReport } from './types';
 import { credit } from './economy';
+import { finishUserMatch, injurySnapshot, rivalSide, timelineSide } from './timeline';
 import { aftermath, lambdas, penaltyShootout, sideFactors, toBars } from './match';
 import { bestXI, xiMorale } from './players';
 import { addNews, clamp, club as getClub, fmtMoney, standings } from './util';
@@ -94,7 +95,14 @@ export function playContinentalRound(g: Game, report: WeekReport): void {
     cup.ties.push(tie);
     // Jugar suma desgaste: −0,5 de físico en la fecha de liga de esta misma semana.
     c.fatigue = Math.min(-MATCH.physical.min, c.fatigue + CONTINENTAL.fatigue);
-    aftermath(g, c, xi, gf, ga, 'Continental');
+    const before = c.isUser ? injurySnapshot(xi) : null;
+    const scorers = aftermath(g, c, xi, gf, ga, 'Continental');
+    if (before) {
+      // Línea de tiempo (sub-semilla aislada) y estadísticas de carrera del usuario.
+      const me = timelineSide(c, xi, scorers, before);
+      const them = rivalSide(rival);
+      tie.events = home || neutral ? finishUserMatch(g, { hg: gf, ag: ga, attendance: null }, me, them) : finishUserMatch(g, { hg: ga, ag: gf, attendance: null }, them, me);
+    }
     // Cada ronda ganada paga su escalón (sin premio por solo participar).
     if (won) credit(c, 'continental', CONTINENTAL.prizes[r] as number);
     if (won && r === CONTINENTAL.rounds.length - 1) {
