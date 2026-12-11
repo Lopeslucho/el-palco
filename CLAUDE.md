@@ -13,7 +13,7 @@ Todos los clubes, jugadores, sponsors y personas son inventados: no usar nombres
   - El estado del RNG vive dentro de `Game`, así una partida guardada se reproduce igual.
   - Prohibido `Math.random` en el motor.
 - Anclas económicas y constantes de balance: solo en `src/engine/tiers.config.ts`. Nada de números mágicos de economía en otros archivos.
-- `src/tests/`: suite headless con los 10 invariantes de balance.
+- `src/tests/`: suite headless con los 12 invariantes (balance, FFP, Copa Continental, cierre y línea de tiempo).
 - `src/ui/`: React, con persistencia en `src/ui/storage.ts`: `localStorage` más exportar/importar JSON.
 - Sin estado global, sin HTML dentro de strings. Los textos del motor son texto plano.
 
@@ -189,3 +189,20 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - **Tope de 25:** el DT no pide refuerzos si el plantel (más los pedidos pendientes) llega a 25; cada pedido reserva su parte del presupuesto de la ventana.
 - **Scouting:** el DT busca hasta `max(XI + 6, medio de la división + 3) + S/25` OVR.
 - **Ofertas por descendidos:** cada jugador por encima del OVR máximo de la división aumenta la chance de recibir ofertas.
+
+## Reglas de Fase 2A (motor)
+
+- **Liquidación justa al descender:** un jugador sobredimensionado (OVR > máximo de su división) que el usuario pone en venta (`setTransferListed`) recibe en la ventana de verano (Sem 1–4) una oferta garantizada de un club de la división de arriba, al 75–85 % de su valor en esa división, con el descuento de Crisis/Boicot. Vale también desde N5 porque el comprador (N4) tiene traspasos pagos, igual que la IA descendida.
+- **FFP (N2–N1):** ventana móvil de 3 temporadas (solo cuentan las jugadas en N2–N1), déficit permitido del 10 % del ingreso de cada una; el resultado excluye obras.
+  - Leve: multa del 30 % del exceso y −3 puntos.
+  - Grave (exceso > 20 % del límite): multa del 50 %, −6 puntos y la temporada siguiente gasto neto en traspasos y primas <= £0 (DT, fichajes e IA lo respetan).
+- **Copa Continental:** Top 4 de N1 + campeón de Copa (o el 5°). Cuadro de 16 con rivales generados (OVR 87–90 / 90–93 / 92–95 / 94–96) en las semanas 13, 19, 25 y 37 (final neutral). −0,5 de físico en la fecha de liga de esa semana. Premios: £4,0M por clasificar y £2,5M / £4,0M / £6,0M / £10,0M por ronda ganada (campeón: £26,5M). Aprobación +20 al campeón y +8 a semifinalistas y finalista.
+- **Cierre de temporada en 4 pasos** (`g.closing`, persistido e idempotente):
+  1. Veredicto: TV por mérito, receso, aprobación, hinchada, DT, FFP y cláusula de descenso.
+  2. Contratos: evolución, retiros y vencimientos. El humano decide cada vencido (renovar o dejar libre) y el DT si venció su contrato.
+  3. Cantera: 3–5 juveniles; el humano promueve (tope 25) o descarta.
+  4. Resumen: balance, cambio de división, administración, mercado de la IA, historial, trofeos y logros.
+  - `advanceWeek(g, { auto: true })` resuelve el cierre solo (vencidos libres, juveniles hasta 25, DT renovado): **solo bots y simulaciones headless**. El humano siempre decide a mano.
+- **Pretemporada:** `confirmPricing` vende los abonos en el momento (una sola vez, Sem 1); `confirmDirective`; `skipToMatchday1` se frena en pedidos del DT, ofertas o alerta de administración. El humano tiene hasta el cierre de la Sem 4 para llegar a 16 jugadores con arquero; si no, autocompletado de emergencia.
+- **Selectores puros** (`selectors.ts`): dinero exacto; reacciones humanas como etiquetas cualitativas.
+

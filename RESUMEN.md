@@ -88,32 +88,37 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Perfiles de dueños IA (por división):** 20 % Agresivos (85 % del dinero libre a sueldos), 60 % Equilibrados (60 %), 20 % Austeros (45 %). Dividendos por encima del 50 % del ingreso.
 - **Pedidos del DT:** siguen siendo 1–3 por ventana, pero ahora uno por cada puesto flojo distinto del XI. Buscan primero dentro de la banda de OVR de la división y comparan mercado vs. agentes libres.
 
-## 5. Resultado de los invariantes (cierre de Fase 1)
+## 5. Fase 2A (motor) — hecho
+
+- **Liquidación justa al descender:** el sobredimensionado que el usuario pone en venta recibe en Sem 1–4 una oferta garantizada de la división de arriba al 75–85 % de su valor (con descuento de Crisis/Boicot). También desde N5 (el comprador de N4 paga traspasos), igual que la IA. El bot competente la usa al descender.
+- **FFP (N2–N1):** ventana de 3 años, 10 % del ingreso por temporada. Leve: 30 % del exceso y −3 pts. Grave (>20 %): 50 %, −6 pts y gasto neto en traspasos <= £0 la temporada siguiente (aplicado a DT, fichajes e IA).
+- **Copa Continental:** Top 4 de N1 + campeón de Copa (o 5°); rondas en Sem 13/19/25/37; rivales generados 87–96 OVR; £4,0M por clasificar y £2,5M/£4,0M/£6,0M/£10,0M por ronda ganada (campeón £26,5M); −0,5 físico; aprobación +20 campeón, +8 semis/final.
+- **Línea de tiempo:** eventos del partido del usuario (sub-semilla aislada, no toca el RNG), minutos de gol de la división en las fechas 34–38 y tabla en vivo por minuto.
+- **Carrera y récords:** partidos/goles en el club, temporadas en el club, récords del club, historial por temporada, trofeos, 10 logros y rival clásico simétrico. Las partidas viejas se migran solas.
+- **Cierre en 4 pasos** (Veredicto → Contratos → Cantera → Resumen), guardado en la partida e idempotente. El humano decide a mano; el modo automático es solo para bots.
+- **Pretemporada:** confirmar precios (cobra abonos), confirmar directiva, sponsor, saltar a la fecha 1 (se frena en pedidos, ofertas o alerta) y autocompletado de emergencia en la Sem 4.
+- **Selectores para la UI:** decisiones urgentes, techo de hinchada, simulador de precios, negociación de contratos, consecuencias de cada decisión y estado FFP.
+
+## 6. Resultado de los 12 invariantes (Fase 2A)
 
 | # | Invariante | Resultado |
 |---|------------|-----------|
 | 1 | Precio alto + descuento alto rinde menos | ✅ 9 de 9 |
 | 2 | Abono sin doble cobro; comerciales ±2 % | ✅ (máx. 1,89 %) |
 | 3 | Plantel estándar = 95–105 % de la masa | ✅ (98,0–104,1 %) |
-| 4 | ≥85 % de la IA solvente a 10 años | ✅ 91,6–94,1 % (banda objetivo 88–94 %) |
+| 4 | ≥85 % de la IA solvente a 10 años | ✅ 90,8–95,0 % |
 | 5 | Ascendido a N4 viable sin copa | ✅ 4 de 4 |
-| 6 | Arbitraje supera al presupuesto £0 | ✅ patrimonio 38,5 vs 18,5; ascensos 8 vs 7 |
+| 6 | Arbitraje supera al presupuesto £0 | ✅ patrimonio 39,5 vs 22,8; ascensos 10 vs 5 |
 | 7 | Pagar 65 % de W_ref castiga | ✅ −26,1 % de puntos |
-| 8 | Correlación OVR–tabla 0,65–0,80 | ✅ r = 0,711 |
+| 8 | Correlación OVR–tabla 0,65–0,80 | ✅ r = 0,700 |
 | 9 | Penales, curso, estilo, Game Over en N6 | ✅ |
-| 10 | 25 temporadas estables; N6→N1 en 14–24 (mediana) | ✅ estabilidad 0 problemas; mediana 21 |
+| 10 | 25 temporadas estables; N6→N1 en 14–24 (mediana) | ✅ 0 problemas; N1 en 15, 16, 16, 19, 22, —, — (mediana 19) |
+| 11 | FFP: umbrales, sanción grave y restricción de mercado | ✅ |
+| 12 | Continental, cierre en 4 pasos, pretemporada, línea de tiempo, migración, selectores | ✅ |
 
-- **Ascenso del bot competente (7 semillas):** 16, 16, 18, 21, 21, —, —.
-  - En las semillas 1–5: 4 de 5 llegan a N1, en 16–21 temporadas (promedio 19,0).
-  - Una semilla quiebra tras descender de N2 con sueldos de N2: los descensos ahora son duros de verdad.
-- **Tests nuevos de reglas:** rescisión a 6 meses, cesiones 2/6, hinchada 25/45/50, paracaídas −50 % y perfiles 20/60/20, todos en verde.
-
-## 6. Notas para seguir diseñando
-
-- Con estas reglas, un descenso desde N2–N3 con una masa salarial alta casi siempre termina en administración: el usuario solo puede bajar sueldos rescindiendo (60 %), cediendo juveniles o vendiendo cuando llegan ofertas. Vale revisar si es el castigo deseado.
-- El ascenso de un club recién promovido sigue costando: suele arrancar entre los 3 OVR más bajos de la nueva división.
+- **Supervivencia del bot (12 semillas):** 11 de 12 sin Game Over (antes 10 de 12); mediana hasta N1: 19 temporadas (antes 22).
+- Tests: 49 de 49 en verde; `tsc` y `build` OK.
 
 ## 7. Próximos pasos
 
-- **Fase 2A (motor):** FFP, Copa Continental, historial y récords, línea de tiempo del partido y selectores para la UI.
-- **Fase 2B (UI):** pantallas que consuman esos selectores.
+- **Fase 2B (UI):** shell nuevo con 5 pestañas, asistente de cierre, ticker del partido con tabla en vivo, estadio SVG y respaldo en Gist (estos dos últimos ya están hechos).
