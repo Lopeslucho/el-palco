@@ -1,6 +1,11 @@
 import { addNews, getDecisionConsequences, fmtMoney, fmtWeekly, resolveDecision, type Decision, type Game } from '../../engine';
 import { Card, Pill, type Act, type Say } from '../kit';
 
+/** Las reacciones humanas se muestran solo como señal cualitativa: sin deltas numéricos de confianza o moral. */
+export function qualitative(reaction: string): string {
+  return reaction.replace(/\s*\((?:confianza|moral|aprobación)[^)]*\d[^)]*\)/gi, '').trim();
+}
+
 function signed(n: number, fmt: (x: number) => string): string {
   if (n === 0) return '';
   return `${n > 0 ? '+' : '−'}${fmt(Math.abs(n))}`;
@@ -16,7 +21,7 @@ export function DecisionCard({ game, d, act, say }: { game: Game; d: Decision; a
   return (
     <Card title="Decisión" right={<Pill tone={left === 0 ? 'bad' : left <= 2 ? 'warn' : 'neutral'}>{left === 0 ? 'vence esta semana' : `vence en ${left} sem.`}</Pill>}>
       <div className="font-display text-lg font-bold leading-tight">{d.title}</div>
-      <p className="mb-2 mt-1 text-sm text-neutral-300">{d.body}</p>
+      <p className="mb-2 mt-1 text-sm text-[#A1A1AA]">{d.body}</p>
       <div className="space-y-2">
         {d.options.map((o) => {
           const c = cons?.options.find((x) => x.id === o.id);
@@ -42,11 +47,11 @@ export function DecisionCard({ game, d, act, say }: { game: Game; d: Decision; a
             >
               <div className="text-sm font-semibold">
                 {o.label}
-                {o.id === d.defaultOption && <span className="ml-2 text-[10px] uppercase text-neutral-500">por defecto</span>}
+                {o.id === d.defaultOption && <span className="ml-2 text-[10px] uppercase text-[#A1A1AA]">por defecto</span>}
               </div>
-              <div className="text-xs text-neutral-400">{o.consequence}</div>
-              {money.length > 0 && <div className="mt-0.5 text-xs font-semibold tabular-nums text-neutral-200">{money.join(' · ')}</div>}
-              {c?.reaction && <div className="mt-0.5 text-xs text-sky-300">{c.reaction}</div>}
+              <div className="text-xs text-[#A1A1AA]">{o.consequence}</div>
+              {money.length > 0 && <div className="mt-0.5 text-xs font-semibold tabular-nums text-[#F5F5F7]">{money.join(' · ')}</div>}
+              {c?.reaction && <div className="mt-0.5 text-xs text-[#38BDF8]">{qualitative(c.reaction)}</div>}
             </button>
           );
         })}
