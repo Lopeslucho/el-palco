@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { userClub, type Game, type WeekReport } from '../engine';
+import { getUrgentDecisions, userClub, type Game, type WeekReport } from '../engine';
 import { clearGame, loadGame, saveGame } from './storage';
-import { tint, type Act, type Say, type Tab } from './kit';
+import { tabForUrgent, tint, type Act, type Say, type Tab } from './kit';
 import { Header } from './shell/Header';
 import { BottomNav } from './shell/BottomNav';
 import { NewsDrawer } from './shell/NewsDrawer';
@@ -44,14 +44,14 @@ function unreadCount(g: Game, seenKey: string): number {
   return i < 0 ? g.news.length : g.news.length - 1 - i;
 }
 
-/** Pendientes por pestaña (insignias de la barra inferior). */
+/** Insignias de la barra inferior: solo acciones pendientes reales según getUrgentDecisions. */
 function badgesFor(g: Game): Partial<Record<Tab, number>> {
-  const count = (kinds: string[]) => g.decisions.filter((d) => kinds.includes(d.kind)).length;
-  return {
-    plantel: count(['renewal']),
-    mercado: count(['proposal', 'bid']),
-    finanzas: count(['sponsor', 'naming']) + (g.week === 1 && !g.preseason.pricingDone ? 1 : 0),
-  };
+  const out: Partial<Record<Tab, number>> = {};
+  for (const it of getUrgentDecisions(g)) {
+    const t = tabForUrgent(g, it);
+    out[t] = (out[t] ?? 0) + 1;
+  }
+  return out;
 }
 
 export default function App() {
@@ -83,7 +83,7 @@ export default function App() {
   const tabProps = { game, act, say, goTo: setTab };
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col overflow-x-hidden bg-[#121212] text-neutral-100" style={{ backgroundImage: `linear-gradient(180deg, ${tint(club.primary, 0.08)}, transparent 240px)` }}>
+    <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col overflow-x-hidden bg-[#121212] text-[#F5F5F7]" style={{ backgroundImage: `linear-gradient(180deg, ${tint(club.primary, 0.08)}, transparent 240px)` }}>
       <Header
         game={game}
         unread={unreadCount(game, seenNews)}
@@ -110,7 +110,7 @@ export default function App() {
       )}
       {!game.gameOver && !game.closing && (
         <>
-          <ContinueBar game={game} act={act} say={say} onReport={setLive} />
+          <ContinueBar game={game} act={act} say={say} onReport={setLive} goTo={setTab} />
           <BottomNav tab={tab} onTab={setTab} badges={badgesFor(game)} />
         </>
       )}
