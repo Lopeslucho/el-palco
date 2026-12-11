@@ -36,17 +36,29 @@ export function canSpend(club: Club, amount: number): boolean {
 /* ------------------------------------------------------------------ */
 /* Propuestas del DT                                                   */
 /* ------------------------------------------------------------------ */
-export function weakestStarter(club: Club): { pos: Pos; ovr: number } {
+export interface WeakSlot {
+  pos: Pos;
+  ovr: number;
+}
+
+/**
+ * Puestos más flojos del XI titular, del peor al mejor (primero, una posición sin cobertura mínima).
+ * El DT reparte sus pedidos de la ventana entre puestos distintos.
+ */
+export function weakSlots(club: Club): WeakSlot[] {
   const xi = bestXI(club);
+  const slots: WeakSlot[] = [...xi].sort((a, b) => a.eff - b.eff).map((x) => ({ pos: x.pos, ovr: x.eff }));
   const need = neededPosition(club);
-  const squadNeed = club.squad.filter((p) => p.pos === need).length;
   const minimum: Record<Pos, number> = { POR: 2, DEF: 6, MED: 6, DEL: 4 };
-  if (squadNeed < minimum[need]) {
+  if (club.squad.filter((p) => p.pos === need).length < minimum[need]) {
     const slot = xi.filter((x) => x.pos === need).sort((a, b) => a.eff - b.eff)[0];
-    return { pos: need, ovr: slot ? slot.eff : tierMid(club.tier) - 5 };
+    slots.unshift({ pos: need, ovr: slot ? slot.eff : tierMid(club.tier) - 5 });
   }
-  const w = [...xi].sort((a, b) => a.eff - b.eff)[0];
-  return w ? { pos: w.pos, ovr: w.eff } : { pos: 'MED', ovr: tierMid(club.tier) - 5 };
+  return slots.length ? slots : [{ pos: 'MED', ovr: tierMid(club.tier) - 5 }];
+}
+
+export function weakestStarter(club: Club): WeakSlot {
+  return weakSlots(club)[0] as WeakSlot;
 }
 
 function ageWindow(d: Directive): [number, number] {
@@ -94,6 +106,16 @@ function freeAgentProposal(g: Game, club: Club, pos: Pos, weakest: number): Tran
 }
 
 function marketProposals(g: Game, club: Club, pos: Pos, weakest: number, kind: 'transfer' | 'loan', taken: Set<number>): TransferProposal | null {
+  // Si el puesto está por debajo de la banda de la división, el DT busca primero candidatos dentro de la banda.
+  const band = TIERS[club.tier].ovrMin;
+  if (kind === 'transfer' && weakest < band - 1) {
+    const inBand = marketSearch(g, club, pos, weakest, kind, taken, band);
+    if (inBand) return inBand;
+  }
+  return marketSearch(g, club, pos, weakest, kind, taken, weakest + 1);
+}
+
+function marketSearch(g: Game, club: Club, pos: Pos, weakest: number, kind: 'transfer' | 'loan', taken: Set<number>, minOvr: number): TransferProposal | null {
   const tiers: Tier[] =
     kind === 'loan'
       ? ([club.tier - 1, club.tier - 2].filter((t) => t >= 1) as Tier[])
@@ -111,7 +133,7 @@ function marketProposals(g: Game, club: Club, pos: Pos, weakest: number, kind: '
     const xiIds = kind === 'loan' ? new Set(bestXI(seller).map((x) => x.player?.id)) : new Set<number | undefined>();
     for (const p of seller.squad) {
       if (p.pos !== pos || p.loanFrom || p.injury > 0 || taken.has(p.id)) continue;
-      if (p.age < amin || p.age > amax || p.ovr < weakest + 1) continue;
+      if (p.age < amin || p.age > amax || p.ovr < minOvr) continue;
       if (kind === 'loan' && xiIds.has(p.id)) continue;
       const gain = p.ovr - weakest;
       if (kind === 'loan') {
@@ -132,17 +154,24 @@ function marketProposals(g: Game, club: Club, pos: Pos, weakest: number, kind: '
   return best ? best.prop : null;
 }
 
-export function buildProposal(g: Game, club: Club, taken: Set<number>): TransferProposal | null {
-  const { pos, ovr } = weakestStarter(club);
+/** Cesiones entrantes en el plantel más los pedidos de cesión pendientes. */
+export function loansInCount(g: Game, club: Club): number {
+  const pending = g.decisions.filter((d) => d.kind === 'proposal' && d.proposal.kind === 'loan').length;
+  return club.squad.filter((p) => p.loanFrom).length + pending;
+}
+
+export function buildProposal(g: Game, club: Club, taken: Set<number>, slot: WeakSlot = weakestStarter(club)): TransferProposal | null {
+  const { pos, ovr } = slot;
   const paid = TIERS[club.tier].paidTransfers;
   let prop: TransferProposal | null = null;
   if (paid) {
-    prop = marketProposals(g, club, pos, ovr, 'transfer', taken);
-    if (!prop && club.directive !== 'Formar y Vender') prop = freeAgentProposal(g, club, pos, ovr);
+    // El DT compara mercado y agentes libres y pide la mejora más grande para el puesto (a igual OVR, la más barata).
+    const market = marketProposals(g, club, pos, ovr, 'transfer', taken);
+    const free = club.directive !== 'Formar y Vender' ? freeAgentProposal(g, club, pos, ovr) : null;
+    const cost = (x: TransferProposal): number => x.fee + x.signingBonus;
+    prop = !market ? free : !free ? market : free.player.ovr > market.player.ovr || (free.player.ovr === market.player.ovr && cost(free) < cost(market)) ? free : market;
   } else {
-    const pendingLoans = g.decisions.filter((d) => d.kind === 'proposal' && d.proposal.kind === 'loan').length;
-    const loans = club.squad.filter((p) => p.loanFrom).length + pendingLoans;
-    prop = loans < PLAYERS.maxLoans && chance(g.rng, TRANSFERS.loanProposalChance) ? marketProposals(g, club, pos, ovr, 'loan', taken) : null;
+    prop = loansInCount(g, club) < PLAYERS.maxLoansIn && chance(g.rng, TRANSFERS.loanProposalChance) ? marketProposals(g, club, pos, ovr, 'loan', taken) : null;
     if (!prop) prop = freeAgentProposal(g, club, pos, ovr);
   }
   if (prop) taken.add(prop.player.id);
@@ -211,10 +240,13 @@ export function generateProposals(g: Game, club: Club): number {
   const taken = new Set<number>();
   // Cada pedido reserva su parte del presupuesto: la suma de la ventana no puede excederlo.
   const budgets = { transfer: club.transferBudget, wage: club.wageBudget };
+  // Un pedido por puesto flojo del XI, del peor al mejor (si para uno no hay candidato, pasa al siguiente).
+  const targets = weakSlots(club).slice(0, n + 2);
   let made = 0;
-  for (let i = 0; i < n; i++) {
-    const prop = buildProposal(g, club, taken);
-    if (!prop) break;
+  for (const slot of targets) {
+    if (made >= n) break;
+    const prop = buildProposal(g, club, taken, slot);
+    if (!prop) continue;
     club.transferBudget -= prop.fee + prop.signingBonus;
     club.wageBudget -= prop.wage;
     addDecision(g, {
@@ -237,6 +269,7 @@ export function generateProposals(g: Game, club: Club): number {
 export function executeSigning(g: Game, buyer: Club, prop: TransferProposal): boolean {
   const cost = prop.fee + prop.signingBonus;
   if (!canSpend(buyer, cost) || buyer.squad.length >= PLAYERS.maxSquad) return false;
+  if (prop.kind === 'loan' && buyer.squad.filter((p) => p.loanFrom).length >= PLAYERS.maxLoansIn) return false;
   let player = prop.player;
   if (prop.fromClub) {
     const seller = getClub(g, prop.fromClub);
@@ -305,9 +338,10 @@ export function resolveProposal(g: Game, d: Extract<Decision, { kind: 'proposal'
   }
   const ok = executeSigning(g, club, prop);
   if (!ok) {
-    return club.squad.length >= PLAYERS.maxSquad
-      ? `No hay lugar para ${prop.player.name}: el plantel está completo (${PLAYERS.maxSquad}).`
-      : `No alcanza la caja para cerrar a ${prop.player.name}.`;
+    if (club.squad.length >= PLAYERS.maxSquad) return `No hay lugar para ${prop.player.name}: el plantel está completo (${PLAYERS.maxSquad}).`;
+    if (prop.kind === 'loan' && club.squad.filter((p) => p.loanFrom).length >= PLAYERS.maxLoansIn)
+      return `No entra otra cesión: ya hay ${PLAYERS.maxLoansIn} cedidos en el plantel.`;
+    return `No alcanza la caja para cerrar a ${prop.player.name}.`;
   }
   m.confidence = Math.min(100, m.confidence + MANAGER.approveConfidence);
   return `${prop.player.name} es nuevo jugador de ${club.name}.`;

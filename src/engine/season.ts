@@ -1,5 +1,6 @@
 import { createRng, int, next, range, shuffle } from './rng';
 import {
+  AI,
   APPROVAL,
   CALENDAR,
   ECONOMY,
@@ -13,6 +14,7 @@ import {
 } from './tiers.config';
 import {
   CLUBS,
+  type AiProfile,
   type Club,
   type Decision,
   type Directive,
@@ -56,6 +58,7 @@ import {
   weeklyWages,
   youthPlayer,
   neededPosition,
+  loansOut,
 } from './players';
 import { aiDividend, aiManageSquad, aiPreseason, aiRenewOrRelease, ensureMinimumSquad } from './ai';
 import {
@@ -201,9 +204,27 @@ export function createCareer(opts: CareerOptions): Game {
   u.wageBudget = Math.round(weeklyWages(u) * ECONOMY.startWageBudgetUser);
   u.transferBudget = Math.round(Math.max(0, u.balance) * ECONOMY.startTransferShare);
   if (!g.options.userInCup) g.options.userInCup = false;
+  assignAiProfiles(g);
   startSeason(g);
   addNews(g, `Asumiste la presidencia de ${u.name}, en la ${TIERS[u.tier].name}.`);
   return g;
+}
+
+/**
+ * Perfiles de riesgo de los dueños IA, determinísticos con el RNG de la partida:
+ * en cada división, 20 % Agresivos, 60 % Equilibrados y 20 % Austeros.
+ */
+export function assignAiProfiles(g: Game): void {
+  const P = AI.profiles;
+  for (const t of TIER_LIST) {
+    const ai = shuffle(g.rng, g.divisions[t].map((id) => getClub(g, id)).filter((c) => !c.isUser));
+    const nAgg = Math.round(ai.length * P.Agresivo.share);
+    const nAus = Math.round(ai.length * P.Austero.share);
+    ai.forEach((c, i) => {
+      const prof: AiProfile = i < nAgg ? 'Agresivo' : i < nAgg + nAus ? 'Austero' : 'Equilibrado';
+      c.aiProfile = prof;
+    });
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -661,6 +682,15 @@ function continentalRun(g: Game, c: Club): void {
   credit(c, 'continental', rounds * ECONOMY.continentalRound);
 }
 
+/**
+ * Convergencia anual de la hinchada hacia el techo de la división de la temporada próxima:
+ * 25 % si se queda, 45 % de golpe al ascender (euforia) y 50 % al descender (fuga del público casual).
+ */
+export function convergeFanbase(fanbase: number, ceiling: number, nextTier: Tier, tier: Tier): number {
+  const rate = nextTier < tier ? ECONOMY.fanConvergencePromoted : nextTier > tier ? ECONOMY.fanConvergenceRelegated : ECONOMY.fanConvergence;
+  return Math.round(fanbase + rate * (ceiling - fanbase));
+}
+
 export function transition(g: Game, report: WeekReport): void {
   const u = userClub(g);
   autoResolve(g, () => true, report.news);
@@ -686,9 +716,7 @@ export function transition(g: Game, report: WeekReport): void {
       1,
     );
     c.reputation = clamp(c.reputation + R.speed * (repTarget - c.reputation), 0, 1);
-    const ceiling = fanCeiling(m.next, c.reputation, c.stadium.comfort);
-    const rate = ceiling >= c.fanbase ? ECONOMY.fanConvergence : ECONOMY.fanConvergenceDown;
-    c.fanbase = Math.round(c.fanbase + rate * (ceiling - c.fanbase));
+    c.fanbase = convergeFanbase(c.fanbase, fanCeiling(m.next, c.reputation, c.stadium.comfort), m.next, c.tier);
     const dt = c.manager;
     dt.confidence = clamp(dt.confidence + (c.expectedRank - m.position) * MANAGER.seasonConfidenceK + (m.promoted ? MANAGER.promotionConfidence : 0) - (m.relegated ? MANAGER.relegationConfidence : 0), 0, 100);
     if (m.promoted || m.position < c.expectedRank) {
@@ -733,8 +761,13 @@ export function transition(g: Game, report: WeekReport): void {
     return;
   }
 
-  // Paso 2: evolución, retiros y vencimientos.
+  // Paso 2: evolución, retiros y vencimientos (los juveniles cedidos se desarrollan afuera y vuelven).
   for (const c of Object.values(g.clubs)) {
+    for (const p of loansOut(c)) {
+      p.loanTo = null;
+      c.squad.push(p);
+    }
+    if (c.loanedOut) c.loanedOut = [];
     const keep: Player[] = [];
     for (const p of c.squad) {
       if (p.loanFrom) {
@@ -911,10 +944,39 @@ export function releasePlayer(g: Game, playerId: number): ActionResult {
   if (!p) return { ok: false, message: 'El jugador no está en el plantel.' };
   if (p.loanFrom) return { ok: false, message: 'Es un cedido: vuelve solo a fin de temporada.' };
   if (u.squad.length <= PLAYERS.minSquad) return { ok: false, message: `El plantel no puede bajar de ${PLAYERS.minSquad}.` };
-  const cost = severanceCost(p);
+  const cost = severanceCost(p, g.week);
   debit(u, 'severance', cost);
   u.squad.splice(u.squad.indexOf(p), 1);
   return { ok: true, message: `Rescindiste a ${p.name}: ${fmtMoney(cost)}.` };
+}
+
+/** Cesiones salientes en curso del club. */
+export function loanOutCount(c: Club): number {
+  return loansOut(c).length;
+}
+
+/**
+ * Cede un juvenil (hasta 22 años) a otro club hasta el cierre de la temporada.
+ * No ocupa cupo del plantel; el club sigue pagando la parte del sueldo que no cubre el que lo recibe.
+ */
+export function loanOutPlayer(g: Game, playerId: number): ActionResult {
+  const u = userClub(g);
+  const p = u.squad.find((x) => x.id === playerId);
+  if (!p) return { ok: false, message: 'El jugador no está en el plantel.' };
+  if (p.loanFrom) return { ok: false, message: 'Es un cedido: no se puede volver a ceder.' };
+  if (p.age > PLAYERS.loanOutMaxAge) return { ok: false, message: `Solo se ceden juveniles de hasta ${PLAYERS.loanOutMaxAge} años.` };
+  if (p.years <= 1) return { ok: false, message: 'Su contrato vence esta temporada: no se puede ceder.' };
+  if (!inWindow(g.week)) return { ok: false, message: 'Las cesiones se acuerdan en las ventanas (semanas 1–4 y 24–27).' };
+  if (loanOutCount(u) >= PLAYERS.maxLoansOut) return { ok: false, message: `Ya tenés ${PLAYERS.maxLoansOut} juveniles cedidos.` };
+  if (u.squad.length <= PLAYERS.minSquad) return { ok: false, message: `El plantel no puede bajar de ${PLAYERS.minSquad}.` };
+  // Lo recibe un club de la misma división o de una inferior, que le da minutos.
+  const tiers = TIER_LIST.filter((t) => t >= u.tier);
+  const dest = shuffle(g.rng, tiers.flatMap((t) => g.divisions[t]).filter((id) => id !== u.id))[0];
+  if (!dest) return { ok: false, message: 'Ningún club lo puede recibir.' };
+  u.squad.splice(u.squad.indexOf(p), 1);
+  p.loanTo = dest;
+  u.loanedOut = [...loansOut(u), p];
+  return { ok: true, message: `${p.name} sale cedido a ${getClub(g, dest).name} hasta fin de temporada.` };
 }
 
 export function improvePlayerContract(g: Game, playerId: number): ActionResult {

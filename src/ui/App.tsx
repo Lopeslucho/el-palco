@@ -553,7 +553,7 @@ function Squad({ game, act, say }: { game: Game; act: Act; say: Say }) {
               {!p.loanFrom && (
                 <div className="mt-2">
                   <Btn tone="danger" onClick={() => say(act((g) => releasePlayer(g, p.id).message))}>
-                    Rescindir: indemnización {fmtMoney(severanceCost(p))}
+                    Rescindir: indemnización {fmtMoney(severanceCost(p, game.week))}
                   </Btn>
                 </div>
               )}

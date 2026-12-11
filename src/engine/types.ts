@@ -130,6 +130,8 @@ export interface Player {
   /** Club de origen si está cedido. */
   loanFrom: string | null;
   loanShare: number;
+  /** Club al que está cedido (solo jugadores en `Club.loanedOut`). */
+  loanTo?: string | null;
   youth: boolean;
   apps: number;
   goals: number;
@@ -162,6 +164,8 @@ export interface Contract {
   /** Puesto máximo para cobrar el bono (sponsor por objetivos). */
   target: number | null;
 }
+
+export type AiProfile = 'Agresivo' | 'Equilibrado' | 'Austero';
 
 export interface Loan {
   principal: number;
@@ -251,6 +255,10 @@ export interface Club {
   adminWeeksLeft: number | null;
   /** División anterior durante la temporada siguiente a un descenso (paracaídas del tope de deuda). */
   parachute: Tier | null;
+  /** Perfil de riesgo del dueño (clubes IA). Partidas viejas sin perfil: Equilibrado. */
+  aiProfile?: AiProfile;
+  /** Juveniles cedidos a otros clubes: fuera del cupo del plantel, vuelven al cierre de la temporada. */
+  loanedOut?: Player[];
   fatigue: number;
   form: Result[];
   ledger: Ledger;

@@ -172,17 +172,17 @@ export function namingOffer(rng: RngState, club: Club): Contract | null {
 export function infraWeekly(club: Club): number {
   const t = TIERS[club.tier];
   const comfort = ECONOMY.infraComfortBase + ECONOMY.infraComfortSlope * club.stadium.comfort;
-  // Un estadio sobredimensionado (club que bajó varias divisiones) cierra sectores: el costo se topea.
-  const ratio = Math.min(ECONOMY.infraCapRatioMax, club.stadium.capacity / stdCapacity(club.tier));
+  // Sin tope: un estadio sobredimensionado paga su mantenimiento real aunque el club baje de división.
+  const ratio = club.stadium.capacity / stdCapacity(club.tier);
   const cap = ECONOMY.infraFixed + (1 - ECONOMY.infraFixed) * ratio;
   return t.weeklyInfraStaff * comfort * cap * (1 + club.stadium.academy * ECONOMY.infraAcademy);
 }
 
 export const debtCap = (tier: Tier): number => TIERS[tier].annualRevenue * ECONOMY.debtCapRatio;
 
-/** Tope de deuda del club: el de su división, o el de la anterior la temporada siguiente a un descenso. */
+/** Tope de deuda del club: −35 % del ingreso de su división; la temporada siguiente a un descenso, −50 % (paracaídas). */
 export function clubDebtCap(club: Club): number {
-  return Math.max(debtCap(club.tier), club.parachute ? debtCap(club.parachute) : 0);
+  return TIERS[club.tier].annualRevenue * (club.parachute ? ECONOMY.parachuteDebtRatio : ECONOMY.debtCapRatio);
 }
 
 /* ------------------------------------------------------------------ */
@@ -308,8 +308,18 @@ export function projectAnnual(club: Club, sponsorAnnual?: number, namingAnnual?:
 }
 
 /** Rescisión: se paga esta fracción de lo que resta de contrato (mínimo un año). */
-export function severanceCost(p: { wage: number; years: number }): number {
-  return p.wage * CALENDAR.weeks * Math.max(1, p.years) * ECONOMY.severanceShare;
+/**
+ * Semanas de sueldo que restan del contrato en la semana `week` (1–52).
+ * `years` cuenta la temporada en curso: con 1 año, el contrato vence al cierre de esta temporada.
+ */
+export function contractWeeksLeft(p: { years: number }, week: number): number {
+  return Math.max(0, (p.years - 1) * CALENDAR.weeks + (CALENDAR.weeks - week + 1));
+}
+
+/** Rescisión: 60 % del sueldo restante, con un mínimo simbólico de 4 semanas y nunca más del 100 % de lo que resta. */
+export function severanceCost(p: { wage: number; years: number }, week: number): number {
+  const left = contractWeeksLeft(p, week);
+  return Math.min(p.wage * left, p.wage * ECONOMY.severanceShare * Math.max(ECONOMY.severanceMinWeeks, left));
 }
 
 export function annualCosts(club: Club): number {

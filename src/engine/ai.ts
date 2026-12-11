@@ -1,6 +1,6 @@
 import { int, range } from './rng';
 import { AI, CALENDAR, ECONOMY, PLAYERS, TIERS, tierMid } from './tiers.config';
-import type { Club, Game, Player, Pos } from './types';
+import type { AiProfile, Club, Game, Player, Pos } from './types';
 import { credit, debit, infraWeekly, projectAnnual, severanceCost, sponsorOffers, namingOffer, worksQuote } from './economy';
 import { bestXI, makePlayer, POSITIONS, randomAge, weeklyWages } from './players';
 import { playerValue, reserveOvr, wRef } from './valuation';
@@ -29,19 +29,23 @@ export function affordableOvr(weekly: number): number {
  * Masa salarial semanal sostenible con `share` del dinero libre:
  * ingreso proyectado − infraestructura − devolución de deuda + parte del superávit.
  */
-export function sustainableWage(club: Club, share: number, surplusSpend: number = AI.surplusSpend): number {
+export function sustainableWage(club: Club, share: number, surplusSpend: number = AI.surplusSpend, repayPerYear: number = AI.debtRepayPerYear): number {
   const proj = projectAnnual(club).total;
   const infra = infraWeekly(club) * CALENDAR.weeks;
-  const debtRepay = club.balance < 0 ? -club.balance * AI.debtRepayPerYear : 0;
+  const debtRepay = club.balance < 0 ? -club.balance * repayPerYear : 0;
   const floor = proj * AI.surplusFloor;
   const surplus = club.balance > floor ? (club.balance - floor) * surplusSpend : 0;
   const free = Math.max(0, proj - infra - debtRepay + surplus);
   return (free * share) / CALENDAR.weeks / EXPECTED_BONUS;
 }
 
-/** Tope salarial de la IA (gestión conservadora: AI.wageShare del dinero libre). */
+/** Perfil de riesgo del dueño IA (partidas viejas sin perfil: Equilibrado). */
+export const aiProfileOf = (club: Club): AiProfile => club.aiProfile ?? 'Equilibrado';
+
+/** Tope salarial de la IA según el perfil de su dueño (% del dinero libre, sin tocar reservas). */
 export function aiWageTarget(club: Club): number {
-  return Math.max(sustainableWage(club, AI.wageShare, AI.aiSurplusSpend), TIERS[club.tier].weeklyWageBill * AI.minWageBill);
+  const prof = AI.profiles[aiProfileOf(club)];
+  return Math.max(sustainableWage(club, prof.wageShare, AI.aiSurplusSpend, prof.debtRepay), TIERS[club.tier].weeklyWageBill * AI.minWageBill);
 }
 
 /** Los dueños de la IA retiran el excedente por encima del tope de reservas. */
@@ -59,14 +63,34 @@ function sign(g: Game, club: Club, pos: Pos, ovr: number, reserve: boolean): Pla
   return p;
 }
 
+/** La IA gestiona el plantel entre temporadas: las rescisiones se calculan con el contrato completo de la temporada nueva. */
+const AI_MARKET_WEEK = 1;
+
 function dropPlayer(club: Club, p: Player): void {
   const i = club.squad.indexOf(p);
   if (i < 0) return;
   club.squad.splice(i, 1);
-  // Un recién descendido todavía vende en el mercado de su división anterior.
+  // Un recién descendido todavía vende en el mercado de su división anterior, y sus sobredimensionados tienen compradores.
   const market = club.parachute ?? club.tier;
-  if (TIERS[club.tier].paidTransfers || TIERS[market].paidTransfers) credit(club, 'transfersIn', playerValue(p, market) * AI.sellShare);
-  else if (p.years > 0) debit(club, 'severance', severanceCost(p));
+  const share = club.parachute && p.ovr > TIERS[club.tier].ovrMax ? AI.relegatedSellShare : AI.sellShare;
+  if (TIERS[club.tier].paidTransfers || TIERS[market].paidTransfers) credit(club, 'transfersIn', playerValue(p, market) * share);
+  else if (p.years > 0) debit(club, 'severance', severanceCost(p, AI_MARKET_WEEK));
+}
+
+/**
+ * Recién descendido: acepta ofertas por los jugadores sobredimensionados para la nueva división
+ * (los más caros primero) hasta acercar la masa salarial a su tope.
+ */
+function sellOversized(g: Game, club: Club, WT: number, T: number): void {
+  if (!club.parachute) return;
+  const max = TIERS[club.tier].ovrMax;
+  const over = club.squad.filter((p) => !p.loanFrom && p.ovr > max).sort((a, b) => b.wage - a.wage);
+  for (const p of over) {
+    if (weeklyWages(club) <= WT * AI.overTolerance) break;
+    const starter = new Set(bestXI(club).map((x) => x.player?.id)).has(p.id);
+    dropPlayer(club, p);
+    sign(g, club, p.pos, (starter ? T : reserveOvr(T)) + range(g.rng, -1.5, 1), !starter);
+  }
 }
 
 /** Garantiza el mínimo por posición (y 16 jugadores) para cualquier club. */
@@ -98,6 +122,7 @@ export function aiManageSquad(g: Game, club: Club, maxChanges: number = AI.maxCh
   const T = affordableOvr(WT);
   const R = reserveOvr(T);
   ensureMinimumSquad(g, club, R);
+  sellOversized(g, club, WT, T);
   let changes = 0;
   // Muy por encima del tope (típico tras descender): ajuste sin límite de cambios.
   if (weeklyWages(club) > WT * AI.overspendLimit) maxChanges = PLAYERS.maxSquad;

@@ -130,6 +130,8 @@ export const ECONOMY = {
   merchShare: 0.1,
   namingShare: 0.1,
   debtCapRatio: 0.35,
+  /** Paracaídas: la temporada siguiente a un descenso, el tope de deuda es este % del ingreso de la NUEVA división. */
+  parachuteDebtRatio: 0.5,
   weeklyInterest: 0.0022,
   adminAlertWeeks: 4,
   priceMin: 0.7,
@@ -138,9 +140,10 @@ export const ECONOMY = {
   discountMax: 0.25,
   /** Proporción de la hinchada que saca abono a precio de referencia. */
   seasonTicketShare: 0.4,
+  /** Convergencia anual de la hinchada hacia su techo: misma división, ascenso (euforia) y descenso (fuga). */
   fanConvergence: 0.25,
-  /** Convergencia anual cuando la hinchada está por encima del techo (tras un descenso). */
-  fanConvergenceDown: 0.25,
+  fanConvergencePromoted: 0.45,
+  fanConvergenceRelegated: 0.5,
   /** Reputación: objetivo por puesto final (±span), sobre-rendimiento, ascenso; velocidad anual. */
   reputation: { positionSpan: 0.3, overK: 0.01, promotion: 0.1, speed: 0.3 },
   comfortStd: 0.5,
@@ -155,7 +158,9 @@ export const ECONOMY = {
     objective: { mult: 0.8, bonus: 0.45, years: 2 },
   },
   namingYears: 5,
-  severanceShare: 0.5,
+  /** Rescisión: este % del sueldo por las semanas que restan (mínimo simbólico de semanas, nunca más del 100 %). */
+  severanceShare: 0.6,
+  severanceMinWeeks: 4,
   managerCourseCost: 0.02,
   /** Préstamo bancario: tope sobre ingreso anual, interés anual y plazo en semanas. */
   loanMaxRatio: 0.25,
@@ -180,8 +185,6 @@ export const ECONOMY = {
   },
   /** Upkeep: infra × (0.8 + 0.4·comodidad) × (fijo + (1 − fijo)·capacidad/capacidadStd). Estándar = 1.0x. */
   infraFixed: 0.55,
-  /** Tope del cociente capacidad / capacidad estándar en el costo de infraestructura. */
-  infraCapRatioMax: 1.5,
   /** Costo extra de infraestructura por nivel de cantera. */
   infraAcademy: 0.02,
   infraComfortBase: 0.8,
@@ -308,8 +311,11 @@ export const PLAYERS = {
   /** Probabilidad de que un Profesional acepte una oferta baja (>= ratio Leal). */
   reluctantAccept: 0.5,
   loanWageShare: 0.5,
-  /** Máximo de cedidos en el plantel. */
-  maxLoans: 2,
+  /** Cesiones entrantes simultáneas (cuentan en el plantel). */
+  maxLoansIn: 2,
+  /** Cesiones salientes simultáneas: juveniles de hasta loanOutMaxAge años, fuera del cupo de maxSquad. */
+  maxLoansOut: 6,
+  loanOutMaxAge: 22,
   /** Exigencia salarial por personalidad. */
   personalityWage: { Leal: 0.95, Profesional: 1, Ambicioso: 1.1 } as const,
   /** Aceptación de una oferta por debajo de lo exigido (ratio mínimo). */
@@ -384,6 +390,15 @@ export const AI = {
   expandCash: 1.5,
   wageShare: 0.6,
   debtRepayPerYear: 0.35,
+  /**
+   * Perfil de riesgo de cada dueño IA (asignado con el RNG al crear la partida, por división).
+   * share: proporción de clubes; wageShare: % del dinero libre que va a sueldos; debtRepay: devolución anual de deuda.
+   */
+  profiles: {
+    Agresivo: { share: 0.2, wageShare: 0.85, debtRepay: 0.15 },
+    Equilibrado: { share: 0.6, wageShare: 0.6, debtRepay: 0.35 },
+    Austero: { share: 0.2, wageShare: 0.45, debtRepay: 0.5 },
+  },
   surplusSpend: 0.25,
   surplusFloor: 0.2,
   /** La IA no gasta reservas en sueldos; el excedente sobre este tope se retira como dividendo. */
@@ -391,6 +406,8 @@ export const AI = {
   reserveCap: 0.5,
   signingFee: 0.1,
   sellShare: 0.5,
+  /** Un recién descendido vende a sus jugadores sobredimensionados a este % del valor de su división anterior. */
+  relegatedSellShare: 0.85,
   maxChanges: 4,
   /** Por encima de este múltiplo del tope salarial, la IA ajusta sin límite de cambios. */
   overspendLimit: 1.25,
