@@ -25,6 +25,8 @@ import {
   severanceCost,
   weeklyWages,
   takeLoan,
+  isOversized,
+  setTransferListed,
   PLAYERS,
   TIERS,
   userClub,
@@ -105,6 +107,21 @@ function pruneSquad(g: Game, c: Club, keepSize: number): void {
   }
 }
 
+/**
+ * Tras un descenso con masa salarial alta: pone en venta a los sobredimensionados (los más caros primero)
+ * hasta que lo que queda entre en lo sostenible; las ofertas de liquidación garantizada se aceptan.
+ */
+function liquidate(g: Game, c: Club): void {
+  const target = sustainableWage(c, 1, 0) * 1.05;
+  let projected = weeklyWages(c) - c.squad.filter((p) => p.transferListed).reduce((s, p) => s + p.wage, 0);
+  const over = c.squad.filter((p) => !p.loanFrom && !p.transferListed && isOversized(c, p)).sort((a, b) => b.wage - a.wage);
+  for (const p of over) {
+    if (projected <= target) break;
+    setTransferListed(g, p.id, true);
+    projected -= p.wage;
+  }
+}
+
 /** Sube el sueldo a titulares mal pagos (juveniles que crecieron), solo si entra en el presupuesto. */
 function fixUnderpaid(g: Game, c: Club): void {
   const xi = starters(c);
@@ -172,6 +189,9 @@ export const competent: BotPolicy = {
       const justPromoted = g.history.at(-1)?.promoted === true;
       if (justPromoted && TIERS[c.tier].bankLoans && c.loans.length === 0 && c.balance < rev * 0.2 && c.balance > 0) takeLoan(g, rev * 0.15);
     }
+    if (g.week <= 4 && g.history.at(-1)?.relegated === true && TIERS[c.tier].paidTransfers) liquidate(g, c);
+    // Cerrada la ventana de verano, nada queda en venta (si no, las ofertas normales se llevarían titulares).
+    if (g.week === 5) for (const p of c.squad) if (p.transferListed) setTransferListed(g, p.id, false);
     preseason(g, c, { course: true, works: true, aggressive: 1.02, transferShare: c.balance > 0 ? 0.8 : 0 });
     expandIfNeeded(g, c);
     // Cantera en el ascenso amateur; en el profesionalismo, perfil equilibrado (los veteranos se deprecian rápido).
@@ -194,6 +214,8 @@ export const competent: BotPolicy = {
       case 'bid': {
         const p = c.squad.find((x) => x.id === d.bid.playerId);
         if (!p) return 'reject';
+        // Liquidación de un jugador puesto en venta.
+        if (p.transferListed && isOversized(c, p)) return 'accept';
         // Venta de emergencia: si la masa salarial ahoga al club, se vende al precio de mercado.
         const choking = weeklyWages(c) > sustainableWage(c, 1, 0) * 1.15;
         if (choking && d.bid.amount >= valueOf(p, c) * 0.85) return 'accept';

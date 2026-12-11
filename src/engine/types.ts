@@ -132,6 +132,8 @@ export interface Player {
   loanShare: number;
   /** Club al que está cedido (solo jugadores en `Club.loanedOut`). */
   loanTo?: string | null;
+  /** Puesto en venta por el presidente. */
+  transferListed?: boolean;
   youth: boolean;
   apps: number;
   goals: number;

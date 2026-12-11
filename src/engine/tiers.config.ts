@@ -210,7 +210,7 @@ export const CONTINENTAL = {
   rounds: ['Octavos de final', 'Cuartos de final', 'Semifinal', 'Final'] as const,
   /** OVR de los rivales continentales generados por ronda. */
   rivalOvr: [[87, 90], [90, 93], [92, 95], [94, 96]] as const,
-  /** Premios: clasificación (semana 1), jugar octavos, llegar a cuartos, llegar a semis y campeón. */
+  /** Premios: clasificación (semana 1) y un escalón por cada ronda ganada (octavos, cuartos, semis, final). Campeón: £26,5M. */
   prizeEntry: 4_000_000,
   prizes: [2_500_000, 4_000_000, 6_000_000, 10_000_000] as const,
   /** Desgaste físico extra en la fecha de liga de la misma semana. */
@@ -411,6 +411,13 @@ export const TRANSFERS = {
   bidChanceMax: 0.8,
   bidMin: 0.85,
   bidMax: 1.3,
+  /**
+   * Liquidación justa (simétrica con la IA descendida): un jugador en venta y sobredimensionado para la división
+   * recibe en la ventana de verano una oferta garantizada de un club de división superior, a este rango de su valor
+   * en el mercado del comprador (con el descuento de Crisis/Boicot).
+   */
+  liquidationMin: 0.75,
+  liquidationMax: 0.85,
 };
 
 /** IA de gestión conservadora: apunta su masa salarial a esta fracción del dinero libre. */

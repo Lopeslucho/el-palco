@@ -374,7 +374,7 @@ export function generateBid(g: Game, club: Club): Decision | null {
   const cands = club.squad.filter((p) => !p.loanFrom && p.ovr >= tierMid(club.tier) - 3);
   if (cands.length === 0) return null;
   const sorted = cands.sort((a, b) => valueOf(b, club) - valueOf(a, club)).slice(0, 6);
-  const player = sorted.find((p) => p.wantsOut) ?? (above.length > 0 && chance(g.rng, 0.5) ? pick(g.rng, above) : pick(g.rng, sorted));
+  const player = sorted.find((p) => p.wantsOut) ?? sorted.find((p) => p.transferListed) ?? (above.length > 0 && chance(g.rng, 0.5) ? pick(g.rng, above) : pick(g.rng, sorted));
   const buyers = ([club.tier, club.tier - 1].filter((t) => t >= 1) as Tier[])
     .flatMap((t) => g.divisions[t])
     .map((id) => getClub(g, id))
@@ -409,12 +409,77 @@ export function generateBid(g: Game, club: Club): Decision | null {
   });
 }
 
+/** Pone (o saca) en venta a un jugador del plantel del usuario. */
+export function setTransferListed(g: Game, playerId: number, listed: boolean): { ok: boolean; message: string } {
+  const club = getClub(g, g.userId);
+  const p = club.squad.find((x) => x.id === playerId);
+  if (!p) return { ok: false, message: 'El jugador no está en el plantel.' };
+  if (p.loanFrom) return { ok: false, message: 'Es un cedido: no se puede vender.' };
+  p.transferListed = listed;
+  if (!listed) return { ok: true, message: `${p.name} sale de la lista de transferibles.` };
+  const over = isOversized(club, p);
+  return {
+    ok: true,
+    message: over
+      ? `${p.name} está en venta. Supera el nivel de la división: en la ventana de verano (semanas 1–4) llega una oferta garantizada de un club de arriba.`
+      : `${p.name} está en venta: es candidato preferido para las ofertas que lleguen.`,
+  };
+}
+
+/** Sobredimensionado: su OVR supera el máximo de la división actual del club. */
+export function isOversized(club: Club, p: Player): boolean {
+  return p.ovr > TIERS[club.tier].ovrMax && club.tier > 1;
+}
+
+/** Valor y rango de la liquidación garantizada de un jugador sobredimensionado (en el mercado del comprador). */
+export function liquidationRange(club: Club, p: Player): { buyerTier: Tier; min: number; max: number } {
+  const buyerTier = Math.max(1, club.tier - 1) as Tier;
+  const v = playerValue(p, buyerTier) * approvalBand(club.approval).offers;
+  return { buyerTier, min: roundMoney(v * TRANSFERS.liquidationMin), max: roundMoney(v * TRANSFERS.liquidationMax) };
+}
+
+/**
+ * Liquidación justa en la ventana de verano: cada jugador en venta y sobredimensionado recibe una oferta
+ * garantizada de un club de una división superior (una por semana mientras no haya otra pendiente por él).
+ */
+export function generateLiquidationBids(g: Game, club: Club): number {
+  const [w0, w1] = CALENDAR.windows[0];
+  if (g.week < w0 || g.week > w1 || !TIERS[club.tier].paidTransfers) return 0;
+  const pending = new Set(g.decisions.filter((d) => d.kind === 'bid').map((d) => (d as Extract<Decision, { kind: 'bid' }>).bid.playerId));
+  let made = 0;
+  for (const p of club.squad) {
+    if (!p.transferListed || p.loanFrom || pending.has(p.id) || !isOversized(club, p)) continue;
+    const { buyerTier } = liquidationRange(club, p);
+    const pool = g.divisions[buyerTier].map((id) => getClub(g, id)).filter((c) => !c.isUser);
+    if (pool.length === 0) continue;
+    // Garantizada: compra el club de arriba con más caja.
+    const buyer = [...pool].sort((a, b) => b.balance - a.balance)[0] as Club;
+    const amount = roundMoney(playerValue(p, buyerTier) * range(g.rng, TRANSFERS.liquidationMin, TRANSFERS.liquidationMax) * approvalBand(club.approval).offers);
+    addDecision(g, {
+      kind: 'bid',
+      bid: { clubId: buyer.id, playerId: p.id, amount },
+      title: `Liquidación: oferta por ${p.name}`,
+      body: `${buyer.name} (${TIERS[buyerTier].name}) ofrece ${fmtMoney(amount)} por ${p.name} (${p.pos}, OVR ${p.ovr}), que supera el nivel de la ${TIERS[club.tier].name}.`,
+      options: [
+        { id: 'accept', label: 'Aceptar', consequence: `Caja +${fmtMoney(amount)}. Masa salarial −${fmtWeekly(p.wage)}.` },
+        { id: 'reject', label: 'Rechazar', consequence: 'Sigue en el club. Si sigue en venta, la semana próxima llega otra oferta.' },
+      ],
+      defaultOption: 'reject',
+      // Se genera al avanzar la semana: queda visible toda la semana siguiente.
+      expires: g.week + 1,
+    });
+    made++;
+  }
+  return made;
+}
+
 export function resolveBid(g: Game, d: Extract<Decision, { kind: 'bid' }>, option: string): string {
   const club = getClub(g, g.userId);
   const player = club.squad.find((p) => p.id === d.bid.playerId);
   if (!player) return 'El jugador ya no está en el club.';
   if (option === 'accept') {
     sellPlayer(club, player, getClub(g, d.bid.clubId), d.bid.amount);
+    player.transferListed = false;
     return `Vendiste a ${player.name} por ${fmtMoney(d.bid.amount)}.`;
   }
   if (player.wantsOut || player.personality === 'Ambicioso') player.morale = Math.max(0, player.morale + PLAYERS.morale.wantsOut);

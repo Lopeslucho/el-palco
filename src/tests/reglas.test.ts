@@ -17,6 +17,10 @@ import {
   convergeFanbase,
   createCareer,
   executeSigning,
+  advanceWeek,
+  liquidationRange,
+  resolveDecision,
+  setTransferListed,
   loanOutCount,
   loanOutPlayer,
   loansOut,
@@ -188,5 +192,43 @@ describe('(d) Paracaídas de deuda acotado', () => {
     expect(count('Equilibrado')).toBe(ai.length - 48);
     expect(AI.profiles.Agresivo.wageShare).toBeGreaterThan(AI.profiles.Equilibrado.wageShare);
     expect(AI.profiles.Austero.wageShare).toBeLessThan(AI.profiles.Equilibrado.wageShare);
+  });
+});
+
+describe('(e) Liquidación justa tras descender', () => {
+  it('un sobredimensionado en venta recibe en la ventana de verano una oferta del 75–85 % de su valor arriba', () => {
+    const g = createCareer({ seed: 21, tier: 4 });
+    const u = userClub(g);
+    const star = makePlayer(g, { tier: 4, ovr: TIERS[4].ovrMax + 6, age: 27, pos: 'MED' });
+    u.squad.push(star);
+    // Sin poner en venta no hay liquidación.
+    advanceWeek(g);
+    expect(g.decisions.some((d) => d.kind === 'bid' && d.bid.playerId === star.id && d.title.startsWith('Liquidación'))).toBe(false);
+    expect(setTransferListed(g, star.id, true).ok).toBe(true);
+    advanceWeek(g);
+    const bid = g.decisions.find((d) => d.kind === 'bid' && d.bid.playerId === star.id && d.title.startsWith('Liquidación'));
+    expect(bid).toBeDefined();
+    if (bid?.kind !== 'bid') return;
+    const { buyerTier, min, max } = liquidationRange(u, star);
+    expect(buyerTier).toBe(3);
+    expect(g.clubs[bid.bid.clubId]?.tier).toBe(3);
+    log(`(e) liquidación: ${bid.bid.amount} en [${min}, ${max}]`);
+    expect(bid.bid.amount).toBeGreaterThanOrEqual(min - 1);
+    expect(bid.bid.amount).toBeLessThanOrEqual(max + 1);
+    // Sigue vigente la semana siguiente; aceptar vende, cobra y lo saca de la lista.
+    const before = u.balance;
+    resolveDecision(g, bid.id, 'accept');
+    expect(u.squad.includes(star)).toBe(false);
+    expect(u.balance - before).toBeCloseTo(bid.bid.amount, 6);
+  });
+
+  it('en Crisis la oferta se descuenta igual que el resto de las ofertas', () => {
+    const g = createCareer({ seed: 21, tier: 4 });
+    const u = userClub(g);
+    const star = makePlayer(g, { tier: 4, ovr: TIERS[4].ovrMax + 6, age: 27, pos: 'MED' });
+    u.squad.push(star);
+    const normal = liquidationRange(u, star).max;
+    u.approval = 30;
+    expect(liquidationRange(u, star).max).toBeLessThan(normal);
   });
 });

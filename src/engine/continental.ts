@@ -95,10 +95,9 @@ export function playContinentalRound(g: Game, report: WeekReport): void {
     // Jugar suma desgaste: −0,5 de físico en la fecha de liga de esta misma semana.
     c.fatigue = Math.min(-MATCH.physical.min, c.fatigue + CONTINENTAL.fatigue);
     aftermath(g, c, xi, gf, ga, 'Continental');
-    if (r === 0) credit(c, 'continental', CONTINENTAL.prizes[0]);
-    if (won && r < CONTINENTAL.rounds.length - 1) credit(c, 'continental', CONTINENTAL.prizes[r + 1] as number);
+    // Cada ronda ganada paga su escalón (sin premio por solo participar).
+    if (won) credit(c, 'continental', CONTINENTAL.prizes[r] as number);
     if (won && r === CONTINENTAL.rounds.length - 1) {
-      credit(c, 'continental', CONTINENTAL.prizes[3]);
       cup.winner = id;
       finishRun(g, c, r, true);
     } else if (!won) finishRun(g, c, r, false);
@@ -110,7 +109,7 @@ export function playContinentalRound(g: Game, report: WeekReport): void {
       addNews(
         g,
         `Copa Continental · ${CONTINENTAL.rounds[r]}: ${c.name} ${score} ${rival} (OVR ${rivalOvr.toFixed(1)}, ${where}). ${
-          won ? (r === 3 ? `¡Campeones continentales! Premio ${fmtMoney(CONTINENTAL.prizes[3])}.` : `Pasamos de ronda: ${fmtMoney(CONTINENTAL.prizes[r + 1] as number)}.`) : 'Quedamos eliminados.'
+          won ? (r === 3 ? `¡Campeones continentales! Premio ${fmtMoney(CONTINENTAL.prizes[3])}.` : `Pasamos de ronda: ${fmtMoney(CONTINENTAL.prizes[r] as number)}.`) : 'Quedamos eliminados.'
         }`,
       );
     }

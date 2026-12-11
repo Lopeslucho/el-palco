@@ -69,6 +69,7 @@ import { aiDividend, aiManageSquad, aiPreseason, aiRenewOrRelease, ensureMinimum
 import {
   createRenewals,
   generateBid,
+  generateLiquidationBids,
   generateProposals,
   improveContract,
   inWindow,
@@ -614,6 +615,7 @@ function windowsAndMarket(g: Game, u: Club): void {
     }
   }
   if (inWindow(w)) generateBid(g, u);
+  generateLiquidationBids(g, u);
 }
 
 /** Avanza una semana. El motor solo muta el Game recibido. */
