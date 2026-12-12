@@ -119,6 +119,18 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Supervivencia del bot (12 semillas):** 11 de 12 sin Game Over (antes 10 de 12); mediana hasta N1: 19 temporadas (antes 22).
 - Tests: 49 de 49 en verde; `tsc` y `build` OK.
 
-## 7. Próximos pasos
+## 7. Fase 2B (UI móvil) — hecho
 
-- **Fase 2B (UI):** shell nuevo con 5 pestañas, asistente de cierre, ticker del partido con tabla en vivo, estadio SVG y respaldo en Gist (estos dos últimos ya están hechos).
+- **Shell nuevo:** barra superior de 52 px, cajón de noticias con insignia, Ajustes (guardar, velocidad, JSON, Gist, Reiniciar partida), botón contextual de 48 px y 5 pestañas (se quitó "Noticias" de la barra inferior).
+- **Club:** bandeja de decisiones accionables (sponsor, abonos y directiva en pretemporada), próximo partido con escudo, OVR y forma, tarjeta del DT (curso, estilo, despido con costo exacto) y estadio SVG con grilla 2×2 de obras (costo, semanas y delta de mantenimiento semanal).
+- **Plantel:** resumen (OVR XI, moral, masa salarial vs. media), filtros, tarjetas de 2 líneas y ficha del jugador (carrera, valor, renovación con vista previa, venta/liquidación, cesión X/6, rescisión al 60 %).
+- **Mercado:** presupuesto y margen salarial, cupos de cesiones, directiva segmentada (Ganar Ya bloqueada con confianza < 40), pedidos del DT (Pase / Agente libre + prima / Cesión), ofertas recibidas con múltiplo y aviso de descuento, transferibles y cedidos.
+- **Finanzas:** panel de solvencia con barra al tope de deuda e interés semanal, simulador de precios y abonos, techo de hinchada, ingresos vs. egresos, contratos, préstamos y control FFP.
+- **Tabla:** Liga (5 columnas con escudos y zonas de color), Copa, Continental e Historial (récords, trofeos, 10 logros, temporadas).
+- **Partido en vivo:** reloj de ~3 s o instantáneo, tabla en vivo en las fechas 34–38, penales, ingresos exactos y las 3 barras.
+- **Cierre:** asistente "Paso X de 4", "Dejar libres restantes y seguir" y cantera con contador X/25.
+- **Decisiones de diseño (motor congelado):** el motor no tiene centro de entrenamiento ni área médica, así que la grilla usa Tribunas, Comodidad y palcos, Cantera y Entrenamiento (eficiencia = coaching del DT; su acción es el curso). La renovación del DT solo existe en el paso 2 del cierre.
+
+## 8. Próximos pasos
+
+- Ajustes de balance o UX según la auditoría de Gemini.

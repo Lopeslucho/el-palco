@@ -206,3 +206,12 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - **Pretemporada:** `confirmPricing` vende los abonos en el momento (una sola vez, Sem 1); `confirmDirective`; `skipToMatchday1` se frena en pedidos del DT, ofertas o alerta de administración. El humano tiene hasta el cierre de la Sem 4 para llegar a 16 jugadores con arquero; si no, autocompletado de emergencia.
 - **Selectores puros** (`selectors.ts`): dinero exacto; reacciones humanas como etiquetas cualitativas.
 
+
+## Reglas de Fase 2B (UI móvil)
+
+- **Motor congelado:** la UI solo lee selectores (`getUrgentDecisions`, `getFfpStatus`, `getFanCapBreakdown`, `getPricingSimulation`, `getContractNegotiationPreview`, `getDecisionConsequences`, `getLiveStandingsAtMinute`) y muta con acciones del motor sobre un clon (`act`).
+- **Shell:** barra superior fija de 52 px (`N# · Pos°`, `Sem X/52`, caja, aprobación con punto de color, campana de noticias, Ajustes); botón contextual de 48 px; 5 pestañas de 56 px + safe area (Club, Plantel, Mercado, Finanzas, Tabla) con insignias solo de pendientes reales.
+- **Ajustes:** Guardar ahora, velocidad de partido por defecto (`3s | Instantáneo`, en `localStorage`), Exportar/Importar JSON, respaldo Gist privado (token e ID solo en el dispositivo) y **Reiniciar partida** con doble confirmación.
+- **Paleta fija:** fondo `#121212`, tarjetas `#1C1C1E`, bordes `#2C2C2E`, texto `#F5F5F7` / `#A1A1AA`; estados solo verde `#10B981`, ámbar `#F59E0B`, rojo `#EF4444`, azul `#38BDF8`. `tabular-nums` en todo número.
+- **Reglas duras:** sin scroll horizontal a 360 px, tablas de 5 columnas como máximo, controles de 44×44 px o más, sin popups informativos con solo "OK".
+- **Dinero exacto, política cualitativa:** £ exactas en caja, sueldos, rescisión, intereses, tope de deuda y FFP; reacciones del DT, hinchas, moral y probabilidad de firma solo como etiquetas (`qualitative()` en `DecisionCard` quita los deltas numéricos de los textos del motor).
