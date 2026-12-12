@@ -88,9 +88,9 @@ export function Crest({ crest, size = 48 }: { crest: CrestData; size?: number })
   const clip = useId();
   const path = SHAPES[crest.shape];
   const hasEmblem = crest.emblem !== 'ninguno';
-  // Escudos claros (blanco, amarillo): iniciales y emblema oscuros con borde fino interior, para que se lean
+  // Escudos claros (blanco, amarillo, celeste, lima, naranja): iniciales y emblema oscuros con borde fino interior, para que se lean
   // sobre el fondo del escudo; el contorno claro exterior los separa de #121212 / #1C1C1E.
-  const light = luminance(crest.primary) > 0.45;
+  const light = luminance(crest.primary) > 0.3;
   const ink = light ? '#121212' : '#F5F5F5';
   const halo = light ? '#F5F5F5' : '#121212';
   return (

@@ -162,6 +162,11 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Club del usuario:** ficticio, en el lugar del #20 de su división, con el clásico que quedó libre.
 - **Balance intacto:** solo cambia la identidad de los clubes; 68 de 68 tests en verde.
 
-## 11. Próximos pasos
+## 11. Portada limpia y club propio — publicado
+
+- **Portada:** sin textos de relleno ni botón de importar (sigue en Ajustes).
+- **Club propio:** nombre editable de hasta 24 caracteres y colores de una paleta de 14; escudo, botón y nombre corto se actualizan en vivo.
+
+## 12. Próximos pasos
 
 - Ajustes de balance o UX según la auditoría de Gemini.

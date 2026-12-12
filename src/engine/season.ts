@@ -123,6 +123,19 @@ export interface CareerOptions {
   /** Solo para tests: caja inicial del usuario. */
   balance?: number;
   userInCup?: boolean;
+  /** Identidad elegida por el usuario en la portada (solo textos y colores; no toca el azar ni la economía). */
+  identity?: ClubCustomIdentity;
+}
+
+/** Nombre, nombre corto, código y colores del club del usuario elegidos en la portada. */
+export interface ClubCustomIdentity {
+  clubName: string;
+  /** Nombre para tablas y marcador (máx. 14 caracteres). */
+  shortName: string;
+  /** 2–3 letras para el escudo. */
+  code: string;
+  primaryColor: string;
+  secondaryColor: string;
 }
 
 function emptyTables(): Record<Tier, Record<string, TableRow>> {
@@ -241,6 +254,15 @@ export function createCareer(opts: CareerOptions): Game {
   }
   u.isUser = true;
   g.userId = u.id;
+  if (opts.identity) {
+    const id = opts.identity;
+    u.name = id.clubName.slice(0, 24);
+    u.displayName = id.shortName.slice(0, 14);
+    u.short = id.code.slice(0, 3);
+    u.primary = id.primaryColor;
+    u.secondary = id.secondaryColor;
+    u.crest = { ...u.crest, primary: id.primaryColor, secondary: id.secondaryColor, initials: id.code.slice(0, 3) };
+  }
   if (opts.squadOvr !== undefined) u.squad = standardSquad(g, u.tier, opts.squadOvr);
   else if (opts.tier !== undefined) u.squad = standardSquad(g, u.tier, tierMid(u.tier));
   if (opts.fanbase !== undefined) u.fanbase = opts.fanbase;

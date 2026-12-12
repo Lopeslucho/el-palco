@@ -81,7 +81,7 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  if (!game) return <StartScreen onStart={(g) => setGame(g)} onError={setToast} toast={toast} />;
+  if (!game) return <StartScreen onStart={(g) => setGame(g)} toast={toast} />;
 
   const say: Say = (msg) => {
     if (msg) setToast(msg);

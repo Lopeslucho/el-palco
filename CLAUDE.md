@@ -2,7 +2,7 @@
 
 Simulador móvil de presidencia de un club en el fútbol inglés. Moneda en libras (£), interfaz en español.
 - **Clubes de la IA:** los 120 clubes reales de la temporada 2026–27 (20 por división, ver `src/engine/clubs.catalog.ts`), con nombre, código de 3 letras, nombre corto y colores reales, y sus clásicos históricos. Los escudos siguen siendo geométricos (no se copian escudos reales).
-- **Club del usuario:** siempre ficticio; ocupa el lugar del club real #20 de su división y hereda su clásico.
+- **Club del usuario:** siempre ficticio (sorteado, o con el nombre y los colores que el jugador elige en la portada); ocupa el lugar del club real #20 de su división y hereda su clásico.
 - **Inventados:** jugadores, DT, sponsors, personas y rivales continentales. No usar nombres ni marcas reales fuera del catálogo de clubes.
 
 ## Arquitectura (innegociable)
@@ -237,7 +237,15 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - Solo identidad: `applyRealCatalog` asigna nombre, código, nombre corto, colores y escudo a los clubes de la IA después de sortear las divisiones, sin tocar estatura, OVR, RNG ni economía. `assignRealRivals` arma los 60 clásicos reales (simétricos, dentro de la misma división).
 - Partidas viejas: conservan los nombres guardados; `migrateGame` no las cambia.
 - Vistas apretadas (tablas, cruces, marcador, próximo partido) usan `clubLabel()` (`displayName` o nombre completo).
-- Escudos claros (luminancia > 0,45): iniciales y emblema oscuros con filete interior; el contorno claro los separa del fondo `#121212`.
+- Escudos claros (luminancia > 0,3: blanco, amarillo, celeste, lima, naranja): iniciales y emblema oscuros con filete interior; el contorno claro los separa del fondo `#121212`.
+
+## Portada (creación de carrera)
+
+- Sin textos explicativos ni botón de importar: importar/exportar JSON vive solo en Ajustes.
+- Nombre editable (máx. 24 caracteres, precargado con el sorteado; vacío vuelve al sugerido). Del nombre salen el código del escudo (2–3 letras) y el nombre corto para tablas y marcador (máx. 14).
+- Colores: paleta fija de 14 en una hoja inferior (sin selector nativo); si se elige el color del otro lado, se intercambian.
+- `Otro club` vuelve a sortear stats sin pisar el nombre ni los colores que el jugador tocó.
+- El motor solo recibe esos textos y colores (`CareerOptions.identity`); no cambia el azar ni la economía.
 
 ## Reglas de UI limpia (pantallas fijas, rama `claude/ui-limpia`)
 
