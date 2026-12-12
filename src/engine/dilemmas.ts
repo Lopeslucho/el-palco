@@ -166,27 +166,29 @@ export const DILEMMAS: readonly DilemmaDef[] = [
     ],
   },
   {
-    id: 'cantina',
+    id: 'amistoso-premier',
     band: 'N6–N5',
-    tiers: [4, 6],
-    title: 'Renuncian los voluntarios de la cantina',
-    text: 'Los voluntarios que atienden la cantina dejan de venir tras una discusión con la comisión directiva.',
-    balanced: 'B',
+    tiers: [5, 6],
+    title: 'Amistoso con un club de Premier',
+    text: 'Un club de la Premier League quiere jugar un amistoso en nuestra cancha a mitad de semana. La recaudación sería histórica, pero el plantel llega cargado.',
+    needs: 'starter',
+    when: inLeague,
+    balanced: 'A',
     options: [
-      opt('A', 'Contratar personal', 0.008, 'infra', ['Cantina abierta', 'Costo fijo nuevo']),
-      opt('B', 'Cerrar la cantina un mes', 0.004, 'hospitality', ['Menos ingresos por partido', 'Hinchas incómodos'], { approval: -2 }),
+      opt('A', 'Aceptar el amistoso', -0.04, 'gate', ['Recaudación histórica', 'Plantel cargado', 'Riesgo de lesión'], { fatigue: 1, injuryRisk: [0.25, 3] }),
+      opt('B', 'Rechazarlo', 0, 'gate', ['Plantel descansado', 'Ingreso que se pierde', 'Hinchas decepcionados'], { approval: -2 }),
     ],
   },
   {
-    id: 'reflectores',
+    id: 'campana-fabrica',
     band: 'N6–N5',
     tiers: [4, 6],
-    title: 'Fallan los reflectores del estadio',
-    text: 'Dos torres de iluminación quedaron fuera de servicio. Sin arreglo, los partidos pasan a la tarde.',
-    balanced: 'B',
+    title: 'Una fábrica pide jugadores para publicidad',
+    text: 'Una fábrica de la zona ofrece patrocinar la ropa de entrenamiento si el plantel graba su campaña los lunes, el día de recuperación.',
+    balanced: 'A',
     options: [
-      opt('A', 'Reparar las torres', 0.02, 'works', ['Horarios intactos', 'Inversión no prevista']),
-      opt('B', 'Jugar de día', 0.005, 'gate', ['Menos público', 'Hinchas molestos'], { approval: -3 }),
+      opt('A', 'Aceptar la campaña', -0.025, 'sponsor', ['Ingreso comercial', 'Recuperación recortada', 'DT molesto'], { fatigue: 0.5, confidence: -5 }),
+      opt('B', 'Rechazarla', 0, 'sponsor', ['Semana de trabajo intacta', 'Ingreso que se pierde']),
     ],
   },
   {
@@ -308,16 +310,15 @@ export const DILEMMAS: readonly DilemmaDef[] = [
     ],
   },
   {
-    id: 'cesped',
+    id: 'convenio-academia',
     band: 'N4–N3',
     tiers: [2, 5],
-    title: 'Césped natural o sintético',
-    text: 'El campo de juego necesita una renovación completa antes de la próxima temporada.',
-    needs: 'starter',
+    title: 'Convenio con una academia del exterior',
+    text: 'Una academia del exterior ofrece pagar para que tres de sus juveniles entrenen con el primer equipo durante la temporada.',
     balanced: 'B',
     options: [
-      opt('A', 'Césped natural', 0.03, 'works', ['Plantel conforme', 'Inversión alta'], { squadMorale: 3, approval: 1 }),
-      opt('B', 'Césped sintético', 0.015, 'works', ['Plantel disconforme', 'Riesgo de lesiones'], { squadMorale: -2, injuryRisk: [0.15, 2] }),
+      opt('A', 'Firmar por toda la temporada', -0.025, 'sponsor', ['Ingreso por convenio', 'Entrenamientos recargados', 'DT molesto'], { confidence: -8, squadMorale: -2 }),
+      opt('B', 'Solo un mes de prueba', -0.006, 'sponsor', ['Ingreso menor', 'Molestia acotada'], { confidence: -2 }),
     ],
   },
   {
@@ -360,15 +361,16 @@ export const DILEMMAS: readonly DilemmaDef[] = [
     ],
   },
   {
-    id: 'estacionamiento',
+    id: 'streaming-horarios',
     band: 'N4–N3',
-    tiers: [1, 6],
-    title: 'El municipio reclama por los autos',
-    text: 'Los vecinos se quejan de los autos sobre las veredas los días de partido. El municipio pide una solución.',
+    tiers: [1, 5],
+    title: 'Una plataforma pide adelantar los horarios',
+    text: 'Una plataforma de streaming ofrece pagar por transmitir nuestros partidos de local si se juegan los domingos a las 11.',
+    when: inLeague,
     balanced: 'A',
     options: [
-      opt('A', 'Pagar un operativo de tránsito', 0.006, 'infra', ['Vecinos conformes', 'Gasto por temporada']),
-      opt('B', 'Ignorar el reclamo', 0, 'fines', ['Posible multa', 'Relación con el municipio tensa'], { approval: -2, costRisk: [0.5, 0.01] }),
+      opt('A', 'Aceptar el horario', -0.03, 'tv', ['Ingreso por derechos', 'Hinchas molestos', 'Plantel incómodo'], { approval: -3, squadMorale: -1 }),
+      opt('B', 'Mantener el horario', 0, 'tv', ['Horario tradicional', 'Ingreso que se pierde']),
     ],
   },
 
@@ -482,15 +484,15 @@ export const DILEMMAS: readonly DilemmaDef[] = [
     ],
   },
   {
-    id: 'centro-recuperacion',
+    id: 'nombre-centro-entrenamiento',
     band: 'N2–N1',
     tiers: [1, 3],
-    title: 'Centro de recuperación propio',
-    text: 'El cuerpo médico propone un centro de recuperación propio para bajar la carga física del plantel.',
-    balanced: 'B',
+    title: 'El nombre del centro de entrenamiento',
+    text: 'Una aseguradora ofrece pagar por ponerle su marca al centro de entrenamiento. La hinchada pide que lleve el nombre de un ídolo histórico.',
+    balanced: 'A',
     options: [
-      opt('A', 'Invertir', 0.025, 'works', ['Menos fatiga', 'Inversión alta'], { fatigue: -1.5, squadMorale: 2 }),
-      opt('B', 'Postergarlo', 0, 'works', ['Cuerpo médico frustrado', 'Fatiga acumulada'], { fatigue: 0.5 }),
+      opt('A', 'Vender el nombre', -0.02, 'sponsor', ['Ingreso comercial', 'Hinchada molesta'], { approval: -4 }),
+      opt('B', 'Homenajear a un ídolo', 0.001, 'works', ['Hinchada orgullosa', 'Ingreso que se pierde'], { approval: 3 }),
     ],
   },
   {
@@ -697,6 +699,28 @@ function seasonTarget(g: Game, tier: Tier): number {
   return clamp(Math.min(want, room), S.perSeason[0], S.perSeason[1]);
 }
 
+/** Primera temporada de la carrera: arranque protegido. */
+export const isFirstSeason = (g: Game): boolean => g.history.length === 0;
+
+/**
+ * Un dilema castiga el arranque si su opción equilibrada (la que se aplica si vence) cuesta más del 1 % del
+ * ingreso anual o daña al plantel: bajas, lesiones, moral colectiva o desgaste.
+ */
+export function harshOnStart(def: DilemmaDef): boolean {
+  const o = def.options.find((x) => x.id === def.balanced) ?? def.options[0];
+  const e = o.effects;
+  return (
+    o.cost > SOUL.dilemmas.firstSeasonMaxCost ||
+    (e.squadMorale ?? 0) < 0 ||
+    (e.fatigue ?? 0) > 0 ||
+    !!e.playerOut ||
+    !!e.injuryRisk ||
+    !!e.injuryAfterMatch ||
+    !!e.outRisk ||
+    (e.approval ?? 0) < -3
+  );
+}
+
 export function dilemmasThisSeason(g: Game): number {
   return g.soul.dilemmaLog.filter((l) => l.season === g.season).length;
 }
@@ -713,7 +737,8 @@ export function maybeDilemma(g: Game): Decision | null {
     g.soul.dilemmaTargetSeason = g.season;
   }
   const w = g.week;
-  if (w < S.firstWeek || w > S.lastWeek) return null;
+  const first = isFirstSeason(g);
+  if (w < (first ? S.firstSeasonWeek : S.firstWeek) || w > S.lastWeek) return null;
   if (g.decisions.some((d) => d.kind === 'dilemma')) return null;
   const done = dilemmasThisSeason(g);
   const need = g.soul.dilemmaTarget - done;
@@ -729,6 +754,8 @@ export function maybeDilemma(g: Game): Decision | null {
     for (const def of DILEMMAS) {
       if (!inTiers(def, u.tier) || onCooldown(g, def.id)) continue;
       if (ignoreWhen && def.strict) continue;
+      // Arranque protegido: en la primera temporada no aparecen dilemas que castiguen caja o vestuario.
+      if (first && !def.strict && harshOnStart(def)) continue;
       const player = protagonist(rng, u, def.needs);
       if (def.needs && !player) continue;
       if (!ignoreWhen && def.when && !def.when({ ...ctxBase, player })) continue;

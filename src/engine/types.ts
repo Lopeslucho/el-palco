@@ -269,7 +269,11 @@ export type LedgerKey =
   | 'fines'
   | 'works'
   | 'course'
-  | 'continental';
+  | 'continental'
+  /** Fase 3: cláusula cobrada cuando otro club se lleva al DT. */
+  | 'managerIn'
+  /** Fase 3: gestión del DT (blindaje y contratación de un reemplazo). */
+  | 'managerOut';
 
 export type Ledger = Partial<Record<LedgerKey, number>>;
 

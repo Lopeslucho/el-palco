@@ -234,10 +234,10 @@ export function worksQuote(club: Club, kind: WorksQuote['kind']): WorksQuote {
 /* Libro mayor                                                         */
 /* ------------------------------------------------------------------ */
 export const INCOME_KEYS: readonly LedgerKey[] = [
-  'tv', 'tvMerit', 'sponsor', 'merch', 'naming', 'seasonTickets', 'gate', 'hospitality', 'cup', 'prizes', 'transfersIn', 'continental',
+  'tv', 'tvMerit', 'sponsor', 'merch', 'naming', 'seasonTickets', 'gate', 'hospitality', 'cup', 'prizes', 'transfersIn', 'continental', 'managerIn',
 ];
 export const EXPENSE_KEYS: readonly LedgerKey[] = [
-  'wages', 'bonuses', 'infra', 'interest', 'transfersOut', 'signing', 'severance', 'loans', 'fines', 'works', 'course',
+  'wages', 'bonuses', 'infra', 'interest', 'transfersOut', 'signing', 'severance', 'loans', 'fines', 'works', 'course', 'managerOut',
 ];
 
 export function credit(club: Club, key: LedgerKey, amount: number): void {

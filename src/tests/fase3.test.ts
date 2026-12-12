@@ -21,9 +21,11 @@ import {
   computeAwards,
   coolSportingRival,
   createCareer,
+  ffpSeasonNet,
   fillerPool,
   getDecisionConsequences,
   getIdolExitWarning,
+  harshOnStart,
   idolMerchFactor,
   idolMerit,
   idolMoraleDamping,
@@ -108,6 +110,19 @@ describe('Invariante 13 (b) — ritmo y enfriamiento en carrera', () => {
     }
   });
 
+  it('temporada 1 protegida: ningún dilema antes de la semana 13 ni dilemas destructivos de caja o plantel', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7]) {
+      const g = newBotCareer({ seed });
+      while (!g.gameOver && g.history.length < 1) botWeek(g, BOTS.competent);
+      expect(g.gameOver, `seed ${seed}: game over en la temporada 1`).toBeFalsy();
+      for (const l of g.soul.dilemmaLog.filter((x) => x.season === 1)) {
+        const def = DILEMMAS.find((d) => d.id === l.id)!;
+        expect(l.week, `seed ${seed} ${l.id}`).toBeGreaterThanOrEqual(SOUL.dilemmas.firstSeasonWeek);
+        if (!def.strict) expect(harshOnStart(def), `seed ${seed} ${l.id}`).toBe(false);
+      }
+    }
+  });
+
   it('las consecuencias de un dilema muestran caja exacta y etiquetas', () => {
     const g = newBotCareer({ seed: 4 });
     let d: Decision | undefined;
@@ -155,6 +170,35 @@ describe('Invariante 13 (c) — clásicos y matagigantes', () => {
       } else advanceWeek(g, { auto: true });
     }
     expect(found).toBe(true);
+  });
+
+  it('rival deportivo: mismo doble impacto que el clásico histórico en aprobación, moral, copa y taquilla', () => {
+    const g = careerAt(4, 4, 2);
+    const u = userClub(g);
+    const sporting = g.divisions[u.tier].find((id) => id !== u.id && id !== u.rivalClubId) as string;
+    u.sportingRivalId = sporting;
+    u.sportingRivalSince = g.season;
+    expect(classicKind(g, u.id, sporting)).toBe('deportivo');
+    // Aprobación: el delta por resultado se multiplica igual que en el histórico.
+    expect(classicMultiplier(g, u, sporting, 2, 0)).toBe(SOUL.classic.deltaMultiplier);
+    expect(classicMultiplier(g, u, sporting, 0, 2)).toBe(classicMultiplier(g, u, u.rivalClubId as string, 0, 2));
+    // Moral del plantel y aprobación en copa: mismos deltas que el histórico.
+    const swing = (rivalId: string, won: boolean): [number, number] => {
+      for (const p of u.squad) p.morale = 60;
+      u.approval = 50;
+      afterClassic(g, rivalId, won, false, true);
+      return [(u.squad[0] as { morale: number }).morale - 60, u.approval - 50];
+    };
+    const hWin = swing(u.rivalClubId as string, true);
+    const sWin = swing(sporting, true);
+    const sLoss = swing(sporting, false);
+    expect(sWin).toEqual(hWin);
+    expect(sWin[0]).toBe(SOUL.classic.morale * SOUL.classic.deltaMultiplier);
+    expect(sWin[1]).toBe(SOUL.classic.cupApproval * SOUL.classic.deltaMultiplier);
+    expect(sLoss).toEqual([-sWin[0], -sWin[1]]);
+    // Taquilla: el empuje de demanda vale para los dos tipos (la función no distingue el tipo).
+    u.approval = 10;
+    expect(classicAttendance(u).attendance).toBeGreaterThan(leagueAttendance(u).attendance);
   });
 
   it('rivalidad deportiva: se enfría tras 3 temporadas en distintas divisiones', () => {
@@ -294,12 +338,16 @@ describe('Invariante 13 (e) — robo de DT', () => {
     expect(renewManager(g).ok).toBe(false);
   });
 
-  it('blindar: paga el aumento y vetar en la ventana prometida duele el doble', () => {
+  it('blindar: paga el aumento en Gestión del DT (cuenta para el FFP, no en infra) y vetar en la ventana prometida duele el doble', () => {
     const g = careerAt(12, 4, 15);
     const u = userClub(g);
     const infra = u.ledger.infra ?? 0;
+    const out = u.ledger.managerOut ?? 0;
+    const ffp = ffpSeasonNet(u);
     resolvePoaching(g, poach(g), 'shield');
-    expect((u.ledger.infra ?? 0) - infra).toBe(20_000);
+    expect((u.ledger.managerOut ?? 0) - out).toBe(20_000);
+    expect(u.ledger.infra ?? 0).toBe(infra);
+    expect(ffpSeasonNet(u) - ffp).toBeCloseTo(-20_000, 2);
     expect(g.soul.shieldPromise?.from).toBe(CALENDAR.windows[1][0]);
   });
 
@@ -309,8 +357,13 @@ describe('Invariante 13 (e) — robo de DT', () => {
     g.soul.formerIdolManagers.push({ playerId: 1, name: 'Ben Hollis', age: 38, personality: 'Profesional', season: g.season - 2 });
     const old = u.manager.name;
     const tin = u.ledger.transfersIn ?? 0;
+    const min = u.ledger.managerIn ?? 0;
+    const ffp = ffpSeasonNet(u);
     resolvePoaching(g, poach(g), 'release');
-    expect((u.ledger.transfersIn ?? 0) - tin).toBe(100_000);
+    // La cláusula va a su propio renglón: cuenta en el resultado FFP pero no infla el margen de traspasos.
+    expect((u.ledger.managerIn ?? 0) - min).toBe(100_000);
+    expect(u.ledger.transfersIn ?? 0).toBe(tin);
+    expect(ffpSeasonNet(u) - ffp).toBeCloseTo(100_000, 2);
     expect(u.manager.name).not.toBe(old);
     const pick = g.decisions.find((d) => d.kind === 'managerPick') as Extract<Decision, { kind: 'managerPick' }>;
     expect(pick.candidates.map((c) => c.kind).sort()).toEqual(['exIdolo', 'interino', 'mercado']);

@@ -112,10 +112,10 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 | 7 | Pagar 65 % de W_ref castiga | ✅ −26,1 % de puntos |
 | 8 | Correlación OVR–tabla 0,65–0,80 | ✅ r = 0,700 |
 | 9 | Penales, curso, estilo, Game Over en N6 | ✅ |
-| 10 | 25 temporadas estables; N6→N1 en 14–24 (mediana) | ✅ 0 problemas; N1 en 15, 16, 16, 19, 22, —, — (mediana 19). Con la Fase 3: 18, 22, 22, 23, —, —, — (mediana 23) |
+| 10 | 25 temporadas estables; N6→N1 en 14–24 (mediana) | ✅ 0 problemas; N1 en 15, 16, 16, 19, 22, —, — (mediana 19). Con la Fase 3 corregida: 15, 16, 18, 19, 21, 22, — (mediana 19) |
 | 11 | FFP: umbrales, sanción grave y restricción de mercado | ✅ |
 | 12 | Continental, cierre en 4 pasos, pretemporada, línea de tiempo, migración, selectores | ✅ |
-| 13 | Capa de alma: dilemas (ritmo y enfriamiento), clásicos, hazañas, ídolos, premios, robo de DT, migración | ✅ 16 tests (Fase 3) |
+| 13 | Capa de alma: dilemas (ritmo y enfriamiento), clásicos, hazañas, ídolos, premios, robo de DT, migración | ✅ 18 tests (Fase 3) |
 
 - **Supervivencia del bot (12 semillas):** 11 de 12 sin Game Over (antes 10 de 12); mediana hasta N1: 19 temporadas (antes 22).
 - Tests: 49 de 49 en verde; `tsc` y `build` OK.
@@ -137,7 +137,11 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Motor:** 36 dilemas con ritmo de 4–6 por temporada y 5 de enfriamiento; clásicos (histórico y deportivo) con premio opcional y resultado ×2; hazañas de copa; ídolos con merch, amortiguación de moral, castigo por salida y Partido Homenaje; premios de temporada (+15 % de valor); robo de DT (negar, blindar o cobrar cláusula y elegir reemplazo, con ex-ídolos como candidatos).
 - **UI:** tarjetas en la Bandeja (dilema, premio de clásico, robo de DT, nuevo DT), etiquetas CLÁSICO HISTÓRICO / RIVALIDAD, aviso HAZAÑA DE COPA, insignia ÍDOLO, premios en la ficha, aviso al vender o liberar un ídolo, Partido Homenaje en el Paso 2, premios en el Paso 1, Hazañas de Copa y Leyendas / Ídolos en el Historial.
 - **Arreglos:** la alerta de boicot queda en el historial de noticias; los nombres de los pasos del cierre ya no se cortan a 320 px.
-- **Regresión:** solvencia IA 90,8–93,3 %, r OVR–tabla 0,702, Invariante 10 con mediana 23. Tests 65 de 65.
+- **Regresión:** solvencia IA 89,1–95,0 %, r OVR–tabla 0,708, Invariante 10 con mediana 19. Tests 67 de 67.
+- **Correcciones de la auditoría (Gemini):**
+  - Frenazo del Invariante 10 (mediana 23): el bot competente vendía, rescindía o dejaba ir a sus ídolos (≈0,8 por temporada, −15 a −22 de aprobación cada uno) y los dilemas solo restaban (≈1,8 % del ingreso y −0,5 de aprobación por temporada). Ahora el bot cuida a los ídolos, 5 dilemas son oportunidades y la temporada 1 está protegida.
+  - Cláusula y blindaje del DT en renglones propios (`managerIn` / `managerOut`) que cuentan en el FFP.
+  - Rival deportivo con el mismo doble impacto que el histórico (test propio).
 
 ## 9. Próximos pasos
 

@@ -52,6 +52,7 @@ export const LEDGER_LABELS: Record<LedgerKey, string> = {
   prizes: 'Premios',
   transfersIn: 'Ventas',
   continental: 'Continental',
+  managerIn: 'Cláusula del DT',
   wages: 'Salarios',
   bonuses: 'Primas triunfo',
   infra: 'Infra y staff',
@@ -63,4 +64,5 @@ export const LEDGER_LABELS: Record<LedgerKey, string> = {
   fines: 'Multas',
   works: 'Obras',
   course: 'Curso del DT',
+  managerOut: 'Gestión del DT',
 };

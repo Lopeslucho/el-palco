@@ -4,6 +4,7 @@
 import {
   advanceWeek,
   balancedDilemmaOption,
+  idolWantsToStay,
   sustainableWage,
   bestXI,
   courseCost,
@@ -79,7 +80,7 @@ function preseason(g: Game, c: Club, opts: { course: boolean; works: boolean; ag
 function trimWages(g: Game, c: Club): void {
   const target = sustainableWage(c, 1, 0) * 1.1;
   const keep = new Set([...c.squad].sort((a, b) => b.ovr - a.ovr).slice(0, 11).map((p) => p.id));
-  const cands = c.squad.filter((p) => !keep.has(p.id) && !p.loanFrom).sort((a, b) => b.wage - a.wage);
+  const cands = c.squad.filter((p) => !keep.has(p.id) && !p.loanFrom && !idolWantsToStay(p)).sort((a, b) => b.wage - a.wage);
   for (const p of cands) {
     if (weeklyWages(c) <= target || c.squad.length <= 18) break;
     if (c.balance - severanceCost(p, g.week) < -clubDebtCap(c) * 0.6) continue;
@@ -95,7 +96,7 @@ function pruneSquad(g: Game, c: Club, keepSize: number): void {
   const xi = starters(c);
   const spare = (): typeof c.squad =>
     c.squad
-      .filter((p) => !xi.has(p.id) && !p.loanFrom && !(p.pos === 'POR' && c.squad.filter((x) => x.pos === 'POR').length <= 2))
+      .filter((p) => !xi.has(p.id) && !p.loanFrom && !idolWantsToStay(p) && !(p.pos === 'POR' && c.squad.filter((x) => x.pos === 'POR').length <= 2))
       .sort((a, b) => a.ovr - b.ovr || b.age - a.age);
   for (const p of spare()) {
     if (c.squad.length <= keepSize || loanOutCount(c) >= PLAYERS.maxLoansOut) break;
@@ -116,7 +117,10 @@ function pruneSquad(g: Game, c: Club, keepSize: number): void {
 function liquidate(g: Game, c: Club): void {
   const target = sustainableWage(c, 1, 0) * 1.05;
   let projected = weeklyWages(c) - c.squad.filter((p) => p.transferListed).reduce((s, p) => s + p.wage, 0);
-  const over = c.squad.filter((p) => !p.loanFrom && !p.transferListed && isOversized(c, p)).sort((a, b) => b.wage - a.wage);
+  // Los ídolos que quieren quedarse van últimos: venderlos castiga a la hinchada.
+  const over = c.squad
+    .filter((p) => !p.loanFrom && !p.transferListed && isOversized(c, p))
+    .sort((a, b) => Number(idolWantsToStay(a)) - Number(idolWantsToStay(b)) || b.wage - a.wage);
   for (const p of over) {
     if (projected <= target) break;
     setTransferListed(g, p.id, true);
@@ -158,7 +162,12 @@ function sponsorChoice(d: Extract<Decision, { kind: 'sponsor' }>): string {
 function renewChoice(g: Game, d: Extract<Decision, { kind: 'renewal' }>): string {
   const c = userClub(g);
   const p = c.squad.find((x) => x.id === d.playerId);
-  if (!p || p.noRenew || p.age > 32) return 'release';
+  if (!p || p.noRenew) return 'release';
+  // Criterio con los ídolos: dejar ir a uno que quiere seguir castiga fuerte a la hinchada. Se lo renueva
+  // hasta el retiro (que habilita el homenaje). Si la masa salarial ya ahoga al club, se lo renueva igual y
+  // se ajusta con otros: un ídolo perdido cuesta más aprobación (y caja, por boicot) que su sueldo.
+  if (idolWantsToStay(p)) return 'renew';
+  if (p.age > 32) return 'release';
   const pending = new Set(g.decisions.filter((x) => x.kind === 'renewal').map((x) => (x as Extract<Decision, { kind: 'renewal' }>).playerId));
   pending.add(p.id);
   const committed = c.squad.filter((x) => x.years > 1 && !x.loanFrom).reduce((s2, x) => s2 + x.wage, 0);
@@ -218,6 +227,9 @@ export const competent: BotPolicy = {
         if (!p) return 'reject';
         // Liquidación de un jugador puesto en venta.
         if (p.transferListed && isOversized(c, p)) return 'accept';
+        // A un ídolo que quiere quedarse no se lo vende (la hinchada no lo perdona), salvo que la masa salarial ahogue.
+        const choked = weeklyWages(c) > sustainableWage(c, 1, 0) * 1.3;
+        if (idolWantsToStay(p) && !choked) return 'reject';
         // Venta de emergencia: si la masa salarial ahoga al club, se vende al precio de mercado.
         const choking = weeklyWages(c) > sustainableWage(c, 1, 0) * 1.15;
         if (choking && d.bid.amount >= valueOf(p, c) * 0.85) return 'accept';

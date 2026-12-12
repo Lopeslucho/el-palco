@@ -534,7 +534,7 @@ export function resolvePoaching(g: Game, d: Extract<Decision, { kind: 'poaching'
     return `Le negaste el permiso a ${suitor.name}. ${m.name} quedó dolido y no renovará hasta recomponer la relación.`;
   }
   if (option === 'release') {
-    credit(u, 'transfersIn', d.clause);
+    credit(u, 'managerIn', d.clause);
     const old = m.name;
     const cands = managerCandidates(g, true);
     const interim = cands.find((c) => c.kind === 'interino') as ManagerCandidate;
@@ -544,7 +544,7 @@ export function resolvePoaching(g: Game, d: Extract<Decision, { kind: 'poaching'
     return `${old} se va a ${suitor.name}: cobraste ${fmtExact(d.clause)} de cláusula.`;
   }
   // Blindaje: aumento único y promesa para la próxima ventana.
-  debit(u, 'infra', d.shield);
+  debit(u, 'managerOut', d.shield);
   m.confidence = clamp(m.confidence + P.shieldConfidence, 0, 100);
   m.years += 1;
   const [w1, w2] = CALENDAR.windows;
@@ -558,7 +558,7 @@ export function resolveManagerPick(g: Game, d: Extract<Decision, { kind: 'manage
   const c = d.candidates.find((x) => x.id === option) ?? d.candidates.find((x) => x.id === d.defaultOption) ?? d.candidates[0];
   if (!c) return 'Sin cambios en el banco.';
   if (c.id === 'actual' || (c.kind === 'interino' && u.manager.name === c.manager.name)) return `${u.manager.name} sigue en el banco.`;
-  if (c.fee > 0) debit(u, 'fines', c.fee);
+  if (c.fee > 0) debit(u, 'managerOut', c.fee);
   u.manager = { ...c.manager, years: MANAGER.contractYears, seasonsAtClub: 0 };
   if (c.approval) u.approval = clamp(u.approval + c.approval, 0, 100);
   g.soul.backedManager = null;

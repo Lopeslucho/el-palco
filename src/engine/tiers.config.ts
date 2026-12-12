@@ -494,6 +494,13 @@ export const SOUL = {
     /** Despedir al DT respaldado antes de estas semanas: penalización por contradicción. */
     contradictionWeeks: 10,
     contradictionApproval: -10,
+    /**
+     * Primera temporada de la carrera (arranque protegido): no hay dilemas antes de esta semana
+     * (fecha 9) y solo aparecen los que no castigan caja ni vestuario en su opción equilibrada.
+     */
+    firstSeasonWeek: 13,
+    /** Umbral de "destructivo" en el arranque: costo como fracción del ingreso anual. */
+    firstSeasonMaxCost: 0.01,
   },
   classic: {
     /** Empuje de demanda en la semana del clásico (sin penalización de Crisis/Boicot). */
