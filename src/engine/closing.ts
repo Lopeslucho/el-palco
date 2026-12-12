@@ -1,0 +1,104 @@
+/**
+ * Acciones del presidente durante el cierre de temporada (Paso 2: contratos vencidos y DT; Paso 3: cantera).
+ * Cada acción valida el paso y el jugador: repetirla no cambia nada.
+ */
+import { MANAGER, PLAYERS } from './tiers.config';
+import type { ClosingState, ClosingStep, Game, Player } from './types';
+import { offerRenewal, renewalTerms } from './transfers';
+import { replaceManager, type ActionResult } from './season';
+import { addNews, fmtWeekly, userClub } from './util';
+
+function at(g: Game, step: ClosingStep): ClosingState | null {
+  return g.closing && g.closing.step === step && !g.gameOver ? g.closing : null;
+}
+
+const STEP2 = 'Esto se decide en el Paso 2 del cierre de temporada.';
+const STEP3 = 'Esto se decide en el Paso 3 del cierre de temporada.';
+
+function take(list: Player[], id: number): Player | null {
+  const i = list.findIndex((p) => p.id === id);
+  return i < 0 ? null : (list.splice(i, 1)[0] as Player);
+}
+
+/**
+ * Ofrece renovar a un jugador con el contrato vencido (opciones: renew, renewNoBonus, renewCut, lowball).
+ * Si rechaza, se va libre: no hay segunda vuelta.
+ */
+export function renewExpired(g: Game, playerId: number, option = 'renew'): ActionResult & { accepted?: boolean } {
+  const cl = at(g, 'STEP_2_SQUAD');
+  if (!cl) return { ok: false, message: STEP2 };
+  const u = userClub(g);
+  const p = cl.expired.find((x) => x.id === playerId);
+  if (!p) return { ok: false, message: 'Ese jugador no tiene una renovación pendiente.' };
+  if (u.squad.length >= PLAYERS.maxSquad) return { ok: false, message: `El plantel está completo (${PLAYERS.maxSquad}).` };
+  const terms = renewalTerms(g, u, p, option);
+  if (!terms) return { ok: false, message: 'Opción de renovación inválida.' };
+  take(cl.expired, playerId);
+  if (!offerRenewal(g, u, p, terms)) {
+    addNews(g, `${p.name} rechazó la oferta y se fue libre.`);
+    return { ok: true, accepted: false, message: `${p.name} rechazó la oferta y se fue libre.` };
+  }
+  p.seasonsAtClub++;
+  u.squad.push(p);
+  const msg = `${p.name} renovó por ${terms.years} años a ${fmtWeekly(terms.wage)}.`;
+  addNews(g, msg);
+  return { ok: true, accepted: true, message: msg };
+}
+
+export function releaseExpired(g: Game, playerId: number): ActionResult {
+  const cl = at(g, 'STEP_2_SQUAD');
+  if (!cl) return { ok: false, message: STEP2 };
+  const p = take(cl.expired, playerId);
+  if (!p) return { ok: false, message: 'Ese jugador no tiene una renovación pendiente.' };
+  addNews(g, `${p.name} se fue libre.`);
+  return { ok: true, message: `${p.name} se fue libre.` };
+}
+
+/** Deja libres a todos los vencidos que quedan sin decidir. */
+export function releaseRemainingExpired(g: Game): ActionResult {
+  const cl = at(g, 'STEP_2_SQUAD');
+  if (!cl) return { ok: false, message: STEP2 };
+  const n = cl.expired.length;
+  for (const p of [...cl.expired]) releaseExpired(g, p.id);
+  return { ok: true, message: n === 0 ? 'No quedaban vencidos.' : `Se fueron libres ${n} jugadores.` };
+}
+
+export function renewManager(g: Game): ActionResult {
+  const cl = at(g, 'STEP_2_SQUAD');
+  if (!cl) return { ok: false, message: STEP2 };
+  if (!cl.managerExpired) return { ok: false, message: 'El contrato del DT no venció.' };
+  const m = userClub(g).manager;
+  m.years = MANAGER.renewYears;
+  cl.managerExpired = false;
+  addNews(g, `${m.name} renovó como DT por ${MANAGER.renewYears} años.`);
+  return { ok: true, message: `${m.name} renovó por ${MANAGER.renewYears} años.` };
+}
+
+export function releaseManager(g: Game): ActionResult {
+  const cl = at(g, 'STEP_2_SQUAD');
+  if (!cl) return { ok: false, message: STEP2 };
+  if (!cl.managerExpired) return { ok: false, message: 'El contrato del DT no venció.' };
+  const u = userClub(g);
+  replaceManager(g, u, 'terminó su contrato y no siguió');
+  cl.managerExpired = false;
+  return { ok: true, message: `Nuevo DT: ${u.manager.name}.` };
+}
+
+export function promoteYouth(g: Game, playerId: number): ActionResult {
+  const cl = at(g, 'STEP_3_YOUTH');
+  if (!cl) return { ok: false, message: STEP3 };
+  const u = userClub(g);
+  if (!cl.youth.some((p) => p.id === playerId)) return { ok: false, message: 'Ese juvenil no está a la espera.' };
+  if (u.squad.length >= PLAYERS.maxSquad) return { ok: false, message: `El plantel está completo (${PLAYERS.maxSquad}): descartá o liberá lugar.` };
+  const p = take(cl.youth, playerId) as Player;
+  u.squad.push(p);
+  return { ok: true, message: `${p.name} (${p.pos}, ${p.age} años, OVR ${p.ovr}) sube al primer equipo.` };
+}
+
+export function dismissYouth(g: Game, playerId: number): ActionResult {
+  const cl = at(g, 'STEP_3_YOUTH');
+  if (!cl) return { ok: false, message: STEP3 };
+  const p = take(cl.youth, playerId);
+  if (!p) return { ok: false, message: 'Ese juvenil no está a la espera.' };
+  return { ok: true, message: `${p.name} vuelve a las inferiores.` };
+}

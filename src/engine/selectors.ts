@@ -1,0 +1,344 @@
+/**
+ * Selectores puros para la UI: leen el Game y no lo mutan (ni consumen RNG).
+ * Las cifras de dinero son exactas; las reacciones humanas (hinchas, jugadores, DT) son etiquetas cualitativas.
+ */
+import { APPROVAL, CALENDAR, ECONOMY, MANAGER, PLAYERS, TIERS, TRANSFERS, type Tier } from './tiers.config';
+import type { Club, Decision, Game, Player } from './types';
+import {
+  approvalBand,
+  clampDiscount,
+  clampPrice,
+  comfortFactor,
+  elasticity,
+  fanCeiling,
+  leagueAttendance,
+  matchIncome,
+  repFactor,
+  seasonTicketHolders,
+  ticketPrice,
+} from './economy';
+import { bestXI } from './players';
+import { demandedWage, valueOf } from './transfers';
+import { roundMoney, wRef } from './valuation';
+import { getFfpStatus } from './ffp';
+import { convergeFanbase } from './season';
+import { userClub } from './util';
+
+/* ------------------------------------------------------------------ */
+/* Decisiones urgentes                                                 */
+/* ------------------------------------------------------------------ */
+export type Urgency = 'alta' | 'media' | 'baja';
+
+export interface UrgentItem {
+  kind: 'closing' | 'admin' | 'decision' | 'preseason' | 'ffp' | 'squad';
+  title: string;
+  detail: string;
+  /** Semanas que quedan para decidir (0 = esta semana); null si no vence. */
+  weeksLeft: number | null;
+  urgency: Urgency;
+  decisionId?: number;
+}
+
+const URGENCY_ORDER: Record<Urgency, number> = { alta: 0, media: 1, baja: 2 };
+
+export function getUrgentDecisions(g: Game): UrgentItem[] {
+  const u = userClub(g);
+  const out: UrgentItem[] = [];
+  const cl = g.closing;
+  if (cl) {
+    if (cl.step === 'STEP_2_SQUAD' && cl.expired.length > 0)
+      out.push({ kind: 'closing', title: 'Contratos vencidos', detail: `${cl.expired.length} jugadores esperan: renovar o dejar libre.`, weeksLeft: 0, urgency: 'alta' });
+    if (cl.step === 'STEP_2_SQUAD' && cl.managerExpired)
+      out.push({ kind: 'closing', title: 'Contrato del DT', detail: `Venció el contrato de ${u.manager.name}.`, weeksLeft: 0, urgency: 'alta' });
+    if (cl.step === 'STEP_3_YOUTH' && cl.youth.length > 0)
+      out.push({ kind: 'closing', title: 'Cantera', detail: `${cl.youth.length} juveniles esperan: promover o descartar.`, weeksLeft: 0, urgency: 'alta' });
+  }
+  if (u.adminWeeksLeft !== null)
+    out.push({
+      kind: 'admin',
+      title: 'Alerta de administración',
+      detail: `Quedan ${u.adminWeeksLeft} semanas para volver por encima del tope de deuda.`,
+      weeksLeft: u.adminWeeksLeft,
+      urgency: 'alta',
+    });
+  for (const d of g.decisions) {
+    const left = Math.max(0, d.expires - g.week);
+    out.push({ kind: 'decision', title: d.title, detail: d.body, weeksLeft: left, urgency: left === 0 ? 'alta' : left <= 2 ? 'media' : 'baja', decisionId: d.id });
+  }
+  if (!cl && g.week <= CALENDAR.windows[0][1]) {
+    const p = g.preseason;
+    if (!p.pricingDone && g.week === 1)
+      out.push({ kind: 'preseason', title: 'Precios y abonos', detail: 'Confirmá precios y descuento: los abonos se venden esta semana.', weeksLeft: 0, urgency: 'alta' });
+    if (!p.directiveDone) out.push({ kind: 'preseason', title: 'Directiva de mercado', detail: `Confirmá la directiva (${u.directive}).`, weeksLeft: CALENDAR.windows[0][1] - g.week, urgency: 'media' });
+    const gk = u.squad.some((x) => x.pos === 'POR' && !x.loanFrom);
+    if (u.squad.length < PLAYERS.minSquad || !gk)
+      out.push({
+        kind: 'squad',
+        title: 'Plantel incompleto',
+        detail: `Hay ${u.squad.length} jugadores${gk ? '' : ' y ningún arquero'}. Al cierre de la Sem ${CALENDAR.windows[0][1]} se completa de emergencia.`,
+        weeksLeft: CALENDAR.windows[0][1] - g.week,
+        urgency: 'media',
+      });
+  }
+  const ffp = getFfpStatus(g);
+  if (ffp.applies && ffp.status !== 'ok')
+    out.push({
+      kind: 'ffp',
+      title: ffp.status === 'breach' ? 'FFP: fuera del límite' : 'FFP: cerca del límite',
+      detail: `Déficit de 3 años ${Math.round(ffp.accumulatedDeficit)} sobre un límite de ${Math.round(ffp.allowedLimit)}.`,
+      weeksLeft: Math.max(0, CALENDAR.playoffFinal - g.week),
+      urgency: ffp.status === 'breach' ? 'alta' : 'media',
+    });
+  return out.sort((a, b) => URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || (a.weeksLeft ?? 99) - (b.weeksLeft ?? 99));
+}
+
+/* ------------------------------------------------------------------ */
+/* Techo de hinchada                                                   */
+/* ------------------------------------------------------------------ */
+export interface FanCapBreakdown {
+  tier: Tier;
+  /** Asistencia media de referencia de la división. */
+  base: number;
+  reputation: number;
+  reputationFactor: number;
+  comfort: number;
+  comfortFactor: number;
+  ceiling: number;
+  fanbase: number;
+  gap: number;
+  convergence: { stay: number; promoted: number; relegated: number };
+  /** Hinchada al cierre si el club sigue en la misma división (con la reputación y comodidad actuales). */
+  projectedIfStay: number;
+}
+
+export function getFanCapBreakdown(g: Game): FanCapBreakdown {
+  const u = userClub(g);
+  const ceiling = fanCeiling(u.tier, u.reputation, u.stadium.comfort);
+  return {
+    tier: u.tier,
+    base: TIERS[u.tier].avgAttendance,
+    reputation: u.reputation,
+    reputationFactor: repFactor(u.reputation),
+    comfort: u.stadium.comfort,
+    comfortFactor: comfortFactor(u.stadium.comfort),
+    ceiling: Math.round(ceiling),
+    fanbase: u.fanbase,
+    gap: Math.round(ceiling - u.fanbase),
+    convergence: { stay: ECONOMY.fanConvergence, promoted: ECONOMY.fanConvergencePromoted, relegated: ECONOMY.fanConvergenceRelegated },
+    projectedIfStay: convergeFanbase(u.fanbase, ceiling, u.tier, u.tier),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Simulador de precios                                                */
+/* ------------------------------------------------------------------ */
+export type FanMood = 'Contentos' | 'Conformes' | 'Quejas' | 'Enojo';
+
+export interface PricingSimulation {
+  p: number;
+  d: number;
+  ticketPrice: number;
+  seasonTicketPrice: number;
+  /** Abonados: si ya se vendieron, los reales. */
+  seasonTicketHolders: number;
+  seasonTicketsSold: boolean;
+  /** Caja por abonos (0 si ya se cobraron). */
+  seasonTicketCash: number;
+  attendance: number;
+  walkups: number;
+  occupancy: number;
+  gatePerMatch: number;
+  hospitalityPerMatch: number;
+  /** Abonos por cobrar + 19 partidos de liga en casa con esta asistencia. */
+  seasonProjection: number;
+  /** Aprobación por el descuento de abonos (se aplica al venderlos). */
+  approvalFromDiscount: number;
+  fanMood: FanMood;
+}
+
+export function getPricingSimulation(g: Game, p: number, d?: number): PricingSimulation {
+  const u = userClub(g);
+  const sold = g.preseason.pricingDone;
+  const pricing = { p: clampPrice(p), d: sold ? u.pricing.d : clampDiscount(d ?? u.pricing.d) };
+  const sim: Club = { ...u, pricing };
+  const holders = sold ? u.seasonTickets : seasonTicketHolders(sim);
+  const att = leagueAttendance({ ...sim, seasonTickets: holders });
+  const gate = matchIncome(sim, att);
+  const price = ticketPrice(sim);
+  const stPrice = price * (1 - pricing.d);
+  const stCash = sold ? 0 : holders * stPrice * CALENDAR.homeGames;
+  const e = elasticity(pricing.p) * approvalBand(u.approval).attendance;
+  const fanMood: FanMood = e >= 1.05 ? 'Contentos' : e >= 0.95 ? 'Conformes' : e >= 0.75 ? 'Quejas' : 'Enojo';
+  return {
+    p: pricing.p,
+    d: pricing.d,
+    ticketPrice: price,
+    seasonTicketPrice: stPrice,
+    seasonTicketHolders: holders,
+    seasonTicketsSold: sold,
+    seasonTicketCash: stCash,
+    attendance: att.attendance,
+    walkups: att.walkups,
+    occupancy: u.stadium.capacity > 0 ? att.attendance / u.stadium.capacity : 0,
+    gatePerMatch: gate.gate,
+    hospitalityPerMatch: gate.hospitality,
+    seasonProjection: stCash + CALENDAR.homeGames * (gate.gate + gate.hospitality),
+    approvalFromDiscount: sold ? 0 : pricing.d * APPROVAL.discountK,
+    fanMood,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Negociación de contratos                                            */
+/* ------------------------------------------------------------------ */
+export type PlayerResponse = 'Acepta' | 'Lo duda' | 'Rechaza';
+export type PlayerMood = 'Contento' | 'Conforme' | 'Dolido';
+
+export interface ContractOptionPreview {
+  id: 'renew' | 'renewNoBonus' | 'renewCut' | 'lowball';
+  label: string;
+  wage: number;
+  yearsMin: number;
+  yearsMax: number;
+  clause: number | null;
+  annualCost: number;
+  /** Diferencia semanal contra el sueldo actual. */
+  weeklyDelta: number;
+  response: PlayerResponse;
+  mood: PlayerMood;
+  note: string;
+}
+
+export interface ContractNegotiationPreview {
+  playerId: number;
+  name: string;
+  currentWage: number;
+  ask: number;
+  starter: boolean;
+  options: ContractOptionPreview[];
+}
+
+function findPlayer(g: Game, id: number): Player | null {
+  const u = userClub(g);
+  return u.squad.find((p) => p.id === id) ?? g.closing?.expired.find((p) => p.id === id) ?? null;
+}
+
+/** Vista previa determinística de cada oferta de renovación (sin RNG: "Lo duda" es la zona con azar). */
+export function getContractNegotiationPreview(g: Game, playerId: number): ContractNegotiationPreview | null {
+  const u = userClub(g);
+  const p = findPlayer(g, playerId);
+  if (!p || p.loanFrom) return null;
+  const ask = demandedWage(p, u);
+  const [ymin, ymax] = TIERS[u.tier].contractYears;
+  const clause = TIERS[u.tier].paidTransfers ? roundMoney(valueOf(p, u) * PLAYERS.clauseFactor) : null;
+  const starter = bestXI(u).some((x) => x.player?.id === p.id);
+  const [r0, r1] = PLAYERS.noBonusesRaise;
+  const defs: { id: ContractOptionPreview['id']; label: string; wage: number; bonuses: boolean; cut: boolean }[] = [
+    { id: 'renew', label: 'Renovar', wage: ask, bonuses: true, cut: false },
+    { id: 'renewNoBonus', label: 'Renovar sin bonos', wage: ask * (1 + (r0 + r1) / 2), bonuses: false, cut: false },
+    ...(TIERS[u.tier].paidTransfers ? [{ id: 'renewCut' as const, label: 'Con rebaja por descenso', wage: ask * (1 + PLAYERS.relegationCutRaise), bonuses: true, cut: true }] : []),
+    { id: 'lowball', label: 'Ofrecer 65 %', wage: wRef(p.ovr) * PLAYERS.lowballShare, bonuses: true, cut: false },
+  ];
+  const options = defs.map((o): ContractOptionPreview => {
+    const demanded = ask * (o.bonuses ? 1 : 1.085) * (o.cut ? 1 + PLAYERS.relegationCutRaise : 1);
+    const ratio = o.wage / demanded;
+    let response: PlayerResponse;
+    if (p.wantsOut) response = 'Rechaza';
+    else if (p.noRenew && !(p.underpaid && ratio >= 1)) response = 'Rechaza';
+    else if (ratio >= PLAYERS.acceptRatio[p.personality]) response = 'Acepta';
+    else if (p.personality === 'Profesional' && ratio >= PLAYERS.acceptRatio.Leal) response = 'Lo duda';
+    else response = 'Rechaza';
+    const underpaid = starter && o.wage < wRef(p.ovr) * PLAYERS.morale.underpaidRatio;
+    const mood: PlayerMood = underpaid ? 'Dolido' : ratio >= 1 ? 'Contento' : 'Conforme';
+    const note = p.wantsOut
+      ? 'Quiere irse del club.'
+      : p.noRenew && response === 'Rechaza'
+        ? 'Ya avisó que no quiere renovar.'
+        : underpaid
+          ? 'Titular mal pago: su moral queda topeada y no vuelve a renovar.'
+          : o.cut
+            ? `Cobra ${Math.round(PLAYERS.relegationCut * 100)} % menos si descendemos.`
+            : '';
+    const wage = Math.round(o.wage);
+    return { id: o.id, label: o.label, wage, yearsMin: ymin, yearsMax: ymax, clause, annualCost: wage * CALENDAR.weeks, weeklyDelta: wage - p.wage, response, mood, note };
+  });
+  return { playerId: p.id, name: p.name, currentWage: p.wage, ask: Math.round(ask), starter, options };
+}
+
+/* ------------------------------------------------------------------ */
+/* Consecuencias de una decisión                                        */
+/* ------------------------------------------------------------------ */
+export interface OptionConsequence {
+  id: string;
+  label: string;
+  /** Caja inmediata (+ entra, − sale). */
+  cash: number;
+  /** Cambio de masa salarial semanal. */
+  weeklyWages: number;
+  /** Ingreso anual comprometido (sponsors y naming). */
+  annual: number;
+  reaction: string;
+}
+
+export function getDecisionConsequences(g: Game, decisionId: number): { title: string; options: OptionConsequence[] } | null {
+  const d = g.decisions.find((x) => x.id === decisionId) as Decision | undefined;
+  if (!d) return null;
+  const u = userClub(g);
+  const base = (id: string): OptionConsequence => ({ id, label: d.options.find((o) => o.id === id)?.label ?? id, cash: 0, weeklyWages: 0, annual: 0, reaction: '' });
+  const out = d.options.map((o): OptionConsequence => {
+    const c = base(o.id);
+    switch (d.kind) {
+      case 'sponsor': {
+        const s = d.offers[Number(o.id)];
+        if (s) c.annual = s.annual;
+        c.reaction = s?.kind === 'objective' ? `Premio de ${Math.round(s.bonus)} si terminás ${s.target}° o mejor.` : '';
+        return c;
+      }
+      case 'naming':
+        if (o.id === 'accept') c.annual = d.offer.annual;
+        c.reaction = o.id === 'accept' ? 'A algunos hinchas no les gusta el nombre nuevo.' : '';
+        return c;
+      case 'proposal': {
+        const pr = d.proposal;
+        if (o.id === 'approve') {
+          c.cash = -(pr.fee + pr.signingBonus);
+          c.weeklyWages = pr.wage;
+          c.reaction = `El DT queda conforme (confianza +${MANAGER.approveConfidence}).`;
+        } else if (o.id === 'counter') {
+          c.cash = -(roundMoney(pr.fee * TRANSFERS.counterFee) + pr.signingBonus);
+          c.weeklyWages = Math.round(pr.wage * TRANSFERS.counterWage);
+          c.reaction = pr.kind === 'transfer' ? 'El vendedor puede rechazar; el jugador también.' : 'El jugador puede rechazar.';
+        } else {
+          c.reaction = `El DT se molesta (confianza ${MANAGER.vetoConfidence}).`;
+        }
+        return c;
+      }
+      case 'bid': {
+        const p = u.squad.find((x) => x.id === d.bid.playerId);
+        if (o.id === 'accept') {
+          c.cash = d.bid.amount;
+          c.weeklyWages = -(p?.wage ?? 0);
+          const starter = p ? bestXI(u).some((x) => x.player?.id === p.id) : false;
+          c.reaction = p?.wantsOut ? 'El jugador se va contento.' : starter ? 'Se va un titular: al DT no le gusta.' : 'Sin drama.';
+        } else {
+          c.reaction = p && (p.wantsOut || p.personality === 'Ambicioso') ? 'El jugador se enoja: baja su moral.' : 'Sin drama.';
+        }
+        return c;
+      }
+      case 'renewal': {
+        const prev = getContractNegotiationPreview(g, d.playerId);
+        const opt = prev?.options.find((x) => x.id === o.id);
+        const p = findPlayer(g, d.playerId);
+        if (opt) {
+          c.weeklyWages = opt.weeklyDelta;
+          c.reaction = `${opt.response}. ${opt.mood}.${opt.note ? ' ' + opt.note : ''}`;
+        } else if (o.id === 'release') {
+          c.weeklyWages = -(p?.wage ?? 0);
+          c.reaction = 'Se va libre al final de la temporada.';
+        }
+        return c;
+      }
+    }
+  });
+  return { title: d.title, options: out };
+}

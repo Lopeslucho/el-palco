@@ -166,16 +166,8 @@ export const ECONOMY = {
   loanMaxRatio: 0.25,
   loanAnnualRate: 0.08,
   loanWeeks: 104,
-  ffpWindow: 3,
-  ffpFineThreshold: 0.15,
-  ffpPointsThreshold: 0.3,
-  ffpFine: 0.05,
-  ffpPoints: 6,
   /** Premios de copa (absolutos, fuera de las anclas). Índice = ronda ganada. */
   cupPrizes: [5_000, 12_000, 30_000, 70_000, 160_000, 400_000, 1_200_000] as const,
-  continentalEntry: 5_000_000,
-  continentalRound: 4_000_000,
-  continentalSlots: 4,
   aiAdministrationPoints: 9,
   /** Obras: costo relativo al ingreso anual de la división y semanas. */
   works: {
@@ -189,6 +181,44 @@ export const ECONOMY = {
   infraAcademy: 0.02,
   infraComfortBase: 0.8,
   infraComfortSlope: 0.4,
+};
+
+/* ------------------------------------------------------------------ */
+/* FFP (N2–N1)                                                         */
+/* ------------------------------------------------------------------ */
+export const FFP = {
+  /** Ventana móvil de temporadas evaluadas (solo las jugadas en N2–N1). */
+  window: 3,
+  /** Déficit permitido por temporada incluida: este % del ingreso anual de su división. */
+  allowedShare: 0.1,
+  /** Infracción leve: exceso hasta este % sobre el tope. */
+  mildExcess: 0.2,
+  mild: { fine: 0.3, points: 3 },
+  severe: { fine: 0.5, points: 6 },
+  /** Semáforo: 'warning' desde este % del tope consumido. */
+  warningShare: 0.8,
+};
+
+/* ------------------------------------------------------------------ */
+/* Copa Continental                                                    */
+/* ------------------------------------------------------------------ */
+export const CONTINENTAL = {
+  /** Clasifican el Top 4 de N1 y el campeón de la Copa Nacional (o el 5° de N1 si el campeón ya entró). */
+  leagueSlots: 4,
+  /** Semanas fijas: octavos, cuartos, semifinal y final (sin choque con la Copa Nacional). */
+  weeks: [13, 19, 25, 37] as const,
+  rounds: ['Octavos de final', 'Cuartos de final', 'Semifinal', 'Final'] as const,
+  /** OVR de los rivales continentales generados por ronda. */
+  rivalOvr: [[87, 90], [90, 93], [92, 95], [94, 96]] as const,
+  /** Premios: clasificación (semana 1) y un escalón por cada ronda ganada (octavos, cuartos, semis, final). Campeón: £26,5M. */
+  prizeEntry: 4_000_000,
+  prizes: [2_500_000, 4_000_000, 6_000_000, 10_000_000] as const,
+  /** Desgaste físico extra en la fecha de liga de la misma semana. */
+  fatigue: 0.5,
+  approvalChampion: 20,
+  approvalSemis: 8,
+  reputationChampion: 0.05,
+  reputationSemis: 0.02,
 };
 
 /* ------------------------------------------------------------------ */
@@ -350,6 +380,9 @@ export const MANAGER = {
   seasonConfidenceK: 1.5,
   promotionConfidence: 10,
   relegationConfidence: 15,
+  /** Contrato del DT: años al asumir y al renovar en el cierre. */
+  contractYears: 3,
+  renewYears: 2,
 };
 
 export const TRANSFERS = {
@@ -378,6 +411,13 @@ export const TRANSFERS = {
   bidChanceMax: 0.8,
   bidMin: 0.85,
   bidMax: 1.3,
+  /**
+   * Liquidación justa (simétrica con la IA descendida): un jugador en venta y sobredimensionado para la división
+   * recibe en la ventana de verano una oferta garantizada de un club de división superior, a este rango de su valor
+   * en el mercado del comprador (con el descuento de Crisis/Boicot).
+   */
+  liquidationMin: 0.75,
+  liquidationMax: 0.85,
 };
 
 /** IA de gestión conservadora: apunta su masa salarial a esta fracción del dinero libre. */
@@ -414,3 +454,15 @@ export const AI = {
   /** Piso de la masa salarial de la IA, como fracción de la masa de referencia de su división. */
   minWageBill: 0.3,
 };
+
+/** Umbrales de los logros del club. */
+export const ACHIEVEMENT_RULES = {
+  /** Paliza histórica: diferencia de goles en un partido. */
+  bigWinMargin: 5,
+  /** Caja fuerte: caja al cierre / ingreso anual de la división. */
+  cashShare: 0.5,
+  /** Estadio en llamas: aprobación al cierre. */
+  approval: 75,
+  /** Ídolo de la casa: temporadas en el club. */
+  idolSeasons: 8,
+} as const;

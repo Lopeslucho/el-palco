@@ -8,7 +8,7 @@ export type Personality = 'Leal' | 'Profesional' | 'Ambicioso';
 export type Style = 'Posesión' | 'Mixto' | 'Directo';
 export type Directive = 'Formar y Vender' | 'Equilibrado' | 'Ganar Ya';
 export type Result = 'G' | 'E' | 'P';
-export type Comp = 'Liga' | 'Copa' | 'Playoff';
+export type Comp = 'Liga' | 'Copa' | 'Playoff' | 'Continental';
 
 /* ------------------------------------------------------------------ */
 /* Identidad de clubes y escudos                                       */
@@ -132,9 +132,17 @@ export interface Player {
   loanShare: number;
   /** Club al que está cedido (solo jugadores en `Club.loanedOut`). */
   loanTo?: string | null;
+  /** Puesto en venta por el presidente. */
+  transferListed?: boolean;
   youth: boolean;
   apps: number;
   goals: number;
+  /** Partidos oficiales jugados en el club actual (solo se cuentan en el club del usuario). */
+  careerApps: number;
+  /** Goles oficiales en el club actual (solo se cuentan en el club del usuario). */
+  careerGoals: number;
+  /** Temporadas completas en el club actual (+1 en cada cierre). */
+  seasonsAtClub: number;
 }
 
 export interface Manager {
@@ -148,6 +156,8 @@ export interface Manager {
   confidence: number;
   lastCourseSeason: number;
   styleAdaptLeft: number;
+  /** Años de contrato que le quedan (0 al vencer en el cierre). */
+  years: number;
 }
 
 /* ------------------------------------------------------------------ */
@@ -166,6 +176,22 @@ export interface Contract {
 }
 
 export type AiProfile = 'Agresivo' | 'Equilibrado' | 'Austero';
+
+/** Resultado FFP de una temporada: neto operativo + traspasos, sin obras de infraestructura ni cantera. */
+export interface FfpSeason {
+  season: number;
+  tier: Tier;
+  net: number;
+}
+
+export interface ClubRecords {
+  biggestWin: { gf: number; ga: number; opponent: string; season: number } | null;
+  recordAttendance: { attendance: number; opponent: string; season: number } | null;
+  recordSale: { player: string; amount: number; season: number } | null;
+  recordSigning: { player: string; amount: number; season: number } | null;
+  allTimeTopScorer: { playerId: number; name: string; goals: number } | null;
+  allTimeTopApps: { playerId: number; name: string; apps: number } | null;
+}
 
 export interface Loan {
   principal: number;
@@ -259,6 +285,13 @@ export interface Club {
   aiProfile?: AiProfile;
   /** Juveniles cedidos a otros clubes: fuera del cupo del plantel, vuelven al cierre de la temporada. */
   loanedOut?: Player[];
+  /** Rival clásico (simétrico). Reservado para Fase 3: todavía sin mecánicas. */
+  rivalClubId: string;
+  /** Historial FFP (últimas temporadas). */
+  ffpHistory: FfpSeason[];
+  /** Temporada en la que rige la restricción de mercado por FFP grave (gasto neto en traspasos <= £0). */
+  ffpRestrictionSeason: number | null;
+  records: ClubRecords;
   fatigue: number;
   form: Result[];
   ledger: Ledger;
@@ -316,6 +349,41 @@ export interface MatchResult {
   lambdas: [number, number];
   bars: { home: Bars; away: Bars };
   attendance: number | null;
+  /** Línea de tiempo (solo partidos del usuario): la suma de goles por lado coincide con el marcador. */
+  events?: MatchEvent[];
+}
+
+export type MatchEventType = 'goal' | 'own_goal' | 'injury';
+
+export interface MatchEvent {
+  /** 1..90, o 91..94 en algún gol tardío. */
+  minute: number;
+  type: MatchEventType;
+  /** Lado al que suma el evento (en un gol en contra, el equipo beneficiado). */
+  side: 'home' | 'away';
+  playerId: number;
+  playerName: string;
+}
+
+export interface GoalMinutes {
+  home: number[];
+  away: number[];
+}
+
+export interface LiveFixture {
+  home: string;
+  away: string;
+  hg: number;
+  ag: number;
+  goalMinutes: GoalMinutes;
+}
+
+/** Fecha en vivo (fechas 34–38 de la división del usuario): tabla previa + minutos de gol de los 10 partidos. */
+export interface LiveMatchday {
+  tier: Tier;
+  matchday: number;
+  preTable: TableRow[];
+  fixtures: LiveFixture[];
 }
 
 export interface CupState {
@@ -402,6 +470,123 @@ export interface WeekReport {
   news: string[];
   income: number;
   expense: number;
+  /** Fechas 34–38: datos para la tabla en vivo. */
+  live?: LiveMatchday | null;
+  /** Partido continental del usuario en la semana. */
+  continental?: ContinentalTie | null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Copa Continental                                                    */
+/* ------------------------------------------------------------------ */
+export interface ContinentalTie {
+  clubId: string;
+  rival: string;
+  rivalOvr: number;
+  home: boolean;
+  neutral: boolean;
+  gf: number;
+  ga: number;
+  pens: { for: number; against: number } | null;
+  won: boolean;
+  /** Línea de tiempo del partido (solo el usuario). */
+  events?: MatchEvent[];
+}
+
+export interface ContinentalState {
+  season: number;
+  /** Clubes de la liga clasificados (Top 4 de N1 + campeón de Copa, o el 5°). */
+  entrants: string[];
+  /** Siguen en carrera. */
+  alive: string[];
+  /** Rondas jugadas (0..4). */
+  round: number;
+  ties: ContinentalTie[];
+  /** Ronda alcanzada por club (texto). */
+  reached: Record<string, string>;
+  winner: string | null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Cierre de temporada (máquina de estados) y pretemporada            */
+/* ------------------------------------------------------------------ */
+export type ClosingStep = 'STEP_1_VERDICT' | 'STEP_2_SQUAD' | 'STEP_3_YOUTH' | 'STEP_4_SUMMARY';
+
+export interface ClosingMovement {
+  next: Tier;
+  promoted: boolean;
+  relegated: boolean;
+  position: number;
+}
+
+export interface ClosingState {
+  /** Paso ya aplicado (sus efectos ocurrieron una sola vez). */
+  step: ClosingStep;
+  season: number;
+  movements: Record<string, ClosingMovement>;
+  /** Paso 1: veredicto del usuario. */
+  verdict: {
+    tier: Tier;
+    position: number;
+    points: number;
+    promoted: boolean;
+    relegated: boolean;
+    tvMerit: number;
+    recess: number;
+    ffp: FfpVerdict | null;
+  } | null;
+  /** Paso 2: contratos vencidos del usuario a la espera de decisión. */
+  expired: Player[];
+  /** Paso 2: el contrato del DT venció. */
+  managerExpired: boolean;
+  /** Paso 3: juveniles candidatos a la espera de decisión. */
+  youth: Player[];
+}
+
+export interface FfpVerdict {
+  accumulatedDeficit: number;
+  allowedLimit: number;
+  excess: number;
+  level: 'ok' | 'leve' | 'grave';
+  fine: number;
+  points: number;
+}
+
+export interface PreseasonState {
+  season: number;
+  sponsorDone: boolean;
+  pricingDone: boolean;
+  directiveDone: boolean;
+}
+
+export interface SeasonRecord {
+  season: number;
+  year: number;
+  tier: Tier;
+  position: number;
+  points: number;
+  goalDiff: number;
+  net: number;
+  finalBalance: number;
+  approval: number;
+  manager: string;
+  cupRound: string;
+  continentalRound: string;
+  titles: string[];
+}
+
+export type TrophyKind = 'Liga' | 'Ascenso' | 'Play-off' | 'Copa Nacional' | 'Copa Continental';
+
+export interface Trophy {
+  kind: TrophyKind;
+  season: number;
+  tier: Tier;
+  name: string;
+}
+
+export interface AchievementUnlock {
+  season: number;
+  week: number;
 }
 
 export interface GameOptions {
@@ -409,7 +594,7 @@ export interface GameOptions {
 }
 
 export interface Game {
-  version: 1;
+  version: 2;
   seed: number;
   rng: RngState;
   season: number;
@@ -430,6 +615,13 @@ export interface Game {
   nextId: number;
   gameOver: { reason: string; season: number; week: number } | null;
   options: GameOptions;
+  /** Cierre de temporada en curso (null durante la temporada). */
+  closing: ClosingState | null;
+  preseason: PreseasonState;
+  continentalCup: ContinentalState | null;
+  seasonHistory: SeasonRecord[];
+  trophies: Trophy[];
+  achievements: Record<string, AchievementUnlock>;
 }
 
 export type { ApprovalBandName };

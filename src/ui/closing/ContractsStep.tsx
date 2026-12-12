@@ -1,0 +1,181 @@
+import {
+  MANAGER,
+  PLAYERS,
+  advanceClosing,
+  getContractNegotiationPreview,
+  releaseExpired,
+  releaseManager,
+  releaseRemainingExpired,
+  renewExpired,
+  renewManager,
+  userClub,
+  type ClosingState,
+  type ContractOptionPreview,
+  type Game,
+  type Player,
+} from '../../engine';
+import { Btn, Card, Empty, Pill, type Act, type Say } from '../kit';
+import { Footer, SquadCount, fmtExactWeekly } from './parts';
+
+const RESPONSE_TONE = { Acepta: 'good', 'Lo duda': 'warn', Rechaza: 'bad' } as const;
+const RESPONSE_HINT = { Acepta: 'Acepta', 'Lo duda': 'Lo duda: puede irse', Rechaza: 'Rechaza: se va libre' } as const;
+const MOOD_TONE = { Contento: 'good', Conforme: 'neutral', Dolido: 'bad' } as const;
+const MANAGER_CARD_ID = 'cierre-contrato-dt';
+
+function years(o: ContractOptionPreview): string {
+  return o.yearsMin === o.yearsMax ? `${o.yearsMin} años` : `${o.yearsMin}–${o.yearsMax} años`;
+}
+
+function delta(n: number): string {
+  if (n === 0) return 'igual que antes';
+  return `${n > 0 ? '+' : '−'}${fmtExactWeekly(Math.abs(n))} vs. antes`;
+}
+
+/** Paso 2: contrato del DT y jugadores con el contrato vencido (renovar con vista previa o dejar libre). */
+export function ContractsStep({ game, cl, act, say }: { game: Game; cl: ClosingState; act: Act; say: Say }) {
+  const u = userClub(game);
+  const full = u.squad.length >= PLAYERS.maxSquad;
+  const freed = cl.expired.reduce((s, p) => s + p.wage, 0);
+  const n = cl.expired.length;
+
+  const footer = cl.managerExpired ? (
+    <Footer
+      label="Primero: contrato del DT"
+      sub="Renovar o cambiar antes de seguir"
+      say={say}
+      onClick={() => {
+        document.getElementById(MANAGER_CARD_ID)?.scrollIntoView({ block: 'center' });
+        return { ok: false, message: `Decidí el contrato de ${u.manager.name}: renovar o cambiar de DT.` };
+      }}
+    />
+  ) : n > 0 ? (
+    <Footer
+      label="Dejar libres restantes y seguir"
+      sub={`Se ${n === 1 ? 'va 1 jugador' : `van ${n} jugadores`} · dejás de pagar ${fmtExactWeekly(freed)}`}
+      say={say}
+      onClick={() =>
+        act((g) => {
+          releaseRemainingExpired(g);
+          return advanceClosing(g);
+        })
+      }
+    />
+  ) : (
+    <Footer label="Siguiente: Cantera" sub="Llega la camada juvenil" say={say} onClick={() => act((g) => advanceClosing(g))} />
+  );
+
+  return (
+    <>
+      <Card title="Plantel" right={<SquadCount n={u.squad.length} />}>
+        <p className="text-sm text-[#F5F5F7]">
+          {n + (cl.managerExpired ? 1 : 0) === 0
+            ? 'No quedan contratos por decidir.'
+            : 'Los vencidos no cuentan en el plantel hasta que renueven. Mirá la respuesta de cada uno antes de ofrecer: si rechaza, se va libre.'}
+        </p>
+        {full && n > 0 && <p className="mt-1 text-xs text-[#F59E0B]">Plantel completo ({PLAYERS.maxSquad}): no se puede renovar a nadie más.</p>}
+      </Card>
+
+      {cl.managerExpired && <ManagerCard game={game} act={act} say={say} />}
+
+      <Card title={`Contratos vencidos (${n})`}>
+        {n === 0 && <Empty>No queda ninguno por decidir.</Empty>}
+        {cl.expired.map((p) => (
+          <ExpiredPlayer key={p.id} game={game} p={p} full={full} act={act} say={say} />
+        ))}
+      </Card>
+      {footer}
+    </>
+  );
+}
+
+function ManagerCard({ game, act, say }: { game: Game; act: Act; say: Say }) {
+  const m = userClub(game).manager;
+  return (
+    <section id={MANAGER_CARD_ID} className="mb-3 min-w-0 scroll-mt-20 rounded-xl border border-[#F59E0B]/50 bg-[#1C1C1E] p-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="truncate font-display text-sm font-semibold uppercase tracking-wider text-[#A1A1AA]">Contrato del DT</h2>
+        <Pill tone="warn">Vencido</Pill>
+      </div>
+      <p className="text-sm">
+        <span className="font-semibold">{m.name}</span> · <span className="tabular-nums">{m.age}</span> años · {m.style}
+      </p>
+      <p className="mb-2 text-xs tabular-nums text-[#A1A1AA]">
+        C {m.C} · M {m.M} · S {m.S} · potencial {m.pot}
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="min-w-0">
+          <Btn tone="primary" full onClick={() => say(act((g) => renewManager(g))?.message)}>
+            Renovar
+          </Btn>
+          <p className="mt-1 text-[11px] leading-snug text-[#A1A1AA]">
+            Sigue <span className="tabular-nums">{MANAGER.renewYears}</span> años con los mismos atributos y la confianza que tiene hoy.
+          </p>
+        </div>
+        <div className="min-w-0">
+          <Btn tone="ghost" full onClick={() => say(act((g) => releaseManager(g))?.message)}>
+            Cambiar DT
+          </Btn>
+          <p className="mt-1 text-[11px] leading-snug text-[#A1A1AA]">
+            Se va sin costo. Asume un DT nuevo de la división por <span className="tabular-nums">{MANAGER.contractYears}</span> años, con estilo propio y confianza de recién llegado.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ExpiredPlayer({ game, p, full, act, say }: { game: Game; p: Player; full: boolean; act: Act; say: Say }) {
+  const prev = getContractNegotiationPreview(game, p.id);
+  return (
+    <div className="mb-3 rounded-lg border border-[#2C2C2E] bg-[#121212]/60 p-2">
+      <div className="flex min-w-0 items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="truncate text-sm font-semibold">{p.name}</div>
+          <div className="text-xs tabular-nums text-[#A1A1AA]">
+            {p.pos} · {p.age} años · OVR {p.ovr} · pot. {p.pot} · {p.personality}
+          </div>
+        </div>
+        {prev?.starter && <Pill tone="info">Titular</Pill>}
+      </div>
+      <div className="mb-2 mt-1 text-xs tabular-nums text-[#A1A1AA]">
+        Cobraba {fmtExactWeekly(p.wage)}
+        {prev ? ` · pide ${fmtExactWeekly(prev.ask)}` : ''}
+      </div>
+      {prev ? (
+        <ul className="space-y-1.5">
+          {prev.options.map((o) => (
+            <li key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-[#1C1C1E] p-2">
+              <div className="min-w-0">
+                <div className="truncate text-sm font-semibold">{o.label}</div>
+                <div className="text-xs tabular-nums text-[#F5F5F7]">
+                  {fmtExactWeekly(o.wage)} · {years(o)}
+                </div>
+                <div className="text-[11px] tabular-nums text-[#A1A1AA]">{delta(o.weeklyDelta)}</div>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  <Pill tone={RESPONSE_TONE[o.response]}>{RESPONSE_HINT[o.response]}</Pill>
+                  <Pill tone={MOOD_TONE[o.mood]}>{o.mood}</Pill>
+                </div>
+                {o.note && <div className="mt-1 text-[11px] leading-snug text-[#F59E0B]">{o.note}</div>}
+              </div>
+              <Btn
+                tone={o.response === 'Acepta' ? 'primary' : 'neutral'}
+                disabled={full}
+                ariaLabel={`${o.label}: ofrecer a ${p.name}`}
+                onClick={() => say(act((g) => renewExpired(g, p.id, o.id))?.message)}
+              >
+                Renovar
+              </Btn>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Empty>Sin vista previa de renovación.</Empty>
+      )}
+      <div className="mt-2">
+        <Btn tone="ghost" full onClick={() => say(act((g) => releaseExpired(g, p.id))?.message)}>
+          Dejar libre · dejás de pagar <span className="whitespace-nowrap">{fmtExactWeekly(p.wage)}</span>
+        </Btn>
+      </div>
+    </div>
+  );
+}

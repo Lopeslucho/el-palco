@@ -1,5 +1,5 @@
 import { chance, int, normal, pick, range, weighted, type RngState } from './rng';
-import { MATCH, PLAYERS, TIERS, tierMid, type Tier } from './tiers.config';
+import { MANAGER, MATCH, PLAYERS, TIERS, tierMid, type Tier } from './tiers.config';
 import type { Club, Game, Manager, Personality, Player, Pos, Style } from './types';
 import { reserveOvr, wRef } from './valuation';
 
@@ -72,6 +72,9 @@ export function makePlayer(g: Game, o: MakePlayerOpts): Player {
     youth: false,
     apps: 0,
     goals: 0,
+    careerApps: 0,
+    careerGoals: 0,
+    seasonsAtClub: 0,
   };
 }
 
@@ -185,6 +188,7 @@ export function makeManager(rng: RngState, tier: Tier, quality = 0): Manager {
     confidence: 60,
     lastCourseSeason: 0,
     styleAdaptLeft: 0,
+    years: MANAGER.contractYears,
   };
 }
 
