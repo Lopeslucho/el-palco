@@ -13,13 +13,13 @@ import {
   renewManager,
   userClub,
   type ClosingState,
-  type ContractOptionPreview,
   type Game,
   type Player,
   type RetiredIdol,
 } from '../../engine';
 import { fmtExact } from '../match/money';
 import { IdolTag } from '../soulTags';
+import { OfferMoney, RenewalAsk, cutLine } from '../squad/ContractPreview';
 import { useState } from 'react';
 import { Btn, Empty, JumpRow, Pill, Screen, type Act, type Say } from '../kit';
 import { Footer, SquadCount, StepBody, StepList, fmtExactWeekly } from './parts';
@@ -27,15 +27,6 @@ import { Footer, SquadCount, StepBody, StepList, fmtExactWeekly } from './parts'
 const RESPONSE_TONE = { Acepta: 'good', 'Lo duda': 'warn', Rechaza: 'bad' } as const;
 const RESPONSE_HINT = { Acepta: 'Acepta', 'Lo duda': 'Lo duda: puede irse', Rechaza: 'Rechaza: se va libre' } as const;
 const MOOD_TONE = { Contento: 'good', Conforme: 'neutral', Dolido: 'bad' } as const;
-
-function years(o: ContractOptionPreview): string {
-  return o.yearsMin === o.yearsMax ? `${o.yearsMin} años` : `${o.yearsMin}–${o.yearsMax} años`;
-}
-
-function delta(n: number): string {
-  if (n === 0) return 'igual que antes';
-  return `${n > 0 ? '+' : '−'}${fmtExactWeekly(Math.abs(n))} vs. antes`;
-}
 
 /** Paso 2: contrato del DT y jugadores con el contrato vencido (renovar con vista previa o dejar libre). */
 export function ContractsStep({ game, cl, act, say }: { game: Game; cl: ClosingState; act: Act; say: Say }) {
@@ -243,9 +234,8 @@ function ExpiredPlayer({ game, p, full, act, say }: { game: Game; p: Player; ful
           {prev?.starter && <Pill tone="info">Titular</Pill>}
         </div>
       </div>
-      <div className="mb-2 mt-1 text-xs text-[#A1A1AA]">
-        {prev ? (prev.ask > p.wage * 1.005 ? 'Pide una suba' : prev.ask < p.wage * 0.995 ? 'Aceptaría cobrar menos' : 'Pide seguir con el mismo sueldo') : ''}
-        {' · cada oferta muestra la diferencia con lo que cobraba.'}
+      <div className="mb-2 mt-1">
+        <RenewalAsk game={game} playerId={p.id} past />
       </div>
       {prev ? (
         <ul className="space-y-1.5">
@@ -253,15 +243,13 @@ function ExpiredPlayer({ game, p, full, act, say }: { game: Game; p: Player; ful
             <li key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-[#1C1C1E] p-2">
               <div className="min-w-0">
                 <div className="truncate text-sm font-semibold">{o.label}</div>
-                <div className="text-xs tabular-nums text-[#F5F5F7]">
-                  {fmtExactWeekly(o.wage)} · {years(o)}
-                </div>
-                <div className="text-[11px] tabular-nums text-[#A1A1AA]">{delta(o.weeklyDelta)}</div>
+                <OfferMoney game={game} playerId={p.id} wage={o.wage} weeklyDelta={o.weeklyDelta} />
                 <div className="mt-1 flex flex-wrap gap-1">
                   <Pill tone={RESPONSE_TONE[o.response]}>{RESPONSE_HINT[o.response]}</Pill>
                   <Pill tone={MOOD_TONE[o.mood]}>{o.mood}</Pill>
                 </div>
-                {o.note && <div className="mt-1 text-[11px] leading-snug text-[#F59E0B]">{o.note}</div>}
+                {o.id === 'renewCut' && <div className="mt-1 text-[11px] tabular-nums leading-snug text-[#F59E0B]">{cutLine(o.wage)}</div>}
+                {o.note && !(o.id === 'renewCut' && o.note.startsWith('Cobra')) && <div className="mt-1 text-[11px] leading-snug text-[#F59E0B]">{o.note}</div>}
               </div>
               <Btn
                 tone={o.response === 'Acepta' ? 'primary' : 'neutral'}
@@ -280,7 +268,7 @@ function ExpiredPlayer({ game, p, full, act, say }: { game: Game; p: Player; ful
       <div className="mt-2">
         {idolWarn && <p className="mb-1 text-[11px] font-semibold leading-snug text-[#F59E0B]">{idolWarn}</p>}
         <Btn tone="ghost" full onClick={() => say(act((g) => releaseExpired(g, p.id))?.message)}>
-          Dejar libre · dejás de pagar <span className="whitespace-nowrap">{fmtExactWeekly(p.wage)}</span>
+          Dejar libre · libera su sueldo
         </Btn>
       </div>
     </div>

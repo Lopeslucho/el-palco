@@ -1,4 +1,5 @@
-import { CALENDAR, fmtWeekly, getContractNegotiationPreview, type Decision, type Game, type PlayerMood, type PlayerResponse } from '../../engine';
+import { CALENDAR, PLAYERS, getContractNegotiationPreview, wageRoom, type Decision, type Game, type PlayerMood, type PlayerResponse } from '../../engine';
+import { fmtExact, fmtExactWeekly } from '../match/money';
 import { Pill, type Act, type Say } from '../kit';
 import { qualitative, resolveWith } from '../decisions/DecisionCard';
 
@@ -6,22 +7,67 @@ const RESPONSE_TONE: Record<PlayerResponse, 'good' | 'warn' | 'bad'> = { Acepta:
 const MOOD_TONE: Record<PlayerMood, 'good' | 'neutral' | 'bad'> = { Contento: 'good', Conforme: 'neutral', Dolido: 'bad' };
 
 function delta(n: number): string {
-  if (n === 0) return 'igual que hoy';
-  return `${n > 0 ? '+' : '−'}${fmtWeekly(Math.abs(n))}`;
+  if (n === 0) return '£0';
+  return `${n > 0 ? '+' : '−'}${fmtExact(Math.abs(n))}`;
 }
 
-/** Línea de contexto de la renovación: lo que pide contra lo que cobra hoy. */
-export function RenewalAsk({ game, playerId }: { game: Game; playerId: number }) {
+/**
+ * Margen salarial semanal que queda si firma con ese sueldo. Si el jugador sigue en el plantel solo cuenta la diferencia;
+ * si ya salió (vencido en el cierre), su sueldo entero vuelve a la masa.
+ */
+export function marginAfter(game: Game, playerId: number, wage: number): number {
+  const club = game.clubs[game.userId];
+  if (!club) return 0;
+  const inSquad = club.squad.find((x) => x.id === playerId);
+  return wageRoom(club) - (inSquad ? wage - inSquad.wage : wage);
+}
+
+/**
+ * Cabecera de la renovación con montos exactos: lo que cobra hoy, el margen salarial semanal de hoy y la cláusula.
+ * El pedido del jugador queda como etiqueta: su sueldo exacto ya es la primera oferta de abajo.
+ */
+export function RenewalAsk({ game, playerId, past = false }: { game: Game; playerId: number; past?: boolean }) {
   const prev = getContractNegotiationPreview(game, playerId);
-  if (!prev) return null;
-  // Sin montos: cada oferta de abajo ya muestra su sueldo exacto y la diferencia con lo de hoy.
+  const club = game.clubs[game.userId];
+  if (!prev || !club) return null;
   const want = prev.ask > prev.currentWage * 1.005 ? 'Pide una suba' : prev.ask < prev.currentWage * 0.995 ? 'Aceptaría cobrar menos' : 'Pide seguir con el mismo sueldo';
+  const room = wageRoom(club);
+  const o = prev.options[0];
   return (
-    <p className="text-xs text-[#A1A1AA]">
-      <b className="text-[#F5F5F7]">{want}</b>
-      {prev.starter ? ' · titular' : ''}
-    </p>
+    <div className="min-w-0">
+      <p className="truncate text-xs tabular-nums text-[#A1A1AA]">
+        {past ? 'Cobraba' : 'Cobra hoy'} <b className="text-[#F5F5F7]">{fmtExactWeekly(prev.currentWage)}</b> · margen{' '}
+        <b className={room < 0 ? 'text-[#EF4444]' : 'text-[#F5F5F7]'}>{fmtExactWeekly(room)}</b>
+      </p>
+      <p className="truncate text-xs tabular-nums text-[#A1A1AA]">
+        <b className="text-[#F5F5F7]">{want}</b>
+        {prev.starter ? ' · titular' : ''}
+        {o ? ` · ${o.yearsMin === o.yearsMax ? o.yearsMin : `${o.yearsMin}–${o.yearsMax}`} años` : ''}
+        {o?.clause != null ? ` · cláusula ${fmtExact(o.clause)}` : ''}
+      </p>
+    </div>
   );
+}
+
+/** Línea exacta de una oferta: sueldo nuevo, diferencia con el actual y margen que queda. */
+export function OfferMoney({ game, playerId, wage, weeklyDelta }: { game: Game; playerId: number; wage: number; weeklyDelta: number }) {
+  const left = marginAfter(game, playerId, wage);
+  const club = game.clubs[game.userId];
+  const same = weeklyDelta === 0 && !!club?.squad.some((x) => x.id === playerId);
+  if (same) {
+    // Mismo sueldo que hoy: no se repiten las cifras de la cabecera.
+    return <span className="block truncate text-xs tabular-nums text-[#A1A1AA]">→ mismo sueldo · £0 · margen sin cambios</span>;
+  }
+  return (
+    <span className="block truncate text-xs tabular-nums text-[#A1A1AA]">
+      → <b className="text-[#F5F5F7]">{fmtExactWeekly(wage)}</b> · {delta(weeklyDelta)} · margen <span className={left < 0 ? 'text-[#EF4444]' : 'text-[#F5F5F7]'}>{fmtExact(left)}</span>
+    </span>
+  );
+}
+
+/** Sueldo exacto si se activa la rebaja por descenso (solo en la oferta con esa cláusula). */
+export function cutLine(wage: number): string {
+  return `Si descendemos: ${fmtExactWeekly(Math.round(wage * (1 - PLAYERS.relegationCut)))} (−${Math.round(PLAYERS.relegationCut * 100)} %)`;
 }
 
 /**
@@ -52,9 +98,8 @@ export function RenewalOptions({ game, playerId, renewal, act, say, onDone }: { 
                 <Pill tone={MOOD_TONE[o.mood]}>{o.mood}</Pill>
               </span>
             </span>
-            <span className="block truncate text-xs tabular-nums text-[#A1A1AA]">
-              <b className="text-[#F5F5F7]">{fmtWeekly(o.wage)}</b> ({delta(o.weeklyDelta)}) · {o.yearsMin}–{o.yearsMax} años
-            </span>
+            <OfferMoney game={game} playerId={playerId} wage={o.wage} weeklyDelta={o.weeklyDelta} />
+            {o.id === 'renewCut' && <span className="block truncate text-[11px] tabular-nums text-[#F59E0B]">{cutLine(o.wage)}</span>}
           </>
         );
         return can ? (
@@ -80,7 +125,7 @@ export function RenewalOptions({ game, playerId, renewal, act, say, onDone }: { 
         >
           <span className="flex min-w-0 items-baseline justify-between gap-2">
             <span className="truncate text-sm font-semibold text-[#F5F5F7]">{release.label}</span>
-            {player && <span className="shrink-0 text-xs font-bold tabular-nums text-[#F5F5F7]">Sueldos −{fmtWeekly(player.wage)}</span>}
+            {player && <span className="shrink-0 text-xs text-[#A1A1AA]">libera su sueldo</span>}
           </span>
           <span className="block truncate text-xs text-[#A1A1AA]">{qualitative(release.consequence)}</span>
         </button>
