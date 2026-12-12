@@ -2,7 +2,7 @@ import { CALENDAR, CONTINENTAL, continentalRoundAt, standings, teamOvr, userClub
 import { clubLabel } from '../clubLabel';
 import { ClassicTag } from '../soulTags';
 import { Crest } from '../Crest';
-import { Pill, useMatchSpeed, weekLabel, type MatchSpeed } from '../kit';
+import { Pill, weekLabel } from '../kit';
 import { fmtDec } from './parts';
 
 interface Fixture {
@@ -45,31 +45,7 @@ function nextFixture(game: Game): Fixture | null {
   return null;
 }
 
-function SpeedToggle() {
-  const [speed, setSpeed] = useMatchSpeed();
-  const opts: { id: MatchSpeed; label: string; aria: string }[] = [
-    { id: '3s', label: '3s', aria: 'Partido en 3 segundos' },
-    { id: 'instant', label: 'Inst.', aria: 'Partido instantáneo' },
-  ];
-  return (
-    <div role="group" aria-label="Velocidad del partido" className="grid shrink-0 grid-cols-2 rounded-lg border border-[#2C2C2E] bg-[#121212] p-0.5">
-      {opts.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          aria-label={o.aria}
-          aria-pressed={speed === o.id}
-          onClick={() => setSpeed(o.id)}
-          className={`min-h-[44px] min-w-[48px] rounded-md px-2 text-xs font-semibold ${speed === o.id ? 'bg-[#38BDF8] text-[#121212]' : 'text-[#A1A1AA]'}`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** Próximo partido compacto: escudo, condición, OVR contra OVR, etiqueta de clásico y velocidad del vivo. */
+/** Próximo partido compacto: escudo, condición, OVR contra OVR y etiqueta de clásico (la velocidad del vivo está en Ajustes). */
 export function NextMatch({ game }: { game: Game }) {
   const club = userClub(game);
   const fx = nextFixture(game);
@@ -100,13 +76,9 @@ export function NextMatch({ game }: { game: Game }) {
               <ClassicTag game={game} rivalId={fx.rival.id} />
             </div>
           </div>
-          <SpeedToggle />
         </div>
       ) : (
-        <div className="flex min-w-0 items-center justify-between gap-2">
-          <p className="min-w-0 truncate text-sm text-[#A1A1AA]">{extras.length > 0 ? 'Esta semana no hay liga.' : `Sin liga por ahora (${weekLabel(game.week)}).`}</p>
-          <SpeedToggle />
-        </div>
+        <p className="min-w-0 truncate text-sm text-[#A1A1AA]">{extras.length > 0 ? 'Esta semana no hay liga.' : `Sin liga por ahora (${weekLabel(game.week)}).`}</p>
       )}
       {extras.length > 0 && <p className="mt-1 truncate text-xs text-[#38BDF8]">También esta semana: {extras.join(' · ')} (rival por sorteo)</p>}
     </section>

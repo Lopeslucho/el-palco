@@ -35,32 +35,47 @@ export function PlayerSheet({
   const actions = actionButtons(game, club, p);
   const awards = p.awards ?? [];
   const back = () => setSub(null);
-  const blocked = actions.find((a) => a.block)?.block ?? null;
+  const blocked = actions.find((a) => a.block && a.id !== 'loan')?.block ?? null;
   return (
     <Screen
       title={p.name}
       onBack={onClose}
       backLabel="Plantel"
       footer={
-        p.loanFrom ? (
-          <p className="py-2 text-xs text-[#A1A1AA]">Cedido por {game.clubs[p.loanFrom]?.name ?? 'otro club'}: pagás el {Math.round(p.loanShare * 100)} % del sueldo y vuelve al cierre.</p>
-        ) : (
-          <div className="space-y-1">
-            <div className="grid grid-cols-2 gap-2">
+        <div className="space-y-1">
+          {p.loanFrom && (
+            <p className="truncate text-[11px] text-[#A1A1AA]">
+              Cedido por {game.clubs[p.loanFrom]?.name ?? 'otro club'}: pagás el {Math.round(p.loanShare * 100)} % y vuelve al cierre.
+            </p>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            {!p.loanFrom && (
               <Btn full tone={renewal ? 'primary' : 'neutral'} onClick={() => setSub('renew')}>
                 {renewal ? 'Renovar (pendiente)' : 'Renovar'}
               </Btn>
-              {actions.map((a, i) => (
-                <div key={a.id} className={`min-w-0 ${i === actions.length - 1 && actions.length % 2 === 0 ? 'col-span-2' : ''}`}>
-                  <Btn full tone={a.id === 'release' ? 'ghost' : 'neutral'} disabled={a.block !== null} onClick={() => setSub(a.id)}>
-                    {a.id === 'release' ? <span className={a.block ? '' : 'text-[#EF4444]'}>{a.label}</span> : a.label}
-                  </Btn>
-                </div>
-              ))}
-            </div>
-            {blocked && <p className="truncate text-[11px] text-[#F59E0B]">{blocked}</p>}
+            )}
+            {actions.map((a, i) => (
+              <div key={a.id} className={`min-w-0 ${i === actions.length - 1 && (actions.length + (p.loanFrom ? 0 : 1)) % 2 === 1 ? 'col-span-2' : ''}`}>
+                <Btn full tone={a.id === 'release' ? 'ghost' : 'neutral'} disabled={a.block !== null} onClick={() => setSub(a.id)}>
+                  {a.id === 'release' ? (
+                    <span className={`flex flex-col items-center leading-tight ${a.block ? '' : 'text-[#EF4444]'}`}>
+                      <span>{a.label}</span>
+                      <span className="text-[11px] font-normal tabular-nums">{a.detail}</span>
+                    </span>
+                  ) : a.id === 'loan' && a.block ? (
+                    <span className="flex flex-col items-center leading-tight">
+                      <span>{a.label}</span>
+                      <span className="text-[11px] font-normal">{a.block}</span>
+                    </span>
+                  ) : (
+                    a.label
+                  )}
+                </Btn>
+              </div>
+            ))}
           </div>
-        )
+          {blocked && <p className="truncate text-[11px] text-[#F59E0B]">{blocked}</p>}
+        </div>
       }
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[#A1A1AA]">

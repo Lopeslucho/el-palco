@@ -2,22 +2,27 @@ import type { ReactNode } from 'react';
 import {
   ECONOMY,
   PLAYERS,
+  TIERS,
   contractWeeksLeft,
   fmtMoney,
   fmtWeekly,
+  getLoanOutStatus,
   loanOutCount,
   loanOutPlayer,
   getIdolExitWarning,
+  wageRoom,
   releasePlayer,
   setTransferListed,
   severanceCost,
   weeklyWages,
   type Club,
   type Game,
+  type LoanProfile,
   type Player,
 } from '../../engine';
+import { clubLabel } from '../clubLabel';
 import { Btn, Screen, type Act, type Say } from '../kit';
-import { liquidationHint, listingEffect, loanOutBlock, plural, releaseBlock, toneBox, wagesIfLoanedOut, wagesWithout } from './helpers';
+import { liquidationHint, listingEffect, plural, releaseBlock, toneBox, wagesWithout } from './helpers';
 
 export type ActionId = 'list' | 'loan' | 'release';
 
@@ -33,13 +38,36 @@ export function Change({ label, from, to }: { label: string; from: string; to: s
   );
 }
 
-/** Estado de los botones de acción de la ficha: rótulo y bloqueo (motivo) de cada uno. */
-export function actionButtons(game: Game, club: Club, p: Player): { id: ActionId; label: string; block: string | null }[] {
-  if (p.loanFrom) return [];
-  const out: { id: ActionId; label: string; block: string | null }[] = [{ id: 'list', label: p.transferListed ? 'Quitar de la venta' : 'Poner en venta', block: null }];
-  if (p.age <= PLAYERS.loanOutMaxAge) out.push({ id: 'loan', label: 'Ceder juvenil', block: loanOutBlock(game, club, p) });
-  out.push({ id: 'release', label: `Rescindir · ${fmtMoney(severanceCost(p, game.week))}`, block: releaseBlock(club, p) });
-  return out;
+export interface ActionButton {
+  id: ActionId;
+  label: string;
+  /** Motivo del bloqueo (null si se puede). En Ceder es el motivo corto que va dentro del botón. */
+  block: string | null;
+  /** Segunda línea del botón (el costo de rescindir). */
+  detail?: string;
+}
+
+/** Estado de los botones de acción de la ficha: rótulo y bloqueo (motivo) de cada uno. Ceder está siempre. */
+export function actionButtons(game: Game, club: Club, p: Player): ActionButton[] {
+  const loan: ActionButton = { id: 'loan', label: 'Ceder', block: getLoanOutStatus(game, p.id).block };
+  if (p.loanFrom) return [loan];
+  return [
+    { id: 'list', label: p.transferListed ? 'Quitar de la venta' : 'Poner en venta', block: null },
+    loan,
+    { id: 'release', label: 'Rescindir', detail: fmtMoney(severanceCost(p, game.week)), block: releaseBlock(club, p) },
+  ];
+}
+
+const PROFILE_LABEL: Record<LoanProfile, string> = { juvenil: 'lo quiere para foguearlo', adulto: 'lo quiere para jugar', carga: 'lo acepta por su sueldo' };
+
+/** Fila etiqueta → valor (sin "antes → después"). */
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <li className="flex min-w-0 items-baseline justify-between gap-2 border-b border-[#2C2C2E]/60 py-1.5 last:border-b-0">
+      <span className="min-w-0 truncate text-[#A1A1AA]">{label}</span>
+      <span className="shrink-0 text-right font-semibold tabular-nums text-[#F5F5F7]">{value}</span>
+    </li>
+  );
 }
 
 /** Subpantalla de confirmación de una acción sobre el jugador: consecuencias exactas antes de confirmar. */
@@ -105,24 +133,47 @@ export function ActionScreen({
       </>
     );
   } else if (kind === 'loan') {
-    const after = wagesIfLoanedOut(club, p);
+    const { offer } = getLoanOutStatus(game, p.id);
     const outCount = loanOutCount(club);
-    title = 'Ceder juvenil';
-    confirm = 'Ceder';
+    title = 'Confirmar cesión';
+    confirm = offer ? `Ceder a ${clubLabel(game.clubs[offer.destId], 'destino')}` : 'Ceder';
     onConfirm = () => run(() => act((g) => loanOutPlayer(g, p.id)), true);
-    body = (
-      <>
-        <ul className="text-sm">
-          <Change label="Sueldos/sem" from={fmtMoney(wages)} to={fmtMoney(after)} />
-          <Change label="Plantel" from={`${n}/${PLAYERS.maxSquad}`} to={`${n - 1}/${PLAYERS.maxSquad}`} />
-          <Change label="Cesiones salientes" from={`${outCount}/${PLAYERS.maxLoansOut}`} to={`${outCount + 1}/${PLAYERS.maxLoansOut}`} />
-        </ul>
-        <p className="mt-2 text-xs text-[#A1A1AA]">
-          Lo recibe un club de tu división o de una inferior, que paga el {Math.round(PLAYERS.loanWageShare * 100)} % del sueldo: ahorrás{' '}
-          <span className="tabular-nums">{fmtWeekly(wages - after)}</span>. Sigue desarrollándose y vuelve al cierre de la temporada.
-        </p>
-      </>
-    );
+    if (offer) {
+      const dest = game.clubs[offer.destId];
+      const pct = Math.round(offer.share * 100);
+      const room = wageRoom(club);
+      const warns: string[] = [];
+      if (offer.starter) warns.push('El DT se molesta: es un titular habitual.');
+      if (offer.moraleDrop) warns.push('Baja su moral: quiere jugar acá.');
+      if (offer.idol) warns.push('La hinchada lo siente: es un ídolo.');
+      if (offer.contractEnds) warns.push('Su contrato vence al cierre: no vuelve, queda libre.');
+      body = (
+        <>
+          <div className={`rounded-md px-2 py-1.5 ${toneBox.info}`}>
+            <div className="truncate text-sm font-semibold text-[#F5F5F7]">{dest?.name ?? '—'}</div>
+            <div className="truncate text-xs text-[#A1A1AA]">
+              {TIERS[offer.destTier].name} · {PROFILE_LABEL[offer.profile]}
+            </div>
+          </div>
+          <ul className="mt-1 text-sm">
+            <Row label={`Paga ${clubLabel(dest, 'el destino')}`} value={`${fmtWeekly(offer.coverWeekly)} · ${pct} %`} />
+            <Row label="Seguís pagando" value={`${fmtWeekly(offer.userWeekly)} · ${100 - pct} %`} />
+            <Change label="Margen salarial" from={fmtWeekly(room)} to={fmtWeekly(room + offer.coverWeekly)} />
+            <Change label="Cedidos" from={`${outCount}/${PLAYERS.maxLoansOut}`} to={`${outCount + 1}/${PLAYERS.maxLoansOut}`} />
+          </ul>
+          {warns.length > 0 && (
+            <ul className={`mt-2 space-y-0.5 rounded-md px-2 py-1.5 text-xs font-semibold text-[#F59E0B] ${toneBox.warn}`}>
+              {warns.map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-2 text-xs text-[#A1A1AA]">Su contrato sigue corriendo afuera. No se puede repatriar antes del cierre de la temporada.</p>
+        </>
+      );
+    } else {
+      body = <p className="text-sm text-[#F5F5F7]">Ya no se puede ceder en esta ventana.</p>;
+    }
   } else {
     const sev = severanceCost(p, game.week);
     const weeksLeft = contractWeeksLeft(p, game.week);

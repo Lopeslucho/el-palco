@@ -103,13 +103,14 @@ function isStarterSlot(i: number): boolean {
   return (i >= 2 && i <= 5) || (i >= 8 && i <= 11) || i === 14 || i === 15;
 }
 
-/** Juveniles cedidos a otros clubes (partidas viejas: ninguno). */
+/** Jugadores cedidos a otros clubes (partidas viejas: ninguno). */
 export const loansOut = (club: Club): Player[] => club.loanedOut ?? [];
 
 /** Masa salarial semanal: plantel (cedidos entrantes a su %) + la parte que se sigue pagando de los cedidos salientes. */
 export function weeklyWages(club: Club): number {
   const own = club.squad.reduce((s, p) => s + p.wage * (p.loanFrom ? p.loanShare : 1), 0);
-  return own + loansOut(club).reduce((s, p) => s + p.wage * (1 - PLAYERS.loanWageShare), 0);
+  // Cedidos salientes: el destino cubre `loanCover`; partidas viejas sin el campo, la mitad de siempre.
+  return own + loansOut(club).reduce((s, p) => s + p.wage * (1 - (p.loanCover ?? PLAYERS.loanWageShare)), 0);
 }
 
 /* ------------------------------------------------------------------ */

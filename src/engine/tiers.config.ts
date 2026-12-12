@@ -343,14 +343,42 @@ export const PLAYERS = {
   loanWageShare: 0.5,
   /** Cesiones entrantes simultáneas (cuentan en el plantel). */
   maxLoansIn: 2,
-  /** Cesiones salientes simultáneas: juveniles de hasta loanOutMaxAge años, fuera del cupo de maxSquad. */
+  /** Cesiones salientes simultáneas (cualquier edad), fuera del cupo de maxSquad. */
   maxLoansOut: 6,
+  /** Edad máxima de un juvenil: el destino prioriza sus minutos (ver LOANS). */
   loanOutMaxAge: 22,
   /** Exigencia salarial por personalidad. */
   personalityWage: { Leal: 0.95, Profesional: 1, Ambicioso: 1.1 } as const,
   /** Aceptación de una oferta por debajo de lo exigido (ratio mínimo). */
   acceptRatio: { Leal: 0.6, Profesional: 0.9, Ambicioso: 1 } as const,
 };
+
+/**
+ * Cesiones salientes a toda edad. La demanda se evalúa una vez por ventana (semilla por temporada + ventana + jugador)
+ * y el club destino cubre una parte del sueldo según el perfil; el resto lo sigue pagando el club cada semana.
+ */
+export const LOANS = {
+  /** Desde esta edad el jugador está en declive (perfil "carga"). */
+  declineAge: 31,
+  /** Declive fuerte: nadie lo pide. */
+  strongDeclineAge: 34,
+  /** Sobrepagado: sueldo por encima de este múltiplo de W_ref(OVR). */
+  overpaidRatio: 1.3,
+  /** Veterano caro (declive y sueldo por encima de este múltiplo de W_ref): nadie lo pide. */
+  veteranToxicRatio: 1.6,
+  /** Muy flojo para la división destino: OVR por debajo del mínimo menos este margen (adultos). */
+  weakMargin: 4,
+  /** Probabilidad de que aparezca un interesado, por perfil. */
+  interest: { juvenil: 1, adulto: 0.85, carga: 0.5 },
+  /** Parte del sueldo que cubre el club destino, por perfil. */
+  cover: { juvenil: [0.3, 0.6], adulto: [0.5, 0.75], carga: [0.25, 0.45] },
+  /** Confianza del DT que se pierde al ceder a un titular. */
+  starterConfidenceHit: 6,
+  /** Moral que pierde un mayor de 22 años al salir cedido. */
+  adultMoraleHit: 10,
+  /** Golpe a la aprobación por ceder a un ídolo, como fracción del de venderlo. */
+  idolApprovalShare: 0.5,
+} as const;
 
 export const VALUATION = {
   base: 300_000,

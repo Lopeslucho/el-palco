@@ -12,11 +12,8 @@ import {
   bestXI,
   effectiveOvr,
   fmtMoney,
-  inWindow,
   isOversized,
   liquidationRange,
-  loanOutCount,
-  loansOut,
   weeklyWages,
   type Club,
   type Game,
@@ -157,25 +154,9 @@ export function wagesWithout(club: Club, p: Player): number {
   return weeklyWages({ ...club, squad: club.squad.filter((x) => x.id !== p.id) });
 }
 
-/** Masa salarial semanal si el jugador sale cedido (el club sigue pagando su parte, según el motor). */
-export function wagesIfLoanedOut(club: Club, p: Player): number {
-  return weeklyWages({ ...club, squad: club.squad.filter((x) => x.id !== p.id), loanedOut: [...loansOut(club), p] });
-}
-
 /* ------------------------------------------------------------------ */
 /* Bloqueos (espejan las validaciones del motor)                       */
 /* ------------------------------------------------------------------ */
-/** Motivo por el que hoy no se puede ceder a un juvenil elegible (null si se puede). Espeja loanOutPlayer. */
-export function loanOutBlock(game: Game, club: Club, p: Player): string | null {
-  if (p.loanFrom) return 'Es un cedido: no se puede volver a ceder.';
-  if (p.age > PLAYERS.loanOutMaxAge) return `Solo se ceden juveniles de hasta ${PLAYERS.loanOutMaxAge} años.`;
-  if (p.years <= 1) return 'Su contrato vence esta temporada: no se puede ceder.';
-  if (!inWindow(game.week)) return `Las cesiones se acuerdan en las ventanas (${WINDOWS_LABEL}).`;
-  if (loanOutCount(club) >= PLAYERS.maxLoansOut) return `Cupo lleno: ya tenés ${PLAYERS.maxLoansOut} juveniles cedidos.`;
-  if (club.squad.length <= PLAYERS.minSquad) return `El plantel no puede bajar de ${PLAYERS.minSquad}.`;
-  return null;
-}
-
 /** Motivo por el que no se puede rescindir (null si se puede). Espeja releasePlayer. */
 export function releaseBlock(club: Club, p: Player): string | null {
   if (p.loanFrom) return 'Es un cedido: vuelve a su club a fin de temporada.';

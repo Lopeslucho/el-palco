@@ -12,6 +12,26 @@ type Filter = 'all' | Pos | 'alerts';
 
 const alert = (p: Player): boolean => !p.loanFrom && (p.years <= 1 || p.underpaid);
 
+type SortKey = 'pos' | 'age' | 'ovr' | 'wage';
+interface Sort {
+  key: SortKey;
+  asc: boolean;
+}
+/** Primer toque de cada columna: Pos táctico (ARQ→DEL) y Edad ascendentes; OVR y Sueldo descendentes. */
+const FIRST_ASC: Record<SortKey, boolean> = { pos: true, age: true, ovr: false, wage: false };
+
+/** Orden del plantel: la columna elegida y, a igualdad, el OVR de mayor a menor (o el puesto táctico). */
+function sorter(sort: Sort): (a: Player, b: Player) => number {
+  const pos = (p: Player) => POS_ORDER.indexOf(p.pos);
+  const dir = sort.asc ? 1 : -1;
+  return (a, b) => {
+    const main = sort.key === 'pos' ? pos(a) - pos(b) : sort.key === 'age' ? a.age - b.age : sort.key === 'ovr' ? a.ovr - b.ovr : a.wage - b.wage;
+    if (main !== 0) return main * dir;
+    if (sort.key === 'ovr') return pos(a) - pos(b) || a.age - b.age;
+    return b.ovr - a.ovr || pos(a) - pos(b) || a.age - b.age;
+  };
+}
+
 const FILTERS: { id: Filter; label: string; test: (p: Player) => boolean }[] = [
   { id: 'all', label: 'Todos', test: () => true },
   ...POS_ORDER.map((pos) => ({ id: pos as Filter, label: POS_LABEL[pos], test: (p: Player) => p.pos === pos })),
@@ -27,6 +47,8 @@ export function SquadTab({ game, act, say }: TabProps) {
   const [openId, setOpenId] = useState<number | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [flow, setFlow] = useState(false);
+  const [sort, setSort] = useState<Sort>({ key: 'pos', asc: true });
+  const tapSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, asc: !s.asc } : { key, asc: FIRST_ASC[key] }));
 
   const effs = effectiveMap(club);
   const matches = clubMatches(game, club);
@@ -45,8 +67,7 @@ export function SquadTab({ game, act, say }: TabProps) {
   const renewals = game.decisions.filter((d): d is RenewalDecision => d.kind === 'renewal');
   const open = openId !== null ? (club.squad.find((p) => p.id === openId) ?? null) : null;
   const active = FILTERS.find((f) => f.id === filter) ?? FILTERS[0]!;
-  const order = (p: Player) => POS_ORDER.indexOf(p.pos);
-  const visible = club.squad.filter(active.test).sort((a, b) => order(a) - order(b) || b.ovr - a.ovr || a.age - b.age);
+  const visible = club.squad.filter(active.test).sort(sorter(sort));
   const n = club.squad.length;
   const gk = club.squad.some((p) => p.pos === 'POR' && !p.loanFrom);
   const moral = moraleQual(club.squad.reduce((s, p) => s + p.morale, 0) / Math.max(1, n));
@@ -101,12 +122,13 @@ export function SquadTab({ game, act, say }: TabProps) {
         })}
       </div>
 
-      <div className="flex min-w-0 items-center gap-2 px-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
-        <span className="w-9 shrink-0">Pos</span>
-        <span className="min-w-0 flex-1">Jugador · edad</span>
-        <span className="w-10 shrink-0 text-right">OVR</span>
-        <span className="w-2.5 shrink-0" aria-hidden />
-        <span className="w-[60px] shrink-0 text-right">Sueldo/sem</span>
+      {/* Sin gap: cada encabezado suma el ancho de su columna más el espacio que la precede en la fila. */}
+      <div className="flex min-w-0 items-center px-[13px] text-[10px] font-semibold uppercase" role="group" aria-label="Ordenar plantel">
+        <SortHead label="Pos" k="pos" sort={sort} onTap={tapSort} className="w-11 justify-start" />
+        <SortHead label="Edad" lead="Jugador · " k="age" sort={sort} onTap={tapSort} className="min-w-0 flex-1 justify-start" />
+        <SortHead label="OVR" k="ovr" sort={sort} onTap={tapSort} className="w-12 justify-end" />
+        <span className="w-[18px] shrink-0" aria-hidden />
+        <SortHead label="Sueldo" k="wage" sort={sort} onTap={tapSort} className="w-[68px] justify-end" />
       </div>
       <div className="mb-3 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] px-2">
         {visible.length === 0 ? (
@@ -133,5 +155,40 @@ export function SquadTab({ game, act, say }: TabProps) {
       )}
       {flow && <DecisionFlow game={game} act={act} say={say} onClose={() => setFlow(false)} kinds={new Set(['renewal'])} label="Renovación" backLabel="Plantel" />}
     </div>
+  );
+}
+
+/** Encabezado que ordena (44 px de alto): la flecha aparece solo en la columna activa. */
+function SortHead({
+  label,
+  lead,
+  k,
+  sort,
+  onTap,
+  className,
+}: {
+  label: string;
+  /** Prefijo que solo se ve desde 360 px ("Jugador · "). */
+  lead?: string;
+  k: SortKey;
+  sort: Sort;
+  onTap: (k: SortKey) => void;
+  className: string;
+}) {
+  const on = sort.key === k;
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={`Ordenar por ${lead ?? ''}${label}${on ? (sort.asc ? ', ascendente' : ', descendente') : ''}`}
+      onClick={() => onTap(k)}
+      className={`flex min-h-[44px] shrink-0 items-center gap-0.5 whitespace-nowrap uppercase active:bg-white/10 ${on ? 'text-[#F5F5F7]' : 'text-[#A1A1AA]'} ${className}`}
+    >
+      <span className="min-w-0 truncate">
+        {lead && <span className="max-[359px]:hidden">{lead}</span>}
+        {label}
+      </span>
+      {on && <span aria-hidden>{sort.asc ? '↑' : '↓'}</span>}
+    </button>
   );
 }

@@ -175,7 +175,7 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
   - La IA recién descendida vende a sus jugadores sobredimensionados (OVR por encima del máximo de la nueva división) al 85 % del valor de su división anterior, hasta acercar la masa salarial a su tope.
 - **Cesiones:**
   - Entrantes: máximo 2 en simultáneo (cuentan en el plantel y pagan el 50 % del sueldo).
-  - Salientes: hasta 6 juveniles de hasta 22 años, solo en ventanas y con contrato de más de una temporada. No ocupan lugar en el tope de 25, el club sigue pagando el 50 % del sueldo y vuelven al cierre de la temporada (siguen desarrollándose afuera).
+  - Salientes: hasta 6 jugadores de cualquier edad, solo en ventanas. No ocupan lugar en el tope de 25, el destino cubre una parte del sueldo (ver Cesiones salientes) y vuelven al cierre de la temporada (siguen desarrollándose afuera).
 - **Hinchada:** convergencia asimétrica 25 % / 45 % (ascenso) / 50 % (descenso).
 - **Perfiles de riesgo de los dueños IA** (asignados con el RNG al crear la partida, por división):
   - 20 % Agresivos: 85 % del dinero libre a sueldos; devuelven deuda más despacio.
@@ -247,13 +247,35 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - `Otro club` vuelve a sortear stats sin pisar el nombre ni los colores que el jugador tocó.
 - El motor solo recibe esos textos y colores (`CareerOptions.identity`); no cambia el azar ni la economía.
 
+## Cesiones salientes (a toda edad)
+
+- Cualquier edad, cupo de 6 y solo con ventana abierta (Sem 1–4 y 24–27). Sin repatriación antes del cierre.
+- `getLoanOfferPreview(g, id)`: puro y determinístico; la semilla es partida + temporada + ventana + jugador (no consume `g.rng`). Mirar la ficha varias veces nunca cambia la respuesta.
+- Destino: el club de la división más alta (desde la del usuario hacia abajo) donde el jugador tiene nivel.
+- Reparto del sueldo que cubre el destino (`LOANS` en `tiers.config.ts`):
+  - Juvenil (<= 22): 30–60 %.
+  - Adulto con sueldo razonable: 50–75 %.
+  - Sobrepagado (> 1,3 × `W_ref`) o en declive (31+): 25–45 %.
+  - Sin interesados: 34+ años, o 31+ cobrando más de 1,6 × `W_ref`; los demás pueden quedar sin interés según la tirada de la ventana.
+  - El resto sigue en la masa salarial semanal, la caja y el FFP. Partidas viejas sin `loanCover` pagan el 50 % de siempre.
+- Costos: titular habitual → −6 de confianza del DT; mayor de 22 → −10 de moral; ídolo → la mitad del golpe a la aprobación de venderlo.
+- El contrato corre afuera: si le queda 1 año, vuelve al cierre y pasa por el vencimiento normal (el humano decide; en `auto` se va libre).
+- UI: botón Ceder siempre en la ficha, con motivo corto si no se puede (`Mercado cerrado`, `Cupo 6/6`, `Ya cedido`, `Sin interesados`, `Plantel mínimo`); confirmación sin scroll con destino, £/sem y % de cada parte, margen salarial antes → después y avisos cualitativos.
+
+## Orden del Plantel
+
+- Encabezados que ordenan, de 44 px de alto; la flecha aparece solo en la columna activa.
+- Pos: táctico ARQ → DEF → MED → DEL, desempate por OVR descendente; el segundo toque invierte. Nunca alfabético.
+- Edad: primero ascendente; OVR y Sueldo: primero descendentes. Un segundo toque invierte.
+- Se combina con los filtros y se mantiene al volver de la ficha.
+
 ## Reglas de UI limpia (pantallas fijas, rama `claude/ui-limpia`)
 
 - **Sin scroll:** a 360×800 y 320×700, toda pantalla, subpantalla, ficha y flujo entra en el alto visible. Solo se desplazan: la lista del Plantel, Tabla → Liga, Tabla → Historial y Noticias (marcadas con `data-scroll="allowed"` o `Screen scroll`). En el cierre (pasos 2–3) y el relato del partido solo se desplaza la lista interna (`data-scroll-body="list"`).
 - **Saltos de pantalla:** lo que no entra va a una subpantalla `Screen` a pantalla completa con cabecera fija "← Volver + título" y pie fijo; se usan `JumpTile` (2×2) y `JumpRow` (filas de salto). Nada de hojas que tapan a medias.
 - **Shell:** barra superior de 48 px (`N# · Pos°`, `Sem X/52`, caja ámbar en negativo y roja pulsante en Administración, aprobación con punto, Ajustes); botón contextual de 48 px ("Resolver pendientes (N)" o Jugar/Avanzar/Saltar a Fecha 1/Iniciar cierre) y 5 pestañas de 56 px, ocultos dentro de las subpantallas. Alto con `100vh` de respaldo y `100dvh` donde exista.
 - **Flujo de decisiones:** de a una, "← Pausar" + "Pendiente X/N" + categoría; tarjeta con el dinero una sola vez; al resolver la última vuelve a Club. Mercado y Sponsors reutilizan el mismo flujo filtrado por tipo.
-- **Club:** estadio compacto con nombre, próximo partido (escudo, local/visitante, OVR vs OVR, CLÁSICO, 3s | Inst.) y 2×2: Director técnico, Estadio y obras, Pendientes y Noticias (último resultado, alertas y boicot).
+- **Club:** estadio compacto con nombre, próximo partido (escudo, local/visitante, OVR vs OVR, CLÁSICO; la velocidad `3s | Inst.` vive solo en Ajustes) y 2×2: Director técnico, Estadio y obras, Pendientes y Noticias (último resultado, alertas y boicot).
 - **Finanzas / Mercado / Tabla / Plantel:** panel de solvencia + 4 saltos; franja de mercado + directiva + 4 saltos; Copa y Continental sin scroll (premios y clubes en subpantallas); lista del Plantel de 5 datos por fila con filtros y ficha sin scroll.
 - **Partido en vivo:** marcador compacto y pestañas Relato | Tabla (fechas finales) | Desglose | Caja; al terminar abre en Desglose.
 - **Cierre y Game Over:** encabezado de paso de una línea, cuerpo fijo y botón al pie; detalles (FFP, premios, ídolos, renovación, trofeos, carrera, logros, récords) en subpantallas.

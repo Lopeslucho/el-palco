@@ -167,6 +167,14 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Portada:** sin textos de relleno ni botón de importar (sigue en Ajustes).
 - **Club propio:** nombre editable de hasta 24 caracteres y colores de una paleta de 14; escudo, botón y nombre corto se actualizan en vivo.
 
-## 12. Próximos pasos
+## 12. Pulido, cesiones a toda edad y orden del Plantel — en revisión
+
+- **Club:** la tarjeta del próximo partido ya no tiene `3s | Inst.`; la velocidad queda en Ajustes.
+- **Cesiones:** cualquier edad (cupo 6, solo en ventana); demanda fija por ventana; el destino cubre 30–60 % (juveniles), 50–75 % (adultos) o 25–45 % (caros o veteranos); costos al DT, a la moral y a la hinchada si es ídolo.
+- **Ficha:** botón Ceder siempre visible con su motivo; confirmación sin scroll. Mercado → En venta y cedidos muestra lo que se sigue pagando y el ahorro semanal.
+- **Plantel:** encabezados que ordenan por Pos táctico, Edad, OVR y Sueldo.
+- **Tests:** 75 de 75 (7 nuevos de cesiones), 13 de 13 invariantes.
+
+## 13. Próximos pasos
 
 - Ajustes de balance o UX según la auditoría de Gemini.
