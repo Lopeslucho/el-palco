@@ -29,6 +29,13 @@ type BidDecision = Extract<Decision, { kind: 'bid' }>;
 
 const KIND_LABEL = { transfer: 'Pase', free: 'Agente libre + prima', loan: 'Cesión' } as const;
 
+/** Texto del motor sin deltas numéricos de reacciones humanas (moral, confianza): solo señal cualitativa. */
+function humanize(text: string): string {
+  return qualitative(text)
+    .replace(/:\s*moral\s*[−-]\s*\d+\s*\./gi, ': baja su moral.')
+    .replace(/pierde\s+\d+\s+de\s+confianza/gi, 'pierde confianza');
+}
+
 function signed(n: number, fmt: (x: number) => string): string {
   return `${n > 0 ? '+' : '−'}${fmt(Math.abs(n))}`;
 }
@@ -56,7 +63,7 @@ function OptionButtons({ game, d, act, say, labelFor, toneFor }: { game: Game; d
       {d.options.map((o) => {
         const c = cons?.options.find((x) => x.id === o.id);
         const money = [c && c.cash !== 0 ? `Caja ${signed(c.cash, fmtMoney)}` : '', c && c.weeklyWages !== 0 ? `Sueldos ${signed(c.weeklyWages, fmtWeekly)}` : ''].filter(Boolean);
-        const reaction = c?.reaction ? qualitative(c.reaction) : '';
+        const reaction = c?.reaction ? humanize(c.reaction) : '';
         return (
           <button
             key={o.id}
@@ -77,7 +84,7 @@ function OptionButtons({ game, d, act, say, labelFor, toneFor }: { game: Game; d
               {o.id === d.defaultOption && <span className="shrink-0 text-[10px] uppercase text-[#A1A1AA]">por defecto</span>}
             </div>
             {money.length > 0 && <div className="mt-0.5 text-xs font-semibold tabular-nums text-[#F5F5F7]">{money.join(' · ')}</div>}
-            <div className="text-xs text-[#A1A1AA]">{o.consequence}</div>
+            <div className="text-xs text-[#A1A1AA]">{humanize(o.consequence)}</div>
             {reaction && (
               <div className="mt-1">
                 <Pill tone="info">{reaction}</Pill>
@@ -130,16 +137,16 @@ function ProposalCard({ game, club, d, act, say }: { game: Game; club: Club; d: 
       <div className="mt-1.5 flex flex-wrap gap-1">
         {weakest !== null && (
           <Pill tone={p.ovr > weakest ? 'good' : 'neutral'}>
-            {POS_LABEL[p.pos]} del XI: <span className="tabular-nums">{weakest} → {p.ovr}</span>
+            {`${POS_LABEL[p.pos]} del XI: ${weakest} → ${p.ovr}`}
           </Pill>
         )}
         {pr.round > 0 && (
           <Pill tone="warn">
-            Contraoferta <span className="tabular-nums">{pr.round}/{TRANSFERS.maxCounterRounds}</span> rechazada
+            {`Contraoferta ${pr.round}/${TRANSFERS.maxCounterRounds} rechazada`}
           </Pill>
         )}
         <Pill>
-          Plantel <span className="tabular-nums">{club.squad.length} → {club.squad.length + 1}/{PLAYERS.maxSquad}</span>
+          {`Plantel ${club.squad.length} → ${club.squad.length + 1}/${PLAYERS.maxSquad}`}
         </Pill>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-1.5">
@@ -229,7 +236,7 @@ function BidCard({ game, club, d, act, say }: { game: Game; club: Club; d: BidDe
         {p.wantsOut && <Pill tone="bad">Quiere irse</Pill>}
         {p.clause !== null && (
           <Pill>
-            Cláusula <span className="tabular-nums">{fmtMoney(p.clause)}</span>
+            {`Cláusula ${fmtMoney(p.clause)}`}
           </Pill>
         )}
       </div>
