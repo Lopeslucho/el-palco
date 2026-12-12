@@ -13,7 +13,7 @@ import {
   type Game,
   type Urgency,
 } from '../../engine';
-import { DecisionCard } from '../decisions/DecisionCard';
+import { CARD_KINDS, DecisionCard } from '../decisions/DecisionCard';
 import { fmtExact } from '../match/money';
 import { Btn, Card, Pill, tabForUrgent, type Act, type Say, type Tab } from '../kit';
 import { Badge, KV, fmtInt, fmtPrice } from './parts';
@@ -132,13 +132,13 @@ function DirectiveCard({ game, act, say, goTo }: { game: Game; act: Act; say: Sa
 }
 
 /**
- * Bandeja de decisiones: en pretemporada, tarjetas accionables (sponsor, abonos, directiva);
+ * Bandeja de decisiones: en pretemporada, tarjetas accionables (sponsor, dilemas, clásico, robo de DT, abonos, directiva);
  * el resto, resúmenes que llevan a la pestaña donde se resuelven. Vacía, se colapsa a una línea.
  */
 export function Bandeja({ game, act, say, goTo }: { game: Game; act: Act; say: Say; goTo: (t: Tab) => void }) {
   const club = userClub(game);
   const items = getUrgentDecisions(game);
-  const sponsor = game.decisions.filter((d) => d.kind === 'sponsor');
+  const sponsor = game.decisions.filter((d) => CARD_KINDS.has(d.kind));
   const sponsorIds = new Set(sponsor.map((d) => d.id));
   const showPricing = !game.closing && game.week === 1 && !game.preseason.pricingDone;
   const showDirective = !game.closing && game.week <= CALENDAR.windows[0][1] && !game.preseason.directiveDone;

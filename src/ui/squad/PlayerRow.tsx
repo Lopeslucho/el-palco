@@ -17,6 +17,7 @@ export interface RowFlags {
 export function PlayerBadges({ p, flags }: { p: Player; flags: RowFlags }) {
   return (
     <>
+      {p.isIdol && <Pill tone="warn">ÍDOLO</Pill>}
       {p.injury > 0 && <Pill tone="bad">Lesión {p.injury} sem</Pill>}
       {p.loanFrom && <Pill tone="info">Cedido{flags.loanFromName ? ` de ${flags.loanFromName}` : ''}</Pill>}
       {p.transferListed && <Pill tone="warn">En venta</Pill>}
@@ -29,7 +30,7 @@ export function PlayerBadges({ p, flags }: { p: Player; flags: RowFlags }) {
 }
 
 export function hasBadges(p: Player, flags: RowFlags): boolean {
-  return p.injury > 0 || Boolean(p.loanFrom) || Boolean(p.transferListed) || flags.oversized || p.wantsOut || p.noRenew || (p.adaptLeft > 0 && p.adaptDelta !== 0);
+  return Boolean(p.isIdol) || p.injury > 0 || Boolean(p.loanFrom) || Boolean(p.transferListed) || flags.oversized || p.wantsOut || p.noRenew || (p.adaptLeft > 0 && p.adaptDelta !== 0);
 }
 
 /** Semáforo de moral (sin número). */

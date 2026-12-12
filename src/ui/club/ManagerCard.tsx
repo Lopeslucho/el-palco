@@ -153,6 +153,7 @@ export function ManagerCard({ game, act, say }: { game: Game; act: Act; say: Say
         <div className="shrink-0 text-xs tabular-nums text-[#A1A1AA]">{m.age} años</div>
       </div>
       <div className="mb-2 mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#A1A1AA]">
+        {m.exIdol && <Pill tone="warn">Ídolo del club</Pill>}
         <span>
           Estilo <span className="font-semibold text-[#F5F5F7]">{m.style}</span>
         </span>

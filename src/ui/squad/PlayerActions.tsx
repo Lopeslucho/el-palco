@@ -7,6 +7,7 @@ import {
   fmtWeekly,
   loanOutCount,
   loanOutPlayer,
+  getIdolExitWarning,
   releasePlayer,
   setTransferListed,
   severanceCost,
@@ -105,6 +106,9 @@ export function PlayerActions({ game, club, p, act, say, onGone }: { game: Game;
   const wagesAfterLoan = wagesIfLoanedOut(club, p);
   const outCount = loanOutCount(club);
 
+  const idolWarn = getIdolExitWarning(game, p.id);
+  const idolBox = idolWarn ? <div className={`rounded-md px-2 py-1.5 text-xs font-semibold text-[#F59E0B] ${toneBox.warn}`}>{idolWarn}</div> : null;
+
   const run = (fn: () => { ok: boolean; message: string } | undefined, gone: boolean) => {
     const r = fn();
     setOpen(null);
@@ -141,6 +145,7 @@ export function PlayerActions({ game, club, p, act, say, onGone }: { game: Game;
           </p>
         ) : (
           <>
+            {idolBox}
             <p className="text-[#F5F5F7]">{listingEffect(game, club, p)}</p>
             {liq?.possible && liq.now && (
               <div className={`rounded-md px-2 py-1.5 text-xs text-[#F5F5F7] ${toneBox.info}`}>
@@ -188,6 +193,7 @@ export function PlayerActions({ game, club, p, act, say, onGone }: { game: Game;
         tone="danger"
         onConfirm={() => run(() => act((g) => releasePlayer(g, p.id)), true)}
       >
+        {idolBox}
         <ul className="space-y-1">
           <Change label="Caja" from={fmtMoney(club.balance)} to={fmtMoney(club.balance - sevCost)} />
           <Change label="Sueldos/sem" from={fmtMoney(wages)} to={fmtMoney(wagesAfterRelease)} />

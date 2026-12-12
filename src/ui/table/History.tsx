@@ -145,3 +145,59 @@ export function SeasonHistory({ game }: { game: Game }) {
     </Card>
   );
 }
+
+export function GiantKillings({ game }: { game: Game }) {
+  const list = [...(userClub(game).records.giantKillings ?? [])].sort((a, b) => b.season - a.season);
+  return (
+    <Card title={`Hazañas de Copa (${list.length})`}>
+      {list.length === 0 ? (
+        <Empty>Eliminar en copa a un club de dos o más divisiones arriba queda registrado acá.</Empty>
+      ) : (
+        <ul className="space-y-1.5">
+          {list.map((f, i) => (
+            <li key={i} className="flex min-w-0 items-center gap-2 rounded-lg bg-[#121212]/60 px-2 py-1.5">
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-semibold">vs. {f.opponent}</div>
+                <div className="truncate text-[11px] tabular-nums text-[#A1A1AA]">
+                  {f.round} · {TIERS[f.ourTier].code} vs. {TIERS[f.opponentTier].code} · {seasonText(game, f.season)}
+                </div>
+              </div>
+              <span className="shrink-0 font-display text-base font-bold tabular-nums">{f.score.split(' ')[0]}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+const EXIT_LABEL = { activo: 'En el club', retiro: 'Retirado', venta: 'Vendido', libre: 'Se fue libre' } as const;
+
+export function Legends({ game }: { game: Game }) {
+  const list = [...game.soul.legends].sort((a, b) => b.seasons - a.seasons || b.apps - a.apps);
+  return (
+    <Card title={`Leyendas / Ídolos (${list.length})`}>
+      {list.length === 0 ? (
+        <Empty>Los jugadores que se ganan a la hinchada aparecen acá.</Empty>
+      ) : (
+        <ul className="space-y-1.5">
+          {list.map((l) => (
+            <li key={l.playerId} className="rounded-lg bg-[#121212]/60 px-2 py-1.5">
+              <div className="flex min-w-0 items-center justify-between gap-2">
+                <span className="min-w-0 truncate text-sm font-semibold">{l.name}</span>
+                <span className="flex shrink-0 gap-1">
+                  {l.tribute && <Pill tone="warn">Homenaje</Pill>}
+                  <Pill tone={l.exit === 'activo' ? 'good' : 'neutral'}>{EXIT_LABEL[l.exit]}</Pill>
+                </span>
+              </div>
+              <div className="truncate text-[11px] tabular-nums text-[#A1A1AA]">
+                {l.pos} · {l.seasons} temp. · {num(l.apps)} PJ · {num(l.goals)} goles
+              </div>
+              {l.awards.length > 0 && <div className="truncate text-[11px] text-[#F59E0B]">{l.awards.map((a) => `${a.kind} (T${a.season})`).join(' · ')}</div>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}

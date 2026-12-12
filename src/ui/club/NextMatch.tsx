@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CALENDAR, CONTINENTAL, continentalRoundAt, standings, teamOvr, userClub, type Club, type Game, type Result } from '../../engine';
+import { ClassicTag } from '../soulTags';
 import { Crest } from '../Crest';
 import { Card, Pill, useMatchSpeed, weekLabel, type MatchSpeed } from '../kit';
 import { ResultDetail, ResultLine, lastUserResults } from './LastResult';
@@ -110,6 +111,9 @@ export function NextMatch({ game }: { game: Game }) {
         <>
           <div className="mb-1 text-[11px] uppercase tracking-wider text-[#A1A1AA]">
             {fx.label} · {fx.venue}
+          </div>
+          <div className="mb-1 empty:hidden">
+            <ClassicTag game={game} rivalId={fx.rival.id} />
           </div>
           <div className="flex min-w-0 items-center gap-3">
             <Crest crest={fx.rival.crest} size={48} />

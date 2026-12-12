@@ -3,6 +3,7 @@
  */
 import { CALENDAR, CONTINENTAL, positionOf, userClub, type Game, type Result } from '../../engine';
 import { Crest } from '../Crest';
+import { ClassicTag } from '../soulTags';
 import { Card, Empty, Pill } from '../kit';
 import { CUP_ROUNDS } from './Cups';
 import { PLAYOFF_LAST, VENUE_LABEL, matchdaysPlayed, userView } from './zones';
@@ -94,8 +95,11 @@ export function UserFixtures({ game }: { game: Game }) {
                 </div>
                 <div className="min-w-0 flex-1">
                   <RivalName game={game} id={n.rival} fallback="Rival por sortear" />
-                  <div className="truncate text-[11px] text-[#A1A1AA]">
-                    {n.comp} · {n.round}
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-[11px] text-[#A1A1AA]">
+                      {n.comp} · {n.round}
+                    </span>
+                    <ClassicTag game={game} rivalId={n.rival} />
                   </div>
                 </div>
                 {n.comp !== 'Liga' && <Pill tone="info">{n.comp === 'Copa Continental' ? 'Continental' : n.comp === 'Copa Nacional' ? 'Copa' : 'Play-off'}</Pill>}
@@ -149,6 +153,7 @@ export function UserFixtures({ game }: { game: Game }) {
                 </div>
                 <div className="min-w-0 flex-1">
                   <RivalName game={game} id={r.rival} fallback="—" />
+                  <ClassicTag game={game} rivalId={r.rival} />
                 </div>
                 {r.score && <span className="shrink-0 font-display text-lg font-bold tabular-nums">{r.score}</span>}
                 <Pill tone={RES_TONE[r.res]}>

@@ -4,7 +4,7 @@ import type { TabProps } from '../kit';
 import { Segmented } from '../finance/Segmented';
 import { ContinentalCard, NationalCupCard } from '../table/Cups';
 import { UserFixtures } from '../table/Fixtures';
-import { AchievementsCard, ClubRecords, SeasonHistory, TrophyCase } from '../table/History';
+import { AchievementsCard, ClubRecords, GiantKillings, Legends, SeasonHistory, TrophyCase } from '../table/History';
 import { PlayoffsCard, SalaryBanner, StandingsTable } from '../table/Standings';
 
 type Section = 'liga' | 'copa' | 'continental' | 'historial';
@@ -47,6 +47,8 @@ export function TableTab({ game }: TabProps) {
         <>
           <ClubRecords game={game} />
           <TrophyCase game={game} />
+          <GiantKillings game={game} />
+          <Legends game={game} />
           <AchievementsCard game={game} />
           <SeasonHistory game={game} />
         </>

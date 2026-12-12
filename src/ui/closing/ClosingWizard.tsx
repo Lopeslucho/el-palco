@@ -47,8 +47,9 @@ export function ClosingWizard({ game, act, say }: { game: Game; act: Act; say: S
             return (
               <li key={s.id} aria-current={state === 'current' ? 'step' : undefined} className="min-w-0">
                 <div className={`h-1 rounded-full ${state === 'next' ? 'bg-[#2C2C2E]' : 'bg-[#10B981]'}`} />
-                <div className={`mt-1 truncate text-[10px] font-semibold uppercase tracking-wide ${state === 'current' ? 'text-[#F5F5F7]' : 'text-[#A1A1AA]'}`}>
-                  <span className="tabular-nums">{state === 'done' ? '✓' : i + 1}</span> {s.label}
+                <div className={`mt-1 text-[10px] font-semibold uppercase leading-tight ${state === 'current' ? 'text-[#F5F5F7]' : 'text-[#A1A1AA]'}`}>
+                  <span className="block tabular-nums">{state === 'done' ? '✓' : i + 1}</span>
+                  <span className="block break-words">{s.label}</span>
                 </div>
               </li>
             );

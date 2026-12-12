@@ -404,6 +404,9 @@ function leagueEffects(g: Game, c: Club, gf: number, ga: number, home: boolean, 
   c.manager.confidence = clamp(c.manager.confidence + MANAGER.confidenceK * 0.5 * (pts - exp), 0, 100);
   if (pts === 3) payWinBonus(c);
   c.boycottStreak = c.approval < APPROVAL.boycottLimit ? c.boycottStreak + 1 : 0;
+  // La alerta de la Bandeja también queda en el historial de noticias (campana), al entrar en boicot.
+  if (c.isUser && c.boycottStreak === 1)
+    addNews(g, `Boicot: la hinchada le da la espalda al club. Si siguen ${APPROVAL.boycottMatches - 1} fechas así, el DT renuncia y los 2 mejores piden irse.`);
   if (c.boycottStreak >= APPROVAL.boycottMatches) {
     c.boycottStreak = 0;
     replaceManager(g, c, 'renunció por el boicot de la hinchada');

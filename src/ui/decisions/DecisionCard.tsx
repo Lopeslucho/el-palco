@@ -24,11 +24,22 @@ function signed(n: number, fmt: (x: number) => string): string {
  * Tarjeta de decisión compartida: muestra cada opción con sus consecuencias exactas en dinero
  * (getDecisionConsequences) y la reacción humana como etiqueta, antes de confirmar.
  */
+const CARD_TITLE: Partial<Record<Decision['kind'], string>> = {
+  dilemma: 'Dilema',
+  classicBonus: 'Premio de clásico',
+  poaching: 'Robo de DT',
+  managerPick: 'Nuevo DT',
+};
+
+/** Tipos de decisión que se resuelven con tarjeta propia en la Bandeja. */
+export const CARD_KINDS: ReadonlySet<Decision['kind']> = new Set(['sponsor', 'dilemma', 'classicBonus', 'poaching', 'managerPick']);
+
 export function DecisionCard({ game, d, act, say }: { game: Game; d: Decision; act: Act; say: Say }) {
   const cons = getDecisionConsequences(game, d.id);
   const left = Math.max(0, d.expires - game.week);
+  const idolIds = new Set(d.kind === 'managerPick' ? d.candidates.filter((c) => c.kind === 'exIdolo').map((c) => c.id) : []);
   return (
-    <Card title="Decisión" right={<Pill tone={left === 0 ? 'bad' : left <= 2 ? 'warn' : 'neutral'}>{left === 0 ? 'vence esta semana' : `vence en ${left} sem.`}</Pill>}>
+    <Card title={CARD_TITLE[d.kind] ?? 'Decisión'} right={<Pill tone={left === 0 ? 'bad' : left <= 2 ? 'warn' : 'neutral'}>{left === 0 ? 'vence esta semana' : `vence en ${left} sem.`}</Pill>}>
       <div className="font-display text-lg font-bold leading-tight">{d.title}</div>
       <p className="mb-2 mt-1 text-sm text-[#A1A1AA]">{d.body}</p>
       <div className="space-y-2">
@@ -56,6 +67,7 @@ export function DecisionCard({ game, d, act, say }: { game: Game; d: Decision; a
             >
               <div className="text-sm font-semibold">
                 {o.label}
+                {idolIds.has(o.id) && <span className="ml-2 rounded bg-[#F59E0B]/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#F59E0B]">Ídolo del club</span>}
                 {o.id === d.defaultOption && <span className="ml-2 text-[10px] uppercase text-[#A1A1AA]">por defecto</span>}
               </div>
               <div className="text-xs text-[#A1A1AA]">{qualitative(o.consequence)}</div>

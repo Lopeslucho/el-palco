@@ -16,6 +16,8 @@ export interface UserResult {
   match: MatchResult | null;
   tie: ContinentalTie | null;
   week: number;
+  /** Eliminamos en copa a un club 2+ divisiones arriba (Fase 3). */
+  giantKilling: boolean;
 }
 
 function outcomeOf(won: boolean | null): UserResult['outcome'] {
@@ -28,6 +30,7 @@ export function lastUserResults(game: Game): UserResult[] {
   if (!report) return [];
   const me = game.userId;
   const out: UserResult[] = [];
+  const feats = userClub(game).records.giantKillings ?? [];
   report.matches.forEach((m, i) => {
     if (m.home !== me && m.away !== me) return;
     const won = m.winner ? m.winner === me : m.hg === m.ag ? null : m.hg > m.ag === (m.home === me);
@@ -43,6 +46,10 @@ export function lastUserResults(game: Game): UserResult[] {
       match: m,
       tie: null,
       week: report.week,
+      giantKilling:
+        m.comp === 'Copa' &&
+        won === true &&
+        feats.some((f) => f.season === report.season && f.round === m.round && f.opponent === game.clubs[m.home === me ? m.away : m.home]?.name),
     });
   });
   const t = report.continental;
@@ -62,6 +69,7 @@ export function lastUserResults(game: Game): UserResult[] {
       match: null,
       tie: t,
       week: report.week,
+      giantKilling: false,
     });
   }
   return out;
@@ -70,6 +78,10 @@ export function lastUserResults(game: Game): UserResult[] {
 /** Línea compacta: competencia, marcador y resultado. */
 export function ResultLine({ r }: { r: UserResult }) {
   return (
+    <div className="min-w-0">
+    {r.giantKilling && (
+      <div className="mb-1 rounded-md bg-[#10B981]/15 px-2 py-1 font-display text-sm font-bold uppercase tracking-wider text-[#10B981]">Hazaña de copa</div>
+    )}
     <div className="flex min-w-0 items-center gap-2 text-sm">
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[11px] uppercase tracking-wider text-[#A1A1AA]">{r.label}</span>
@@ -83,6 +95,7 @@ export function ResultLine({ r }: { r: UserResult }) {
         </span>
       </span>
       <Pill tone={r.outcome.tone}>{r.outcome.label}</Pill>
+    </div>
     </div>
   );
 }

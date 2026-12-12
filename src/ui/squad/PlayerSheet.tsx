@@ -93,6 +93,20 @@ export function PlayerSheet({
         </div>
       </Section>
 
+      {(p.awards?.length ?? 0) > 0 && (
+        <Section title="Premios">
+          <ul>
+            {p.awards!.map((a, i) => (
+              <li key={i} className="flex min-h-[32px] min-w-0 items-baseline justify-between gap-3 border-b border-[#2C2C2E]/60 py-1 text-sm last:border-b-0">
+                <span className="min-w-0 truncate text-[#F5F5F7]">{a.kind}</span>
+                <span className="shrink-0 tabular-nums text-[#A1A1AA]">Temp. {a.season}</span>
+              </li>
+            ))}
+          </ul>
+          {(p.valueBoost ?? 1) > 1 && <p className="mt-1 text-[11px] text-[#A1A1AA]">El premio sube su valor de mercado un {Math.round(((p.valueBoost ?? 1) - 1) * 100)} % esta temporada.</p>}
+        </Section>
+      )}
+
       <Section title="Valor de mercado">
         <div className="grid grid-cols-2 gap-1.5">
           <Stat label="Hoy" value={fmtMoney(flags.value)} sub={p.paid > 0 ? `costó ${fmtMoney(p.paid)}` : 'libre o cantera'} />

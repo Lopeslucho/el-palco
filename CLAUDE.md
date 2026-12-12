@@ -215,3 +215,15 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - **Paleta fija:** fondo `#121212`, tarjetas `#1C1C1E`, bordes `#2C2C2E`, texto `#F5F5F7` / `#A1A1AA`; estados solo verde `#10B981`, ámbar `#F59E0B`, rojo `#EF4444`, azul `#38BDF8`. `tabular-nums` en todo número.
 - **Reglas duras:** sin scroll horizontal a 360 px, tablas de 5 columnas como máximo, controles de 44×44 px o más, sin popups informativos con solo "OK".
 - **Dinero exacto, política cualitativa:** £ exactas en caja, sueldos, rescisión, intereses, tope de deuda y FFP; reacciones del DT, hinchas, moral y probabilidad de firma solo como etiquetas (`qualitative()` en `DecisionCard` quita los deltas numéricos de los textos del motor).
+
+## Reglas de Fase 3 (capa de alma)
+
+- **Solo el club del usuario:** dilemas, clásicos, ídolos, premios con efecto y robo de DT no tocan a la IA. El azar sale de `soulRng(g, etiqueta)` (semilla + temporada + semana), así el RNG principal no se mueve.
+- **Sin claves nuevas de caja:** todo movimiento usa las `LedgerKey` existentes (p. ej. la cláusula del DT entra en `transfersIn`, el blindaje sale de `infra`, el homenaje entra en `gate`).
+- **Dilemas (36, `dilemmas.ts`):** 4–6 por temporada (sorteado en la Sem 1), 5 semanas entre dos, ventana Sem 2–42, sin repetir el mismo en 5 temporadas, vencen a las 2 semanas con la opción por defecto. Los "estrictos" (contextuales) nunca se usan de relleno. Los bots eligen la opción equilibrada.
+- **Clásicos:** rival histórico (`rivalClubId`) y rival deportivo (`sportingRivalId`, se fija por play-off o pelea de puntos y se enfría tras 3 temporadas sin compartir división). Semana de clásico: demanda ×1,45 sin castigo de Crisis/Boicot; resultado ×2 en aprobación y moral (moral base 2). Premio opcional = 50 % de la masa semanal, se paga solo si se gana.
+- **Hazaña de copa:** eliminar a un club 2+ divisiones arriba da +15 de aprobación y +0,04 de reputación, y queda en el historial.
+- **Ídolos:** 4+ temporadas como titular (≥60 % de las fechas), 2 éxitos clave, o canterano en récords / 150 PJ / 50 goles. Merch +10 % por ídolo (tope +25 %), absorben el 25 % de las caídas de moral colectiva; su salida cuesta −15 a −22 de aprobación (según temporadas) y −6 de moral. Partido Homenaje en el Paso 2 del cierre (taquilla llena + hospitalidad, +12 de aprobación); Profesional/Leal quedan como candidatos a DT ("Ídolo del club").
+- **Premios:** Goleador, Mejor Jugador y Jugador de la Hinchada al cierre; Goleador y Mejor del usuario suben 15 % su valor la temporada siguiente.
+- **Robo de DT:** una vez por temporada desde un club 1–2 divisiones arriba. Negar (confianza −25, no renueva hasta recuperarla en 75), Blindar (costo desde `infra`, +1 año y promesa de aprobar un pedido en la próxima ventana) o Cobrar la cláusula (1,5–2,5× el sueldo restante, con sueldo de referencia = 5 % del ingreso) y elegir reemplazo.
+- **Guardado:** los campos nuevos de `Player` son opcionales (ausente = valor por defecto) para que el ida y vuelta por JSON quede idéntico; la migración solo estima temporadas como titular en partidas anteriores a la Fase 3.
