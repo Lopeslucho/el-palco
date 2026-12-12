@@ -151,11 +151,13 @@ function Ticker({ game, report, games, onClose }: { game: Game; report: WeekRepo
 
 function TeamCell({ lg, side, flash }: { lg: LiveGame; side: 'home' | 'away'; flash: boolean }) {
   const t = lg[side];
+  // Una palabra larga (Middlesbrough, Huddersfield) va en letra más chica para no cortarse a la mitad.
+  const longWord = Math.max(...t.name.split(' ').map((w) => w.length)) > 10;
   return (
     <div className={`flex min-w-0 items-center gap-1.5 ${side === 'away' ? 'flex-row-reverse text-right' : ''}`}>
       <Crest crest={t.crest} size={30} />
       <span className="min-w-0">
-        <span className={`line-clamp-2 break-words text-xs font-semibold leading-tight ${t.isUser ? 'text-[#F5F5F7]' : 'text-[#A1A1AA]'}`}>{t.name}</span>
+        <span lang="en" className={`line-clamp-2 hyphens-auto break-words ${longWord ? "text-[10px] tracking-tight" : "text-xs"} font-semibold leading-tight ${t.isUser ? 'text-[#F5F5F7]' : 'text-[#A1A1AA]'}`}>{t.name}</span>
         {flash && <span className={`text-[10px] font-bold ${t.isUser ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>¡GOL!</span>}
       </span>
     </div>

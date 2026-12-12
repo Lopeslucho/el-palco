@@ -61,7 +61,7 @@ function Emblem({ kind, color }: { kind: CrestData['emblem']; color: string }) {
       return (
         <g>
           <circle cx={50} cy={28} r={11} fill={color} />
-          <polygon points="50,22 55,26 53,32 47,32 45,26" fill="#121212" />
+          <polygon points="50,22 55,26 53,32 47,32 45,26" fill={color === "#121212" ? "#F5F5F5" : "#121212"} />
         </g>
       );
     case 'corona':
@@ -73,10 +73,26 @@ function Emblem({ kind, color }: { kind: CrestData['emblem']; color: string }) {
   }
 }
 
+/** Luminancia relativa (WCAG) de un color #RRGGBB; 0 si no se puede leer. */
+export function luminance(hex: string): number {
+  const n = Number.parseInt(hex.replace('#', ''), 16);
+  if (Number.isNaN(n)) return 0;
+  const ch = (v: number) => {
+    const x = v / 255;
+    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+}
+
 export function Crest({ crest, size = 48 }: { crest: CrestData; size?: number }) {
   const clip = useId();
   const path = SHAPES[crest.shape];
   const hasEmblem = crest.emblem !== 'ninguno';
+  // Escudos claros (blanco, amarillo): iniciales y emblema oscuros con borde fino interior, para que se lean
+  // sobre el fondo del escudo; el contorno claro exterior los separa de #121212 / #1C1C1E.
+  const light = luminance(crest.primary) > 0.45;
+  const ink = light ? '#121212' : '#F5F5F5';
+  const halo = light ? '#F5F5F5' : '#121212';
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={`Escudo ${crest.initials}`}>
       <defs>
@@ -89,7 +105,8 @@ export function Crest({ crest, size = 48 }: { crest: CrestData; size?: number })
         <Pattern kind={crest.pattern} color={crest.secondary} />
       </g>
       <path d={path} fill="none" stroke="#F5F5F5" strokeOpacity={0.85} strokeWidth={4} />
-      {hasEmblem && <Emblem kind={crest.emblem} color="#F5F5F5" />}
+      {light && <path d={path} fill="none" stroke="#121212" strokeOpacity={0.55} strokeWidth={1.5} transform="translate(50 50) scale(0.94) translate(-50 -50)" />}
+      {hasEmblem && <Emblem kind={crest.emblem} color={ink} />}
       <text
         x={50}
         y={hasEmblem ? 72 : 62}
@@ -97,8 +114,8 @@ export function Crest({ crest, size = 48 }: { crest: CrestData; size?: number })
         fontFamily="'Barlow Condensed', system-ui, sans-serif"
         fontWeight={700}
         fontSize={crest.initials.length > 2 ? 24 : 30}
-        fill="#F5F5F5"
-        stroke="#121212"
+        fill={ink}
+        stroke={halo}
         strokeWidth={1.2}
         paintOrder="stroke"
       >

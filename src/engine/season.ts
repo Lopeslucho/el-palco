@@ -64,7 +64,7 @@ import {
   neededPosition,
   loansOut,
 } from './players';
-import { assignRivals, emptyRecords, emptySoul } from './migrate';
+import { applyRealCatalog, assignRealRivals, emptyRecords, emptySoul } from './migrate';
 import { ffpSeasonNet, ffpVerdict } from './ffp';
 import { playContinentalRound, qualifyContinental, startContinental } from './continental';
 import { recordSeason } from './achievements';
@@ -252,7 +252,8 @@ export function createCareer(opts: CareerOptions): Game {
   u.transferBudget = Math.round(Math.max(0, u.balance) * ECONOMY.startTransferShare);
   if (!g.options.userInCup) g.options.userInCup = false;
   assignAiProfiles(g);
-  assignRivals(g);
+  applyRealCatalog(g);
+  assignRealRivals(g);
   startSeason(g);
   addNews(g, `Asumiste la presidencia de ${u.name}, en la ${TIERS[u.tier].name}.`);
   return g;
@@ -918,7 +919,7 @@ function beginClosing(g: Game, auto: boolean): void {
       : `Fin de la temporada ${summary.season}: ${u.name} terminó ${summary.position}° en la ${TIERS[summary.tier].name} con ${summary.points} puntos.`,
   );
   if (um?.relegated && u.tier === LOWEST_TIER) {
-    g.gameOver = { reason: 'Descendimos de la Regional Amateur: el club quedó desafiliado.', season: g.season, week: g.week };
+    g.gameOver = { reason: `Descendimos de la ${TIERS[LOWEST_TIER].name}: el club quedó desafiliado.`, season: g.season, week: g.week };
   }
 }
 
@@ -1258,7 +1259,7 @@ export function startWorks(g: Game, kind: WorkKind): ActionResult {
 
 export function takeLoan(g: Game, amount: number): ActionResult {
   const u = userClub(g);
-  if (!TIERS[u.tier].bankLoans) return { ok: false, message: 'Los bancos prestan desde la League Three.' };
+  if (!TIERS[u.tier].bankLoans) return { ok: false, message: `Los bancos prestan desde la ${TIERS[4].name}.` };
   const max = TIERS[u.tier].annualRevenue * ECONOMY.loanMaxRatio - u.loans.reduce((s, l) => s + l.weekly * l.weeksLeft, 0);
   const principal = Math.min(amount, max);
   if (principal <= 0) return { ok: false, message: 'El banco no presta más.' };

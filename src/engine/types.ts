@@ -79,7 +79,11 @@ function initialsOf(name: string): string {
     .toUpperCase();
 }
 
-/** 120 clubes ingleses ficticios con colores y geometría de escudo. Determinístico. */
+/**
+ * 120 identidades ficticias con colores y geometría de escudo. Determinístico.
+ * Al crear la partida, los clubes de la IA toman su identidad real de `clubs.catalog.ts`;
+ * el club del usuario conserva esta identidad ficticia.
+ */
 export const CLUBS: readonly ClubIdentity[] = TOWNS.map((town, i) => {
   const suffix = SUFFIXES[(i * 7 + 3) % SUFFIXES.length] as string;
   const name = suffix === 'FC' ? `${town} FC` : `${town} ${suffix}`;
@@ -291,6 +295,8 @@ export interface Club {
   id: string;
   name: string;
   short: string;
+  /** Nombre corto para vistas apretadas (clubes reales). Ausente en partidas viejas: se usa `name`. */
+  displayName?: string;
   primary: string;
   secondary: string;
   crest: Crest;

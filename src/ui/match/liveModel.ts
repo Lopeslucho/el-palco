@@ -2,6 +2,7 @@
  * Modelo de presentación del partido en vivo: normaliza el informe de la semana (liga, copa, play-off
  * y copa continental) a una lista de partidos del usuario con eventos. Funciones puras: no mutan el Game.
  */
+import { clubLabel } from '../clubLabel';
 import {
   CALENDAR,
   CONTINENTAL,
@@ -61,7 +62,7 @@ export function hasUserMatch(r: WeekReport, userId: string): boolean {
 function clubSide(g: Game, id: string): LiveSide {
   const c = g.clubs[id];
   if (!c) return { name: id, short: id.slice(0, 3).toUpperCase(), crest: rivalCrest(id), isUser: false };
-  return { name: c.name, short: c.short, crest: c.crest, isUser: c.id === g.userId };
+  return { name: clubLabel(c), short: c.short, crest: c.crest, isUser: c.id === g.userId };
 }
 
 /** Escudo geométrico neutro para un rival continental generado (no tiene identidad en la liga). */

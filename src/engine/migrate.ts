@@ -5,6 +5,7 @@ import { TIER_LIST } from './tiers.config';
 import type { Club, ClubRecords, Game, Player, SeasonRecord, SoulState, Trophy } from './types';
 import { CALENDAR, SOUL } from './tiers.config';
 import { TIERS } from './tiers.config';
+import { REAL_CLUBS, REAL_RIVALS } from './clubs.catalog';
 
 export function emptyRecords(): ClubRecords {
   return { biggestWin: null, recordAttendance: null, recordSale: null, recordSigning: null, allTimeTopScorer: null, allTimeTopApps: null, giantKillings: [] };
@@ -28,6 +29,73 @@ export function assignRivals(g: Game): void {
     }
     // División impar (no ocurre con 20 clubes): el último queda con el anterior.
     if (clubs.length % 2 === 1 && clubs.length > 1) (clubs[clubs.length - 1] as Club).rivalClubId = (clubs[clubs.length - 2] as Club).id;
+  }
+}
+
+/**
+ * Identidad real 2026–27 (solo nombre, código, colores y escudo) para los clubes de la IA de cada división.
+ * Las divisiones ya están en orden de estatura: el club real #k toma el lugar k. El club del usuario
+ * conserva su identidad ficticia y ocupa el lugar del #20 de su división. No toca ningún número del juego.
+ */
+export function applyRealCatalog(g: Game): void {
+  for (const t of TIER_LIST) {
+    const real = REAL_CLUBS[t];
+    let k = 0;
+    for (const id of g.divisions[t]) {
+      const c = g.clubs[id];
+      if (!c || c.isUser) continue;
+      const r = real[k++];
+      if (!r) continue;
+      c.name = r.name;
+      c.short = r.code;
+      c.displayName = r.display;
+      c.primary = r.primary;
+      c.secondary = r.secondary;
+      c.crest = { ...c.crest, primary: r.primary, secondary: r.secondary, initials: r.code };
+    }
+  }
+}
+
+/**
+ * Clásicos históricos reales (simétricos). El club del usuario hereda el clásico del club real que reemplazó;
+ * cualquier club que quede sin pareja recibe el vecino de estatura más cercano (assignRivals).
+ */
+export function assignRealRivals(g: Game): void {
+  const byName = new Map<string, Club>();
+  for (const c of Object.values(g.clubs)) if (!c.isUser) byName.set(c.name, c);
+  for (const c of Object.values(g.clubs)) c.rivalClubId = '';
+  const u = g.clubs[g.userId];
+  for (const [a, b] of REAL_RIVALS) {
+    const ca = byName.get(a);
+    const cb = byName.get(b);
+    if (ca && cb && ca.tier === cb.tier) {
+      ca.rivalClubId = cb.id;
+      cb.rivalClubId = ca.id;
+    } else if (u && (ca || cb) && !(ca && cb)) {
+      const free = (ca ?? cb) as Club;
+      if (free.tier === u.tier && !u.rivalClubId) {
+        free.rivalClubId = u.id;
+        u.rivalClubId = free.id;
+      }
+    }
+  }
+  if (Object.values(g.clubs).some((c) => !c.rivalClubId)) {
+    const pending = new Set(Object.values(g.clubs).filter((c) => !c.rivalClubId).map((c) => c.id));
+    for (const t of TIER_LIST) {
+      const left = g.divisions[t]
+        .map((id) => g.clubs[id])
+        .filter((c): c is Club => c !== undefined && pending.has(c.id))
+        .sort((a, b) => b.stature - a.stature || a.id.localeCompare(b.id));
+      for (let i = 0; i + 1 < left.length; i += 2) {
+        (left[i] as Club).rivalClubId = (left[i + 1] as Club).id;
+        (left[i + 1] as Club).rivalClubId = (left[i] as Club).id;
+      }
+      if (left.length % 2 === 1) {
+        const last = left[left.length - 1] as Club;
+        const other = g.divisions[t].find((id) => id !== last.id);
+        if (other) last.rivalClubId = other;
+      }
+    }
   }
 }
 

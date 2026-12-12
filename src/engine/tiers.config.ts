@@ -36,25 +36,25 @@ export interface TierConfig {
 
 export const TIERS: Record<Tier, TierConfig> = {
   6: {
-    tier: 6, code: 'N6', name: 'Regional Amateur', ovrMin: 35, ovrMax: 44,
+    tier: 6, code: 'N6', name: 'National League North/South', ovrMin: 35, ovrMax: 44,
     annualRevenue: 120_000, avgAttendance: 400, refTicket: 7, consumption: 3, nonGateBlock: 44_000,
     weeklyWageBill: 1_500, weeklyInfraStaff: 700, sponsorShare: 0.35,
     namingEnabled: false, paidTransfers: false, bankLoans: false, ffp: false, continental: false, contractYears: [1, 3],
   },
   5: {
-    tier: 5, code: 'N5', name: 'Semi-Pro League', ovrMin: 45, ovrMax: 54,
+    tier: 5, code: 'N5', name: 'National League', ovrMin: 45, ovrMax: 54,
     annualRevenue: 500_000, avgAttendance: 1_200, refTicket: 10, consumption: 5, nonGateBlock: 158_000,
     weeklyWageBill: 6_200, weeklyInfraStaff: 3_200, sponsorShare: 0.35,
     namingEnabled: false, paidTransfers: false, bankLoans: false, ffp: false, continental: false, contractYears: [1, 3],
   },
   4: {
-    tier: 4, code: 'N4', name: 'League Three', ovrMin: 55, ovrMax: 64,
+    tier: 4, code: 'N4', name: 'League Two', ovrMin: 55, ovrMax: 64,
     annualRevenue: 2_500_000, avgAttendance: 3_500, refTicket: 15, consumption: 7, nonGateBlock: 1_037_000,
     weeklyWageBill: 31_000, weeklyInfraStaff: 16_000, sponsorShare: 0.25,
     namingEnabled: true, paidTransfers: true, bankLoans: true, ffp: false, continental: false, contractYears: [2, 4],
   },
   3: {
-    tier: 3, code: 'N3', name: 'League Two', ovrMin: 65, ovrMax: 74,
+    tier: 3, code: 'N3', name: 'League One', ovrMin: 65, ovrMax: 74,
     annualRevenue: 10_000_000, avgAttendance: 8_500, refTicket: 21, consumption: 9, nonGateBlock: 5_155_000,
     weeklyWageBill: 125_000, weeklyInfraStaff: 65_000, sponsorShare: 0.25,
     namingEnabled: true, paidTransfers: true, bankLoans: true, ffp: false, continental: false, contractYears: [2, 4],

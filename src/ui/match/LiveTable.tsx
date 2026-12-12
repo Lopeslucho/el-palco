@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { clubLabel } from '../clubLabel';
 import { TIERS, getLiveStandingsAtMinute, type Game, type LiveMatchday } from '../../engine';
 import { Crest } from '../Crest';
 
@@ -72,7 +73,7 @@ export function LiveTable({ game, live, minute }: { game: Game; live: LiveMatchd
             </span>
             <span className="flex min-w-0 items-center gap-1.5">
               {c && <Crest crest={c.crest} size={18} />}
-              <span className="truncate">{c?.name ?? r.id}</span>
+              <span className="truncate">{clubLabel(c, r.id)}</span>
               {scoreOf.has(r.id) && <span className="shrink-0 text-[11px] font-normal tabular-nums text-[#A1A1AA]">{scoreOf.get(r.id)}</span>}
             </span>
             <span className="text-right">{dg > 0 ? `+${dg}` : dg}</span>

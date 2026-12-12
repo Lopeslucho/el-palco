@@ -1,6 +1,7 @@
 /**
  * Partidos del usuario: próximos (liga, copa, continental, play-off) y últimos resultados de liga con su racha.
  */
+import { clubLabel } from '../clubLabel';
 import { CALENDAR, CONTINENTAL, positionOf, userClub, type Game, type Result } from '../../engine';
 import { Crest } from '../Crest';
 import { ClassicTag } from '../soulTags';
@@ -58,7 +59,7 @@ function RivalName({ game, id, fallback }: { game: Game; id: string | null; fall
           <Crest crest={c.crest} size={18} />
         </span>
       )}
-      <span className="min-w-0 truncate text-sm">{c?.name ?? fallback}</span>
+      <span className="min-w-0 truncate text-sm">{clubLabel(c, fallback)}</span>
     </span>
   );
 }

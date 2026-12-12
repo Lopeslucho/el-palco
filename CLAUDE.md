@@ -1,7 +1,9 @@
 # Chairman XI — reglas del proyecto
 
-Simulador móvil de presidencia de un club del fútbol inglés **ficticio**. Moneda en libras (£), interfaz en español.
-Todos los clubes, jugadores, sponsors y personas son inventados: no usar nombres, escudos ni marcas reales.
+Simulador móvil de presidencia de un club en el fútbol inglés. Moneda en libras (£), interfaz en español.
+- **Clubes de la IA:** los 120 clubes reales de la temporada 2026–27 (20 por división, ver `src/engine/clubs.catalog.ts`), con nombre, código de 3 letras, nombre corto y colores reales, y sus clásicos históricos. Los escudos siguen siendo geométricos (no se copian escudos reales).
+- **Club del usuario:** siempre ficticio; ocupa el lugar del club real #20 de su división y hereda su clásico.
+- **Inventados:** jugadores, DT, sponsors, personas y rivales continentales. No usar nombres ni marcas reales fuera del catálogo de clubes.
 
 ## Arquitectura (innegociable)
 
@@ -39,10 +41,10 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 |-----|--------|-----|
 | N1 | Premier League | 85–95 |
 | N2 | Championship | 75–84 |
-| N3 | League Two | 65–74 |
-| N4 | League Three | 55–64 |
-| N5 | Semi-Pro League | 45–54 |
-| N6 | Regional Amateur | 35–44 |
+| N3 | League One | 65–74 |
+| N4 | League Two | 55–64 |
+| N5 | National League | 45–54 |
+| N6 | National League North/South | 35–44 |
 
 - 6 divisiones de 20 clubes ficticios.
 - **Calendario:**
@@ -229,6 +231,13 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - **Robo de DT:** una vez por temporada desde un club 1–2 divisiones arriba. Negar (confianza −25, no renueva hasta recuperarla en 75), Blindar (costo en `managerOut`, +1 año y promesa de aprobar un pedido en la próxima ventana) o Cobrar la cláusula (entra en `managerIn`; 1,5–2,5× el sueldo restante, con sueldo de referencia = 5 % del ingreso) y elegir reemplazo.
 - **UI de decisiones:** cada opción de dilema muestra el impacto en caja una sola vez y con signo (`+£`, `−£` o `£0`); ninguna tarjeta marca la opción por defecto (el aviso general del botón Continuar sigue explicando que lo que vence se resuelve solo).
 - **Guardado:** los campos nuevos de `Player` son opcionales (ausente = valor por defecto) para que el ida y vuelta por JSON quede idéntico; la migración solo estima temporadas como titular en partidas anteriores a la Fase 3.
+
+## Catálogo real 2026–27 (rama `claude/clubes-reales-26-27`)
+
+- Solo identidad: `applyRealCatalog` asigna nombre, código, nombre corto, colores y escudo a los clubes de la IA después de sortear las divisiones, sin tocar estatura, OVR, RNG ni economía. `assignRealRivals` arma los 60 clásicos reales (simétricos, dentro de la misma división).
+- Partidas viejas: conservan los nombres guardados; `migrateGame` no las cambia.
+- Vistas apretadas (tablas, cruces, marcador, próximo partido) usan `clubLabel()` (`displayName` o nombre completo).
+- Escudos claros (luminancia > 0,45): iniciales y emblema oscuros con filete interior; el contorno claro los separa del fondo `#121212`.
 
 ## Reglas de UI limpia (pantallas fijas, rama `claude/ui-limpia`)
 

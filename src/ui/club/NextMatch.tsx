@@ -1,4 +1,5 @@
 import { CALENDAR, CONTINENTAL, continentalRoundAt, standings, teamOvr, userClub, type Club, type Game } from '../../engine';
+import { clubLabel } from '../clubLabel';
 import { ClassicTag } from '../soulTags';
 import { Crest } from '../Crest';
 import { Pill, useMatchSpeed, weekLabel, type MatchSpeed } from '../kit';
@@ -90,7 +91,7 @@ export function NextMatch({ game }: { game: Game }) {
         <div className="flex min-w-0 items-center gap-2.5">
           <Crest crest={fx.rival.crest} size={40} />
           <div className="min-w-0 flex-1">
-            <div className="truncate font-display text-lg font-bold leading-tight text-[#F5F5F7]">{fx.rival.name}</div>
+            <div className="truncate font-display text-lg font-bold leading-tight text-[#F5F5F7]">{clubLabel(fx.rival)}</div>
             <div className="flex min-w-0 items-center gap-1.5 text-xs tabular-nums text-[#A1A1AA]">
               <span className="shrink-0">
                 OVR <span className="font-semibold text-[#F5F5F7]">{fmtDec(teamOvr(club))}</span> vs{' '}

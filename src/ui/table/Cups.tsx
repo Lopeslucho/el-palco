@@ -1,6 +1,7 @@
 /**
  * Copa Nacional y Copa Continental: estado del usuario, cruce actual, ronda y escalera de premios.
  */
+import { clubLabel } from '../clubLabel';
 import { CALENDAR, CONTINENTAL, ECONOMY, TIERS, continentalReached, fmtMoney, positionOf, userClub, type Game } from '../../engine';
 import { Crest } from '../Crest';
 import { useState } from 'react';
@@ -67,7 +68,7 @@ function ClubChip({ game, id }: { game: Game; id: string }) {
           <Crest crest={c.crest} size={20} />
         </span>
       )}
-      <span className="min-w-0 truncate">{c?.name ?? id}</span>
+      <span className="min-w-0 truncate">{clubLabel(c, id)}</span>
     </span>
   );
 }

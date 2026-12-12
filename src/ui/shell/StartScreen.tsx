@@ -109,7 +109,7 @@ export function StartScreen({ onStart, onError, toast }: { onStart: (g: Game) =>
         </div>
         <p className="mt-1 text-xs text-[#A1A1AA]">
           {tier === LOWEST_TIER
-            ? 'Carrera clásica: arrancás desde abajo. Si descendés de la Regional Amateur, el club queda desafiliado.'
+            ? `Carrera clásica: arrancás desde abajo. Si descendés de la ${TIERS[6].name}, el club queda desafiliado.`
             : `Arranque rápido en la ${TIERS[tier].name}: plantel promedio de la división.`}
         </p>
       </fieldset>

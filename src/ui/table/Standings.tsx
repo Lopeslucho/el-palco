@@ -2,6 +2,7 @@
  * Liga: banner de ranking salarial vs. posición, tabla de exactamente 5 columnas (#, Club, PJ, DG, PTS) con zonas
  * y fila del usuario resaltada, y play-offs de la división elegida.
  */
+import { clubLabel } from '../clubLabel';
 import { CALENDAR, TIERS, positionOf, standings, userClub, type Game, type Result, type Tier } from '../../engine';
 import { Crest } from '../Crest';
 import { Card, Pill, tint } from '../kit';
@@ -107,7 +108,7 @@ export function StandingsTable({ game, tier }: { game: Game; tier: Tier }) {
                         <Crest crest={c.crest} size={18} />
                       </span>
                     )}
-                    <span className="min-w-0 truncate">{c?.name ?? r.id}</span>
+                    <span className="min-w-0 truncate">{clubLabel(c, r.id)}</span>
                     {c && <FormDots form={c.form} always={mine} />}
                   </div>
                 </td>
@@ -128,7 +129,7 @@ export function StandingsTable({ game, tier }: { game: Game; tier: Tier }) {
         ))}
       </ul>
       {tier === 1 && <p className="mt-1 text-[11px] text-[#A1A1AA]">A la Copa Continental también va el campeón de la Copa Nacional (si ya está en el Top 4, entra el 5°). En la Premier League no hay ascenso.</p>}
-      {tier === 6 && <p className="mt-1 text-[11px] text-[#A1A1AA]">Si tu club termina 18°–20° en la Regional Amateur, queda desafiliado (fin de la partida). Los clubes de la IA quedan re-elegidos.</p>}
+      {tier === 6 && <p className="mt-1 text-[11px] text-[#A1A1AA]">Si tu club termina 18°–20° en la {TIERS[6].name}, queda desafiliado (fin de la partida). Los clubes de la IA quedan re-elegidos.</p>}
     </Card>
   );
 }
@@ -142,7 +143,7 @@ function ClubLine({ game, id, note, strong }: { game: Game; id: string | undefin
           <Crest crest={c.crest} size={18} />
         </span>
       ) : null}
-      <span className="min-w-0 truncate text-sm">{c?.name ?? 'A definir'}</span>
+      <span className="min-w-0 truncate text-sm">{clubLabel(c, 'A definir')}</span>
       {note && <span className="ml-auto shrink-0 text-[11px] tabular-nums text-[#A1A1AA]">{note}</span>}
     </div>
   );

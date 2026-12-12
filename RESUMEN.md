@@ -16,10 +16,10 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 |-----|--------|-----|---------------|------------------------|
 | N1 | Premier League | 85–95 | £120M | £1,6M |
 | N2 | Championship | 75–84 | £35M | £450k |
-| N3 | League Two | 65–74 | £10M | £125k |
-| N4 | League Three | 55–64 | £2,5M | £31k |
-| N5 | Semi-Pro League | 45–54 | £500k | £6,2k |
-| N6 | Regional Amateur | 35–44 | £120k | £1,5k |
+| N3 | League One | 65–74 | £10M | £125k |
+| N4 | League Two | 55–64 | £2,5M | £31k |
+| N5 | National League | 45–54 | £500k | £6,2k |
+| N6 | National League North/South | 35–44 | £120k | £1,5k |
 
 - **Calendario de 52 semanas:**
   - Pretemporada: semanas 1–4.
@@ -143,7 +143,7 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
   - Cláusula y blindaje del DT en renglones propios (`managerIn` / `managerOut`) que cuentan en el FFP.
   - Rival deportivo con el mismo doble impacto que el histórico (test propio).
 
-## 9. UI limpia (pantallas fijas) — en la rama `claude/ui-limpia`, sin publicar
+## 9. UI limpia (pantallas fijas) — publicado
 
 - **Idea:** cada pantalla entra entera en el teléfono (360×800 y 320×700) sin desplazarse; lo que no entra pasa a una subpantalla con "← Volver". Solo se desplazan la lista del Plantel, Tabla → Liga, el Historial y Noticias.
 - **Shell:** barra de 48 px, botón contextual "Resolver pendientes (N)" y 5 pestañas; la campana pasó a la casilla Noticias de Club.
@@ -155,6 +155,13 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Montos:** se quitaron repeticiones (tarjetas de pedido, taquilla, renovación, ingresos).
 - **Motor y tests sin cambios:** diff vacío en `src/engine/` y `src/tests/`; 68 de 68 tests en verde.
 
-## 10. Próximos pasos
+## 10. Clubes reales 2026–27 — en la rama `claude/clubes-reales-26-27`, sin publicar
+
+- **Catálogo:** 120 clubes reales (20 por división, revisados en fuentes el 12-12-2026) con nombre, código, nombre corto y colores; 60 clásicos históricos.
+- **Divisiones:** Premier League, Championship, League One, League Two, National League y National League North/South.
+- **Club del usuario:** ficticio, en el lugar del #20 de su división, con el clásico que quedó libre.
+- **Balance intacto:** solo cambia la identidad de los clubes; 68 de 68 tests en verde.
+
+## 11. Próximos pasos
 
 - Ajustes de balance o UX según la auditoría de Gemini.
