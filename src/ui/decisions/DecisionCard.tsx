@@ -15,6 +15,16 @@ function poundsInText(text: string): string {
   return text.replace(/\bPremio de (\d{3,})\b/g, (_, n: string) => `Premio de ${fmtExact(Number(n))}`);
 }
 
+/** El motor abre la consecuencia de un dilema con el monto ("+£4.800 · …"): la tarjeta lo muestra aparte, una sola vez. */
+function withoutLeadingMoney(text: string): string {
+  return text.replace(/^[+−-]?£[\d.,]+\s*(?:·\s*)?/, '').trim();
+}
+
+/** Impacto en caja de una opción de dilema, siempre con signo explícito (o £0 si es neutro). */
+function cashImpact(n: number): string {
+  return n === 0 ? fmtExact(0) : signed(n, fmtExact);
+}
+
 function signed(n: number, fmt: (x: number) => string): string {
   if (n === 0) return '';
   return `${n > 0 ? '+' : '−'}${fmt(Math.abs(n))}`;
@@ -45,8 +55,12 @@ export function DecisionCard({ game, d, act, say }: { game: Game; d: Decision; a
       <div className="space-y-2">
         {d.options.map((o) => {
           const c = cons?.options.find((x) => x.id === o.id);
+          const isDilemma = d.kind === 'dilemma';
+          const tags = qualitative(isDilemma ? withoutLeadingMoney(o.consequence) : o.consequence);
+          const summary = isDilemma ? [cashImpact(c?.cash ?? 0), tags].filter(Boolean).join(' · ') : tags;
+          const reaction = c?.reaction ? poundsInText(qualitative(c.reaction)) : '';
           const money = [
-            c && c.cash !== 0 ? `Caja ${signed(c.cash, fmtExact)}` : '',
+            !isDilemma && c && c.cash !== 0 ? `Caja ${signed(c.cash, fmtExact)}` : '',
             c && c.weeklyWages !== 0 ? `Sueldos ${signed(c.weeklyWages, fmtExactWeekly)}` : '',
             c && c.annual !== 0 ? `${fmtExact(c.annual)} por año` : '',
           ].filter(Boolean);
@@ -68,11 +82,10 @@ export function DecisionCard({ game, d, act, say }: { game: Game; d: Decision; a
               <div className="text-sm font-semibold">
                 {o.label}
                 {idolIds.has(o.id) && <span className="ml-2 rounded bg-[#F59E0B]/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#F59E0B]">Ídolo del club</span>}
-                {o.id === d.defaultOption && <span className="ml-2 text-[10px] uppercase text-[#A1A1AA]">por defecto</span>}
               </div>
-              <div className="text-xs text-[#A1A1AA]">{qualitative(o.consequence)}</div>
+              <div className="text-xs tabular-nums text-[#A1A1AA]">{summary}</div>
               {money.length > 0 && <div className="mt-0.5 text-xs font-semibold tabular-nums text-[#F5F5F7]">{money.join(' · ')}</div>}
-              {c?.reaction && <div className="mt-0.5 text-xs tabular-nums text-[#38BDF8]">{poundsInText(qualitative(c.reaction))}</div>}
+              {reaction && reaction !== tags && <div className="mt-0.5 text-xs tabular-nums text-[#38BDF8]">{reaction}</div>}
             </button>
           );
         })}

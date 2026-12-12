@@ -81,7 +81,6 @@ function OptionButtons({ game, d, act, say, labelFor, toneFor }: { game: Game; d
           >
             <div className="flex min-w-0 items-center justify-between gap-2">
               <span className="min-w-0 truncate text-sm font-semibold text-[#F5F5F7]">{labelFor ? labelFor(o.id, o.label) : o.label}</span>
-              {o.id === d.defaultOption && <span className="shrink-0 text-[10px] uppercase text-[#A1A1AA]">por defecto</span>}
             </div>
             {money.length > 0 && <div className="mt-0.5 text-xs font-semibold tabular-nums text-[#F5F5F7]">{money.join(' · ')}</div>}
             <div className="text-xs text-[#A1A1AA]">{humanize(o.consequence)}</div>

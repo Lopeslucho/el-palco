@@ -16,9 +16,9 @@ Simulador móvil de presidencia de un club del fútbol inglés **ficticio** (pir
 | 1 | Motor completo (economía, partidos Poisson, principal-agente DT, contratos, moral, IA, copa) + UI básica | Hecho |
 | 2A | Motor: FFP, Copa Continental, cierre de temporada en 4 pasos, pretemporada, liquidación al descender, logros, línea de tiempo, selectores puros | Hecho |
 | 2B | UI móvil nueva: shell, 5 pestañas, partido en vivo, asistente de cierre, Ajustes con Gist y botón **Reiniciar partida** | Hecho y auditado |
-| 3 | Capa de alma: 36 dilemas, clásicos y rival deportivo, hazañas de copa, ídolos y homenajes, premios de temporada, robo de DT | Hecho en `claude/fase-3`, con las correcciones de la auditoría de Gemini; falta el OK para `main` |
+| 3 | Capa de alma: 36 dilemas, clásicos y rival deportivo, hazañas de copa, ídolos y homenajes, premios de temporada, robo de DT | Hecho, auditado y publicado en `main` |
 
-**Verificación:** `npx tsc --noEmit`, `npm test` (67/67 con los 13 invariantes) y `npm run build` en verde. La Fase 2B se probó con Playwright a 360 y 320 px. La UI de la Fase 3 se probó con un render en servidor de cada pantalla nueva y con una prueba visual en Chromium a 360 y 320 px.
+**Verificación:** `npx tsc --noEmit`, `npm test` (68/68 con los 13 invariantes) y `npm run build` en verde. La Fase 2B se probó con Playwright a 360 y 320 px. La UI de la Fase 3 se probó con un render en servidor de cada pantalla nueva y con una prueba visual en Chromium a 360 y 320 px.
 
 ## Mapa del código
 
@@ -62,6 +62,6 @@ Simulador móvil de presidencia de un club del fútbol inglés **ficticio** (pir
 
 ## Próximos pasos
 
-1. Con el OK del usuario (y de Gemini), unir `claude/fase-3` a `main`.
+1. Fase 3 publicada. Lo próximo lo definen el usuario y Gemini.
 2. Resolver los pendientes menores de arriba.
 3. Fases siguientes: las define el usuario (con Gemini como diseñador). No inventar alcance; preguntar.

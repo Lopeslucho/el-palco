@@ -132,12 +132,12 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Cierre:** asistente "Paso X de 4", "Dejar libres restantes y seguir" y cantera con contador X/25.
 - **Decisiones de diseño (motor congelado):** el motor no tiene centro de entrenamiento ni área médica, así que la grilla usa Tribunas, Comodidad y palcos, Cantera y Entrenamiento (eficiencia = coaching del DT; su acción es el curso). La renovación del DT solo existe en el paso 2 del cierre.
 
-## 8. Fase 3 (capa de alma) — hecho en `claude/fase-3`
+## 8. Fase 3 (capa de alma) — hecho y publicado
 
 - **Motor:** 36 dilemas con ritmo de 4–6 por temporada y 5 de enfriamiento; clásicos (histórico y deportivo) con premio opcional y resultado ×2; hazañas de copa; ídolos con merch, amortiguación de moral, castigo por salida y Partido Homenaje; premios de temporada (+15 % de valor); robo de DT (negar, blindar o cobrar cláusula y elegir reemplazo, con ex-ídolos como candidatos).
 - **UI:** tarjetas en la Bandeja (dilema, premio de clásico, robo de DT, nuevo DT), etiquetas CLÁSICO HISTÓRICO / RIVALIDAD, aviso HAZAÑA DE COPA, insignia ÍDOLO, premios en la ficha, aviso al vender o liberar un ídolo, Partido Homenaje en el Paso 2, premios en el Paso 1, Hazañas de Copa y Leyendas / Ídolos en el Historial.
 - **Arreglos:** la alerta de boicot queda en el historial de noticias; los nombres de los pasos del cierre ya no se cortan a 320 px.
-- **Regresión:** solvencia IA 89,1–95,0 %, r OVR–tabla 0,708, Invariante 10 con mediana 19. Tests 67 de 67.
+- **Regresión:** solvencia IA 89,1–95,0 %, r OVR–tabla 0,708, Invariante 10 con mediana 19. Tests 68 de 68 (incluye un test de la tarjeta de dilemas: caja una vez y con signo, sin "por defecto").
 - **Correcciones de la auditoría (Gemini):**
   - Frenazo del Invariante 10 (mediana 23): el bot competente vendía, rescindía o dejaba ir a sus ídolos (≈0,8 por temporada, −15 a −22 de aprobación cada uno) y los dilemas solo restaban (≈1,8 % del ingreso y −0,5 de aprobación por temporada). Ahora el bot cuida a los ídolos, 5 dilemas son oportunidades y la temporada 1 está protegida.
   - Cláusula y blindaje del DT en renglones propios (`managerIn` / `managerOut`) que cuentan en el FFP.
