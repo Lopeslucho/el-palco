@@ -153,7 +153,7 @@ export const REAL_CLUBS: Record<Tier, readonly CatalogClub[]> = {
     c('Dover Athletic', 'DOV', 'Dover', '#FFFFFF', '#111111'),
     c('Maidenhead United', 'MDH', 'Maidenhead', '#111111', '#FFFFFF'),
     c('Southport', 'SPT', 'Southport', '#F7B500', '#111111'),
-    c('Truro City', 'TRU', 'Truro', '#FFFFFF', '#111111'),
+    c('Truro City', 'TRU', 'Truro', '#E30613', '#111111'),
     c('Braintree Town', 'BRT', 'Braintree', '#F58220', '#0057B8'),
   ],
 };
