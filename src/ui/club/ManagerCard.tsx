@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { MANAGER, MATCH, TIERS, courseCost, fireManager, fmtMoney, requestStyleChange, userClub, type Game, type Manager, type Style } from '../../engine';
 import { Btn, Card, Pill, Sheet, Stat, type Act, type Say } from '../kit';
+import { fmtExact } from '../match/money';
 import { CourseSheet } from './CourseSheet';
-import { Badge, CashAfter, KV, type Tone } from './parts';
+import { Badge, CashAfter, KV, confidenceState, type Tone } from './parts';
 
 const STYLES: Style[] = ['Posesión', 'Mixto', 'Directo'];
 
@@ -13,14 +14,6 @@ function potentialBand(m: Manager): { label: string; tone: Tone } {
   if (gap >= 6) return { label: 'Buen margen', tone: 'info' };
   if (gap > 0) return { label: 'Poco margen', tone: 'warn' };
   return { label: 'En su techo', tone: 'bad' };
-}
-
-/** Confianza del DT como señal cualitativa (los umbrales son los del motor). */
-function confidenceState(c: number): { label: string; tone: Tone; bar: string } {
-  if (c < MATCH.tactic.lowConfidence) return { label: 'En alerta', tone: 'bad', bar: 'bg-[#EF4444]' };
-  if (c < MANAGER.ganarYaMin) return { label: 'En duda', tone: 'warn', bar: 'bg-[#F59E0B]' };
-  if (c < 70) return { label: 'Firme', tone: 'info', bar: 'bg-[#38BDF8]' };
-  return { label: 'Plena', tone: 'good', bar: 'bg-[#10B981]' };
 }
 
 function ConfidenceBar({ value }: { value: number }) {
@@ -106,7 +99,7 @@ function FireSheet({ open, onClose, game, act, say }: { open: boolean; onClose: 
   return (
     <Sheet open={open} onClose={close} title={`Despedir a ${club.manager.name}`}>
       <div className="mb-3">
-        <KV label="Indemnización (se paga ahora)" value={fmtMoney(-cost)} tone="bad" strong />
+        <KV label="Indemnización (se paga ahora)" value={fmtExact(-cost)} tone="bad" strong />
         <CashAfter club={club} cost={cost} />
       </div>
       <div className="mb-3 flex flex-wrap gap-1.5">
@@ -126,7 +119,7 @@ function FireSheet({ open, onClose, game, act, say }: { open: boolean; onClose: 
               close();
             }}
           >
-            Confirmar · {fmtMoney(cost)}
+            Confirmar · <span className="whitespace-nowrap">{fmtMoney(cost)}</span>
           </Btn>
         </div>
       ) : (
@@ -188,7 +181,9 @@ export function ManagerCard({ game, act, say }: { game: Game; act: Act; say: Say
             Cambiar estilo
           </Btn>
           <Btn full tone="ghost" onClick={() => setSheet('fire')}>
-            <span className="text-[#EF4444]">Despedir · {fmtMoney(fireCost)}</span>
+            <span className="text-[#EF4444]">
+              Despedir · <span className="whitespace-nowrap">{fmtMoney(fireCost)}</span>
+            </span>
           </Btn>
         </div>
       </div>

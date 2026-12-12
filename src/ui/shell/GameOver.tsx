@@ -1,5 +1,6 @@
 import { ACHIEVEMENTS, LOWEST_TIER, TIERS, clubDebtCap, fmtMoney, positionOf, standings, userClub, type Game, type Tier } from '../../engine';
 import { Btn, Card, Empty, Pill, Stat } from '../kit';
+import { fmtExact } from '../match/money';
 import { fmtInt, seasonYears } from './format';
 
 interface CareerRow {
@@ -107,7 +108,7 @@ export function GameOver({ game, onRestart }: { game: Game; onRestart: () => voi
         <p className="mt-1 text-sm text-[#F5F5F7]">{over?.reason ?? 'La gestión terminó.'}</p>
         {cause.kind === 'admin' && (
           <p className="mt-1 text-sm text-[#A1A1AA] tabular-nums">
-            Caja final <span className="font-semibold text-[#EF4444]">{fmtMoney(club.balance)}</span> · tope de deuda {fmtMoney(-clubDebtCap(club))}
+            Caja final <span className="font-semibold text-[#EF4444]">{fmtExact(club.balance)}</span> · tope de deuda {fmtExact(-clubDebtCap(club))}
           </p>
         )}
         {over && (

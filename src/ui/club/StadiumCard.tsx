@@ -17,6 +17,7 @@ import {
 } from '../../engine';
 import { STADIUM_LEVEL_LABELS, StadiumVisual, stadiumLevelFor } from '../StadiumVisual';
 import { Btn, Card, Sheet, type Act, type Say } from '../kit';
+import { fmtExact, fmtExactWeekly } from '../match/money';
 import { CourseSheet } from './CourseSheet';
 import { Badge, CashAfter, KV, fmtInt } from './parts';
 
@@ -55,12 +56,12 @@ function WorksSheet({ kind, onClose, game, act, say }: { kind: WorkKind | null; 
   return (
     <Sheet open onClose={onClose} title={WORK_LABEL[kind]}>
       <div className="mb-3">
-        <KV label="Costo de la obra (se paga ahora)" value={fmtMoney(-q.cost)} tone="bad" strong />
+        <KV label="Costo de la obra (se paga ahora)" value={fmtExact(-q.cost)} tone="bad" strong />
         <CashAfter club={club} cost={q.cost} />
         <KV label="Duración" value={`${q.weeks} semanas`} />
         <KV label="Al terminar" value={`${currentValue(club, kind)} → ${currentValue(after, kind)}`} tone="good" strong />
-        <KV label="Mantenimiento semanal" value={`${delta >= 0 ? '+' : '−'}${fmtWeekly(Math.abs(delta))}`} tone="warn" strong />
-        <KV label="Infraestructura" value={`${fmtWeekly(upkeepNow)} → ${fmtWeekly(upkeepAfter)}`} />
+        <KV label="Mantenimiento semanal" value={`${delta >= 0 ? '+' : '−'}${fmtExactWeekly(Math.abs(delta))}`} tone="warn" strong />
+        <KV label="Infraestructura" value={`${fmtExactWeekly(upkeepNow)} → ${fmtExactWeekly(upkeepAfter)}`} />
       </div>
       <div className="mb-3 flex flex-wrap gap-1.5">
         {fansLike ? <Badge tone="good">A la hinchada le gusta ver obras</Badge> : <Badge tone="info">La hinchada ya celebró las obras de esta temporada</Badge>}
@@ -78,7 +79,7 @@ function WorksSheet({ kind, onClose, game, act, say }: { kind: WorkKind | null; 
             onClose();
           }}
         >
-          Iniciar · {fmtMoney(q.cost)}
+          Iniciar · <span className="whitespace-nowrap">{fmtMoney(q.cost)}</span>
         </Btn>
       </div>
     </Sheet>

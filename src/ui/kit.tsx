@@ -132,7 +132,7 @@ export function Btn({
   const tones: Record<BtnTone, string> = {
     neutral: 'bg-[#2C2C2E] text-[#F5F5F7]',
     primary: 'bg-[#10B981] text-[#121212]',
-    danger: 'bg-[#EF4444] text-white',
+    danger: 'bg-[#EF4444] text-[#F5F5F7]',
     ghost: 'border border-[#2C2C2E] bg-transparent text-[#F5F5F7]',
   };
   return (

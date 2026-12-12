@@ -1,6 +1,7 @@
 /** Piezas chicas de la pestaña Club (formato, filas de consecuencias, insignias). */
 import type { ReactNode } from 'react';
-import { clubDebtCap, fmtMoney, type Club } from '../../engine';
+import { MANAGER, MATCH, clubDebtCap, type Club } from '../../engine';
+import { fmtExact } from '../match/money';
 
 export const fmtInt = (n: number): string => Math.round(n).toLocaleString('es-AR');
 
@@ -46,10 +47,18 @@ export function CashAfter({ club, cost }: { club: Club; cost: number }) {
   const below = after < -cap;
   return (
     <>
-      <KV label="Caja" value={`${fmtMoney(club.balance)} → ${fmtMoney(after)}`} tone={below ? 'bad' : undefined} strong />
+      <KV label="Caja" value={`${fmtExact(club.balance)} → ${fmtExact(after)}`} tone={below ? 'bad' : undefined} strong />
       {below && (
-        <p className="py-1 text-xs text-[#EF4444]">La caja quedaría debajo del tope de deuda ({fmtMoney(-cap)}): se activa la alerta de administración.</p>
+        <p className="py-1 text-xs text-[#EF4444]">La caja quedaría debajo del tope de deuda ({fmtExact(-cap)}): se activa la alerta de administración.</p>
       )}
     </>
   );
+}
+
+/** Confianza del DT como señal cualitativa (los umbrales son los del motor). También la usa el cierre. */
+export function confidenceState(c: number): { label: string; tone: Tone; bar: string } {
+  if (c < MATCH.tactic.lowConfidence) return { label: 'En alerta', tone: 'bad', bar: 'bg-[#EF4444]' };
+  if (c < MANAGER.ganarYaMin) return { label: 'En duda', tone: 'warn', bar: 'bg-[#F59E0B]' };
+  if (c < 70) return { label: 'Firme', tone: 'info', bar: 'bg-[#38BDF8]' };
+  return { label: 'Plena', tone: 'good', bar: 'bg-[#10B981]' };
 }

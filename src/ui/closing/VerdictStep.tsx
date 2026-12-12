@@ -1,5 +1,6 @@
 import { CALENDAR, PLAYERS, TIERS, advanceClosing, approvalBand, userClub, type ClosingState, type Game } from '../../engine';
 import { Card, Pill, Stat, type Act, type Say } from '../kit';
+import { confidenceState } from '../club/parts';
 import { Banner, Footer, fmtExact, signed } from './parts';
 
 /** Paso 1: veredicto de la temporada (puesto, premio de TV por mérito, receso, FFP y estado del club). */
@@ -12,6 +13,7 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
   const cut = v.relegated ? u.squad.filter((p) => p.relegationCut).length : 0;
   const ffp = v.ffp;
   const row = game.tables[v.tier]?.[game.userId];
+  const conf = confidenceState(u.manager.confidence);
   return (
     <>
       {v.position === 1 && <Banner tone="good" title={`¡Campeones de la ${TIERS[v.tier].name}!`} body={`${v.points} puntos. Una temporada para la historia.`} />}
@@ -53,7 +55,7 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
         <div className="grid grid-cols-2 gap-2">
           <Stat label="Aprobación" value={String(Math.round(u.approval))} sub={band.name} tone={u.approval >= 40 ? 'good' : u.approval >= 20 ? 'warn' : 'bad'} />
           <Stat label="Hinchada" value={u.fanbase.toLocaleString('es-AR')} sub="Para la temporada que viene" />
-          <Stat label="Confianza del DT" value={String(Math.round(u.manager.confidence))} sub={u.manager.name} tone={u.manager.confidence >= 35 ? undefined : 'bad'} />
+          <Stat label="Confianza del DT" value={conf.label} sub={u.manager.name} tone={conf.tone === 'info' ? undefined : conf.tone} />
           <Stat label="Caja" value={fmtExact(u.balance)} tone={u.balance < 0 ? 'bad' : undefined} />
         </div>
         {cut > 0 && (

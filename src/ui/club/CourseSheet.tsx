@@ -1,5 +1,6 @@
 import { MANAGER, courseCost, fmtMoney, sendManagerToCourse, userClub, type Game } from '../../engine';
 import { Btn, Sheet, type Act, type Say } from '../kit';
+import { fmtExact } from '../match/money';
 import { CashAfter, KV } from './parts';
 
 /** Curso de capacitación del DT (uno por temporada): costo exacto y efecto antes de pagar. */
@@ -13,7 +14,7 @@ export function CourseSheet({ open, onClose, game, act, say }: { open: boolean; 
   return (
     <Sheet open={open} onClose={onClose} title="Curso de capacitación">
       <div className="mb-3">
-        <KV label="Costo (se paga ahora)" value={fmtMoney(-cost)} tone="bad" strong />
+        <KV label="Costo (se paga ahora)" value={fmtExact(-cost)} tone="bad" strong />
         <CashAfter club={club} cost={cost} />
         <KV label="Efecto" value={`+${a} a +${b} en C, M y S`} tone="good" strong />
         <KV label="Tope" value="su potencial" />
@@ -33,7 +34,7 @@ export function CourseSheet({ open, onClose, game, act, say }: { open: boolean; 
             onClose();
           }}
         >
-          Pagar {fmtMoney(cost)}
+          Pagar <span className="whitespace-nowrap">{fmtMoney(cost)}</span>
         </Btn>
       </div>
     </Sheet>

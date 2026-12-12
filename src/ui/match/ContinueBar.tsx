@@ -53,6 +53,8 @@ export function ContinueBar({
 }) {
   const urgent = getUrgentDecisions(game).filter((i) => i.urgency === 'alta');
   const preseason = game.week < CALENDAR.leagueStart;
+  // Pedidos del DT y ofertas frenan skipToMatchday1 aunque no venzan esta semana: el botón lleva a resolverlos.
+  const blockers = preseason ? game.decisions.filter((d) => d.kind === 'proposal' || d.kind === 'bid') : [];
   const next = nextEventLabel(game);
 
   const advance = () => {
@@ -86,6 +88,18 @@ export function ContinueBar({
     secondary = (
       <Btn tone="ghost" onClick={advance} ariaLabel={`Avanzar igual: ${next}`}>
         Avanzar igual
+      </Btn>
+    );
+  } else if (blockers.length > 0) {
+    const first = blockers[0];
+    primary = (
+      <Primary onClick={() => goTo('mercado')} sub={first ? `${first.title} · frena el salto a la Fecha 1` : undefined}>
+        Resolver {blockers.length} {blockers.length === 1 ? 'pendiente' : 'pendientes'}
+      </Primary>
+    );
+    secondary = (
+      <Btn tone="ghost" onClick={advance}>
+        Avanzar semana
       </Btn>
     );
   } else if (preseason) {

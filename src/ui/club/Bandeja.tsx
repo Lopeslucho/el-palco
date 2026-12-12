@@ -14,6 +14,7 @@ import {
   type Urgency,
 } from '../../engine';
 import { DecisionCard } from '../decisions/DecisionCard';
+import { fmtExact } from '../match/money';
 import { Btn, Card, Pill, tabForUrgent, type Act, type Say, type Tab } from '../kit';
 import { Badge, KV, fmtInt, fmtPrice } from './parts';
 
@@ -58,7 +59,7 @@ function SummaryRow({ row, goTo }: { row: Row; goTo: (t: Tab) => void }) {
         <span aria-hidden className={`w-1 shrink-0 ${URGENCY_BAR[row.urgency]}`} />
         <span className="min-w-0 flex-1 py-1.5">
           <span className="block truncate text-sm font-semibold text-[#F5F5F7]">{row.title}</span>
-          <span className="line-clamp-2 text-xs text-[#A1A1AA]">{row.detail}</span>
+          <span className="line-clamp-3 text-xs text-[#A1A1AA]">{row.detail}</span>
           <span className="mt-1 flex flex-wrap items-center gap-1.5">
             <Pill tone={URGENCY_TONE[row.urgency]}>Urgencia {row.urgency}</Pill>
             {weeks && <span className="text-[11px] tabular-nums text-[#A1A1AA]">{weeks}</span>}
@@ -80,7 +81,7 @@ function PricingCard({ game, act, say, goTo }: { game: Game; act: Act; say: Say;
       <KV label="Entrada" value={fmtPrice(sim.ticketPrice)} />
       <KV label={`Abono por partido (−${Math.round(sim.d * 100)} %)`} value={fmtPrice(sim.seasonTicketPrice)} />
       <KV label="Abonados" value={fmtInt(sim.seasonTicketHolders)} />
-      <KV label="Caja por abonos" value={fmtMoney(sim.seasonTicketCash)} tone="good" strong />
+      <KV label="Caja por abonos" value={fmtExact(sim.seasonTicketCash)} tone="good" strong />
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <span className="text-xs text-[#A1A1AA]">Hinchada:</span>
         <Badge tone={MOOD_TONE[sim.fanMood]}>{sim.fanMood}</Badge>
@@ -101,7 +102,7 @@ function PricingCard({ game, act, say, goTo }: { game: Game; act: Act; say: Say;
             )
           }
         >
-          Vender · {fmtMoney(sim.seasonTicketCash)}
+          Vender · <span className="whitespace-nowrap">{fmtMoney(sim.seasonTicketCash)}</span>
         </Btn>
       </div>
     </Card>
@@ -149,7 +150,7 @@ export function Bandeja({ game, act, say, goTo }: { game: Game; act: Act; say: S
     let detail = it.detail;
     if (it.kind === 'ffp') {
       const f = getFfpStatus(game);
-      detail = `Déficit de 3 años ${fmtMoney(f.accumulatedDeficit)} sobre un límite de ${fmtMoney(f.allowedLimit)}.`;
+      detail = `Déficit de 3 años ${fmtExact(f.accumulatedDeficit)} sobre un límite de ${fmtExact(f.allowedLimit)}.`;
     }
     rows.push({ key: `${it.kind}-${it.decisionId ?? i}`, title: it.title, detail, urgency: it.urgency, weeksLeft: it.weeksLeft, tab: tabForUrgent(game, it) });
   });

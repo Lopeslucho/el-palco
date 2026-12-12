@@ -33,11 +33,11 @@ const ICON_BTN = 'relative flex h-11 w-11 shrink-0 items-center justify-center r
 const BAR_H = 52;
 
 /** Una celda de la barra: valor arriba, rótulo abajo. */
-function Cell({ children, sub, subClass = 'text-[#A1A1AA]', label }: { children: ReactNode; sub: string; subClass?: string; label: string }) {
+function Cell({ children, sub, subClass = 'text-[#A1A1AA]', label, tight }: { children: ReactNode; sub: string; subClass?: string; label: string; tight?: boolean }) {
   return (
     <div role="group" aria-label={label} className="flex min-w-0 flex-1 flex-col justify-center">
       <div className="truncate font-display text-[15px] font-bold leading-tight tabular-nums">{children}</div>
-      <div className={`truncate text-[10px] font-semibold uppercase leading-tight tracking-wide tabular-nums ${subClass}`}>{sub}</div>
+      <div className={`truncate text-[10px] font-semibold uppercase leading-tight tabular-nums ${tight ? 'tracking-normal' : 'tracking-wide'} ${subClass}`}>{sub}</div>
     </div>
   );
 }
@@ -52,7 +52,7 @@ export function Header({ game, unread, onBell, onSettings }: { game: Game; unrea
   const played = standings(game, club.tier).some((r) => r.p > 0);
   const pos = played ? `${positionOf(game, club.id)}°` : '—';
   const band = approvalBand(club.approval);
-  const admin = club.adminWeeksLeft;
+  const admin = game.gameOver ? null : club.adminWeeksLeft;
   const approval = Math.round(club.approval);
   const badge = unread > 99 ? '99+' : String(unread);
   const cashClass = admin !== null ? 'animate-pulse text-[#EF4444]' : club.balance < 0 ? 'text-[#F59E0B]' : 'text-[#F5F5F7]';
@@ -70,8 +70,9 @@ export function Header({ game, unread, onBell, onSettings }: { game: Game; unrea
           </Cell>
           <Cell
             label={admin !== null ? `Caja ${fmtMoney(club.balance)}, alerta de administración: ${admin} semanas` : `Caja ${fmtMoney(club.balance)}`}
-            sub={admin !== null ? `¡Alerta! ${admin} sem` : 'Caja'}
+            sub={admin !== null ? `Alerta ${admin} sem` : 'Caja'}
             subClass={admin !== null ? 'animate-pulse text-[#EF4444]' : undefined}
+            tight={admin !== null}
           >
             <span className={cashClass}>{fmtMoney(club.balance)}</span>
           </Cell>

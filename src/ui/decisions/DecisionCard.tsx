@@ -1,5 +1,6 @@
-import { addNews, getDecisionConsequences, fmtMoney, fmtWeekly, resolveDecision, type Decision, type Game } from '../../engine';
+import { addNews, getDecisionConsequences, resolveDecision, type Decision, type Game } from '../../engine';
 import { Card, Pill, type Act, type Say } from '../kit';
+import { fmtExact, fmtExactWeekly } from '../match/money';
 
 /** Las reacciones humanas se muestran solo como señal cualitativa: sin deltas numéricos de confianza o moral. */
 export function qualitative(reaction: string): string {
@@ -7,6 +8,11 @@ export function qualitative(reaction: string): string {
     .replace(/\s*\((?:confianza|moral|aprobación)[^)]*\d[^)]*\)/gi, '')
     .replace(/[:,]?\s*(?:confianza|moral|aprobación)\s*[−+-]\s*\d+(?:[.,]\d+)?/gi, '')
     .trim();
+}
+
+/** Montos sueltos que el motor deja sin formato (p. ej. "Premio de 6800") pasan a libras exactas. */
+function poundsInText(text: string): string {
+  return text.replace(/\bPremio de (\d{3,})\b/g, (_, n: string) => `Premio de ${fmtExact(Number(n))}`);
 }
 
 function signed(n: number, fmt: (x: number) => string): string {
@@ -29,9 +35,9 @@ export function DecisionCard({ game, d, act, say }: { game: Game; d: Decision; a
         {d.options.map((o) => {
           const c = cons?.options.find((x) => x.id === o.id);
           const money = [
-            c && c.cash !== 0 ? `Caja ${signed(c.cash, fmtMoney)}` : '',
-            c && c.weeklyWages !== 0 ? `Sueldos ${signed(c.weeklyWages, fmtWeekly)}` : '',
-            c && c.annual !== 0 ? `${fmtMoney(c.annual)} por año` : '',
+            c && c.cash !== 0 ? `Caja ${signed(c.cash, fmtExact)}` : '',
+            c && c.weeklyWages !== 0 ? `Sueldos ${signed(c.weeklyWages, fmtExactWeekly)}` : '',
+            c && c.annual !== 0 ? `${fmtExact(c.annual)} por año` : '',
           ].filter(Boolean);
           return (
             <button
@@ -54,7 +60,7 @@ export function DecisionCard({ game, d, act, say }: { game: Game; d: Decision; a
               </div>
               <div className="text-xs text-[#A1A1AA]">{qualitative(o.consequence)}</div>
               {money.length > 0 && <div className="mt-0.5 text-xs font-semibold tabular-nums text-[#F5F5F7]">{money.join(' · ')}</div>}
-              {c?.reaction && <div className="mt-0.5 text-xs text-[#38BDF8]">{qualitative(c.reaction)}</div>}
+              {c?.reaction && <div className="mt-0.5 text-xs tabular-nums text-[#38BDF8]">{poundsInText(qualitative(c.reaction))}</div>}
             </button>
           );
         })}

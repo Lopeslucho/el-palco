@@ -173,7 +173,7 @@ function ExpiredPlayer({ game, p, full, act, say }: { game: Game; p: Player; ful
       )}
       <div className="mt-2">
         <Btn tone="ghost" full onClick={() => say(act((g) => releaseExpired(g, p.id))?.message)}>
-          Dejar libre · dejás de pagar {fmtExactWeekly(p.wage)}
+          Dejar libre · dejás de pagar <span className="whitespace-nowrap">{fmtExactWeekly(p.wage)}</span>
         </Btn>
       </div>
     </div>
