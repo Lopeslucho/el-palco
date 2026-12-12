@@ -15,7 +15,7 @@ import { wRef } from './valuation';
 export type LoanProfile = 'juvenil' | 'adulto' | 'carga';
 
 /** Motivo corto por el que hoy no se puede ceder. */
-export type LoanBlock = 'Ya cedido' | 'Mercado cerrado' | `Cupo ${number}/${number}` | 'Plantel mínimo' | 'Sin interesados';
+export type LoanBlock = 'Ya cedido' | 'Mercado cerrado' | `Cupo ${number}/${number}` | 'Plantel mínimo' | 'Último arquero' | 'Sin interesados';
 
 export interface LoanOffer {
   playerId: number;
@@ -117,6 +117,8 @@ export function getLoanOutStatus(g: Game, playerId: number): { block: LoanBlock 
   if (loanWindow(g.week) < 0) return { block: 'Mercado cerrado', offer: null };
   if (loansOut(u).length >= PLAYERS.maxLoansOut) return { block: `Cupo ${PLAYERS.maxLoansOut}/${PLAYERS.maxLoansOut}`, offer: null };
   if (u.squad.length <= PLAYERS.minSquad) return { block: 'Plantel mínimo', offer: null };
+  const p = u.squad.find((x) => x.id === playerId) as Player;
+  if (p.pos === 'POR' && !u.squad.some((x) => x.id !== playerId && x.pos === 'POR')) return { block: 'Último arquero', offer: null };
   const offer = getLoanOfferPreview(g, playerId);
   return offer ? { block: null, offer } : { block: 'Sin interesados', offer: null };
 }
@@ -126,6 +128,7 @@ export function loanBlockMessage(b: LoanBlock): string {
   if (b === 'Ya cedido') return 'Ya está cedido: no se puede ceder.';
   if (b === 'Mercado cerrado') return 'Mercado cerrado: las cesiones se acuerdan en las ventanas (semanas 1–4 y 24–27).';
   if (b === 'Plantel mínimo') return `El plantel no puede bajar de ${PLAYERS.minSquad}.`;
+  if (b === 'Último arquero') return 'Es tu único arquero: no se puede ceder.';
   if (b === 'Sin interesados') return 'Sin interesados en esta ventana.';
   return `Cupo lleno: ya tenés ${PLAYERS.maxLoansOut} jugadores cedidos.`;
 }

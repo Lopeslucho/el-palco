@@ -250,6 +250,7 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 ## Cesiones salientes (a toda edad)
 
 - Cualquier edad, cupo de 6 y solo con ventana abierta (Sem 1–4 y 24–27). Sin repatriación antes del cierre.
+- Candados: nunca deja el plantel por debajo de 16 ni al club sin arquero; el destino nunca es el club del usuario.
 - `getLoanOfferPreview(g, id)`: puro y determinístico; la semilla es partida + temporada + ventana + jugador (no consume `g.rng`). Mirar la ficha varias veces nunca cambia la respuesta.
 - Destino: el club de la división más alta (desde la del usuario hacia abajo) donde el jugador tiene nivel.
 - Reparto del sueldo que cubre el destino (`LOANS` en `tiers.config.ts`):
@@ -260,7 +261,7 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
   - El resto sigue en la masa salarial semanal, la caja y el FFP. Partidas viejas sin `loanCover` pagan el 50 % de siempre.
 - Costos: titular habitual → −6 de confianza del DT; mayor de 22 → −10 de moral; ídolo → la mitad del golpe a la aprobación de venderlo.
 - El contrato corre afuera: si le queda 1 año, vuelve al cierre y pasa por el vencimiento normal (el humano decide; en `auto` se va libre).
-- UI: botón Ceder siempre en la ficha, con motivo corto si no se puede (`Mercado cerrado`, `Cupo 6/6`, `Ya cedido`, `Sin interesados`, `Plantel mínimo`); confirmación sin scroll con destino, £/sem y % de cada parte, margen salarial antes → después y avisos cualitativos.
+- UI: botón Ceder siempre en la ficha, con motivo corto si no se puede (`Mercado cerrado`, `Cupo 6/6`, `Ya cedido`, `Sin interesados`, `Plantel mínimo`, `Último arquero`); confirmación sin scroll con destino, £/sem y % de cada parte, margen salarial antes → después y avisos cualitativos.
 
 ## Orden del Plantel
 

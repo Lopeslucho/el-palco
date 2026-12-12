@@ -8,6 +8,7 @@ import {
   PLAYERS,
   advanceSeason,
   createCareer,
+  ffpSeasonNet,
   getLoanOfferPreview,
   getLoanOutStatus,
   idolExitHit,
@@ -17,6 +18,8 @@ import {
   migrateGame,
   userClub,
   wRef,
+  wageRoom,
+  weeklyRecurring,
   weeklyWages,
   type Game,
   type LoanOffer,
@@ -219,4 +222,63 @@ describe('Cesiones salientes a toda edad', () => {
     expect(loansOut(lu)).toHaveLength(0);
     expect(lu.squad.some((x) => x.id === lk.id)).toBe(true);
   });
+
+  it('candados: nunca deja el plantel bajo el mínimo ni al club sin arquero', () => {
+    // Único arquero: bloqueado aunque haya interesados por su perfil.
+    const g = career(91);
+    const u = userClub(g);
+    const gks = u.squad.filter((x) => x.pos === 'POR');
+    for (const extra of gks.slice(1)) u.squad.splice(u.squad.indexOf(extra), 1);
+    const gk = gks[0] as Player;
+    expect(getLoanOutStatus(g, gk.id).block).toBe('Último arquero');
+    expect(loanOutPlayer(g, gk.id).ok).toBe(false);
+    expect(u.squad.some((x) => x.id === gk.id)).toBe(true);
+    // Con un segundo arquero, el bloqueo desaparece.
+    const second = makePlayer(g, { pos: 'POR', ovr: 45, age: 25, tier: u.tier });
+    second.id = nextId++;
+    u.squad.push(second);
+    expect(getLoanOutStatus(g, gk.id).block).not.toBe('Último arquero');
+
+    // Plantel en el mínimo: nadie sale cedido.
+    const m = career(92);
+    const mu = userClub(m);
+    const keep = withOffer(m, 24, 1).p;
+    while (mu.squad.length > PLAYERS.minSquad) {
+      const out = mu.squad.find((x) => x.id !== keep.id && x.pos !== 'POR') as Player;
+      mu.squad.splice(mu.squad.indexOf(out), 1);
+    }
+    expect(getLoanOutStatus(m, keep.id).block).toBe('Plantel mínimo');
+    expect(loanOutPlayer(m, keep.id).ok).toBe(false);
+    expect(mu.squad).toHaveLength(PLAYERS.minSquad);
+  });
+
+  it('sanidad: el destino nunca es tu club y el residuo pesa en el gasto semanal, el margen y el FFP', () => {
+    for (const seed of [101, 102, 103]) {
+      for (const week of [1, 4, 24, 27]) {
+        const g = career(seed);
+        g.week = week;
+        const u = userClub(g);
+        for (const p of u.squad) {
+          const o = getLoanOfferPreview(g, p.id);
+          if (o) expect(o.destId).not.toBe(u.id);
+        }
+      }
+    }
+    const g = career(104);
+    const u = userClub(g);
+    const { p, offer } = withOffer(g, 26, 1);
+    const room = wageRoom(u);
+    loanOutPlayer(g, p.id);
+    expect(wageRoom(u) - room).toBeCloseTo(offer.coverWeekly, 6);
+    // El débito semanal de sueldos (caja y FFP) incluye lo que se sigue pagando del cedido.
+    const wagesBefore = u.ledger.wages ?? 0;
+    const netBefore = ffpSeasonNet(u);
+    const withoutHim = weeklyWages({ ...u, loanedOut: loansOut(u).filter((x) => x.id !== p.id) });
+    weeklyRecurring(u, 10);
+    expect((u.ledger.wages ?? 0) - wagesBefore).toBeCloseTo(withoutHim + offer.userWeekly, 6);
+    const residualOff = { ...u, ledger: { ...u.ledger, wages: (u.ledger.wages ?? 0) - offer.userWeekly } };
+    expect(ffpSeasonNet(residualOff) - ffpSeasonNet(u)).toBeCloseTo(offer.userWeekly, 6);
+    expect(ffpSeasonNet(u)).toBeLessThan(netBefore);
+  });
 });
+
