@@ -46,7 +46,7 @@ export function StartScreen({ onStart, onError, toast }: { onStart: (g: Game) =>
 
   return (
     <main
-      className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col justify-center gap-4 overflow-x-hidden bg-[#121212] px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(24px,env(safe-area-inset-top))] text-[#F5F5F7] tabular-nums"
+      className="mx-auto flex min-h-[100vh] supports-[height:100dvh]:min-h-dvh w-full max-w-[480px] flex-col justify-center gap-4 overflow-x-hidden bg-[#121212] px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(24px,env(safe-area-inset-top))] text-[#F5F5F7] tabular-nums"
       style={{ backgroundImage: `linear-gradient(180deg, ${tint(club.primary, 0.18)}, transparent 320px)` }}
     >
       <div>

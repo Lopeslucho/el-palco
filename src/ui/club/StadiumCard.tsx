@@ -109,9 +109,9 @@ export function stadiumLevel(club: Club): StadiumLevel {
 /** Resumen de obras para la tarjeta de Club. */
 export function worksSummary(club: Club): { value: string; sub: string; tone?: 'info' | 'good' } {
   const busy = club.stadium.works[0];
-  const value = `${fmtInt(club.stadium.capacity)} lugares`;
-  if (busy) return { value, sub: `${WORK_LABEL[busy.kind]} · faltan ${busy.weeksLeft} sem.`, tone: 'info' };
-  return { value, sub: `Nivel ${stadiumLevel(club)}/6 · ${STADIUM_LEVEL_LABELS[stadiumLevel(club)]}` };
+  const value = fmtInt(club.stadium.capacity);
+  if (busy) return { value, sub: `Obra: ${WORK_LABEL[busy.kind].toLowerCase()} · ${busy.weeksLeft} sem.`, tone: 'info' };
+  return { value, sub: `lugares · nivel ${stadiumLevel(club)}/6` };
 }
 
 /** Subpantalla Estadio y Obras (0 scroll): estadio de 6 etapas y 4 tarjetas que abren su confirmación. */

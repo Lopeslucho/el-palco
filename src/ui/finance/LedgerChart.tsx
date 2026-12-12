@@ -4,7 +4,7 @@
  */
 import { useLayoutEffect, useRef, useState } from 'react';
 import { EXPENSE_KEYS, INCOME_KEYS, fmtMoney, ledgerExpense, ledgerIncome, type Ledger, type LedgerKey } from '../../engine';
-import { COLORS, Card, Empty, Stat } from '../kit';
+import { COLORS, Empty, Screen, Stat } from '../kit';
 import { LEDGER_LABELS, fmtExact, pct, signedExact } from './format';
 
 interface Row {
@@ -39,10 +39,10 @@ export function useWidth<T extends HTMLElement>() {
   return { ref, width };
 }
 
-const ROW_H = 32;
-const LABEL_Y = 10;
-const BAR_Y = 17;
-const BAR_H = 9;
+const ROW_H = 28;
+const LABEL_Y = 9;
+const BAR_Y = 15;
+const BAR_H = 8;
 const VALUE_W = 52;
 const RADIUS = 4;
 
@@ -104,27 +104,32 @@ export function LedgerChart({ ledger, season }: { ledger: Ledger; season: number
   const net = totalIn - totalOut;
   const max = Math.max(0, ...income.map((r) => Math.abs(r.value)), ...expense.map((r) => Math.abs(r.value)));
   const empty = income.length === 0 && expense.length === 0;
+  const [table, setTable] = useState(false);
   return (
-    <Card title={`Ingresos vs. egresos · temporada ${season}`}>
+    <section className="min-w-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-3" aria-label={`Ingresos y egresos de la temporada ${season}`}>
       <div className="grid grid-cols-2 gap-1.5">
-        <Stat label="Ingresos" value={fmtMoney(totalIn)} sub={fmtExact(totalIn)} />
-        <Stat label="Egresos" value={fmtMoney(totalOut)} sub={fmtExact(totalOut)} />
+        <Stat label="Ingresos" value={fmtExact(totalIn)} />
+        <Stat label="Egresos" value={fmtExact(totalOut)} />
       </div>
-      <div className="mt-1.5 flex items-baseline justify-between gap-2 rounded-lg bg-[#121212]/60 px-2 py-1.5">
-        <span className="text-sm text-[#A1A1AA]">Resultado de la temporada</span>
+      <div className="mt-1.5 flex items-baseline justify-between gap-2 rounded-lg bg-[#121212]/60 px-2 py-1">
+        <span className="text-xs text-[#A1A1AA]">Resultado</span>
         <span className={`font-display text-lg font-bold tabular-nums ${net >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>{signedExact(net)}</span>
       </div>
       {empty ? (
         <Empty>Todavía no hay movimientos en esta temporada.</Empty>
       ) : (
-        <div className="mt-3 grid grid-cols-2 gap-3">
+        <div className="mt-2 grid grid-cols-2 gap-3">
           <BarColumn title="Ingresos" rows={income} total={totalIn} max={max} color={COLORS.green} />
           <BarColumn title="Egresos" rows={expense} total={totalOut} max={max} color={COLORS.red} />
         </div>
       )}
       {!empty && (
-        <details className="mt-2 text-sm">
-          <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-[#F5F5F7]">Ver como tabla</summary>
+        <button type="button" onClick={() => setTable(true)} className="mt-1 flex min-h-[44px] w-full items-center text-sm font-semibold text-[#38BDF8]">
+          Ver como tabla
+        </button>
+      )}
+      {table && (
+        <Screen title={`Libro · temporada ${season}`} onBack={() => setTable(false)} backLabel="Ingresos" scroll>
           <table className="w-full table-fixed text-sm tabular-nums">
             <caption className="sr-only">Libro mayor de la temporada {season}</caption>
             <thead>
@@ -152,9 +157,9 @@ export function LedgerChart({ ledger, season }: { ledger: Ledger; season: number
               </tr>
             </tbody>
           </table>
-        </details>
+        </Screen>
       )}
-    </Card>
+    </section>
   );
 }
 

@@ -17,10 +17,28 @@ const BANNER_TITLE = { good: 'text-[#10B981]', bad: 'text-[#EF4444]', warn: 'tex
 /** Franja destacada (ascenso, descenso, título, avisos). */
 export function Banner({ tone, title, body }: { tone: keyof typeof BANNER; title: string; body?: ReactNode }) {
   return (
-    <div className={`mb-3 rounded-xl border px-3 py-2.5 ${BANNER[tone]}`} role={tone === 'bad' || tone === 'warn' ? 'alert' : undefined}>
-      <div className={`font-display text-xl font-bold uppercase leading-tight ${BANNER_TITLE[tone]}`}>{title}</div>
-      {body && <div className="mt-0.5 text-sm tabular-nums text-[#F5F5F7]">{body}</div>}
+    <div className={`rounded-xl border px-3 py-2 ${BANNER[tone]}`} role={tone === 'bad' || tone === 'warn' ? 'alert' : undefined}>
+      <div className={`font-display text-lg font-bold uppercase leading-tight ${BANNER_TITLE[tone]}`}>{title}</div>
+      {body && <div className="line-clamp-2 text-xs tabular-nums text-[#F5F5F7]">{body}</div>}
     </div>
+  );
+}
+
+/** Cuerpo fijo de un paso del cierre: ocupa el alto disponible y no se desplaza. */
+export function StepBody({ children }: { children: ReactNode }) {
+  return (
+    <div data-scroll-body="fixed" className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden pb-2">
+      {children}
+    </div>
+  );
+}
+
+/** Lista interna de un paso (contratos, cantera): solo se desplaza si no entra (más de 5 elementos). */
+export function StepList({ children, label }: { children: ReactNode; label: string }) {
+  return (
+    <ul data-scroll-body="list" aria-label={label} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto">
+      {children}
+    </ul>
   );
 }
 
@@ -55,7 +73,7 @@ export function Footer({
 }) {
   const [blocked, setBlocked] = useState<string | null>(null);
   return (
-    <div className="sticky bottom-0 z-10 -mx-3 mt-3 border-t border-[#2C2C2E] bg-[#121212]/95 px-3 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur">
+    <div className="shrink-0 border-t border-[#2C2C2E] bg-[#121212] pb-[max(8px,env(safe-area-inset-bottom))] pt-2">
       {blocked && (
         <p className="mb-1.5 text-xs text-[#F59E0B]" role="alert">
           {blocked}

@@ -4,7 +4,7 @@
 import { CALENDAR, CONTINENTAL, ECONOMY, TIERS, continentalReached, fmtMoney, positionOf, userClub, type Game } from '../../engine';
 import { Crest } from '../Crest';
 import { useState } from 'react';
-import { Card, Empty, JumpRow, Pill, Screen } from '../kit';
+import { Card, JumpRow, Pill, Screen } from '../kit';
 import { VENUE_LABEL, userView } from './zones';
 
 /** Rondas de la Copa Nacional (mismos nombres que el motor usa en los resultados). */
@@ -161,9 +161,11 @@ export function ContinentalCard({ game }: { game: Game }) {
               ? `Hoy tu club está ${pos}° en la ${TIERS[1].name}: ${pos <= CONTINENTAL.leagueSlots ? 'dentro' : 'fuera'} de la zona de clasificación para la próxima temporada.`
               : `Tu club juega en la ${TIERS[u.tier].name}: primero hay que llegar a la ${TIERS[1].name}, o ganar la Copa Nacional.`}
           </p>
-          <PrizeLadder game={game} />
         </Card>
-        {cc && <EntrantsJump game={game} />}
+        <div className="space-y-2">
+          <PrizesJump game={game} />
+          {cc && <EntrantsJump game={game} />}
+        </div>
       </>
     );
   }
@@ -196,9 +198,9 @@ export function ContinentalCard({ game }: { game: Game }) {
             )}
           </div>
         </div>
-        <div className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Tus cruces</div>
+        <div className="mt-2 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Tus cruces</div>
         {ties.length === 0 ? (
-          <Empty>El primer cruce es en la semana {CONTINENTAL.weeks[0]}: el rival se genera al jugarse.</Empty>
+          <p className="py-1 text-xs text-[#A1A1AA]">Primer cruce en la semana {CONTINENTAL.weeks[0]}: el rival se genera al jugarse.</p>
         ) : (
           <ul className="divide-y divide-[#2C2C2E]/60">
             {ties.map((t, i) => (
@@ -220,10 +222,12 @@ export function ContinentalCard({ game }: { game: Game }) {
             ))}
           </ul>
         )}
-        <PrizeLadder game={game} />
         <p className="mt-1 text-[11px] text-[#A1A1AA]">Cada partido resta físico en la fecha de liga de esa semana.</p>
       </Card>
-      <EntrantsJump game={game} />
+      <div className="space-y-2">
+        <PrizesJump game={game} />
+        <EntrantsJump game={game} />
+      </div>
     </>
   );
 }
@@ -250,6 +254,22 @@ function PrizeLadder({ game }: { game: Game }) {
         <span className="text-[#A1A1AA]">Campeón (total)</span>
         <span className="font-semibold tabular-nums">{fmtMoney(champion)}</span>
       </div>
+    </>
+  );
+}
+
+/** Fila de salto a la escalera de premios de la Continental (subpantalla). */
+function PrizesJump({ game }: { game: Game }) {
+  const [open, setOpen] = useState(false);
+  const champion = CONTINENTAL.prizeEntry + CONTINENTAL.prizes.reduce((s, x) => s + x, 0);
+  return (
+    <>
+      <JumpRow title="Premios por ronda" sub={`Clasificar ${fmtMoney(CONTINENTAL.prizeEntry)} · campeón ${fmtMoney(champion)} en total`} onClick={() => setOpen(true)} />
+      {open && (
+        <Screen title="Premios continentales" onBack={() => setOpen(false)} backLabel="Tabla">
+          <PrizeLadder game={game} />
+        </Screen>
+      )}
     </>
   );
 }

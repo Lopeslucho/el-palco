@@ -1,7 +1,8 @@
 import { CALENDAR, PLAYERS, TIERS, advanceClosing, approvalBand, userClub, type AwardWinner, type ClosingState, type Game } from '../../engine';
-import { Card, Pill, Stat, type Act, type Say } from '../kit';
+import { useState } from 'react';
+import { Card, JumpRow, Pill, Screen, Stat, type Act, type Say } from '../kit';
 import { confidenceState } from '../club/parts';
-import { Banner, Footer, fmtExact, signed } from './parts';
+import { Banner, Footer, StepBody, fmtExact, signed } from './parts';
 
 /** Paso 1: veredicto de la temporada (puesto, premio de TV por mérito, receso, FFP y estado del club). */
 export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingState; act: Act; say: Say }) {
@@ -14,28 +15,55 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
   const ffp = v.ffp;
   const row = game.tables[v.tier]?.[game.userId];
   const conf = confidenceState(u.manager.confidence);
+  const [sub, setSub] = useState<'ffp' | 'awards' | 'club' | null>(null);
+  const back = () => setSub(null);
+  const champion = v.position === 1;
+  const banner = v.promoted
+    ? { tone: 'good' as const, title: champion ? '¡Campeones y ascenso!' : '¡Ascenso!', body: `La temporada ${cl.season + 1} jugamos en la ${TIERS[next].name}.` }
+    : v.relegated
+      ? { tone: 'bad' as const, title: 'Descenso', body: `La temporada ${cl.season + 1} jugamos en la ${TIERS[next].name}.` }
+      : champion
+        ? { tone: 'good' as const, title: `¡Campeones de la ${TIERS[v.tier].name}!`, body: `${v.points} puntos. Una temporada para la historia.` }
+        : null;
+  const ffpLabel = ffp ? (ffp.level === 'ok' ? 'En regla' : ffp.level === 'leve' ? 'Infracción leve' : 'Infracción grave') : '';
   return (
     <>
-      {v.position === 1 && <Banner tone="good" title={`¡Campeones de la ${TIERS[v.tier].name}!`} body={`${v.points} puntos. Una temporada para la historia.`} />}
-      {v.promoted ? (
-        <Banner tone="good" title="¡Ascenso!" body={`La temporada ${cl.season + 1} jugamos en la ${TIERS[next].name}.`} />
-      ) : v.relegated ? (
-        <Banner tone="bad" title="Descenso" body={`La temporada ${cl.season + 1} jugamos en la ${TIERS[next].name}.`} />
-      ) : (
-        v.position !== 1 && <Banner tone="neutral" title={`Seguimos en la ${TIERS[v.tier].name}`} body={`Terminamos ${v.position}° con ${v.points} puntos.`} />
-      )}
+      <StepBody>
+        {banner && <Banner tone={banner.tone} title={banner.title} body={banner.body} />}
+        <Card title={`Temporada ${cl.season} · ${TIERS[v.tier].name}`} className="mb-0!">
+          <div className="grid grid-cols-2 gap-2">
+            <Stat label="Puesto final" value={`${v.position}°`} sub={`Se esperaba ${u.expectedRank}°`} tone={v.position <= u.expectedRank ? 'good' : 'bad'} />
+            <Stat label="Puntos" value={String(v.points)} sub={row ? `${row.w}G ${row.d}E ${row.l}P · DG ${signed(row.gf - row.ga)}` : undefined} />
+            <Stat label="TV por mérito" value={fmtExact(v.tvMerit)} sub="Premio por el puesto" tone="good" />
+            <Stat label="Receso" value={fmtExact(v.recess)} sub={`${CALENDAR.recessWeeks} semanas sin partidos`} tone={v.recess < 0 ? 'bad' : 'good'} />
+          </div>
+        </Card>
+        {ffp && (
+          <JumpRow
+            title="Fair Play Financiero"
+            sub={ffp.level === 'ok' ? `En regla · déficit ${fmtExact(ffp.accumulatedDeficit)}` : `${ffpLabel}: multa y −${ffp.points} puntos`}
+            tone={ffp.level === 'ok' ? undefined : 'bad'}
+            onClick={() => setSub('ffp')}
+          />
+        )}
+        {cl.awards && (
+          <JumpRow
+            title="Premios de la división"
+            sub={cl.awards.topScorer ? `Goleador: ${cl.awards.topScorer.name}` : 'Goleador, mejor jugador y de la hinchada'}
+            onClick={() => setSub('awards')}
+          />
+        )}
+        <JumpRow title="Cómo queda el club" sub={`Aprobación: ${band.name} · DT: confianza ${conf.label.toLowerCase()}`} onClick={() => setSub('club')} />
+        {cut > 0 && (
+          <p className="text-xs text-[#F59E0B]">
+            Cláusula de descenso: {cut} {cut === 1 ? 'jugador cobra' : 'jugadores cobran'} {Math.round(PLAYERS.relegationCut * 100)} % menos desde ahora.
+          </p>
+        )}
+      </StepBody>
+      <Footer label="Siguiente: Contratos" sub="Evolución, retiros y contratos vencidos" say={say} onClick={() => act((g) => advanceClosing(g))} />
 
-      <Card title={`Temporada ${cl.season} · ${TIERS[v.tier].name}`}>
-        <div className="grid grid-cols-2 gap-2">
-          <Stat label="Puesto final" value={`${v.position}°`} sub={`Se esperaba ${u.expectedRank}°`} tone={v.position <= u.expectedRank ? 'good' : 'bad'} />
-          <Stat label="Puntos" value={String(v.points)} sub={row ? `${row.w}G ${row.d}E ${row.l}P · DG ${signed(row.gf - row.ga)}` : undefined} />
-          <Stat label="TV por mérito" value={fmtExact(v.tvMerit)} sub="Premio por el puesto" tone="good" />
-          <Stat label="Receso" value={fmtExact(v.recess)} sub={`${CALENDAR.recessWeeks} semanas sin partidos`} tone={v.recess < 0 ? 'bad' : 'good'} />
-        </div>
-      </Card>
-
-      {ffp && (
-        <Card title="Fair Play Financiero" right={<Pill tone={ffp.level === 'ok' ? 'good' : 'bad'}>{ffp.level === 'ok' ? 'En regla' : ffp.level === 'leve' ? 'Infracción leve' : 'Infracción grave'}</Pill>}>
+      {sub === 'ffp' && ffp && (
+        <Screen title="Fair Play Financiero" onBack={back} backLabel="Veredicto" right={<Pill tone={ffp.level === 'ok' ? 'good' : 'bad'}>{ffpLabel}</Pill>}>
           <p className="text-sm tabular-nums text-[#F5F5F7]">
             Déficit de 3 temporadas: {fmtExact(ffp.accumulatedDeficit)} sobre un límite de {fmtExact(ffp.allowedLimit)}.
           </p>
@@ -45,35 +73,27 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
               <Stat label="Quita de puntos" value={`−${ffp.points}`} sub="Para la temporada que viene" tone="bad" />
             </div>
           )}
-          {ffp.level === 'grave' && (
-            <p className="mt-2 text-xs text-[#F59E0B]">Temporada que viene: el gasto neto en traspasos y primas no puede pasar de £0.</p>
-          )}
-        </Card>
+          {ffp.level === 'grave' && <p className="mt-2 text-xs text-[#F59E0B]">Temporada que viene: el gasto neto en traspasos y primas no puede pasar de £0.</p>}
+        </Screen>
       )}
-
-      {cl.awards && (
-        <Card title={`Premios · ${TIERS[cl.awards.tier].name}`}>
+      {sub === 'awards' && cl.awards && (
+        <Screen title={`Premios · ${TIERS[cl.awards.tier].code}`} onBack={back} backLabel="Veredicto">
           <AwardLine game={game} label="Goleador" w={cl.awards.topScorer} stat={(w) => `${w.goals} goles`} />
           <AwardLine game={game} label="Mejor jugador" w={cl.awards.best} stat={(w) => `${w.apps} PJ · ${w.goals} goles`} />
           <AwardLine game={game} label="Jugador de la hinchada" w={cl.awards.fans} stat={(w) => `${w.apps} PJ`} />
-          <p className="mt-1 text-[11px] text-[#A1A1AA]">Goleador y Mejor jugador suben un 15 % su valor de mercado la temporada que viene.</p>
-        </Card>
+          <p className="mt-2 text-[11px] text-[#A1A1AA]">Goleador y Mejor jugador suben un 15 % su valor de mercado la temporada que viene.</p>
+        </Screen>
       )}
-
-      <Card title="Cómo queda el club">
-        <div className="grid grid-cols-2 gap-2">
-          <Stat label="Aprobación" value={String(Math.round(u.approval))} sub={band.name} tone={u.approval >= 40 ? 'good' : u.approval >= 20 ? 'warn' : 'bad'} />
-          <Stat label="Hinchada" value={u.fanbase.toLocaleString('es-AR')} sub="Para la temporada que viene" />
-          <Stat label="Confianza del DT" value={conf.label} sub={u.manager.name} tone={conf.tone === 'info' ? undefined : conf.tone} />
-          <Stat label="Caja" value={fmtExact(u.balance)} tone={u.balance < 0 ? 'bad' : undefined} />
-        </div>
-        {cut > 0 && (
-          <p className="mt-2 text-xs text-[#F59E0B]">
-            Cláusula de descenso: {cut} {cut === 1 ? 'jugador cobra' : 'jugadores cobran'} {Math.round(PLAYERS.relegationCut * 100)} % menos desde ahora.
-          </p>
-        )}
-      </Card>
-      <Footer label="Siguiente: Contratos" sub="Evolución, retiros y contratos vencidos" say={say} onClick={() => act((g) => advanceClosing(g))} />
+      {sub === 'club' && (
+        <Screen title="Cómo queda el club" onBack={back} backLabel="Veredicto">
+          <div className="grid grid-cols-2 gap-2">
+            <Stat label="Aprobación" value={band.name} tone={u.approval >= 40 ? 'good' : u.approval >= 20 ? 'warn' : 'bad'} />
+            <Stat label="Hinchada" value={u.fanbase.toLocaleString('es-AR')} sub="Para la temporada que viene" />
+            <Stat label="Confianza del DT" value={conf.label} sub={u.manager.name} tone={conf.tone === 'info' ? undefined : conf.tone} />
+            <Stat label="Caja" value={fmtExact(u.balance)} tone={u.balance < 0 ? 'bad' : undefined} />
+          </div>
+        </Screen>
+      )}
     </>
   );
 }

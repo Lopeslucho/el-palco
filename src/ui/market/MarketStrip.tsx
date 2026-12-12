@@ -13,11 +13,11 @@ export function MarketStrip({ game, club }: { game: Game; club: Club }) {
   const pendingIn = loansInCount(game, club) - loansIn;
   const status = w.open
     ? w.weeks === 0
-      ? 'cierra esta semana'
-      : `cierra en ${plural(w.weeks + 1, 'semana', 'semanas')}`
+      ? 'cierra esta sem.'
+      : `cierra en ${plural(w.weeks + 1, 'sem.', 'sem.')}`
     : w.window
-      ? `abre en la semana ${w.window[0]}`
-      : 'abre en la semana 1';
+      ? `abre la sem. ${w.window[0]}`
+      : 'abre la sem. 1';
   const paid = TIERS[club.tier].paidTransfers;
   const paidFrom = ([6, 5, 4, 3, 2, 1] as const).find((t) => TIERS[t].paidTransfers) ?? 4;
   return (
@@ -33,8 +33,8 @@ export function MarketStrip({ game, club }: { game: Game; club: Club }) {
       </div>
       <div className="mt-1.5 flex min-w-0 items-center justify-between gap-2 px-1 text-xs">
         <span className="flex min-w-0 items-center gap-1.5">
-          <Pill tone={w.open ? 'good' : 'neutral'}>{w.open ? 'Ventana abierta' : 'Ventana cerrada'}</Pill>
-          <span className="min-w-0 truncate text-[#A1A1AA]">{status}</span>
+          <Pill tone={w.open ? 'good' : 'neutral'}>{w.open ? 'Abierta' : 'Cerrada'}</Pill>
+          <span className="min-w-0 truncate text-[#A1A1AA]">ventana · {status}</span>
         </span>
         <span className="shrink-0 tabular-nums text-[#A1A1AA]">
           Ent.{' '}

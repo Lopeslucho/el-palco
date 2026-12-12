@@ -24,7 +24,7 @@ export function Segmented<T extends string | number>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="mb-3 grid gap-1 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div role="group" aria-label={label} className={`mb-3 grid ${options.length >= 6 ? "gap-0 p-0" : "gap-1 p-1"} rounded-xl border border-[#2C2C2E] bg-[#1C1C1E]`} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
       {options.map((o) => {
         const on = o.id === value;
         return (

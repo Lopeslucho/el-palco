@@ -55,18 +55,19 @@ export function SquadTab({ game, act, say }: TabProps) {
 
   return (
     <div data-scroll="allowed" className="min-w-0 tabular-nums">
-      <div className="mb-2 flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-2 text-sm" aria-label="Resumen del plantel">
+      <div className="mb-2 flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-2 text-xs min-[360px]:text-sm" aria-label="Resumen del plantel">
         <span className="shrink-0">
           <span className="text-[#A1A1AA]">XI </span>
           <b>{teamOvr(club).toFixed(1)}</b>
         </span>
         <span className="min-w-0 truncate">
           <span className="text-[#A1A1AA]">Moral </span>
-          <b className={risk ? 'text-[#EF4444]' : toneText[moral.tone ?? 'none']}>{risk ? 'riesgo de contagio' : moral.label.toLowerCase()}</b>
+          <b className={risk ? 'text-[#EF4444]' : toneText[moral.tone ?? 'none']}>{risk ? 'contagio' : moral.label.toLowerCase()}</b>
         </span>
         <span className="shrink-0">
           <span className="text-[#A1A1AA]">Sueldos </span>
           <b className={wages > club.wageBudget ? 'text-[#EF4444]' : ''}>{fmtMoney(wages)}</b>
+          <span className="text-[#A1A1AA]">/sem</span>
         </span>
       </div>
       {(n < PLAYERS.minSquad || !gk) && (
@@ -105,7 +106,7 @@ export function SquadTab({ game, act, say }: TabProps) {
         <span className="min-w-0 flex-1">Jugador · edad</span>
         <span className="w-10 shrink-0 text-right">OVR</span>
         <span className="w-2.5 shrink-0" aria-hidden />
-        <span className="w-[68px] shrink-0 text-right">Sueldo/sem</span>
+        <span className="w-[60px] shrink-0 text-right">Sueldo/sem</span>
       </div>
       <div className="mb-3 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] px-2">
         {visible.length === 0 ? (

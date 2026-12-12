@@ -102,12 +102,12 @@ export default function App() {
 
   return (
     <div
-      className="mx-auto flex h-dvh w-full max-w-[480px] flex-col overflow-hidden bg-[#121212] text-[#F5F5F7]"
+      className="mx-auto flex h-[100vh] w-full supports-[height:100dvh]:h-dvh max-w-[480px] flex-col overflow-hidden bg-[#121212] text-[#F5F5F7]"
       style={{ backgroundImage: `linear-gradient(180deg, ${tint(club.primary, 0.08)}, transparent 240px)` }}
     >
       <Header game={game} onSettings={() => setOverlay('settings')} />
       {game.gameOver ? (
-        <main data-view="gameover" className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3">
+        <main data-view="gameover" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-3 pt-3">
           <GameOver game={game} onRestart={reset} />
         </main>
       ) : game.closing ? (
@@ -115,7 +115,7 @@ export default function App() {
           <ClosingWizard game={game} act={act} say={say} />
         </main>
       ) : (
-        <main data-view={tab} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-3 pb-3 pt-3">
+        <main data-view={tab} className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-3 pb-3 pt-3">
           {tab === 'club' && <ClubTab {...tabProps} />}
           {tab === 'plantel' && <SquadTab {...tabProps} />}
           {tab === 'mercado' && <MarketTab {...tabProps} />}

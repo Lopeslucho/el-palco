@@ -75,7 +75,7 @@ export function ContinueBar({ game, act, say, onReport, openFlow }: { game: Game
     );
     secondary = (
       <Btn tone="ghost" onClick={advance} ariaLabel={`${dueNow > 0 ? 'Avanzar igual: lo que vence se resuelve solo' : 'Avanzar'}: ${next}`}>
-        {dueNow > 0 ? 'Avanzar igual' : 'Avanzar'}
+        Avanzar
       </Btn>
     );
   } else if (preseason) {

@@ -143,6 +143,18 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
   - Cláusula y blindaje del DT en renglones propios (`managerIn` / `managerOut`) que cuentan en el FFP.
   - Rival deportivo con el mismo doble impacto que el histórico (test propio).
 
-## 9. Próximos pasos
+## 9. UI limpia (pantallas fijas) — en la rama `claude/ui-limpia`, sin publicar
+
+- **Idea:** cada pantalla entra entera en el teléfono (360×800 y 320×700) sin desplazarse; lo que no entra pasa a una subpantalla con "← Volver". Solo se desplazan la lista del Plantel, Tabla → Liga, el Historial y Noticias.
+- **Shell:** barra de 48 px, botón contextual "Resolver pendientes (N)" y 5 pestañas; la campana pasó a la casilla Noticias de Club.
+- **Club:** estadio, próximo partido y una grilla 2×2 (DT, Estadio y obras, Pendientes, Noticias). Los pendientes se resuelven de a uno en un flujo propio.
+- **Finanzas, Mercado y Tabla:** un panel arriba y filas de salto (Taquilla, Ingresos, Sponsors, FFP; Pedidos, Ofertas, En venta, Presupuestos; premios y clubes de la Continental).
+- **Plantel:** lista de una línea por jugador (puesto, nombre, edad, OVR, moral, sueldo) con filtros y ficha sin scroll.
+- **Partido en vivo:** pestañas Relato, Tabla, Desglose y Caja.
+- **Cierre y Game Over:** pasos de una pantalla; detalles en subpantallas.
+- **Montos:** se quitaron repeticiones (tarjetas de pedido, taquilla, renovación, ingresos).
+- **Motor y tests sin cambios:** diff vacío en `src/engine/` y `src/tests/`; 68 de 68 tests en verde.
+
+## 10. Próximos pasos
 
 - Ajustes de balance o UX según la auditoría de Gemini.

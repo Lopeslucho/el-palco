@@ -143,7 +143,7 @@ export function SolvencyCompact({ game, club, right }: { game: Game; club: Club;
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Caja</div>
-          <div className={`truncate font-display text-3xl font-bold leading-none tabular-nums ${club.balance < -cap ? 'text-[#EF4444]' : club.balance < 0 ? 'text-[#F59E0B]' : ''}`}>
+          <div className={`truncate font-display text-2xl min-[360px]:text-3xl font-bold leading-none tabular-nums ${club.balance < -cap ? 'text-[#EF4444]' : club.balance < 0 ? 'text-[#F59E0B]' : ''}`}>
             {fmtExact(club.balance)}
           </div>
         </div>
@@ -183,7 +183,7 @@ export function SolvencyPanel({ game, club }: { game: Game; club: Club }) {
       <div className="flex items-end justify-between gap-2">
         <div className="min-w-0">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Caja</div>
-          <div className={`truncate font-display text-3xl font-bold leading-none tabular-nums ${club.balance < -cap ? 'text-[#EF4444]' : club.balance < 0 ? 'text-[#F59E0B]' : ''}`}>
+          <div className={`truncate font-display text-2xl min-[360px]:text-3xl font-bold leading-none tabular-nums ${club.balance < -cap ? 'text-[#EF4444]' : club.balance < 0 ? 'text-[#F59E0B]' : ''}`}>
             {fmtExact(club.balance)}
           </div>
         </div>

@@ -50,10 +50,12 @@ export function PlayerSheet({
               <Btn full tone={renewal ? 'primary' : 'neutral'} onClick={() => setSub('renew')}>
                 {renewal ? 'Renovar (pendiente)' : 'Renovar'}
               </Btn>
-              {actions.map((a) => (
-                <Btn key={a.id} full tone={a.id === 'release' ? 'ghost' : 'neutral'} disabled={a.block !== null} onClick={() => setSub(a.id)}>
-                  {a.id === 'release' ? <span className={a.block ? '' : 'text-[#EF4444]'}>{a.label}</span> : a.label}
-                </Btn>
+              {actions.map((a, i) => (
+                <div key={a.id} className={`min-w-0 ${i === actions.length - 1 && actions.length % 2 === 0 ? 'col-span-2' : ''}`}>
+                  <Btn full tone={a.id === 'release' ? 'ghost' : 'neutral'} disabled={a.block !== null} onClick={() => setSub(a.id)}>
+                    {a.id === 'release' ? <span className={a.block ? '' : 'text-[#EF4444]'}>{a.label}</span> : a.label}
+                  </Btn>
+                </div>
               ))}
             </div>
             {blocked && <p className="truncate text-[11px] text-[#F59E0B]">{blocked}</p>}

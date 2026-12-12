@@ -101,7 +101,7 @@ export function DecisionFlow({
   const weeks = weeksText(item.weeksLeft);
   return (
     <Screen
-      title={`${label} ${done + 1} de ${done + items.length}`}
+      title={`${label} ${done + 1}/${done + items.length}`}
       backLabel={backLabel}
       onBack={onClose}
       right={<Pill tone="info">{item.category}</Pill>}

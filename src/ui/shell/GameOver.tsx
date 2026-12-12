@@ -1,5 +1,6 @@
 import { ACHIEVEMENTS, LOWEST_TIER, TIERS, clubDebtCap, fmtMoney, positionOf, standings, userClub, type Game, type Tier } from '../../engine';
-import { Btn, Card, Empty, Pill, Stat } from '../kit';
+import { useState } from 'react';
+import { Btn, Empty, JumpRow, Pill, Screen, Stat } from '../kit';
 import { fmtExact } from '../match/money';
 import { fmtInt, seasonYears } from './format';
 
@@ -84,8 +85,11 @@ function RecordRow({ label, value, sub }: { label: string; value: string; sub?: 
   );
 }
 
-/** Game Over: motivo, carrera temporada por temporada, trofeos, logros y récords del club. */
+type Sub = 'career' | 'trophies' | 'achievements' | 'records' | null;
+
+/** Game Over a pantalla fija: motivo, resumen y saltos a carrera, vitrina, logros y récords. */
 export function GameOver({ game, onRestart }: { game: Game; onRestart: () => void }) {
+  const [sub, setSub] = useState<Sub>(null);
   const club = userClub(game);
   const rows = careerRows(game);
   const yearOf = new Map(rows.map((r) => [r.season, r.year]));
@@ -98,147 +102,151 @@ export function GameOver({ game, onRestart }: { game: Game; onRestart: () => voi
   const rec = club.records;
   const over = game.gameOver;
   const cause = causeOf(over?.reason ?? '');
+  const back = () => setSub(null);
+  const last = rows[rows.length - 1];
 
   return (
-    <main className="min-w-0 flex-1 px-3 pb-[max(32px,env(safe-area-inset-bottom))] pt-3 text-[#F5F5F7] tabular-nums">
-      <section className="mb-3 rounded-xl border border-[#EF4444]/40 bg-gradient-to-b from-[#EF4444]/15 to-[#1C1C1E] p-3">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#EF4444]">Fin de la gestión</p>
-        <h2 className="font-display text-3xl font-bold uppercase leading-tight text-[#EF4444]">Game Over</h2>
-        <p className="mt-1 font-display text-lg font-bold uppercase leading-tight text-[#F5F5F7]">{cause.title}</p>
-        <p className="mt-1 text-sm text-[#F5F5F7]">{over?.reason ?? 'La gestión terminó.'}</p>
-        {cause.kind === 'admin' && (
-          <p className="mt-1 text-sm text-[#A1A1AA] tabular-nums">
-            Caja final <span className="font-semibold text-[#EF4444]">{fmtExact(club.balance)}</span> · tope de deuda {fmtExact(-clubDebtCap(club))}
+    <div className="flex h-full min-h-0 min-w-0 flex-col text-[#F5F5F7] tabular-nums">
+      <div className="min-h-0 flex-1 space-y-2 overflow-hidden">
+        <section className="rounded-xl border border-[#EF4444]/40 bg-gradient-to-b from-[#EF4444]/15 to-[#1C1C1E] p-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#EF4444]">
+            Fin de la gestión{over ? ` · ${seasonName(over.season)} · semana ${over.week}` : ''}
           </p>
-        )}
-        {over && (
-          <p className="mt-1 text-xs text-[#A1A1AA] tabular-nums">
-            {seasonName(over.season)} · semana {over.week}
-          </p>
-        )}
-      </section>
-
-      <Card title="Resumen de la carrera">
+          <h2 className="font-display text-3xl font-bold uppercase leading-tight text-[#EF4444]">Game Over</h2>
+          <p className="font-display text-base font-bold uppercase leading-tight text-[#F5F5F7]">{cause.title}</p>
+          <p className="mt-1 line-clamp-2 text-sm text-[#F5F5F7]">{over?.reason ?? 'La gestión terminó.'}</p>
+          {cause.kind === 'admin' && (
+            <p className="mt-1 text-xs text-[#A1A1AA] tabular-nums">
+              Caja final <span className="font-semibold text-[#EF4444]">{fmtExact(club.balance)}</span> · tope {fmtExact(-clubDebtCap(club))}
+            </p>
+          )}
+        </section>
         <div className="grid grid-cols-2 gap-1.5">
           <Stat label="Temporadas" value={String(rows.length)} />
           <Stat label="Trofeos" value={String(game.trophies.length)} tone={game.trophies.length > 0 ? 'good' : undefined} />
           <Stat label="Ascensos · descensos" value={`${club.stats.promotions} · ${club.stats.relegations}`} />
           <Stat label="Mejor división" value={TIERS[bestTier].code} sub={TIERS[bestTier].name} />
         </div>
-      </Card>
+        <JumpRow title="Tu carrera" sub={last ? `Última: ${seasonYears(last.year)} · ${TIERS[last.tier].code} · ${last.position > 0 ? `${last.position}°` : 'sin terminar'}` : undefined} onClick={() => setSub('career')} />
+        <JumpRow title="Vitrina" sub={game.trophies.length === 0 ? 'Sin trofeos esta vez' : `${game.trophies.length} trofeo${game.trophies.length === 1 ? '' : 's'}`} onClick={() => setSub('trophies')} />
+        <JumpRow title="Logros" sub={`${unlocked} de ${ACHIEVEMENTS.length} desbloqueados`} onClick={() => setSub('achievements')} />
+        <JumpRow title="Récords del club" sub="Goleadas, público, ventas y fichajes" onClick={() => setSub('records')} />
+      </div>
+      <div className="shrink-0 border-t border-[#2C2C2E] pb-[max(8px,env(safe-area-inset-bottom))] pt-2">
+        <Btn tone="primary" full onClick={onRestart}>
+          Nueva Carrera
+        </Btn>
+        <p className="mt-1 text-center text-[11px] text-[#A1A1AA]">Antes podés exportar esta partida desde Ajustes.</p>
+      </div>
 
-      <Card title="Tu carrera">
-        <ol className="divide-y divide-[#2C2C2E]">
-          {rows.map((r) => (
-            <li key={r.season} className="py-2">
-              <div className="flex items-center gap-2">
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold tabular-nums">
-                    {seasonYears(r.year)} · {TIERS[r.tier].code}
+      {sub === 'career' && (
+        <Screen title="Tu carrera" onBack={back} backLabel="Resumen" scroll>
+          <ol className="divide-y divide-[#2C2C2E]">
+            {rows.map((r) => (
+              <li key={r.season} className="py-2">
+                <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-semibold tabular-nums">
+                      {seasonYears(r.year)} · {TIERS[r.tier].code}
+                    </div>
+                    <div className="truncate text-[11px] text-[#A1A1AA]">{TIERS[r.tier].name}</div>
                   </div>
-                  <div className="truncate text-[11px] text-[#A1A1AA]">{TIERS[r.tier].name}</div>
-                </div>
-                <div className="shrink-0 text-right">
-                  <div className="font-display text-lg font-bold leading-tight tabular-nums">
-                    {r.position > 0 ? `${r.position}°` : '—'}
-                    {r.move === 'up' && <span className="ml-1 text-[#10B981]" aria-label="ascenso">▲</span>}
-                    {r.move === 'down' && <span className="ml-1 text-[#EF4444]" aria-label="descenso">▼</span>}
-                  </div>
-                  <div className="text-[11px] text-[#A1A1AA] tabular-nums">{r.unfinished ? 'sin terminar' : `${r.points} pts`}</div>
-                </div>
-              </div>
-              {r.titles.length > 0 && (
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {r.titles.map((t) => (
-                    <Pill key={t} tone="good">
-                      {t}
-                    </Pill>
-                  ))}
-                </div>
-              )}
-            </li>
-          ))}
-        </ol>
-      </Card>
-
-      <Card title="Vitrina" right={<span className="text-xs text-[#A1A1AA] tabular-nums">{game.trophies.length}</span>}>
-        {game.trophies.length === 0 ? (
-          <Empty>Sin trofeos esta vez.</Empty>
-        ) : (
-          <ul className="space-y-1.5">
-            {game.trophies.map((t, i) => (
-              <li key={`${t.season}:${t.kind}:${i}`} className="flex items-center gap-2 rounded-lg bg-[#121212]/60 px-2 py-1.5">
-                <TrophyIcon className="shrink-0 text-[#F59E0B]" />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold">{t.name}</div>
-                  <div className="truncate text-[11px] text-[#A1A1AA] tabular-nums">
-                    {seasonName(t.season)} · {TIERS[t.tier].code}
+                  <div className="shrink-0 text-right">
+                    <div className="font-display text-lg font-bold leading-tight tabular-nums">
+                      {r.position > 0 ? `${r.position}°` : '—'}
+                      {r.move === 'up' && <span className="ml-1 text-[#10B981]" aria-label="ascenso">▲</span>}
+                      {r.move === 'down' && <span className="ml-1 text-[#EF4444]" aria-label="descenso">▼</span>}
+                    </div>
+                    <div className="text-[11px] text-[#A1A1AA] tabular-nums">{r.unfinished ? 'sin terminar' : `${r.points} pts`}</div>
                   </div>
                 </div>
+                {r.titles.length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {r.titles.map((t) => (
+                      <Pill key={t} tone="good">
+                        {t}
+                      </Pill>
+                    ))}
+                  </div>
+                )}
               </li>
             ))}
-          </ul>
-        )}
-      </Card>
-
-      <Card title="Logros" right={<span className="text-xs text-[#A1A1AA] tabular-nums">{`${unlocked}/${ACHIEVEMENTS.length}`}</span>}>
-        <ul className="space-y-1.5">
-          {ACHIEVEMENTS.map((a) => {
-            const u = game.achievements[a.id];
-            return (
-              <li key={a.id} className={`flex items-start gap-2 rounded-lg px-2 py-1.5 ${u ? 'bg-[#10B981]/10' : 'bg-[#121212]/60 opacity-60'}`}>
-                <span aria-hidden className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${u ? 'bg-[#10B981] text-[#121212]' : 'bg-[#2C2C2E] text-[#A1A1AA]'}`}>
-                  {u ? '✓' : '·'}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold">
-                    {a.name}
-                    <span className="sr-only">{u ? ' (desbloqueado)' : ' (bloqueado)'}</span>
+          </ol>
+        </Screen>
+      )}
+      {sub === 'trophies' && (
+        <Screen title="Vitrina" onBack={back} backLabel="Resumen" scroll>
+          {game.trophies.length === 0 ? (
+            <Empty>Sin trofeos esta vez.</Empty>
+          ) : (
+            <ul className="space-y-1.5">
+              {game.trophies.map((t, i) => (
+                <li key={`${t.season}:${t.kind}:${i}`} className="flex items-center gap-2 rounded-lg bg-[#1C1C1E] px-2 py-1.5">
+                  <TrophyIcon className="shrink-0 text-[#F59E0B]" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-semibold">{t.name}</div>
+                    <div className="truncate text-[11px] text-[#A1A1AA] tabular-nums">
+                      {seasonName(t.season)} · {TIERS[t.tier].code}
+                    </div>
                   </div>
-                  <div className="text-[11px] leading-snug text-[#A1A1AA]">{a.description}</div>
-                  {u && <div className="text-[11px] text-[#10B981] tabular-nums">{seasonName(u.season)}</div>}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
-
-      <Card title="Récords del club">
-        <dl className="divide-y divide-[#2C2C2E]">
-          <RecordRow
-            label="Mayor goleada"
-            value={rec.biggestWin ? `${rec.biggestWin.gf}–${rec.biggestWin.ga}` : '—'}
-            sub={rec.biggestWin ? `vs ${rec.biggestWin.opponent} · temp. ${rec.biggestWin.season}` : undefined}
-          />
-          <RecordRow
-            label="Récord de público"
-            value={rec.recordAttendance ? fmtInt(rec.recordAttendance.attendance) : '—'}
-            sub={rec.recordAttendance ? `vs ${rec.recordAttendance.opponent} · temp. ${rec.recordAttendance.season}` : undefined}
-          />
-          <RecordRow
-            label="Venta récord"
-            value={rec.recordSale ? fmtMoney(rec.recordSale.amount) : '—'}
-            sub={rec.recordSale ? `${rec.recordSale.player} · temp. ${rec.recordSale.season}` : undefined}
-          />
-          <RecordRow
-            label="Fichaje récord"
-            value={rec.recordSigning ? fmtMoney(rec.recordSigning.amount) : '—'}
-            sub={rec.recordSigning ? `${rec.recordSigning.player} · temp. ${rec.recordSigning.season}` : undefined}
-          />
-          <RecordRow
-            label="Goleador histórico"
-            value={rec.allTimeTopScorer ? `${rec.allTimeTopScorer.goals} goles` : '—'}
-            sub={rec.allTimeTopScorer?.name}
-          />
-          <RecordRow label="Más partidos" value={rec.allTimeTopApps ? `${rec.allTimeTopApps.apps} PJ` : '—'} sub={rec.allTimeTopApps?.name} />
-        </dl>
-      </Card>
-
-      <Btn tone="primary" full onClick={onRestart}>
-        Nueva Carrera
-      </Btn>
-      <p className="mt-2 text-center text-xs text-[#A1A1AA]">Antes de empezar de nuevo podés exportar esta partida desde Ajustes.</p>
-    </main>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Screen>
+      )}
+      {sub === 'achievements' && (
+        <Screen title={`Logros · ${unlocked}/${ACHIEVEMENTS.length}`} onBack={back} backLabel="Resumen" scroll>
+          <ul className="space-y-1.5">
+            {ACHIEVEMENTS.map((a) => {
+              const u = game.achievements[a.id];
+              return (
+                <li key={a.id} className={`flex items-start gap-2 rounded-lg px-2 py-1.5 ${u ? 'bg-[#10B981]/10' : 'bg-[#1C1C1E] opacity-60'}`}>
+                  <span aria-hidden className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${u ? 'bg-[#10B981] text-[#121212]' : 'bg-[#2C2C2E] text-[#A1A1AA]'}`}>
+                    {u ? '✓' : '·'}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold">
+                      {a.name}
+                      <span className="sr-only">{u ? ' (desbloqueado)' : ' (bloqueado)'}</span>
+                    </div>
+                    <div className="text-[11px] leading-snug text-[#A1A1AA]">{a.description}</div>
+                    {u && <div className="text-[11px] text-[#10B981] tabular-nums">{seasonName(u.season)}</div>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Screen>
+      )}
+      {sub === 'records' && (
+        <Screen title="Récords del club" onBack={back} backLabel="Resumen">
+          <dl className="divide-y divide-[#2C2C2E]">
+            <RecordRow
+              label="Mayor goleada"
+              value={rec.biggestWin ? `${rec.biggestWin.gf}–${rec.biggestWin.ga}` : '—'}
+              sub={rec.biggestWin ? `vs ${rec.biggestWin.opponent} · temp. ${rec.biggestWin.season}` : undefined}
+            />
+            <RecordRow
+              label="Récord de público"
+              value={rec.recordAttendance ? fmtInt(rec.recordAttendance.attendance) : '—'}
+              sub={rec.recordAttendance ? `vs ${rec.recordAttendance.opponent} · temp. ${rec.recordAttendance.season}` : undefined}
+            />
+            <RecordRow
+              label="Venta récord"
+              value={rec.recordSale ? fmtMoney(rec.recordSale.amount) : '—'}
+              sub={rec.recordSale ? `${rec.recordSale.player} · temp. ${rec.recordSale.season}` : undefined}
+            />
+            <RecordRow
+              label="Fichaje récord"
+              value={rec.recordSigning ? fmtMoney(rec.recordSigning.amount) : '—'}
+              sub={rec.recordSigning ? `${rec.recordSigning.player} · temp. ${rec.recordSigning.season}` : undefined}
+            />
+            <RecordRow label="Goleador histórico" value={rec.allTimeTopScorer ? `${rec.allTimeTopScorer.goals} goles` : '—'} sub={rec.allTimeTopScorer?.name} />
+            <RecordRow label="Más partidos" value={rec.allTimeTopApps ? `${rec.allTimeTopApps.apps} PJ` : '—'} sub={rec.allTimeTopApps?.name} />
+          </dl>
+        </Screen>
+      )}
+    </div>
   );
 }

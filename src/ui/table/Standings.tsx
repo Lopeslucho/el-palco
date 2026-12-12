@@ -23,25 +23,15 @@ export function SalaryBanner({ game }: { game: Game }) {
         ? { label: 'Por debajo', tone: 'bad' as const }
         : { label: 'En línea', tone: 'info' as const };
   return (
-    <section aria-label="Ranking salarial vs. posición actual" className="mb-3 rounded-xl border border-[#2C2C2E] p-3" style={{ background: tint(u.primary, 0.16) }}>
-      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-[#A1A1AA]">Ranking salarial vs. posición actual</h2>
-        <Pill tone={verdict.tone}>{verdict.label}</Pill>
-      </div>
-      <div className="grid grid-cols-2 gap-1.5">
-        <div className="rounded-lg bg-[#121212]/60 px-2 py-1.5">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Masa salarial</div>
-          <div className="font-display text-2xl font-bold leading-tight tabular-nums">{u.expectedRank}°</div>
-          <div className="text-[11px] text-[#A1A1AA]">de 20: lo que se espera</div>
-        </div>
-        <div className="rounded-lg bg-[#121212]/60 px-2 py-1.5">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Posición actual</div>
-          <div className="font-display text-2xl font-bold leading-tight tabular-nums">{pos}°</div>
-          <div className="text-[11px] tabular-nums text-[#A1A1AA]">
-            {started ? `tras ${matchdaysPlayed(game)} de ${CALENDAR.matchdays} fechas` : 'la liga empieza en la semana 5'}
-          </div>
+    <section aria-label="Ranking salarial vs. posición actual" className="mb-2 flex min-w-0 items-center gap-2 rounded-xl border border-[#2C2C2E] px-3 py-2" style={{ background: tint(u.primary, 0.16) }}>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Masa salarial vs. posición</div>
+        <div className="truncate text-sm tabular-nums">
+          Se espera <span className="font-display text-lg font-bold">{u.expectedRank}°</span> · hoy <span className="font-display text-lg font-bold">{pos}°</span>
+          <span className="text-[11px] text-[#A1A1AA]">{started ? ` · ${matchdaysPlayed(game)}/${CALENDAR.matchdays} fechas` : ' · arranca en la sem. 5'}</span>
         </div>
       </div>
+      <Pill tone={verdict.tone}>{verdict.label}</Pill>
     </section>
   );
 }

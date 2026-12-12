@@ -22,6 +22,15 @@ function withoutLeadingMoney(text: string): string {
   return text.replace(/^[+−-]?£[\d.,]+\s*(?:·\s*)?/, '').trim();
 }
 
+/** Quita las frases que repiten montos en libras (la tarjeta ya los muestra en la línea de dinero). */
+function withoutMoneySentences(text: string): string {
+  return text
+    .split(/(?<=\.)\s+/)
+    .filter((x) => !x.includes('£'))
+    .join(' ')
+    .trim();
+}
+
 /** Impacto en caja de una opción de dilema, siempre con signo explícito (o £0 si es neutro). */
 function cashImpact(n: number): string {
   return n === 0 ? fmtExact(0) : signed(n, fmtExact);
@@ -74,7 +83,9 @@ export function optionViews(game: Game, d: Decision): OptionView[] {
           .filter(Boolean)
           .join(' · ');
     const reaction = c?.reaction ? poundsInText(qualitative(c.reaction)) : '';
-    return { id: o.id, label: o.label, money, note, reaction: reaction && reaction !== note ? reaction : '' };
+    // El monto exacto ya va una vez en la línea de dinero: las frases del motor que lo repiten se omiten.
+    const text = money ? withoutMoneySentences(note) : note;
+    return { id: o.id, label: o.label, money, note: text, reaction: reaction && reaction !== text ? reaction : '' };
   });
 }
 

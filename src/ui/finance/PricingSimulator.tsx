@@ -214,7 +214,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
           max={ECONOMY.priceMax}
           step={P_STEP}
           onChange={setP}
-          hint={`Referencia ${TIERS[club.tier].code}: ${fmtPrice(TIERS[club.tier].refTicket)} (1,00x)`}
+          hint={Math.abs(p - 1) < 1e-9 ? `Es el precio de referencia de ${TIERS[club.tier].code}` : `Referencia ${TIERS[club.tier].code}: ${fmtPrice(TIERS[club.tier].refTicket)} (1,00x)`}
         />
         <Slider
           label="Descuento del abono"

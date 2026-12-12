@@ -14,9 +14,11 @@ function delta(n: number): string {
 export function RenewalAsk({ game, playerId }: { game: Game; playerId: number }) {
   const prev = getContractNegotiationPreview(game, playerId);
   if (!prev) return null;
+  // Sin montos: cada oferta de abajo ya muestra su sueldo exacto y la diferencia con lo de hoy.
+  const want = prev.ask > prev.currentWage * 1.005 ? 'Pide una suba' : prev.ask < prev.currentWage * 0.995 ? 'Aceptaría cobrar menos' : 'Pide seguir con el mismo sueldo';
   return (
     <p className="text-xs text-[#A1A1AA]">
-      Pide <b className="tabular-nums text-[#F5F5F7]">{fmtWeekly(prev.ask)}</b> · hoy cobra <span className="tabular-nums">{fmtWeekly(prev.currentWage)}</span>
+      <b className="text-[#F5F5F7]">{want}</b>
       {prev.starter ? ' · titular' : ''}
     </p>
   );

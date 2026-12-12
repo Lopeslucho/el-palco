@@ -174,7 +174,7 @@ export function Pill({ children, tone = 'neutral' }: { children: ReactNode; tone
     warn: 'bg-[#F59E0B]/15 text-[#F59E0B]',
     info: 'bg-[#38BDF8]/15 text-[#38BDF8]',
   };
-  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${tones[tone]}`}>{children}</span>;
 }
 
 /** Alto de la barra superior fija (sin la zona segura). Las subpantallas arrancan debajo. */
@@ -270,18 +270,18 @@ export function JumpTile({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="relative flex min-h-[76px] min-w-0 flex-col justify-between rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-2.5 text-left active:bg-[#2C2C2E] disabled:opacity-50"
+      className="relative flex min-h-[76px] min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-2.5 text-left active:bg-[#2C2C2E] disabled:opacity-50"
     >
-      <span className="flex min-w-0 items-center justify-between gap-1">
-        <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">{title}</span>
+      <span className="flex w-full min-w-0 items-center justify-between gap-1">
+        <span className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">{title}</span>
         {badge !== undefined && badge > 0 && (
           <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#EF4444] px-1.5 text-[11px] font-bold leading-none text-[#F5F5F7] tabular-nums">
             {badge > 99 ? '99+' : badge}
           </span>
         )}
       </span>
-      <span className="block truncate font-display text-lg font-bold leading-tight text-[#F5F5F7] tabular-nums">{value}</span>
-      {sub && <span className={`block truncate text-xs font-semibold tabular-nums ${color}`}>{sub}</span>}
+      <span className="block w-full truncate font-display text-lg font-bold leading-tight text-[#F5F5F7] tabular-nums">{value}</span>
+      {sub && <span className={`block w-full truncate text-xs font-semibold tabular-nums ${color}`}>{sub}</span>}
     </button>
   );
 }
@@ -292,7 +292,7 @@ export function JumpRow({ title, sub, count, onClick, tone }: { title: string; s
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-[56px] w-full min-w-0 items-center gap-2 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] px-3 text-left active:bg-[#2C2C2E]"
+      className="flex min-h-[52px] w-full min-w-0 items-center gap-2 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] px-3 text-left active:bg-[#2C2C2E]"
     >
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold text-[#F5F5F7]">{title}</span>

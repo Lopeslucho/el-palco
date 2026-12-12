@@ -102,6 +102,12 @@ export function PlayerRow({ p, flags, onOpen }: { p: Player; flags: RowFlags; on
  * Fila de lista de una línea con 5 datos: puesto (verde si es titular) | nombre · edad (+ÍDOLO) | OVR | moral |
  * sueldo semanal (rojo si es mal pago). Abre la ficha.
  */
+/** "Scott Ashby" → "S. Ashby": la lista entra a 320 px; el nombre completo va en la ficha. */
+function shortName(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  return parts.length < 2 ? name : `${parts[0]!.charAt(0)}. ${parts.slice(1).join(' ')}`;
+}
+
 export function PlayerLine({ p, flags, onOpen }: { p: Player; flags: RowFlags; onOpen: () => void }) {
   const lastYear = p.years <= 1 && !p.loanFrom;
   return (
@@ -118,7 +124,7 @@ export function PlayerLine({ p, flags, onOpen }: { p: Player; flags: RowFlags; o
         {POS_LABEL[p.pos]}
       </span>
       <span className="flex min-w-0 flex-1 items-center gap-1">
-        <span className="min-w-0 truncate text-sm font-semibold text-[#F5F5F7]">{p.name}</span>
+        <span className="min-w-0 truncate text-sm font-semibold text-[#F5F5F7]">{shortName(p.name)}</span>
         <span className={`shrink-0 text-xs tabular-nums ${lastYear ? 'text-[#F59E0B]' : 'text-[#A1A1AA]'}`}>{p.age}</span>
         {p.isIdol && <span className="shrink-0 rounded bg-[#F59E0B]/15 px-1 text-[9px] font-bold uppercase leading-4 text-[#F59E0B]">Ídolo</span>}
         {p.loanFrom && <span className="shrink-0 rounded bg-[#38BDF8]/15 px-1 text-[9px] font-bold uppercase leading-4 text-[#38BDF8]">Cedido</span>}
@@ -128,7 +134,7 @@ export function PlayerLine({ p, flags, onOpen }: { p: Player; flags: RowFlags; o
         <OvrEff ovr={p.ovr} eff={flags.eff} />
       </span>
       <MoraleDot morale={p.morale} />
-      <span className={`w-[68px] shrink-0 text-right text-xs tabular-nums ${p.underpaid ? 'font-semibold text-[#EF4444]' : 'text-[#F5F5F7]'}`}>{fmtMoney(p.wage)}</span>
+      <span className={`w-[60px] shrink-0 text-right text-xs tabular-nums ${p.underpaid ? 'font-semibold text-[#EF4444]' : 'text-[#F5F5F7]'}`}>{fmtMoney(p.wage)}</span>
     </button>
   );
 }

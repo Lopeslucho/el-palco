@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { userClub, type ClosingStep, type Game } from '../../engine';
 import { tint, type Act, type Say } from '../kit';
 import { ContractsStep } from './ContractsStep';
@@ -19,10 +18,6 @@ const STEPS: { id: ClosingStep; label: string }[] = [
  */
 export function ClosingWizard({ game, act, say }: { game: Game; act: Act; say: Say }) {
   const cl = game.closing;
-  const step = cl?.step;
-  useEffect(() => {
-    if (step) window.scrollTo({ top: 0 });
-  }, [step]);
   if (!cl) return null;
   const idx = STEPS.findIndex((s) => s.id === cl.step);
   const current = STEPS[idx];
@@ -30,27 +25,25 @@ export function ClosingWizard({ game, act, say }: { game: Game; act: Act; say: S
   const props = { game, cl, act, say };
 
   return (
-    <div className="min-w-0 text-[#F5F5F7]">
+    <div className="flex h-full min-h-0 min-w-0 flex-col text-[#F5F5F7]">
       <div
-        className="mb-3 rounded-xl border border-[#2C2C2E] px-3 py-2.5"
+        className="mb-2 shrink-0 rounded-xl border border-[#2C2C2E] px-3 py-2"
         style={{ backgroundImage: `linear-gradient(135deg, ${tint(u.primary, 0.2)}, ${tint(u.primary, 0.06)})` }}
       >
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
-          Cierre de la temporada <span className="tabular-nums">{cl.season}</span>
+        <div className="flex min-w-0 items-baseline justify-between gap-2">
+          <h1 className="min-w-0 truncate font-display text-lg font-bold uppercase leading-tight">
+            Paso <span className="tabular-nums">{idx + 1}</span>/<span className="tabular-nums">{STEPS.length}</span> · {current?.label}
+          </h1>
+          <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+            Cierre <span className="tabular-nums">T{cl.season}</span>
+          </span>
         </div>
-        <h1 className="font-display text-2xl font-bold uppercase leading-tight">
-          Paso <span className="tabular-nums">{idx + 1}</span> de <span className="tabular-nums">{STEPS.length}</span> · {current?.label}
-        </h1>
-        <ol className="mt-2 grid grid-cols-4 gap-1" aria-label="Pasos del cierre">
+        <ol className="mt-1.5 grid grid-cols-4 gap-1" aria-label="Pasos del cierre">
           {STEPS.map((s, i) => {
             const state = i < idx ? 'done' : i === idx ? 'current' : 'next';
             return (
-              <li key={s.id} aria-current={state === 'current' ? 'step' : undefined} className="min-w-0">
+              <li key={s.id} aria-current={state === 'current' ? 'step' : undefined} aria-label={`${s.label}${state === 'done' ? ' (hecho)' : ''}`} className="min-w-0">
                 <div className={`h-1 rounded-full ${state === 'next' ? 'bg-[#2C2C2E]' : 'bg-[#10B981]'}`} />
-                <div className={`mt-1 text-[10px] font-semibold uppercase leading-tight ${state === 'current' ? 'text-[#F5F5F7]' : 'text-[#A1A1AA]'}`}>
-                  <span className="block tabular-nums">{state === 'done' ? '✓' : i + 1}</span>
-                  <span className="block break-words">{s.label}</span>
-                </div>
               </li>
             );
           })}

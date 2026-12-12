@@ -20,13 +20,13 @@ import {
 } from '../../engine';
 import { fmtExact } from '../match/money';
 import { IdolTag } from '../soulTags';
-import { Btn, Card, Empty, Pill, type Act, type Say } from '../kit';
-import { Footer, SquadCount, fmtExactWeekly } from './parts';
+import { useState } from 'react';
+import { Btn, Empty, JumpRow, Pill, Screen, type Act, type Say } from '../kit';
+import { Footer, SquadCount, StepBody, StepList, fmtExactWeekly } from './parts';
 
 const RESPONSE_TONE = { Acepta: 'good', 'Lo duda': 'warn', Rechaza: 'bad' } as const;
 const RESPONSE_HINT = { Acepta: 'Acepta', 'Lo duda': 'Lo duda: puede irse', Rechaza: 'Rechaza: se va libre' } as const;
 const MOOD_TONE = { Contento: 'good', Conforme: 'neutral', Dolido: 'bad' } as const;
-const MANAGER_CARD_ID = 'cierre-contrato-dt';
 
 function years(o: ContractOptionPreview): string {
   return o.yearsMin === o.yearsMax ? `${o.yearsMin} años` : `${o.yearsMin}–${o.yearsMax} años`;
@@ -49,10 +49,7 @@ export function ContractsStep({ game, cl, act, say }: { game: Game; cl: ClosingS
       label="Primero: contrato del DT"
       sub="Renovar o cambiar antes de seguir"
       say={say}
-      onClick={() => {
-        document.getElementById(MANAGER_CARD_ID)?.scrollIntoView({ block: 'center' });
-        return { ok: false, message: `Decidí el contrato de ${u.manager.name}: renovar o cambiar de DT.` };
-      }}
+      onClick={() => ({ ok: false, message: `Decidí el contrato de ${u.manager.name}: renovar o cambiar de DT.` })}
     />
   ) : n > 0 ? (
     <Footer
@@ -70,35 +67,93 @@ export function ContractsStep({ game, cl, act, say }: { game: Game; cl: ClosingS
     <Footer label="Siguiente: Cantera" sub="Llega la camada juvenil" say={say} onClick={() => act((g) => advanceClosing(g))} />
   );
 
+  const [sel, setSel] = useState<number | null>(null);
+  const [idols, setIdols] = useState(false);
+  const selected = sel === null ? undefined : cl.expired.find((p) => p.id === sel);
+  const retired = cl.retiredIdols ?? [];
+  const tributesLeft = retired.filter((r) => !r.tribute).length;
+
   return (
     <>
-      <Card title="Plantel" right={<SquadCount n={u.squad.length} />}>
-        <p className="text-sm text-[#F5F5F7]">
-          {n + (cl.managerExpired ? 1 : 0) === 0
-            ? 'No quedan contratos por decidir.'
-            : 'Los vencidos no cuentan en el plantel hasta que renueven. Mirá la respuesta de cada uno antes de ofrecer: si rechaza, se va libre.'}
-        </p>
-        {full && n > 0 && <p className="mt-1 text-xs text-[#F59E0B]">Plantel completo ({PLAYERS.maxSquad}): no se puede renovar a nadie más.</p>}
-      </Card>
+      <StepBody>
+        <section className="shrink-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-2">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <h2 className="truncate font-display text-sm font-semibold uppercase tracking-wider text-[#A1A1AA]">Contratos vencidos ({n})</h2>
+            <SquadCount n={u.squad.length} />
+          </div>
+          <p className="mt-0.5 line-clamp-2 text-xs text-[#F5F5F7]">
+            {n + (cl.managerExpired ? 1 : 0) === 0
+              ? 'No quedan contratos por decidir.'
+              : full && n > 0
+                ? `Plantel completo (${PLAYERS.maxSquad}): no se puede renovar a nadie más.`
+                : 'Tocá cada jugador para ver su respuesta antes de ofrecer. Si rechaza, se va libre.'}
+          </p>
+        </section>
 
-      {cl.managerExpired && <ManagerCard game={game} act={act} say={say} />}
+        {cl.managerExpired && <ManagerCard game={game} act={act} say={say} />}
 
-      {(cl.retiredIdols?.length ?? 0) > 0 && (
-        <Card title="Ídolos que se retiran">
-          {cl.retiredIdols!.map((r) => (
+        {retired.length > 0 && (
+          <JumpRow
+            title="Ídolos que se retiran"
+            sub={tributesLeft > 0 ? `${tributesLeft} sin partido homenaje` : 'Homenajes jugados'}
+            count={tributesLeft}
+            tone={tributesLeft > 0 ? 'warn' : undefined}
+            onClick={() => setIdols(true)}
+          />
+        )}
+
+        {n > 0 && (
+          <StepList label="Contratos vencidos">
+            {cl.expired.map((p) => (
+              <li key={p.id}>
+                <ExpiredRow game={game} p={p} onOpen={() => setSel(p.id)} />
+              </li>
+            ))}
+          </StepList>
+        )}
+      </StepBody>
+      {footer}
+
+      {idols && (
+        <Screen title="Ídolos que se retiran" onBack={() => setIdols(false)} backLabel="Contratos">
+          {retired.map((r) => (
             <TributeRow key={r.playerId} game={game} r={r} act={act} say={say} />
           ))}
-        </Card>
+        </Screen>
       )}
-
-      <Card title={`Contratos vencidos (${n})`}>
-        {n === 0 && <Empty>No queda ninguno por decidir.</Empty>}
-        {cl.expired.map((p) => (
-          <ExpiredPlayer key={p.id} game={game} p={p} full={full} act={act} say={say} />
-        ))}
-      </Card>
-      {footer}
+      {selected && (
+        <Screen title={selected.name} onBack={() => setSel(null)} backLabel="Contratos" scroll>
+          <ExpiredPlayer game={game} p={selected} full={full} act={act} say={say} />
+        </Screen>
+      )}
     </>
+  );
+}
+
+/** Fila compacta de un vencido: abre la pantalla de renovación con la respuesta de cada oferta. */
+function ExpiredRow({ game, p, onOpen }: { game: Game; p: Player; onOpen: () => void }) {
+  const prev = getContractNegotiationPreview(game, p.id);
+  const best = prev?.options.find((o) => o.response === 'Acepta') ?? prev?.options[0];
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`Decidir el contrato de ${p.name}`}
+      className="flex min-h-[56px] w-full min-w-0 items-center gap-2 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] px-2.5 text-left active:bg-[#2C2C2E]"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate text-sm font-semibold">{p.name}</span>
+          {p.isIdol && <IdolTag />}
+        </span>
+        <span className="block truncate text-[11px] tabular-nums text-[#A1A1AA]">
+          {p.pos} · {p.age} años · OVR {p.ovr}
+          {prev ? ` · pide ${fmtExactWeekly(prev.ask)}` : ''}
+        </span>
+      </span>
+      {best && <Pill tone={RESPONSE_TONE[best.response]}>{prev?.starter ? 'Titular' : best.response}</Pill>}
+      <span aria-hidden className="shrink-0 text-lg text-[#A1A1AA]">›</span>
+    </button>
   );
 }
 
@@ -134,15 +189,15 @@ function ManagerCard({ game, act, say }: { game: Game; act: Act; say: Say }) {
   const m = userClub(game).manager;
   const blocked = game.soul.managerRenewBlocked;
   return (
-    <section id={MANAGER_CARD_ID} className="mb-3 min-w-0 scroll-mt-20 rounded-xl border border-[#F59E0B]/50 bg-[#1C1C1E] p-3">
-      <div className="mb-2 flex items-center justify-between gap-2">
+    <section className="shrink-0 min-w-0 rounded-xl border border-[#F59E0B]/50 bg-[#1C1C1E] px-3 py-2">
+      <div className="mb-1 flex items-center justify-between gap-2">
         <h2 className="truncate font-display text-sm font-semibold uppercase tracking-wider text-[#A1A1AA]">Contrato del DT</h2>
         <Pill tone="warn">Vencido</Pill>
       </div>
       <p className="text-sm">
         <span className="font-semibold">{m.name}</span> · <span className="tabular-nums">{m.age}</span> años · {m.style}
       </p>
-      <p className="mb-2 text-xs tabular-nums text-[#A1A1AA]">
+      <p className="mb-1.5 text-xs tabular-nums text-[#A1A1AA]">
         C {m.C} · M {m.M} · S {m.S} · potencial {m.pot}
       </p>
       <div className="grid grid-cols-2 gap-2">
@@ -154,7 +209,7 @@ function ManagerCard({ game, act, say }: { game: Game; act: Act; say: Say }) {
             <p className="mt-1 text-[11px] leading-snug text-[#F59E0B]">No quiere renovar: le negaste el permiso para irse y la relación sigue rota.</p>
           ) : (
             <p className="mt-1 text-[11px] leading-snug text-[#A1A1AA]">
-              Sigue <span className="tabular-nums">{MANAGER.renewYears}</span> años con los mismos atributos y la confianza que tiene hoy.
+              Sigue <span className="tabular-nums">{MANAGER.renewYears}</span> años, mismos atributos.
             </p>
           )}
         </div>
@@ -163,7 +218,7 @@ function ManagerCard({ game, act, say }: { game: Game; act: Act; say: Say }) {
             Cambiar DT
           </Btn>
           <p className="mt-1 text-[11px] leading-snug text-[#A1A1AA]">
-            Se va sin costo. Asume un DT nuevo de la división por <span className="tabular-nums">{MANAGER.contractYears}</span> años, con estilo propio y confianza de recién llegado.
+            Sin costo. Llega uno nuevo por <span className="tabular-nums">{MANAGER.contractYears}</span> años.
           </p>
         </div>
       </div>
@@ -175,7 +230,7 @@ function ExpiredPlayer({ game, p, full, act, say }: { game: Game; p: Player; ful
   const prev = getContractNegotiationPreview(game, p.id);
   const idolWarn = getIdolExitWarning(game, p.id);
   return (
-    <div className="mb-3 rounded-lg border border-[#2C2C2E] bg-[#121212]/60 p-2">
+    <div className="min-w-0">
       <div className="flex min-w-0 items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold">{p.name}</div>
@@ -188,9 +243,9 @@ function ExpiredPlayer({ game, p, full, act, say }: { game: Game; p: Player; ful
           {prev?.starter && <Pill tone="info">Titular</Pill>}
         </div>
       </div>
-      <div className="mb-2 mt-1 text-xs tabular-nums text-[#A1A1AA]">
-        Cobraba {fmtExactWeekly(p.wage)}
-        {prev ? ` · pide ${fmtExactWeekly(prev.ask)}` : ''}
+      <div className="mb-2 mt-1 text-xs text-[#A1A1AA]">
+        {prev ? (prev.ask > p.wage * 1.005 ? 'Pide una suba' : prev.ask < p.wage * 0.995 ? 'Aceptaría cobrar menos' : 'Pide seguir con el mismo sueldo') : ''}
+        {' · cada oferta muestra la diferencia con lo que cobraba.'}
       </div>
       {prev ? (
         <ul className="space-y-1.5">

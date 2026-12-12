@@ -210,7 +210,7 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 ## Reglas de Fase 2B (UI móvil)
 
 - **Motor congelado:** la UI solo lee selectores (`getUrgentDecisions`, `getFfpStatus`, `getFanCapBreakdown`, `getPricingSimulation`, `getContractNegotiationPreview`, `getDecisionConsequences`, `getLiveStandingsAtMinute`) y muta con acciones del motor sobre un clon (`act`).
-- **Shell:** barra superior fija de 52 px (`N# · Pos°`, `Sem X/52`, caja, aprobación con punto de color, campana de noticias, Ajustes); botón contextual de 48 px; 5 pestañas de 56 px + safe area (Club, Plantel, Mercado, Finanzas, Tabla) con insignias solo de pendientes reales.
+- **Shell:** ver "Reglas de UI limpia" (reemplaza la barra de 52 px y la campana).
 - **Ajustes:** Guardar ahora, velocidad de partido por defecto (`3s | Instantáneo`, en `localStorage`), Exportar/Importar JSON, respaldo Gist privado (token e ID solo en el dispositivo) y **Reiniciar partida** con doble confirmación.
 - **Paleta fija:** fondo `#121212`, tarjetas `#1C1C1E`, bordes `#2C2C2E`, texto `#F5F5F7` / `#A1A1AA`; estados solo verde `#10B981`, ámbar `#F59E0B`, rojo `#EF4444`, azul `#38BDF8`. `tabular-nums` en todo número.
 - **Reglas duras:** sin scroll horizontal a 360 px, tablas de 5 columnas como máximo, controles de 44×44 px o más, sin popups informativos con solo "OK".
@@ -229,3 +229,16 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - **Robo de DT:** una vez por temporada desde un club 1–2 divisiones arriba. Negar (confianza −25, no renueva hasta recuperarla en 75), Blindar (costo en `managerOut`, +1 año y promesa de aprobar un pedido en la próxima ventana) o Cobrar la cláusula (entra en `managerIn`; 1,5–2,5× el sueldo restante, con sueldo de referencia = 5 % del ingreso) y elegir reemplazo.
 - **UI de decisiones:** cada opción de dilema muestra el impacto en caja una sola vez y con signo (`+£`, `−£` o `£0`); ninguna tarjeta marca la opción por defecto (el aviso general del botón Continuar sigue explicando que lo que vence se resuelve solo).
 - **Guardado:** los campos nuevos de `Player` son opcionales (ausente = valor por defecto) para que el ida y vuelta por JSON quede idéntico; la migración solo estima temporadas como titular en partidas anteriores a la Fase 3.
+
+## Reglas de UI limpia (pantallas fijas, rama `claude/ui-limpia`)
+
+- **Sin scroll:** a 360×800 y 320×700, toda pantalla, subpantalla, ficha y flujo entra en el alto visible. Solo se desplazan: la lista del Plantel, Tabla → Liga, Tabla → Historial y Noticias (marcadas con `data-scroll="allowed"` o `Screen scroll`). En el cierre (pasos 2–3) y el relato del partido solo se desplaza la lista interna (`data-scroll-body="list"`).
+- **Saltos de pantalla:** lo que no entra va a una subpantalla `Screen` a pantalla completa con cabecera fija "← Volver + título" y pie fijo; se usan `JumpTile` (2×2) y `JumpRow` (filas de salto). Nada de hojas que tapan a medias.
+- **Shell:** barra superior de 48 px (`N# · Pos°`, `Sem X/52`, caja ámbar en negativo y roja pulsante en Administración, aprobación con punto, Ajustes); botón contextual de 48 px ("Resolver pendientes (N)" o Jugar/Avanzar/Saltar a Fecha 1/Iniciar cierre) y 5 pestañas de 56 px, ocultos dentro de las subpantallas. Alto con `100vh` de respaldo y `100dvh` donde exista.
+- **Flujo de decisiones:** de a una, "← Pausar" + "Pendiente X/N" + categoría; tarjeta con el dinero una sola vez; al resolver la última vuelve a Club. Mercado y Sponsors reutilizan el mismo flujo filtrado por tipo.
+- **Club:** estadio compacto con nombre, próximo partido (escudo, local/visitante, OVR vs OVR, CLÁSICO, 3s | Inst.) y 2×2: Director técnico, Estadio y obras, Pendientes y Noticias (último resultado, alertas y boicot).
+- **Finanzas / Mercado / Tabla / Plantel:** panel de solvencia + 4 saltos; franja de mercado + directiva + 4 saltos; Copa y Continental sin scroll (premios y clubes en subpantallas); lista del Plantel de 5 datos por fila con filtros y ficha sin scroll.
+- **Partido en vivo:** marcador compacto y pestañas Relato | Tabla (fechas finales) | Desglose | Caja; al terminar abre en Desglose.
+- **Cierre y Game Over:** encabezado de paso de una línea, cuerpo fijo y botón al pie; detalles (FFP, premios, ídolos, renovación, trofeos, carrera, logros, récords) en subpantallas.
+- **Montos:** cada importe aparece una vez por pantalla; si la línea de dinero de una opción ya lo dice, se omiten las frases del motor que lo repiten. Nunca "(POR DEFECTO)".
+- **Verificación visual:** navegador sin interfaz a 360×800 y 320×700 sobre ~50 pantallas: sin scroll vertical fuera de las vistas permitidas, sin scroll horizontal y controles de 44×44 o más.

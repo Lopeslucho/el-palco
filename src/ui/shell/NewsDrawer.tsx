@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { APPROVAL, approvalBand, getUrgentDecisions, userClub, type Game, type NewsItem, type UrgentItem, type Urgency } from '../../engine';
 import { Empty, Screen } from '../kit';
+import { ResultLine, lastUserResults } from '../club/LastResult';
 
 export type NewsCategory = 'partidos' | 'mercado' | 'club';
 type Filter = 'todas' | NewsCategory;
@@ -93,8 +94,20 @@ export function NewsScreen({ game, onClose }: { game: Game; onClose: () => void 
     [game.news, filter],
   );
 
+  const results = useMemo(() => lastUserResults(game), [game]);
+
   return (
     <Screen title="Noticias" backLabel="Club" onBack={onClose} scroll>
+      {results.length > 0 && (
+        <section aria-label="Último resultado" className="mb-3">
+          <h3 className="mb-1 font-display text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">Último resultado</h3>
+          <div className="space-y-2 rounded-lg border border-[#2C2C2E] bg-[#1C1C1E] px-2.5 py-2">
+            {results.map((r) => (
+              <ResultLine key={r.key} r={r} />
+            ))}
+          </div>
+        </section>
+      )}
       {alerts.length > 0 && (
         <section aria-label="Alertas y pendientes" className="mb-3">
           <h3 className="mb-1 font-display text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">Alertas y pendientes</h3>
