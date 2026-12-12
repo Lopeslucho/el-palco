@@ -136,6 +136,8 @@ export interface Player {
   loanShare: number;
   /** Club al que está cedido (solo jugadores en `Club.loanedOut`). */
   loanTo?: string | null;
+  /** Parte del sueldo que cubre el club destino de una cesión saliente (partidas viejas: sin campo = PLAYERS.loanWageShare). */
+  loanCover?: number;
   /** Puesto en venta por el presidente. */
   transferListed?: boolean;
   youth: boolean;

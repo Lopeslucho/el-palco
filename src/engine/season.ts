@@ -5,6 +5,7 @@ import {
   CALENDAR,
   ECONOMY,
   FFP,
+  LOANS,
   MANAGER,
   PLAYERS,
   TIERS,
@@ -83,6 +84,7 @@ import {
 import { addDecision, addNews, addResult, clamp, club as getClub, fmtMoney, sortTable, standings, userClub } from './util';
 import { finishUserMatch, injurySnapshot, liveFixture, startLiveMatchday, timelineSide } from './timeline';
 import { wRef } from './valuation';
+import { getLoanOutStatus, loanBlockMessage } from './loans';
 import { maybeDilemma, resolveDilemma } from './dilemmas';
 import {
   afterClassic,
@@ -93,6 +95,7 @@ import {
   contradictionPenalty,
   coolSportingRival,
   idolExitPenalty,
+  idolLoanPenalty,
   idolMoraleDamping,
   idolSeasonEnd,
   maybePoaching,
@@ -945,12 +948,13 @@ function beginClosing(g: Game, auto: boolean): void {
   }
 }
 
-/** Paso 2 (plantel): evolución, retiros y vencimientos. Los juveniles cedidos se desarrollan afuera y vuelven. */
+/** Paso 2 (plantel): evolución, retiros y vencimientos. Los cedidos se desarrollan afuera y vuelven; su contrato corre igual. */
 function closingSquad(g: Game, auto: boolean): void {
   const cl = g.closing as ClosingState;
   for (const c of Object.values(g.clubs)) {
     for (const p of loansOut(c)) {
       p.loanTo = null;
+      delete p.loanCover;
       c.squad.push(p);
     }
     if (c.loanedOut) c.loanedOut = [];
@@ -1310,27 +1314,25 @@ export function loanOutCount(c: Club): number {
 }
 
 /**
- * Cede un juvenil (hasta 22 años) a otro club hasta el cierre de la temporada.
- * No ocupa cupo del plantel; el club sigue pagando la parte del sueldo que no cubre el que lo recibe.
+ * Cede a un jugador del plantel (cualquier edad) hasta el cierre de la temporada, si hay un club interesado en la ventana.
+ * No ocupa cupo del plantel; el club sigue pagando la parte del sueldo que no cubre el destino. Sin repesca.
+ * Costos: titular → confianza del DT; mayor de 22 → su moral; ídolo → la mitad del golpe a la hinchada de venderlo.
  */
 export function loanOutPlayer(g: Game, playerId: number): ActionResult {
   const u = userClub(g);
-  const p = u.squad.find((x) => x.id === playerId);
-  if (!p) return { ok: false, message: 'El jugador no está en el plantel.' };
-  if (p.loanFrom) return { ok: false, message: 'Es un cedido: no se puede volver a ceder.' };
-  if (p.age > PLAYERS.loanOutMaxAge) return { ok: false, message: `Solo se ceden juveniles de hasta ${PLAYERS.loanOutMaxAge} años.` };
-  if (p.years <= 1) return { ok: false, message: 'Su contrato vence esta temporada: no se puede ceder.' };
-  if (!inWindow(g.week)) return { ok: false, message: 'Las cesiones se acuerdan en las ventanas (semanas 1–4 y 24–27).' };
-  if (loanOutCount(u) >= PLAYERS.maxLoansOut) return { ok: false, message: `Ya tenés ${PLAYERS.maxLoansOut} juveniles cedidos.` };
-  if (u.squad.length <= PLAYERS.minSquad) return { ok: false, message: `El plantel no puede bajar de ${PLAYERS.minSquad}.` };
-  // Lo recibe un club de la misma división o de una inferior, que le da minutos.
-  const tiers = TIER_LIST.filter((t) => t >= u.tier);
-  const dest = shuffle(g.rng, tiers.flatMap((t) => g.divisions[t]).filter((id) => id !== u.id))[0];
-  if (!dest) return { ok: false, message: 'Ningún club lo puede recibir.' };
+  const { block, offer } = getLoanOutStatus(g, playerId);
+  if (block || !offer) return { ok: false, message: loanBlockMessage(block ?? 'Sin interesados') };
+  const p = u.squad.find((x) => x.id === playerId) as Player;
   u.squad.splice(u.squad.indexOf(p), 1);
-  p.loanTo = dest;
+  p.loanTo = offer.destId;
+  p.loanCover = offer.share;
+  p.transferListed = false;
   u.loanedOut = [...loansOut(u), p];
-  return { ok: true, message: `${p.name} sale cedido a ${getClub(g, dest).name} hasta fin de temporada.` };
+  if (offer.starter) u.manager.confidence = clamp(u.manager.confidence - LOANS.starterConfidenceHit, 0, 100);
+  if (offer.moraleDrop) p.morale = clamp(p.morale - LOANS.adultMoraleHit, 0, 100);
+  if (offer.idol) idolLoanPenalty(g, p);
+  const dest = getClub(g, offer.destId).name;
+  return { ok: true, message: `${p.name} sale cedido a ${dest} hasta fin de temporada: cubren el ${Math.round(offer.share * 100)} % del sueldo.` };
 }
 
 export function improvePlayerContract(g: Game, playerId: number): ActionResult {

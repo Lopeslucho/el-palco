@@ -5,7 +5,7 @@
  * Todo afecta solo al club del usuario y todo el azar sale de sub-semillas aisladas (`soulRng`).
  */
 import { chance, int, range } from './rng';
-import { CALENDAR, MANAGER, SOUL, TIERS, type Tier } from './tiers.config';
+import { CALENDAR, LOANS, MANAGER, SOUL, TIERS, type Tier } from './tiers.config';
 import type {
   AwardKind,
   AwardWinner,
@@ -326,12 +326,27 @@ export function idolExitPenalty(g: Game, p: Player, exit: Legend['exit']): numbe
     return 0;
   }
   const u = userClub(g);
-  const [lo, hi] = SOUL.idols.exitApproval;
-  const hit = Math.round(lo + (hi - lo) * clamp(p.seasonsAtClub / 10, 0, 1));
+  const hit = Math.round(idolExitHit(p));
   u.approval = clamp(u.approval - hit, 0, 100);
   for (const q of u.squad) if (q.id !== p.id) q.morale = clamp(q.morale + SOUL.idols.exitMorale, 0, 100);
   if (exit !== 'activo') upsertLegend(g, p, exit);
   addNews(g, `La salida de ${p.name}, ídolo del club, golpea a la hinchada y tensa el vestuario.`);
+  return hit;
+}
+
+/** Golpe a la aprobación por la salida de un ídolo que quiere quedarse (sin redondear). */
+export function idolExitHit(p: Player): number {
+  const [lo, hi] = SOUL.idols.exitApproval;
+  return lo + (hi - lo) * clamp(p.seasonsAtClub / 10, 0, 1);
+}
+
+/** Ceder a un ídolo que quiere quedarse: la mitad del golpe a la hinchada que venderlo; sigue siendo del club. */
+export function idolLoanPenalty(g: Game, p: Player): number {
+  if (!idolWantsToStay(p)) return 0;
+  const u = userClub(g);
+  const hit = Math.round(idolExitHit(p) * LOANS.idolApprovalShare);
+  u.approval = clamp(u.approval - hit, 0, 100);
+  addNews(g, `La hinchada no entiende la cesión de ${p.name}, ídolo del club.`);
   return hit;
 }
 

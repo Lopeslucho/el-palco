@@ -8,6 +8,7 @@ import {
   AI,
   CALENDAR,
   ECONOMY,
+  LOANS,
   PLAYERS,
   TIERS,
   advanceSeason,
@@ -103,7 +104,7 @@ describe('(b) Cesiones entrantes y salientes', () => {
     expect(u.squad.filter((p) => p.loanFrom).length).toBe(PLAYERS.maxLoansIn);
   });
 
-  it('hasta 6 juveniles cedidos afuera, sin ocupar cupo, con medio sueldo, y vuelven al cierre', () => {
+  it('hasta 6 juveniles cedidos afuera, sin ocupar cupo, con el sueldo repartido, y vuelven al cierre', () => {
     // En N5: un descenso no termina la partida, así la temporada siempre cierra.
     const g = createCareer({ seed: 13, tier: 5 });
     const u = userClub(g);
@@ -123,11 +124,14 @@ describe('(b) Cesiones entrantes y salientes', () => {
     expect(loanOutCount(u)).toBe(PLAYERS.maxLoansOut);
     // Fuera del cupo del plantel: liberan 6 lugares.
     expect(u.squad.length).toBe(PLAYERS.maxSquad - PLAYERS.maxLoansOut);
-    const saved = kids.slice(0, PLAYERS.maxLoansOut).reduce((s, p) => s + p.wage * PLAYERS.loanWageShare, 0);
+    // El destino cubre entre el 30 % y el 60 % del sueldo de cada juvenil; el resto se sigue pagando.
+    const [lo, hi] = LOANS.cover.juvenil;
+    for (const p of loansOut(u)) {
+      expect(p.loanCover as number).toBeGreaterThanOrEqual(lo);
+      expect(p.loanCover as number).toBeLessThanOrEqual(hi);
+    }
+    const saved = loansOut(u).reduce((s, p) => s + p.wage * (p.loanCover as number), 0);
     expect(wagesBefore - weeklyWages(u)).toBeCloseTo(saved, 6);
-    // Un mayor de 22 no se puede ceder.
-    const veteran = u.squad.find((p) => p.age > PLAYERS.loanOutMaxAge && !p.loanFrom) as Player;
-    expect(loanOutPlayer(g, veteran.id).ok).toBe(false);
     // Al cierre de la temporada vuelven al plantel, un año más grandes.
     const ages = new Map(loansOut(u).map((p) => [p.id, p.age]));
     advanceSeason(g);
