@@ -3,7 +3,8 @@
  */
 import { CALENDAR, CONTINENTAL, ECONOMY, TIERS, continentalReached, fmtMoney, positionOf, userClub, type Game } from '../../engine';
 import { Crest } from '../Crest';
-import { Card, Empty, Pill } from '../kit';
+import { useState } from 'react';
+import { Card, Empty, JumpRow, Pill, Screen } from '../kit';
 import { VENUE_LABEL, userView } from './zones';
 
 /** Rondas de la Copa Nacional (mismos nombres que el motor usa en los resultados). */
@@ -39,7 +40,7 @@ function Ladder({ caption, rows }: { caption: string; rows: { label: string; wee
       <tbody>
         {rows.map((r) => (
           <tr key={r.label} className={`border-b border-[#2C2C2E]/50 ${r.mark === 'next' ? 'bg-[#38BDF8]/10' : ''}`}>
-            <th scope="row" className="h-9 text-left font-normal">
+            <th scope="row" className="h-8 text-left font-normal">
               <span className="flex min-w-0 items-center gap-1.5">
                 <span aria-hidden="true" className={`w-3 shrink-0 text-center text-xs ${MARK_COLOR[r.mark]}`}>
                   {MARK_ICON[r.mark]}
@@ -137,9 +138,8 @@ export function NationalCupCard({ game }: { game: Game }) {
             </div>
           );
         })}
-        {alive && <p className="mt-2 text-xs text-[#A1A1AA]">El rival se sortea al jugarse la ronda. Los empates se definen por penales.</p>}
         <Ladder caption="Premios de la Copa Nacional por ronda ganada" rows={rows} />
-        <p className="mt-1 text-[11px] text-[#A1A1AA]">Premio por ganar cada ronda. Juegan los 120 clubes; semifinal y final, en la semana {CALENDAR.cupWeeks[CALENDAR.cupWeeks.length - 1]}.</p>
+        <p className="mt-1 text-[11px] text-[#A1A1AA]">Premio por ronda ganada. Rival por sorteo; empates por penales.</p>
       </Card>
     </>
   );
@@ -163,7 +163,7 @@ export function ContinentalCard({ game }: { game: Game }) {
           </p>
           <PrizeLadder game={game} />
         </Card>
-        {cc && <Entrants game={game} />}
+        {cc && <EntrantsJump game={game} />}
       </>
     );
   }
@@ -202,7 +202,7 @@ export function ContinentalCard({ game }: { game: Game }) {
         ) : (
           <ul className="divide-y divide-[#2C2C2E]/60">
             {ties.map((t, i) => (
-              <li key={i} className="flex min-h-[44px] items-center gap-2 py-1">
+              <li key={i} className="flex min-h-[36px] items-center gap-2 py-0.5">
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm">{t.rival}</div>
                   <div className="truncate text-[11px] tabular-nums text-[#A1A1AA]">
@@ -221,11 +221,9 @@ export function ContinentalCard({ game }: { game: Game }) {
           </ul>
         )}
         <PrizeLadder game={game} />
-        <p className="mt-1 text-[11px] text-[#A1A1AA]">
-          Aprobación +{CONTINENTAL.approvalChampion} al campeón y +{CONTINENTAL.approvalSemis} a semifinalistas y finalista. Cada partido resta {CONTINENTAL.fatigue.toLocaleString('es-AR')} de físico en la fecha de liga de esa semana.
-        </p>
+        <p className="mt-1 text-[11px] text-[#A1A1AA]">Cada partido resta físico en la fecha de liga de esa semana.</p>
       </Card>
-      <Entrants game={game} />
+      <EntrantsJump game={game} />
     </>
   );
 }
@@ -252,6 +250,23 @@ function PrizeLadder({ game }: { game: Game }) {
         <span className="text-[#A1A1AA]">Campeón (total)</span>
         <span className="font-semibold tabular-nums">{fmtMoney(champion)}</span>
       </div>
+    </>
+  );
+}
+
+/** Fila de salto a la lista de clubes de la liga en la copa (subpantalla). */
+function EntrantsJump({ game }: { game: Game }) {
+  const [open, setOpen] = useState(false);
+  const cc = game.continentalCup;
+  if (!cc) return null;
+  return (
+    <>
+      <JumpRow title="Clubes de la liga en la copa" sub="Ronda a la que llegó cada uno" count={cc.entrants.length} onClick={() => setOpen(true)} />
+      {open && (
+        <Screen title="Clubes en la Continental" onBack={() => setOpen(false)} backLabel="Tabla">
+          <Entrants game={game} />
+        </Screen>
+      )}
     </>
   );
 }

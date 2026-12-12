@@ -44,12 +44,12 @@ const ICONS: Record<Tab, ReactNode> = {
   ),
 };
 
-/** Barra inferior fija de 5 pestañas con insignias numéricas de pendientes. Alto 56 px + zona segura (la ContinueBar se apoya encima). */
+/** Barra inferior fija de 5 pestañas con insignias numéricas de pendientes. Alto 56 px + zona segura; solo en las 5 pestañas raíz. */
 export function BottomNav({ tab, onTab, badges }: { tab: Tab; onTab: (t: Tab) => void; badges: Partial<Record<Tab, number>> }) {
   return (
     <nav
       aria-label="Secciones"
-      className="fixed bottom-0 left-1/2 z-20 grid w-full max-w-[480px] -translate-x-1/2 grid-cols-5 bg-[#121212]/95 shadow-[0_-1px_0_#2C2C2E] pb-[env(safe-area-inset-bottom)] backdrop-blur"
+      className="z-20 grid shrink-0 grid-cols-5 bg-[#121212] pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_#2C2C2E]"
     >
       {TABS.map((t) => {
         const active = tab === t.id;

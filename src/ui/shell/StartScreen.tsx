@@ -127,7 +127,7 @@ export function StartScreen({ onStart, onError, toast }: { onStart: (g: Game) =>
       <p className="text-center text-[11px] text-[#A1A1AA] tabular-nums">Semilla {seed}</p>
 
       {toast && (
-        <div role="status" className="fixed left-1/2 top-3 z-50 w-[calc(100%-24px)] max-w-[456px] -translate-x-1/2 rounded-lg border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-2 text-sm text-[#F59E0B] shadow-lg">
+        <div role="status" className="fixed inset-x-0 top-3 z-50 mx-auto w-[calc(100%-24px)] max-w-[456px] rounded-lg border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-2 text-sm text-[#F59E0B] shadow-lg">
           {toast}
         </div>
       )}

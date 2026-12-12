@@ -18,6 +18,12 @@ export interface TabProps {
   say: Say;
   /** Navega a otra pestaña (por ejemplo, desde una decisión urgente). */
   goTo: (tab: Tab) => void;
+  /** Lanza el flujo de decisiones uno por uno. */
+  openFlow: () => void;
+  /** Abre la subpantalla de Noticias (y la marca como leída). */
+  openNews: () => void;
+  /** Noticias sin leer (para la insignia del botón Noticias en Club). */
+  unread: number;
 }
 
 /**
@@ -171,33 +177,138 @@ export function Pill({ children, tone = 'neutral' }: { children: ReactNode; tone
   return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${tones[tone]}`}>{children}</span>;
 }
 
-/** Hoja inferior modal (drawer). Cierra con Escape o tocando el fondo. */
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+/** Alto de la barra superior fija (sin la zona segura). Las subpantallas arrancan debajo. */
+export const HEADER_H = 48;
+
+/**
+ * Subpantalla de salto limpio: ocupa toda la pantalla debajo de la barra superior (tapa el botón principal y las
+ * pestañas), con encabezado fijo "← Volver" + título. El cuerpo es fijo (0 scroll) salvo en las vistas de lista
+ * marcadas con `scroll`; `footer` deja los botones de acción fijos abajo.
+ */
+export function Screen({
+  title,
+  onBack,
+  backLabel = 'Volver',
+  children,
+  footer,
+  scroll = false,
+  right,
+}: {
+  title: string;
+  onBack: () => void;
+  backLabel?: string;
+  children: ReactNode;
+  footer?: ReactNode;
+  scroll?: boolean;
+  right?: ReactNode;
+}) {
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onBack();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
-  if (!open) return null;
+  }, [onBack]);
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60" onClick={onClose} role="presentation">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className="max-h-[85dvh] w-full max-w-[480px] overflow-y-auto rounded-t-2xl border-t border-[#2C2C2E] bg-[#1C1C1E] p-3 pb-[max(12px,env(safe-area-inset-bottom))]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="truncate font-display text-lg font-bold uppercase">{title}</h2>
-          <Btn tone="ghost" onClick={onClose} ariaLabel="Cerrar">
-            ✕
-          </Btn>
-        </div>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      data-screen={title}
+      className="fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-[480px] flex-col bg-[#121212] text-[#F5F5F7]"
+      style={{ top: `calc(${HEADER_H}px + env(safe-area-inset-top))` }}
+    >
+      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-[#2C2C2E] bg-[#121212] pr-2">
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-[#38BDF8] active:bg-white/10"
+        >
+          <span aria-hidden>←</span>
+          <span>{backLabel}</span>
+        </button>
+        <h2 className="min-w-0 flex-1 truncate font-display text-lg font-bold uppercase leading-none">{title}</h2>
+        {right}
+      </div>
+      <div data-scroll-body={scroll ? 'allowed' : 'fixed'} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 tabular-nums">
         {children}
       </div>
+      {footer && <div className="shrink-0 border-t border-[#2C2C2E] bg-[#121212] px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2">{footer}</div>}
     </div>
+  );
+}
+
+/** Compatibilidad: una "hoja" ahora es un salto a subpantalla completa con "← Volver". */
+export function Sheet({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
+  if (!open) return null;
+  return (
+    <Screen title={title} onBack={onClose} footer={footer}>
+      {children}
+    </Screen>
+  );
+}
+
+/** Botón grande de salto a una subpantalla: rótulo, dato principal y una línea de estado. */
+export function JumpTile({
+  title,
+  value,
+  sub,
+  tone,
+  badge,
+  onClick,
+  disabled,
+}: {
+  title: string;
+  value: ReactNode;
+  sub?: ReactNode;
+  tone?: 'good' | 'bad' | 'warn' | 'info';
+  badge?: number;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  const color = tone === 'good' ? 'text-[#10B981]' : tone === 'bad' ? 'text-[#EF4444]' : tone === 'warn' ? 'text-[#F59E0B]' : tone === 'info' ? 'text-[#38BDF8]' : 'text-[#A1A1AA]';
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="relative flex min-h-[76px] min-w-0 flex-col justify-between rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-2.5 text-left active:bg-[#2C2C2E] disabled:opacity-50"
+    >
+      <span className="flex min-w-0 items-center justify-between gap-1">
+        <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">{title}</span>
+        {badge !== undefined && badge > 0 && (
+          <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#EF4444] px-1.5 text-[11px] font-bold leading-none text-[#F5F5F7] tabular-nums">
+            {badge > 99 ? '99+' : badge}
+          </span>
+        )}
+      </span>
+      <span className="block truncate font-display text-lg font-bold leading-tight text-[#F5F5F7] tabular-nums">{value}</span>
+      {sub && <span className={`block truncate text-xs font-semibold tabular-nums ${color}`}>{sub}</span>}
+    </button>
+  );
+}
+
+/** Fila grande de salto (Mercado, Finanzas): rótulo, detalle de una línea y contador. */
+export function JumpRow({ title, sub, count, onClick, tone }: { title: string; sub?: ReactNode; count?: number; onClick: () => void; tone?: 'warn' | 'bad' }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex min-h-[56px] w-full min-w-0 items-center gap-2 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] px-3 text-left active:bg-[#2C2C2E]"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold text-[#F5F5F7]">{title}</span>
+        {sub && <span className={`block truncate text-xs tabular-nums ${tone === 'bad' ? 'text-[#EF4444]' : tone === 'warn' ? 'text-[#F59E0B]' : 'text-[#A1A1AA]'}`}>{sub}</span>}
+      </span>
+      {count !== undefined && (
+        <span
+          className={`flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-2 text-xs font-bold tabular-nums ${count > 0 ? 'bg-[#EF4444] text-[#F5F5F7]' : 'bg-[#2C2C2E] text-[#A1A1AA]'}`}
+        >
+          {count}
+        </span>
+      )}
+      <span aria-hidden className="shrink-0 text-lg text-[#A1A1AA]">
+        ›
+      </span>
+    </button>
   );
 }
 

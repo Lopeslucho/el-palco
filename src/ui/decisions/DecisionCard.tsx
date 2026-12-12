@@ -6,6 +6,8 @@ import { fmtExact, fmtExactWeekly } from '../match/money';
 export function qualitative(reaction: string): string {
   return reaction
     .replace(/\s*\((?:confianza|moral|aprobación)[^)]*\d[^)]*\)/gi, '')
+    .replace(/:\s*moral\s*[−-]\s*\d+\s*\./gi, ': baja su moral.')
+    .replace(/pierde\s+\d+\s+de\s+confianza/gi, 'pierde confianza')
     .replace(/[:,]?\s*(?:confianza|moral|aprobación)\s*[−+-]\s*\d+(?:[.,]\d+)?/gi, '')
     .trim();
 }
@@ -44,8 +46,50 @@ const CARD_TITLE: Partial<Record<Decision['kind'], string>> = {
 /** Tipos de decisión que se resuelven con tarjeta propia en la Bandeja. */
 export const CARD_KINDS: ReadonlySet<Decision['kind']> = new Set(['sponsor', 'dilemma', 'classicBonus', 'poaching', 'managerPick']);
 
-export function DecisionCard({ game, d, act, say }: { game: Game; d: Decision; act: Act; say: Say }) {
+/** Lo que muestra cada opción de una decisión: dinero exacto una sola vez (con signo) y señales cualitativas. */
+export interface OptionView {
+  id: string;
+  label: string;
+  /** Línea de dinero exacta (caja con signo, sueldos, monto anual); vacía si la opción no mueve plata. */
+  money: string;
+  /** Consecuencia en palabras, sin montos repetidos ni deltas numéricos de reacciones. */
+  note: string;
+  /** Reacción humana cualitativa (vacía si repite la nota). */
+  reaction: string;
+}
+
+export function optionViews(game: Game, d: Decision): OptionView[] {
   const cons = getDecisionConsequences(game, d.id);
+  const isDilemma = d.kind === 'dilemma';
+  return d.options.map((o) => {
+    const c = cons?.options.find((x) => x.id === o.id);
+    const note = poundsInText(qualitative(isDilemma ? withoutLeadingMoney(o.consequence) : o.consequence));
+    const money = isDilemma
+      ? [cashImpact(c?.cash ?? 0), c && c.weeklyWages !== 0 ? `Sueldos ${signed(c.weeklyWages, fmtExactWeekly)}` : ''].filter(Boolean).join(' · ')
+      : [
+          c && c.cash !== 0 ? `Caja ${signed(c.cash, fmtExact)}` : '',
+          c && c.weeklyWages !== 0 ? `Sueldos ${signed(c.weeklyWages, fmtExactWeekly)}` : '',
+          c && c.annual !== 0 ? `${fmtExact(c.annual)} por año` : '',
+        ]
+          .filter(Boolean)
+          .join(' · ');
+    const reaction = c?.reaction ? poundsInText(qualitative(c.reaction)) : '';
+    return { id: o.id, label: o.label, money, note, reaction: reaction && reaction !== note ? reaction : '' };
+  });
+}
+
+/** Resuelve una decisión del motor sobre la copia del estado y deja la noticia. */
+export function resolveWith(act: Act, say: Say, decisionId: number, optionId: string): void {
+  say(
+    act((g) => {
+      const msg = resolveDecision(g, decisionId, optionId);
+      addNews(g, msg);
+      return msg;
+    }),
+  );
+}
+
+export function DecisionCard({ game, d, act, say }: { game: Game; d: Decision; act: Act; say: Say }) {
   const left = Math.max(0, d.expires - game.week);
   const idolIds = new Set(d.kind === 'managerPick' ? d.candidates.filter((c) => c.kind === 'exIdolo').map((c) => c.id) : []);
   return (
@@ -53,43 +97,33 @@ export function DecisionCard({ game, d, act, say }: { game: Game; d: Decision; a
       <div className="font-display text-lg font-bold leading-tight">{d.title}</div>
       <p className="mb-2 mt-1 text-sm text-[#A1A1AA]">{d.body}</p>
       <div className="space-y-2">
-        {d.options.map((o) => {
-          const c = cons?.options.find((x) => x.id === o.id);
-          const isDilemma = d.kind === 'dilemma';
-          const tags = qualitative(isDilemma ? withoutLeadingMoney(o.consequence) : o.consequence);
-          const summary = isDilemma ? [cashImpact(c?.cash ?? 0), tags].filter(Boolean).join(' · ') : tags;
-          const reaction = c?.reaction ? poundsInText(qualitative(c.reaction)) : '';
-          const money = [
-            !isDilemma && c && c.cash !== 0 ? `Caja ${signed(c.cash, fmtExact)}` : '',
-            c && c.weeklyWages !== 0 ? `Sueldos ${signed(c.weeklyWages, fmtExactWeekly)}` : '',
-            c && c.annual !== 0 ? `${fmtExact(c.annual)} por año` : '',
-          ].filter(Boolean);
-          return (
-            <button
-              key={o.id}
-              type="button"
-              onClick={() =>
-                say(
-                  act((g) => {
-                    const msg = resolveDecision(g, d.id, o.id);
-                    addNews(g, msg);
-                    return msg;
-                  }),
-                )
-              }
-              className="block min-h-[44px] w-full rounded-lg border border-[#2C2C2E] bg-[#121212] px-3 py-2 text-left"
-            >
-              <div className="text-sm font-semibold">
-                {o.label}
-                {idolIds.has(o.id) && <span className="ml-2 rounded bg-[#F59E0B]/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#F59E0B]">Ídolo del club</span>}
-              </div>
-              <div className="text-xs tabular-nums text-[#A1A1AA]">{summary}</div>
-              {money.length > 0 && <div className="mt-0.5 text-xs font-semibold tabular-nums text-[#F5F5F7]">{money.join(' · ')}</div>}
-              {reaction && reaction !== tags && <div className="mt-0.5 text-xs tabular-nums text-[#38BDF8]">{reaction}</div>}
-            </button>
-          );
-        })}
+        {optionViews(game, d).map((o) => (
+          <OptionButton key={o.id} o={o} idol={idolIds.has(o.id)} onClick={() => resolveWith(act, say, d.id, o.id)} />
+        ))}
       </div>
     </Card>
+  );
+}
+
+/** Botón grande (≥48 px) de una opción: rótulo, dinero exacto una sola vez y la señal cualitativa en una línea. */
+export function OptionButton({ o, idol, onClick, tone, label }: { o: OptionView; idol?: boolean; onClick: () => void; tone?: string; label?: string }) {
+  const inline = o.money.length <= 16;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`block min-h-[48px] w-full min-w-0 rounded-lg border bg-[#1C1C1E] px-3 py-1.5 text-left active:bg-[#2C2C2E] ${tone ?? 'border-[#2C2C2E]'}`}
+    >
+      <span className="flex min-w-0 items-baseline justify-between gap-2">
+        <span className="min-w-0 truncate text-sm font-semibold text-[#F5F5F7]">
+          {label ?? o.label}
+          {idol && <span className="ml-2 rounded bg-[#F59E0B]/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#F59E0B]">Ídolo del club</span>}
+        </span>
+        {o.money && inline && <span className="shrink-0 text-xs font-bold tabular-nums text-[#F5F5F7]">{o.money}</span>}
+      </span>
+      {o.money && !inline && <span className="block truncate text-xs font-bold tabular-nums text-[#F5F5F7]">{o.money}</span>}
+      {o.note && <span className="line-clamp-2 block text-xs leading-snug text-[#A1A1AA]">{o.note}</span>}
+      {o.reaction && <span className="block truncate text-xs text-[#38BDF8]">{o.reaction}</span>}
+    </button>
   );
 }

@@ -42,25 +42,18 @@ export function AdminAlert({ club, onLoans, onMarket }: { club: Club; onLoans: (
   const shortfall = Math.max(0, -cap - club.balance);
   const weeks = club.adminWeeksLeft;
   return (
-    <section role="alert" aria-label="Alerta de administración" className="mb-3 rounded-xl border-2 border-[#EF4444] bg-[#EF4444]/15 p-3">
+    <section role="alert" aria-label="Alerta de administración" className="shrink-0 rounded-xl border-2 border-[#EF4444] bg-[#EF4444]/15 p-2.5">
       <div className="flex items-start gap-3">
         <div className="shrink-0 rounded-lg bg-[#EF4444] px-3 py-1.5 text-center text-white">
-          <div className="font-display text-3xl font-bold leading-none tabular-nums">{weeks}</div>
+          <div className="font-display text-2xl font-bold leading-none tabular-nums">{weeks}</div>
           <div className="text-[10px] font-semibold uppercase tracking-wider">{weeks === 1 ? 'semana' : 'semanas'}</div>
         </div>
         <div className="min-w-0">
-          <h2 className="font-display text-lg font-bold uppercase leading-tight text-[#F5F5F7]">Alerta de administración</h2>
-          <p className="mt-0.5 text-sm text-[#F5F5F7]">
-            {weeks <= 1
-              ? 'Última semana: si al cerrarla la caja sigue bajo el tope de deuda, el club entra en administración y termina la partida.'
-              : `Quedan ${weeks} semanas para volver por encima del tope de deuda. Si no, el club entra en administración y termina la partida.`}
+          <h2 className="font-display text-base font-bold uppercase leading-tight text-[#F5F5F7]">Alerta de administración</h2>
+          <p className="mt-0.5 text-xs text-[#F5F5F7]">
+            Faltan <span className="font-semibold tabular-nums">{fmtExact(shortfall)}</span> para volver sobre el tope ({fmtExact(-cap)}). Si no, termina la partida.
           </p>
         </div>
-      </div>
-      <div className="mt-2 space-y-0.5 rounded-lg bg-[#121212]/60 px-2 py-1">
-        <Line label="Caja" value={fmtExact(club.balance)} tone="bad" />
-        <Line label="Tope de deuda" value={fmtExact(-cap)} />
-        <Line label="Faltan para salir" value={fmtExact(shortfall)} strong />
       </div>
       <div className={`mt-2 grid gap-2 ${onLoans ? 'grid-cols-2' : 'grid-cols-1'}`}>
         <Btn tone="danger" onClick={onMarket}>
@@ -73,7 +66,7 @@ export function AdminAlert({ club, onLoans, onMarket }: { club: Club; onLoans: (
 }
 
 /** Barra desde la caja hasta el tope de deuda (rojo): su largo es el margen que queda. */
-function DebtBar({ balance, cap }: { balance: number; cap: number }) {
+export function DebtBar({ balance, cap }: { balance: number; cap: number }) {
   const lo = Math.min(-cap, balance);
   const hi = Math.max(balance, 0);
   const span = hi - lo || 1;
@@ -102,6 +95,73 @@ function homeLeagueMatch(game: Game, club: Club): boolean {
   if (game.week < CALENDAR.leagueStart || game.week > CALENDAR.leagueEnd) return false;
   const pairs = game.fixtures[club.tier]?.[game.week - CALENDAR.leagueStart] ?? [];
   return pairs.some(([h]) => h === club.id);
+}
+
+/** Balance semanal proyectado (mismas fórmulas que el motor aplica al avanzar la semana). */
+export function weeklyProjection(game: Game, club: Club) {
+  const cap = clubDebtCap(club);
+  const wages = weeklyWages(club);
+  const infra = infraWeekly(club);
+  const loans = club.loans.reduce((s, l) => s + l.weekly, 0);
+  const commercial = weeklyCommercial(club);
+  const leagueWeek = game.week >= CALENDAR.leagueStart && game.week <= CALENDAR.leagueEnd;
+  const tv = leagueWeek ? tvFixedPerMatchday(club.tier) : 0;
+  const home = homeLeagueMatch(game, club);
+  const sim = home ? getPricingSimulation(game, club.pricing.p, club.pricing.d) : null;
+  const matchday = sim ? sim.gatePerMatch + sim.hospitalityPerMatch : 0;
+  const interest = club.balance < 0 ? -club.balance * ECONOMY.weeklyInterest : 0;
+  const net = commercial + tv + matchday - wages - infra - loans - interest;
+  return { cap, wages, infra, loans, commercial, leagueWeek, tv, home, matchday, interest, net, after: club.balance + net };
+}
+
+/** Desglose del balance semanal proyectado (subpantalla Ingresos y egresos). */
+export function WeeklyBreakdown({ game, club }: { game: Game; club: Club }) {
+  const w = weeklyProjection(game, club);
+  return (
+    <div>
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Balance proyectado · semana {game.week}</div>
+      <Line label="Sponsor, naming y camisetas" value={`+${fmtExact(w.commercial)}`} tone="good" />
+      <Line label="TV (reparto fijo)" sub={w.leagueWeek ? 'Por fecha de liga' : `Solo semanas ${CALENDAR.leagueStart}–${CALENDAR.leagueEnd}`} value={`+${fmtExact(w.tv)}`} tone={w.leagueWeek ? 'good' : 'muted'} />
+      {w.home && <Line label="Taquilla y palcos (local)" value={`+${fmtExact(w.matchday)}`} tone="good" />}
+      <Line label="Salarios" sub={`Presupuesto ${fmtExactWeekly(club.wageBudget)}`} value={`−${fmtExact(w.wages)}`} tone="bad" />
+      <Line label="Infraestructura y staff" value={`−${fmtExact(w.infra)}`} tone="bad" />
+      {w.loans > 0 && <Line label={`Cuotas de préstamos (${club.loans.length})`} value={`−${fmtExact(w.loans)}`} tone="bad" />}
+      {w.interest > 0 && <Line label={`Intereses (${pct(ECONOMY.weeklyInterest, 2)} semanal)`} value={`−${fmtExact(w.interest)}`} tone="bad" />}
+      <Line label="Balance de la semana" value={signedExact(w.net)} tone={w.net >= 0 ? 'good' : 'bad'} strong />
+      <Line label="Caja al cierre de la semana" value={fmtExact(w.after)} tone={w.after < -w.cap ? 'bad' : undefined} />
+      <p className="mt-1 text-xs text-[#A1A1AA]">Sin copas, primas por triunfo ni traspasos.</p>
+    </div>
+  );
+}
+
+/** Panel de solvencia compacto de Finanzas: caja exacta, balance semanal, barra del tope de deuda y paracaídas. */
+export function SolvencyCompact({ game, club, right }: { game: Game; club: Club; right?: ReactNode }) {
+  const w = weeklyProjection(game, club);
+  const cap = w.cap;
+  return (
+    <section className="min-w-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Caja</div>
+          <div className={`truncate font-display text-3xl font-bold leading-none tabular-nums ${club.balance < -cap ? 'text-[#EF4444]' : club.balance < 0 ? 'text-[#F59E0B]' : ''}`}>
+            {fmtExact(club.balance)}
+          </div>
+        </div>
+        <div className="shrink-0 text-right">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Balance semanal</div>
+          <div className={`font-display text-lg font-bold leading-tight tabular-nums ${w.net >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>{signedExact(w.net)}</div>
+        </div>
+      </div>
+      <DebtBar balance={club.balance} cap={cap} />
+      <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-[11px]">
+        <span className={`rounded-full px-2 py-0.5 font-semibold ${club.parachute ? 'bg-[#F59E0B]/15 text-[#F59E0B]' : 'bg-[#2C2C2E] text-[#A1A1AA]'}`}>
+          {club.parachute ? `Paracaídas: tope ${pct(ECONOMY.parachuteDebtRatio)}` : `Tope ${pct(ECONOMY.debtCapRatio)} del ingreso`}
+        </span>
+        {w.interest > 0 && <span className="rounded-full bg-[#F59E0B]/15 px-2 py-0.5 font-semibold tabular-nums text-[#F59E0B]">Interés −{fmtExactWeekly(w.interest)}</span>}
+        {right}
+      </div>
+    </section>
+  );
 }
 
 export function SolvencyPanel({ game, club }: { game: Game; club: Club }) {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { MANAGER, MATCH, TIERS, courseCost, fireManager, fmtMoney, requestStyleChange, userClub, type Game, type Manager, type Style } from '../../engine';
-import { Btn, Card, Pill, Sheet, Stat, type Act, type Say } from '../kit';
+import { Btn, Pill, Screen, Sheet, Stat, type Act, type Say } from '../kit';
 import { fmtExact } from '../match/money';
 import { CourseSheet } from './CourseSheet';
 import { Badge, CashAfter, KV, confidenceState, type Tone } from './parts';
@@ -34,7 +34,7 @@ function ConfidenceBar({ value }: { value: number }) {
           Confianza en alerta: su aporte táctico queda anulado y el equipo rinde menos. Si sigue cayendo, renuncia.
         </p>
       ) : (
-        <p className="mt-1 text-[11px] text-[#A1A1AA]">La marca roja es la zona de alerta: debajo, el DT pierde el aporte táctico.</p>
+        <p className="mt-1 text-[11px] text-[#A1A1AA]">Debajo de la marca roja, el DT pierde el aporte táctico.</p>
       )}
     </div>
   );
@@ -137,8 +137,15 @@ function FireSheet({ open, onClose, game, act, say }: { open: boolean; onClose: 
   );
 }
 
-/** DT: perfil, potencial cualitativo, confianza con alerta, curso, estilo, despido y contrato. */
-export function ManagerCard({ game, act, say }: { game: Game; act: Act; say: Say }) {
+/** Resumen del DT para la tarjeta de Club: nombre y estado de la confianza. */
+export function managerSummary(game: Game): { name: string; sub: string; tone: Tone } {
+  const m = userClub(game).manager;
+  const st = confidenceState(m.confidence);
+  return { name: m.name, sub: `${m.style} · confianza ${st.label.toLowerCase()}`, tone: st.tone };
+}
+
+/** Subpantalla del DT (0 scroll): perfil, C/M/S, confianza con alerta y acciones (curso, estilo, despido). */
+export function ManagerScreen({ game, act, say, onBack }: { game: Game; act: Act; say: Say; onBack: () => void }) {
   const club = userClub(game);
   const m = club.manager;
   const [sheet, setSheet] = useState<'course' | 'style' | 'fire' | null>(null);
@@ -147,54 +154,59 @@ export function ManagerCard({ game, act, say }: { game: Game; act: Act; say: Say
   const fireCost = TIERS[club.tier].annualRevenue * MANAGER.fireCost;
   const contract = m.years <= 0 ? 'vence al cierre' : m.years === 1 ? 'último año' : `${m.years} años`;
   return (
-    <Card title="Director técnico" right={<Pill tone={m.years <= 1 ? 'warn' : 'neutral'}>Contrato: {contract}</Pill>}>
+    <Screen
+      title="Director técnico"
+      onBack={onBack}
+      backLabel="Club"
+      footer={
+        <div className="grid grid-cols-1 gap-2">
+          <Btn full disabled={courseDone} onClick={() => setSheet('course')}>
+            {courseDone ? 'Curso hecho esta temporada' : `Curso de capacitación · ${fmtMoney(courseCost(club))}`}
+          </Btn>
+          <div className="grid grid-cols-2 gap-2">
+            <Btn full onClick={() => setSheet('style')}>
+              Cambiar estilo
+            </Btn>
+            <Btn full tone="ghost" onClick={() => setSheet('fire')}>
+              <span className="text-[#EF4444]">
+                Despedir · <span className="whitespace-nowrap">{fmtMoney(fireCost)}</span>
+              </span>
+            </Btn>
+          </div>
+        </div>
+      }
+    >
       <div className="flex min-w-0 items-baseline justify-between gap-2">
-        <div className="min-w-0 truncate font-display text-xl font-bold leading-tight text-[#F5F5F7]">{m.name}</div>
+        <div className="min-w-0 truncate font-display text-2xl font-bold leading-tight text-[#F5F5F7]">{m.name}</div>
         <div className="shrink-0 text-xs tabular-nums text-[#A1A1AA]">{m.age} años</div>
       </div>
-      <div className="mb-2 mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#A1A1AA]">
+      <div className="mb-3 mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#A1A1AA]">
         {m.exIdol && <Pill tone="warn">Ídolo del club</Pill>}
+        <Pill tone={m.years <= 1 ? 'warn' : 'neutral'}>Contrato: {contract}</Pill>
         <span>
           Estilo <span className="font-semibold text-[#F5F5F7]">{m.style}</span>
         </span>
-        <span aria-hidden>·</span>
-        <span>Potencial</span>
-        <Badge tone={pot.tone}>{pot.label}</Badge>
       </div>
       <div className="grid grid-cols-3 gap-1.5">
-        <Stat label="Coaching (C)" value={`${m.C}`} />
-        <Stat label="Grupo (M)" value={`${m.M}`} />
-        <Stat label="Scouting (S)" value={`${m.S}`} />
+        <Stat label="Coaching" value={`${m.C}`} />
+        <Stat label="Grupo" value={`${m.M}`} />
+        <Stat label="Scouting" value={`${m.S}`} />
+      </div>
+      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-[#A1A1AA]">
+        <span>Potencial</span>
+        <Badge tone={pot.tone}>{pot.label}</Badge>
       </div>
       <ConfidenceBar value={m.confidence} />
       {m.styleAdaptLeft > 0 && (
         <p className="mt-2 rounded-lg bg-[#F59E0B]/15 px-2 py-1.5 text-xs text-[#F59E0B]">
-          Adaptándose al estilo {m.style}: el equipo rinde menos {m.styleAdaptLeft === 1 ? 'un partido más' : `${m.styleAdaptLeft} partidos más`}.
+          Adaptándose al estilo {m.style}: {m.styleAdaptLeft === 1 ? 'un partido más' : `${m.styleAdaptLeft} partidos más`}.
         </p>
       )}
-
-      <div className="mt-3 grid grid-cols-1 gap-2">
-        <Btn full disabled={courseDone} onClick={() => setSheet('course')}>
-          {courseDone ? 'Curso hecho esta temporada' : `Curso de capacitación · ${fmtMoney(courseCost(club))}`}
-        </Btn>
-        <div className="grid grid-cols-2 gap-2">
-          <Btn full onClick={() => setSheet('style')}>
-            Cambiar estilo
-          </Btn>
-          <Btn full tone="ghost" onClick={() => setSheet('fire')}>
-            <span className="text-[#EF4444]">
-              Despedir · <span className="whitespace-nowrap">{fmtMoney(fireCost)}</span>
-            </span>
-          </Btn>
-        </div>
-      </div>
-      <p className="mt-2 text-xs text-[#A1A1AA]">
-        Contrato: {contract}. La renovación se decide en el asistente de cierre de temporada, cuando vence.
-      </p>
+      <p className="mt-2 text-xs text-[#A1A1AA]">La renovación se decide en el cierre de temporada, cuando vence el contrato.</p>
 
       <CourseSheet open={sheet === 'course'} onClose={() => setSheet(null)} game={game} act={act} say={say} />
       <StyleSheet open={sheet === 'style'} onClose={() => setSheet(null)} game={game} act={act} say={say} />
       <FireSheet open={sheet === 'fire'} onClose={() => setSheet(null)} game={game} act={act} say={say} />
-    </Card>
+    </Screen>
   );
 }

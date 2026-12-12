@@ -4,7 +4,7 @@ import { Btn, Pill, readMatchSpeed, tint } from '../kit';
 import { Crest } from '../Crest';
 import { Breakdown } from './Breakdown';
 import { LiveTable } from './LiveTable';
-import { clockLabel, endMinute, liveGames, other, outcome, scoreAt, type LiveGame } from './liveModel';
+import { clockLabel, endMinute, liveGames, outcome, scoreAt, type LiveGame } from './liveModel';
 import { fmtExact, fmtSigned } from './money';
 
 /** Duración real del partido en vivo (1' → 90' + descuento). */
@@ -48,6 +48,9 @@ function useMatchClock(end: number) {
   return { minute: done ? end : minute, done, skip };
 }
 
+type View = 'relato' | 'tabla' | 'desglose' | 'caja';
+const VIEW_LABEL: Record<View, string> = { relato: 'Relato', tabla: 'Tabla', desglose: 'Desglose', caja: 'Caja' };
+
 /** Partido en vivo: marcador, reloj, relato, tabla en vivo (fechas 34–38) y desglose final. */
 export function MatchTicker({ game, report, onClose }: { game: Game; report: WeekReport; onClose: () => void }) {
   const games = useMemo(() => liveGames(game, report), [game, report]);
@@ -61,6 +64,10 @@ function Ticker({ game, report, games, onClose }: { game: Game; report: WeekRepo
   const user = userClub(game);
   const live = report.live && games.some((g) => g.league) ? report.live : null;
   const multi = games.length > 1;
+  const views: View[] = ['relato', ...(live ? (['tabla'] as const) : []), ...(done ? (['desglose', 'caja'] as const) : [])];
+  const [picked, setPicked] = useState<View | null>(null);
+  const view: View = picked && views.includes(picked) ? picked : done ? 'desglose' : live ? 'tabla' : 'relato';
+  const setView = (v: View) => setPicked(v);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -98,13 +105,32 @@ function Ticker({ game, report, games, onClose }: { game: Game; report: WeekRepo
           <div className="h-full bg-[#10B981]" style={{ width: `${(100 * minute) / end}%` }} />
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-3 pt-3">
-          {games.map((lg) => (
-            <ScoreCard key={lg.key} lg={lg} minute={minute} done={done} />
-          ))}
-          {live && <LiveTable game={game} live={live} minute={done ? TIMELINE.maxMinute : minute} />}
-          {done && <WeekCash report={report} />}
-          <Feed games={games} minute={minute} done={done} multi={multi} />
+        <div data-scroll-body="fixed" className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 pb-2 pt-2">
+          <div className="shrink-0 space-y-2">
+            {games.map((lg) => (
+              <ScoreCard key={lg.key} lg={lg} minute={minute} done={done} />
+            ))}
+          </div>
+          <div role="tablist" aria-label="Vista del partido" className="my-2 grid shrink-0 gap-1 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-1" style={{ gridTemplateColumns: `repeat(${views.length}, minmax(0, 1fr))` }}>
+            {views.map((v) => (
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                aria-selected={view === v}
+                onClick={() => setView(v)}
+                className={`min-h-[44px] min-w-0 truncate rounded-lg px-1 text-xs font-semibold uppercase ${view === v ? 'bg-[#2C2C2E] text-[#F5F5F7]' : 'text-[#A1A1AA]'}`}
+              >
+                {VIEW_LABEL[v]}
+              </button>
+            ))}
+          </div>
+          <div className="min-h-0 flex-1 overflow-hidden">
+            {view === 'relato' && <Feed games={games} minute={minute} done={done} multi={multi} />}
+            {view === 'tabla' && live && <LiveTable game={game} live={live} minute={done ? TIMELINE.maxMinute : minute} />}
+            {view === 'desglose' && <Analysis games={games} />}
+            {view === 'caja' && <WeekCash report={report} games={games} />}
+          </div>
         </div>
 
         <footer className="border-t border-[#2C2C2E] bg-[#121212] px-3 pb-[max(8px,env(safe-area-inset-bottom))] pt-2">
@@ -126,10 +152,12 @@ function Ticker({ game, report, games, onClose }: { game: Game; report: WeekRepo
 function TeamCell({ lg, side, flash }: { lg: LiveGame; side: 'home' | 'away'; flash: boolean }) {
   const t = lg[side];
   return (
-    <div className="flex min-w-0 flex-col items-center gap-1 text-center">
-      <Crest crest={t.crest} size={40} />
-      <span className={`line-clamp-2 max-w-full break-words text-xs font-semibold leading-tight ${t.isUser ? 'text-[#F5F5F7]' : 'text-[#A1A1AA]'}`}>{t.name}</span>
-      <span className="h-[18px]">{flash && <Pill tone={t.isUser ? 'good' : 'bad'}>¡GOL!</Pill>}</span>
+    <div className={`flex min-w-0 items-center gap-1.5 ${side === 'away' ? 'flex-row-reverse text-right' : ''}`}>
+      <Crest crest={t.crest} size={30} />
+      <span className="min-w-0">
+        <span className={`line-clamp-2 break-words text-xs font-semibold leading-tight ${t.isUser ? 'text-[#F5F5F7]' : 'text-[#A1A1AA]'}`}>{t.name}</span>
+        {flash && <span className={`text-[10px] font-bold ${t.isUser ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>¡GOL!</span>}
+      </span>
     </div>
   );
 }
@@ -144,50 +172,53 @@ function ScoreCard({ lg, minute, done }: { lg: LiveGame; minute: number; done: b
   const border = flashHome || flashAway ? (flashUser ? 'border-[#10B981]' : 'border-[#EF4444]') : 'border-[#2C2C2E]';
   const res = done ? outcome(lg) : null;
   return (
-    <section className={`mb-3 min-w-0 rounded-xl border bg-[#1C1C1E] p-3 motion-safe:transition-colors ${border}`}>
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 className="truncate font-display text-sm font-semibold uppercase tracking-wider text-[#A1A1AA]">{lg.title}</h2>
-        {lg.neutral && <span className="shrink-0 text-[11px] text-[#A1A1AA]">Cancha neutral</span>}
+    <section className={`min-w-0 rounded-xl border bg-[#1C1C1E] px-2.5 py-2 motion-safe:transition-colors ${border}`}>
+      <div className="mb-1 flex min-w-0 items-center justify-between gap-2">
+        <h2 className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+          {lg.title}
+          {lg.neutral ? ' · neutral' : ''}
+        </h2>
+        {res && <Pill tone={res.tone === 'good' ? 'good' : res.tone === 'bad' ? 'bad' : 'neutral'}>{res.text}</Pill>}
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
         <TeamCell lg={lg} side="home" flash={flashHome} />
-        <div className="flex flex-col items-center pt-1">
-          <div className="font-display text-4xl font-bold leading-none tabular-nums" aria-live="polite">
+        <div className="flex flex-col items-center">
+          <div className="font-display text-3xl font-bold leading-none tabular-nums" aria-live="polite">
             {!done && !lg.events ? '–' : `${h} – ${a}`}
           </div>
-          {done && lg.pens && <div className="mt-1 text-xs font-semibold tabular-nums text-[#F59E0B]">Penales {lg.pens.home} – {lg.pens.away}</div>}
+          {done && lg.pens && <div className="mt-0.5 text-[11px] font-semibold tabular-nums text-[#F59E0B]">Pen. {lg.pens.home} – {lg.pens.away}</div>}
         </div>
         <TeamCell lg={lg} side="away" flash={flashAway} />
       </div>
-      {res && (
-        <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-          <Pill tone={res.tone === 'good' ? 'good' : res.tone === 'bad' ? 'bad' : 'neutral'}>{res.text}</Pill>
-          {lg.pens && lg.winner && <span className="text-[11px] text-[#A1A1AA]">Empate en el tiempo de juego: {lg[lg.winner].name} ganó la definición.</span>}
+    </section>
+  );
+}
+
+/** Desglose final de cada partido (3 barras del motor) y el rival continental generado. */
+function Analysis({ games }: { games: LiveGame[] }) {
+  return (
+    <section className="h-full min-w-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] px-3 pb-2" aria-label="Desglose del partido">
+      {games.map((lg) => (
+        <div key={lg.key} className="min-w-0">
+          {games.length > 1 && <div className="pt-2 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">{lg.title}</div>}
+          {lg.bars ? <Breakdown bars={lg.bars} homeName={lg.home.name} awayName={lg.away.name} /> : <p className="pt-2 text-xs text-[#A1A1AA]">Sin desglose.</p>}
+          {lg.rivalOvr !== null && (
+            <p className="mt-1 text-[11px] tabular-nums text-[#A1A1AA]">
+              Rival generado: OVR {lg.rivalOvr.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+            </p>
+          )}
         </div>
-      )}
-      {done && lg.attendance !== null && (
-        <p className="mt-2 text-center text-xs tabular-nums text-[#A1A1AA]">
-          Asistencia: <span className="font-semibold text-[#F5F5F7]">{lg.attendance.toLocaleString('es-AR')}</span> espectadores
-          {lg.userSide === 'home' && !lg.neutral ? ' en nuestra cancha' : ''}
-        </p>
-      )}
-      {done && lg.bars && <Breakdown bars={lg.bars} homeName={lg.home.name} awayName={lg.away.name} />}
-      {done && lg.rivalOvr !== null && (
-        <p className="mt-3 border-t border-[#2C2C2E] pt-2 text-xs tabular-nums text-[#A1A1AA]">
-          Rival continental generado: {lg[other(lg.userSide)].name}, OVR{' '}
-          {lg.rivalOvr.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-          {lg.neutral ? ' · final en cancha neutral' : lg.userSide === 'home' ? ' · jugamos de local' : ' · jugamos de visitante'}.
-        </p>
-      )}
+      ))}
     </section>
   );
 }
 
 /** Movimiento de caja del club en la semana (todo el club, no solo la taquilla). */
-function WeekCash({ report }: { report: WeekReport }) {
+function WeekCash({ report, games }: { report: WeekReport; games: LiveGame[] }) {
   const net = report.income - report.expense;
+  const att = games.find((g) => g.attendance !== null);
   return (
-    <section className="mb-3 min-w-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-3" aria-label="Caja de la semana">
+    <section className="h-full min-w-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-3" aria-label="Caja de la semana">
       <h2 className="mb-2 font-display text-sm font-semibold uppercase tracking-wider text-[#A1A1AA]">Caja de la semana</h2>
       <dl className="space-y-1 text-sm tabular-nums">
         <div className="flex justify-between gap-2">
@@ -203,6 +234,12 @@ function WeekCash({ report }: { report: WeekReport }) {
           <dd className={`shrink-0 font-bold ${net >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>{fmtSigned(net)}</dd>
         </div>
       </dl>
+      {att && att.attendance !== null && (
+        <p className="mt-2 text-xs tabular-nums text-[#A1A1AA]">
+          Asistencia: <span className="font-semibold text-[#F5F5F7]">{att.attendance.toLocaleString('es-AR')}</span> espectadores
+          {att.userSide === 'home' && !att.neutral ? ' en nuestra cancha' : ''}
+        </p>
+      )}
       <p className="mt-1 text-[11px] text-[#A1A1AA]">Todo el club: taquilla y palcos si jugamos de local, TV, sponsors y premios, menos sueldos y estructura.</p>
     </section>
   );
@@ -253,9 +290,8 @@ function Feed({ games, minute, done, multi }: { games: LiveGame[]; minute: numbe
   }
   const shown = upTo.reverse();
   return (
-    <section className="mb-3 min-w-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-3" aria-label="Relato del partido">
-      <h2 className="mb-2 font-display text-sm font-semibold uppercase tracking-wider text-[#A1A1AA]">Relato</h2>
-      <ol className="space-y-1.5">
+    <section className="flex h-full min-w-0 flex-col rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-2" aria-label="Relato del partido">
+      <ol data-scroll-body="list" className="min-h-0 flex-1 space-y-1 overflow-y-auto">
         {done && <FeedRow minute={null} icon="🏁" text="Final del partido" sub={games.some((g) => g.pens) ? 'Hubo definición por penales.' : ''} tone="neutral" />}
         {shown.map((it) => (
           <FeedRow key={it.key} minute={it.minute} icon={it.icon} text={it.text} sub={it.sub} tone={it.tone} />
@@ -268,12 +304,14 @@ function Feed({ games, minute, done, multi }: { games: LiveGame[]; minute: numbe
 
 function FeedRow({ minute, icon, text, sub, tone }: { minute: number | null; icon: string; text: string; sub: string; tone: FeedItem['tone'] }) {
   return (
-    <li className="grid grid-cols-[40px_20px_minmax(0,1fr)] items-start gap-1 text-sm">
+    <li className="grid grid-cols-[40px_20px_minmax(0,1fr)] items-start gap-1 text-sm leading-tight">
       <span className="pt-0.5 text-right text-xs font-semibold tabular-nums text-[#A1A1AA]">{minute === null ? '' : clockLabel(minute)}</span>
       <span aria-hidden="true">{icon}</span>
       <span className="min-w-0">
-        <span className={`block truncate font-semibold ${TONE[tone]}`}>{text}</span>
-        {sub && <span className="block truncate text-[11px] text-[#A1A1AA]">{sub}</span>}
+        <span className={`block truncate font-semibold ${TONE[tone]}`}>
+          {text}
+          {sub && <span className="font-normal text-[#A1A1AA]"> · {sub}</span>}
+        </span>
       </span>
     </li>
   );

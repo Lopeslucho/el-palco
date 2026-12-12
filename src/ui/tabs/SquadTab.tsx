@@ -1,32 +1,32 @@
 import { useState } from 'react';
-import { CALENDAR, isOversized, userClub, valueOf, type Decision, type Player, type Pos } from '../../engine';
-import { DecisionCard } from '../decisions/DecisionCard';
-import { Btn, Card, Empty, type TabProps } from '../kit';
+import { PLAYERS, fmtMoney, isOversized, teamOvr, userClub, valueOf, weeklyWages, type Decision, type Player, type Pos } from '../../engine';
+import { Empty, JumpRow, type TabProps } from '../kit';
 import { LoanedOutCard } from '../squad/LoanedOutCard';
-import { PlayerRow, type RowFlags } from '../squad/PlayerRow';
+import { PlayerLine, type RowFlags } from '../squad/PlayerRow';
 import { PlayerSheet } from '../squad/PlayerSheet';
-import { SquadHeader } from '../squad/SquadHeader';
-import { POS_GROUP, POS_LABEL, POS_ORDER, WINDOWS_LABEL, clubMatches, effectiveMap } from '../squad/helpers';
+import { POS_LABEL, POS_ORDER, clubMatches, contagionRisk, effectiveMap, moraleQual, toneText } from '../squad/helpers';
+import { DecisionFlow } from '../decisions/DecisionFlow';
 
 type RenewalDecision = Extract<Decision, { kind: 'renewal' }>;
-type Filter = 'all' | Pos | 'expiring' | 'underpaid';
+type Filter = 'all' | Pos | 'alerts';
+
+const alert = (p: Player): boolean => !p.loanFrom && (p.years <= 1 || p.underpaid);
 
 const FILTERS: { id: Filter; label: string; test: (p: Player) => boolean }[] = [
   { id: 'all', label: 'Todos', test: () => true },
   ...POS_ORDER.map((pos) => ({ id: pos as Filter, label: POS_LABEL[pos], test: (p: Player) => p.pos === pos })),
-  { id: 'expiring', label: '≤1 año', test: (p: Player) => !p.loanFrom && p.years <= 1 },
-  { id: 'underpaid', label: 'Subpagos', test: (p: Player) => p.underpaid },
+  { id: 'alerts', label: 'Alertas', test: alert },
 ];
 
-/** Renovaciones que se muestran antes de plegar el resto. */
-const RENEWALS_VISIBLE = 2;
-
-/** Pestaña Plantel: resumen, renovaciones pendientes, filtros, plantel por puesto y ficha de cada jugador. */
+/**
+ * Pestaña Plantel (vista de lista, con scroll permitido): resumen de una línea, renovaciones pendientes, filtros y
+ * filas de 5 datos. La ficha de cada jugador es una subpantalla fija.
+ */
 export function SquadTab({ game, act, say }: TabProps) {
   const club = userClub(game);
   const [openId, setOpenId] = useState<number | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
-  const [allRenewals, setAllRenewals] = useState(false);
+  const [flow, setFlow] = useState(false);
 
   const effs = effectiveMap(club);
   const matches = clubMatches(game, club);
@@ -43,84 +43,94 @@ export function SquadTab({ game, act, say }: TabProps) {
   };
 
   const renewals = game.decisions.filter((d): d is RenewalDecision => d.kind === 'renewal');
-  const shownRenewals = allRenewals ? renewals : renewals.slice(0, RENEWALS_VISIBLE);
   const open = openId !== null ? (club.squad.find((p) => p.id === openId) ?? null) : null;
   const active = FILTERS.find((f) => f.id === filter) ?? FILTERS[0]!;
-  const visible = club.squad.filter(active.test);
+  const order = (p: Player) => POS_ORDER.indexOf(p.pos);
+  const visible = club.squad.filter(active.test).sort((a, b) => order(a) - order(b) || b.ovr - a.ovr || a.age - b.age);
+  const n = club.squad.length;
+  const gk = club.squad.some((p) => p.pos === 'POR' && !p.loanFrom);
+  const moral = moraleQual(club.squad.reduce((s, p) => s + p.morale, 0) / Math.max(1, n));
+  const risk = contagionRisk(club);
+  const wages = weeklyWages(club);
 
   return (
-    <>
-      <SquadHeader game={game} club={club} />
-
+    <div data-scroll="allowed" className="min-w-0 tabular-nums">
+      <div className="mb-2 flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-2 text-sm" aria-label="Resumen del plantel">
+        <span className="shrink-0">
+          <span className="text-[#A1A1AA]">XI </span>
+          <b>{teamOvr(club).toFixed(1)}</b>
+        </span>
+        <span className="min-w-0 truncate">
+          <span className="text-[#A1A1AA]">Moral </span>
+          <b className={risk ? 'text-[#EF4444]' : toneText[moral.tone ?? 'none']}>{risk ? 'riesgo de contagio' : moral.label.toLowerCase()}</b>
+        </span>
+        <span className="shrink-0">
+          <span className="text-[#A1A1AA]">Sueldos </span>
+          <b className={wages > club.wageBudget ? 'text-[#EF4444]' : ''}>{fmtMoney(wages)}</b>
+        </span>
+      </div>
+      {(n < PLAYERS.minSquad || !gk) && (
+        <p className="mb-2 rounded-lg bg-[#EF4444]/15 px-3 py-1.5 text-xs text-[#EF4444]">
+          Plantel incompleto: {n}/{PLAYERS.minSquad}
+          {gk ? '' : ' y sin arquero propio'}. Al cierre de la ventana se completa de emergencia.
+        </p>
+      )}
       {renewals.length > 0 && (
-        <div className="mb-3">
-          <h2 className="mb-2 px-1 font-display text-sm font-semibold uppercase tracking-wider text-[#F59E0B]">Renovaciones pendientes · {renewals.length}</h2>
-          {shownRenewals.map((d) => (
-            <DecisionCard key={d.id} game={game} d={d} act={act} say={say} />
-          ))}
-          {renewals.length > RENEWALS_VISIBLE && (
-            <Btn full tone="ghost" onClick={() => setAllRenewals(!allRenewals)}>
-              {allRenewals ? 'Mostrar menos' : `Ver ${renewals.length - RENEWALS_VISIBLE} renovaciones más`}
-            </Btn>
-          )}
+        <div className="mb-2">
+          <JumpRow title="Renovaciones pendientes" sub="Resolver una por una" count={renewals.length} tone="warn" onClick={() => setFlow(true)} />
         </div>
       )}
 
-      <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Filtrar plantel">
+      <div className="sticky -top-3 z-10 -mx-3 mb-1 grid grid-cols-6 gap-1 bg-[#121212] px-3 py-1.5" role="group" aria-label="Filtrar plantel">
         {FILTERS.map((f) => {
-          const n = club.squad.filter(f.test).length;
           const on = f.id === filter;
+          const count = f.id === 'alerts' ? club.squad.filter(alert).length : 0;
           return (
             <button
               key={f.id}
               type="button"
               aria-pressed={on}
               onClick={() => setFilter(f.id)}
-              className={`min-h-[44px] min-w-[44px] rounded-full px-3 text-xs font-semibold tabular-nums ${
-                on ? 'bg-[#F5F5F7] text-[#121212]' : 'border border-[#2C2C2E] bg-[#1C1C1E] text-[#A1A1AA]'
-              }`}
+              className={`relative min-h-[44px] min-w-0 rounded-full px-1 text-[11px] font-semibold ${on ? 'bg-[#F5F5F7] text-[#121212]' : 'border border-[#2C2C2E] bg-[#1C1C1E] text-[#A1A1AA]'}`}
             >
-              {f.label} <span className={on ? 'text-[#121212]/60' : 'text-[#A1A1AA]/70'}>{n}</span>
+              <span className="block truncate">{f.label}</span>
+              {count > 0 && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#F59E0B]" aria-label={`${count} con alerta`} />}
             </button>
           );
         })}
       </div>
 
-      {visible.length === 0 ? (
-        <Card>
-          <Empty>{filter === 'underpaid' ? 'Ningún titular cobra por debajo de lo aceptable.' : filter === 'expiring' ? 'Nadie termina contrato esta temporada.' : 'Sin jugadores en el puesto.'}</Empty>
-        </Card>
-      ) : (
-        POS_ORDER.map((pos) => {
-          const group = visible.filter((p) => p.pos === pos).sort((a, b) => b.ovr - a.ovr || a.age - b.age);
-          if (group.length === 0) return filter === 'all' ? <Card key={pos} title={`${POS_GROUP[pos]} · 0`}><Empty>Sin jugadores en el puesto.</Empty></Card> : null;
-          return (
-            <Card key={pos} title={`${POS_GROUP[pos]} · ${group.length}`}>
-              {group.map((p) => (
-                <PlayerRow key={p.id} p={p} flags={flagsOf(p)} onOpen={() => setOpenId(p.id)} />
-              ))}
-            </Card>
-          );
-        })
-      )}
+      <div className="flex min-w-0 items-center gap-2 px-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+        <span className="w-9 shrink-0">Pos</span>
+        <span className="min-w-0 flex-1">Jugador · edad</span>
+        <span className="w-10 shrink-0 text-right">OVR</span>
+        <span className="w-2.5 shrink-0" aria-hidden />
+        <span className="w-[68px] shrink-0 text-right">Sueldo/sem</span>
+      </div>
+      <div className="mb-3 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] px-2">
+        {visible.length === 0 ? (
+          <Empty>{filter === 'alerts' ? 'Nadie con contrato por vencer ni mal pago.' : 'Sin jugadores en el puesto.'}</Empty>
+        ) : (
+          visible.map((p) => <PlayerLine key={p.id} p={p} flags={flagsOf(p)} onOpen={() => setOpenId(p.id)} />)
+        )}
+      </div>
 
       <LoanedOutCard game={game} club={club} />
 
-      <p className="mb-3 px-1 text-[11px] text-[#A1A1AA]">
-        Verde en el puesto: titular. El punto de color es la moral. Tocá un jugador para ver su ficha. Los fichajes llegan solo como pedidos del DT (Mercado); las
-        cesiones de juveniles, en las ventanas ({WINDOWS_LABEL}). Renovaciones: desde la semana {CALENDAR.renewalFrom}, para contratos en su último año.
-      </p>
-
-      <PlayerSheet
-        game={game}
-        club={club}
-        p={open}
-        flags={open ? flagsOf(open) : null}
-        renewal={open ? (renewals.find((d) => d.playerId === open.id) ?? null) : null}
-        act={act}
-        say={say}
-        onClose={() => setOpenId(null)}
-      />
-    </>
+      {open && (
+        <PlayerSheet
+          key={open.id}
+          game={game}
+          club={club}
+          p={open}
+          flags={flagsOf(open)}
+          renewal={renewals.find((d) => d.playerId === open.id) ?? null}
+          act={act}
+          say={say}
+          onClose={() => setOpenId(null)}
+        />
+      )}
+      {flow && <DecisionFlow game={game} act={act} say={say} onClose={() => setFlow(false)} kinds={new Set(['renewal'])} label="Renovación" backLabel="Plantel" />}
+    </div>
   );
 }

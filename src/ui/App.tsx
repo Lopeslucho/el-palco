@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
-import { getUrgentDecisions, userClub, type Game, type WeekReport } from '../engine';
+import { useCallback, useEffect, useState } from 'react';
+import { approvalBand, getUrgentDecisions, userClub, type Game, type WeekReport } from '../engine';
 import { clearGame, loadGame, saveGame } from './storage';
 import { tabForUrgent, tint, type Act, type Say, type Tab } from './kit';
 import { Header } from './shell/Header';
 import { BottomNav } from './shell/BottomNav';
-import { NewsDrawer } from './shell/NewsDrawer';
-import { SettingsSheet } from './shell/SettingsSheet';
+import { NewsScreen } from './shell/NewsDrawer';
+import { SettingsScreen } from './shell/SettingsSheet';
 import { StartScreen } from './shell/StartScreen';
 import { GameOver } from './shell/GameOver';
 import { ClubTab } from './tabs/ClubTab';
@@ -16,6 +16,7 @@ import { TableTab } from './tabs/TableTab';
 import { ContinueBar } from './match/ContinueBar';
 import { MatchTicker } from './match/MatchTicker';
 import { ClosingWizard } from './closing/ClosingWizard';
+import { DecisionFlow } from './decisions/DecisionFlow';
 
 /** Aplica una acción del motor sobre una copia: el estado de React nunca se muta. */
 function useGameState() {
@@ -39,9 +40,10 @@ const newsKey = (g: Game): string => {
 };
 
 function unreadCount(g: Game, seenKey: string): number {
-  if (!seenKey) return g.news.length;
+  const boycott = approvalBand(userClub(g).approval).name === 'Boicot' ? 1 : 0;
+  if (!seenKey) return g.news.length + boycott;
   const i = g.news.findIndex((n) => `${n.season}:${n.week}:${n.text}` === seenKey);
-  return i < 0 ? g.news.length : g.news.length - 1 - i;
+  return (i < 0 ? g.news.length : g.news.length - 1 - i) + boycott;
 }
 
 /** Insignias de la barra inferior: solo acciones pendientes reales según getUrgentDecisions. */
@@ -54,14 +56,24 @@ function badgesFor(g: Game): Partial<Record<Tab, number>> {
   return out;
 }
 
+type Overlay = 'flow' | 'news' | 'settings' | null;
+
+/**
+ * Shell de pantallas fijas: barra superior de 48 px, área central que entra entera en el celular (0 scroll salvo
+ * las listas), botón contextual de 48 px y 5 pestañas de 56 px. Las subpantallas tapan la zona inferior.
+ */
 export default function App() {
   const { game, setGame, act } = useGameState();
   const [tab, setTab] = useState<Tab>('club');
   const [toast, setToast] = useState<string | null>(null);
-  const [newsOpen, setNewsOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [overlay, setOverlay] = useState<Overlay>(null);
   const [seenNews, setSeenNews] = useState('');
   const [live, setLive] = useState<WeekReport | null>(null);
+  const closeOverlay = useCallback(() => setOverlay(null), []);
+  const closeFlow = useCallback(() => {
+    setOverlay(null);
+    setTab('club');
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -76,31 +88,34 @@ export default function App() {
   };
   const reset = () => {
     clearGame();
-    setSettingsOpen(false);
+    setOverlay(null);
     setGame(null);
   };
   const club = userClub(game);
-  const tabProps = { game, act, say, goTo: setTab };
+  const openFlow = () => setOverlay('flow');
+  const openNews = () => {
+    setOverlay('news');
+    setSeenNews(newsKey(game));
+  };
+  const tabProps = { game, act, say, goTo: setTab, openFlow, openNews, unread: unreadCount(game, seenNews) };
+  const playing = !game.gameOver && !game.closing;
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col overflow-x-hidden bg-[#121212] text-[#F5F5F7]" style={{ backgroundImage: `linear-gradient(180deg, ${tint(club.primary, 0.08)}, transparent 240px)` }}>
-      <Header
-        game={game}
-        unread={unreadCount(game, seenNews)}
-        onBell={() => {
-          setNewsOpen(true);
-          setSeenNews(newsKey(game));
-        }}
-        onSettings={() => setSettingsOpen(true)}
-      />
+    <div
+      className="mx-auto flex h-dvh w-full max-w-[480px] flex-col overflow-hidden bg-[#121212] text-[#F5F5F7]"
+      style={{ backgroundImage: `linear-gradient(180deg, ${tint(club.primary, 0.08)}, transparent 240px)` }}
+    >
+      <Header game={game} onSettings={() => setOverlay('settings')} />
       {game.gameOver ? (
-        <GameOver game={game} onRestart={reset} />
+        <main data-view="gameover" className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3">
+          <GameOver game={game} onRestart={reset} />
+        </main>
       ) : game.closing ? (
-        <main className="min-w-0 flex-1 px-3 pb-8 pt-3">
+        <main data-view="closing" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-3 pt-3">
           <ClosingWizard game={game} act={act} say={say} />
         </main>
       ) : (
-        <main className="min-w-0 flex-1 px-3 pb-40 pt-3">
+        <main data-view={tab} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-3 pb-3 pt-3">
           {tab === 'club' && <ClubTab {...tabProps} />}
           {tab === 'plantel' && <SquadTab {...tabProps} />}
           {tab === 'mercado' && <MarketTab {...tabProps} />}
@@ -108,27 +123,29 @@ export default function App() {
           {tab === 'tabla' && <TableTab {...tabProps} />}
         </main>
       )}
-      {!game.gameOver && !game.closing && (
+      {playing && (
         <>
-          <ContinueBar game={game} act={act} say={say} onReport={setLive} goTo={setTab} />
+          <ContinueBar game={game} act={act} say={say} onReport={setLive} openFlow={openFlow} />
           <BottomNav tab={tab} onTab={setTab} badges={badgesFor(game)} />
         </>
       )}
+      {playing && overlay === 'flow' && <DecisionFlow game={game} act={act} say={say} onClose={closeFlow} />}
+      {overlay === 'news' && <NewsScreen game={game} onClose={closeOverlay} />}
+      {overlay === 'settings' && (
+        <SettingsScreen
+          game={game}
+          onClose={closeOverlay}
+          onImport={(g) => {
+            setGame(g);
+            setOverlay(null);
+            say('Partida importada.');
+          }}
+          onReset={reset}
+        />
+      )}
       {live && <MatchTicker game={game} report={live} onClose={() => setLive(null)} />}
-      <NewsDrawer game={game} open={newsOpen} onClose={() => setNewsOpen(false)} />
-      <SettingsSheet
-        game={game}
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        onImport={(g) => {
-          setGame(g);
-          setSettingsOpen(false);
-          say('Partida importada.');
-        }}
-        onReset={reset}
-      />
       {toast && (
-        <div role="status" className="fixed left-1/2 top-3 z-50 w-[calc(100%-24px)] max-w-[456px] -translate-x-1/2 rounded-lg border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-2 text-sm shadow-lg">
+        <div role="status" className="fixed inset-x-0 top-3 z-[60] mx-auto w-[calc(100%-24px)] max-w-[456px] rounded-lg border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-2 text-sm shadow-lg">
           {toast}
         </div>
       )}

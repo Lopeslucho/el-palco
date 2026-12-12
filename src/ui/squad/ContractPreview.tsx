@@ -1,16 +1,6 @@
-import {
-  CALENDAR,
-  addNews,
-  fmtWeekly,
-  getContractNegotiationPreview,
-  resolveDecision,
-  type Decision,
-  type Game,
-  type PlayerMood,
-  type PlayerResponse,
-} from '../../engine';
+import { CALENDAR, fmtWeekly, getContractNegotiationPreview, type Decision, type Game, type PlayerMood, type PlayerResponse } from '../../engine';
 import { Pill, type Act, type Say } from '../kit';
-import { qualitative } from '../decisions/DecisionCard';
+import { qualitative, resolveWith } from '../decisions/DecisionCard';
 
 const RESPONSE_TONE: Record<PlayerResponse, 'good' | 'warn' | 'bad'> = { Acepta: 'good', 'Lo duda': 'warn', Rechaza: 'bad' };
 const MOOD_TONE: Record<PlayerMood, 'good' | 'neutral' | 'bad'> = { Contento: 'good', Conforme: 'neutral', Dolido: 'bad' };
@@ -20,91 +10,86 @@ function delta(n: number): string {
   return `${n > 0 ? '+' : '−'}${fmtWeekly(Math.abs(n))}`;
 }
 
+/** Línea de contexto de la renovación: lo que pide contra lo que cobra hoy. */
+export function RenewalAsk({ game, playerId }: { game: Game; playerId: number }) {
+  const prev = getContractNegotiationPreview(game, playerId);
+  if (!prev) return null;
+  return (
+    <p className="text-xs text-[#A1A1AA]">
+      Pide <b className="tabular-nums text-[#F5F5F7]">{fmtWeekly(prev.ask)}</b> · hoy cobra <span className="tabular-nums">{fmtWeekly(prev.currentWage)}</span>
+      {prev.starter ? ' · titular' : ''}
+    </p>
+  );
+}
+
 /**
- * «Renovar contrato»: cada oferta posible con su sueldo semanal exacto (getContractNegotiationPreview)
- * y la respuesta del jugador como etiqueta. Si hay una decisión de renovación pendiente, cada opción es un botón
- * que la resuelve; si no, es informativa.
+ * Ofertas de renovación con su sueldo semanal exacto (getContractNegotiationPreview) y la respuesta del jugador como etiqueta.
+ * Con una decisión de renovación pendiente, cada fila es un botón de ≥48 px que la resuelve; si no, es informativa.
  */
-export function ContractPreview({ game, playerId, renewal, act, say }: { game: Game; playerId: number; renewal: Decision | null; act: Act; say: Say }) {
+export function RenewalOptions({ game, playerId, renewal, act, say, onDone }: { game: Game; playerId: number; renewal: Decision | null; act: Act; say: Say; onDone?: () => void }) {
   const prev = getContractNegotiationPreview(game, playerId);
   if (!prev) return null;
   const actionable = new Set(renewal?.options.map((o) => o.id) ?? []);
   const resolve = (option: string) => {
     if (!renewal) return;
-    say(
-      act((g) => {
-        const msg = resolveDecision(g, renewal.id, option);
-        addNews(g, msg);
-        return msg;
-      }),
-    );
+    resolveWith(act, say, renewal.id, option);
+    onDone?.();
   };
   const release = renewal?.options.find((o) => o.id === 'release');
   const player = game.clubs[game.userId]?.squad.find((x) => x.id === playerId);
   return (
-    <div>
-      <p className="mb-2 text-xs text-[#A1A1AA]">
-        Pide <b className="tabular-nums text-[#F5F5F7]">{fmtWeekly(prev.ask)}</b> · hoy cobra <span className="tabular-nums">{fmtWeekly(prev.currentWage)}</span>
-        {prev.starter ? ' · titular' : ''}
-      </p>
-      <ul className="space-y-1.5">
-        {prev.options.map((o) => {
-          const can = actionable.has(o.id);
-          const body = (
-            <>
-              <div className="flex min-w-0 items-center justify-between gap-2">
-                <span className="min-w-0 truncate text-sm font-semibold text-[#F5F5F7]">{o.label}</span>
-                <span className="flex shrink-0 gap-1">
-                  <Pill tone={RESPONSE_TONE[o.response]}>{o.response}</Pill>
-                  <Pill tone={MOOD_TONE[o.mood]}>{o.mood}</Pill>
-                </span>
-              </div>
-              <div className="mt-0.5 text-sm font-semibold tabular-nums text-[#F5F5F7]">
-                {fmtWeekly(o.wage)} <span className="text-xs font-normal text-[#A1A1AA]">({delta(o.weeklyDelta)})</span>
-              </div>
-              <div className="text-xs tabular-nums text-[#A1A1AA]">
-                {o.yearsMin}–{o.yearsMax} años{o.note ? ` · ${o.note}` : ''}
-              </div>
-            </>
-          );
-          return (
-            <li key={o.id}>
-              {can ? (
-                <button
-                  type="button"
-                  onClick={() => resolve(o.id)}
-                  className="block min-h-[44px] w-full rounded-lg border border-[#10B981]/40 bg-[#121212] px-2.5 py-2 text-left"
-                >
-                  {body}
-                  <div className="mt-1 text-xs font-semibold text-[#10B981]">Ofrecer este contrato</div>
-                </button>
-              ) : (
-                <div className="rounded-lg border border-[#2C2C2E] bg-[#121212] px-2.5 py-2">{body}</div>
-              )}
-            </li>
-          );
-        })}
-        {release && (
-          <li>
-            <button
-              type="button"
-              onClick={() => resolve('release')}
-              className="block min-h-[44px] w-full rounded-lg border border-[#2C2C2E] bg-[#121212] px-2.5 py-2 text-left"
-            >
-              <div className="text-sm font-semibold text-[#F5F5F7]">{release.label}</div>
-              <div className="text-xs text-[#A1A1AA]">{qualitative(release.consequence)}</div>
-              {player && <div className="text-xs font-semibold tabular-nums text-[#F5F5F7]">Sueldos −{fmtWeekly(player.wage)} desde la próxima temporada</div>}
-            </button>
-          </li>
-        )}
-      </ul>
-      <p className="mt-2 text-[11px] text-[#A1A1AA]">
-        {renewal
-          ? '«Lo duda» depende del azar. Los años se definen al firmar. Si no decidís antes del cierre, se decide en el paso de contratos del cierre de temporada.'
-          : player && player.years > 1
-            ? `Informativo: le quedan ${player.years} años. La renovación se abre en su último año de contrato, desde la semana ${CALENDAR.renewalFrom}, o en el cierre de temporada.`
-            : `Informativo: la renovación se abre desde la semana ${CALENDAR.renewalFrom} para contratos en su último año, o en el cierre de temporada.`}
-      </p>
+    <div className="space-y-1.5">
+      {prev.options.map((o) => {
+        const can = actionable.has(o.id);
+        const body = (
+          <>
+            <span className="flex min-w-0 items-center justify-between gap-2">
+              <span className="min-w-0 truncate text-sm font-semibold text-[#F5F5F7]">{o.label}</span>
+              <span className="flex shrink-0 gap-1">
+                <Pill tone={RESPONSE_TONE[o.response]}>{o.response}</Pill>
+                <Pill tone={MOOD_TONE[o.mood]}>{o.mood}</Pill>
+              </span>
+            </span>
+            <span className="block truncate text-xs tabular-nums text-[#A1A1AA]">
+              <b className="text-[#F5F5F7]">{fmtWeekly(o.wage)}</b> ({delta(o.weeklyDelta)}) · {o.yearsMin}–{o.yearsMax} años
+            </span>
+          </>
+        );
+        return can ? (
+          <button
+            key={o.id}
+            type="button"
+            onClick={() => resolve(o.id)}
+            className="block min-h-[48px] w-full min-w-0 rounded-lg border border-[#10B981]/40 bg-[#1C1C1E] px-3 py-1.5 text-left active:bg-[#2C2C2E]"
+          >
+            {body}
+          </button>
+        ) : (
+          <div key={o.id} className="min-h-[48px] rounded-lg border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-1.5">
+            {body}
+          </div>
+        );
+      })}
+      {release && (
+        <button
+          type="button"
+          onClick={() => resolve('release')}
+          className="block min-h-[48px] w-full min-w-0 rounded-lg border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-1.5 text-left active:bg-[#2C2C2E]"
+        >
+          <span className="flex min-w-0 items-baseline justify-between gap-2">
+            <span className="truncate text-sm font-semibold text-[#F5F5F7]">{release.label}</span>
+            {player && <span className="shrink-0 text-xs font-bold tabular-nums text-[#F5F5F7]">Sueldos −{fmtWeekly(player.wage)}</span>}
+          </span>
+          <span className="block truncate text-xs text-[#A1A1AA]">{qualitative(release.consequence)}</span>
+        </button>
+      )}
     </div>
   );
+}
+
+/** Nota corta de cuándo se abre la renovación (para la ficha cuando no hay decisión pendiente). */
+export function renewalNote(years: number): string {
+  return years > 1
+    ? `Informativo: la renovación se abre en su último año de contrato, desde la semana ${CALENDAR.renewalFrom}, o en el cierre.`
+    : `Informativo: la renovación se abre desde la semana ${CALENDAR.renewalFrom} o en el cierre de temporada.`;
 }

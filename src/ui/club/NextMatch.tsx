@@ -1,9 +1,7 @@
-import { useState } from 'react';
-import { CALENDAR, CONTINENTAL, continentalRoundAt, standings, teamOvr, userClub, type Club, type Game, type Result } from '../../engine';
+import { CALENDAR, CONTINENTAL, continentalRoundAt, standings, teamOvr, userClub, type Club, type Game } from '../../engine';
 import { ClassicTag } from '../soulTags';
 import { Crest } from '../Crest';
-import { Card, Pill, useMatchSpeed, weekLabel, type MatchSpeed } from '../kit';
-import { ResultDetail, ResultLine, lastUserResults } from './LastResult';
+import { Pill, useMatchSpeed, weekLabel, type MatchSpeed } from '../kit';
 import { fmtDec } from './parts';
 
 interface Fixture {
@@ -46,145 +44,70 @@ function nextFixture(game: Game): Fixture | null {
   return null;
 }
 
-const FORM_STYLE: Record<Result, string> = {
-  G: 'bg-[#10B981] text-[#121212]',
-  E: 'bg-[#A1A1AA] text-[#121212]',
-  P: 'bg-[#EF4444] text-[#F5F5F7]',
-};
-
-function FormDots({ form, label }: { form: readonly Result[]; label: string }) {
-  const last = form.slice(-5);
+function SpeedToggle() {
+  const [speed, setSpeed] = useMatchSpeed();
+  const opts: { id: MatchSpeed; label: string; aria: string }[] = [
+    { id: '3s', label: '3s', aria: 'Partido en 3 segundos' },
+    { id: 'instant', label: 'Inst.', aria: 'Partido instantáneo' },
+  ];
   return (
-    <div className="flex min-w-0 items-center gap-1" aria-label={`${label}: ${last.join(' ') || 'sin partidos'}`}>
-      {last.length === 0 && <span className="text-[11px] text-[#A1A1AA]">sin partidos</span>}
-      {last.map((r, i) => (
-        <span key={i} className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${FORM_STYLE[r]}`}>
-          {r}
-        </span>
+    <div role="group" aria-label="Velocidad del partido" className="grid shrink-0 grid-cols-2 rounded-lg border border-[#2C2C2E] bg-[#121212] p-0.5">
+      {opts.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          aria-label={o.aria}
+          aria-pressed={speed === o.id}
+          onClick={() => setSpeed(o.id)}
+          className={`min-h-[44px] min-w-[48px] rounded-md px-2 text-xs font-semibold ${speed === o.id ? 'bg-[#38BDF8] text-[#121212]' : 'text-[#A1A1AA]'}`}
+        >
+          {o.label}
+        </button>
       ))}
     </div>
   );
 }
 
-function SpeedToggle() {
-  const [speed, setSpeed] = useMatchSpeed();
-  const opts: { id: MatchSpeed; label: string }[] = [
-    { id: '3s', label: '3 s' },
-    { id: 'instant', label: 'Instantáneo' },
-  ];
-  return (
-    <div className="flex min-w-0 items-center justify-between gap-2">
-      <span className="text-xs text-[#A1A1AA]">Partido en vivo</span>
-      <div role="group" aria-label="Velocidad del partido" className="grid grid-cols-2 rounded-lg border border-[#2C2C2E] bg-[#121212] p-0.5">
-        {opts.map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            aria-pressed={speed === o.id}
-            onClick={() => setSpeed(o.id)}
-            className={`min-h-[44px] min-w-[56px] rounded-md px-3 text-xs font-semibold ${speed === o.id ? 'bg-[#38BDF8] text-[#121212]' : 'text-[#A1A1AA]'}`}
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** Próximo partido: rival con escudo, condición, OVR estimados, forma reciente, velocidad del vivo y último resultado. */
+/** Próximo partido compacto: escudo, condición, OVR contra OVR, etiqueta de clásico y velocidad del vivo. */
 export function NextMatch({ game }: { game: Game }) {
   const club = userClub(game);
   const fx = nextFixture(game);
-  const results = lastUserResults(game);
-  const [open, setOpen] = useState(false);
   const extras: string[] = [];
   const cupWeek = (CALENDAR.cupWeeks as readonly number[]).includes(game.week);
-  if (cupWeek && !game.cup.winner && game.cup.alive.includes(game.userId)) extras.push('Copa Nacional (rival por sorteo)');
+  if (cupWeek && !game.cup.winner && game.cup.alive.includes(game.userId)) extras.push('Copa Nacional');
   const cr = continentalRoundAt(game.week);
-  if (cr >= 0 && game.continentalCup?.alive.includes(game.userId)) extras.push(`Copa Continental · ${CONTINENTAL.rounds[cr]} (rival por sorteo)`);
-  const when = fx ? (fx.weeksAway === 0 ? 'al continuar' : `en ${fx.weeksAway} semana${fx.weeksAway === 1 ? '' : 's'}`) : '';
-  const mine = teamOvr(club);
+  if (cr >= 0 && game.continentalCup?.alive.includes(game.userId)) extras.push(`Continental · ${CONTINENTAL.rounds[cr]}`);
+  const when = fx ? (fx.weeksAway === 0 ? 'al continuar' : `en ${fx.weeksAway} sem.`) : '';
   return (
-    <Card title="Próximo partido" right={fx ? <Pill tone="info">{when}</Pill> : undefined}>
+    <section className="min-w-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-2.5">
+      <div className="mb-1.5 flex min-w-0 items-center justify-between gap-2">
+        <h2 className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+          {fx ? `${fx.label} · ${fx.venue}` : 'Próximo partido'}
+        </h2>
+        {fx && <Pill tone="info">{when}</Pill>}
+      </div>
       {fx ? (
-        <>
-          <div className="mb-1 text-[11px] uppercase tracking-wider text-[#A1A1AA]">
-            {fx.label} · {fx.venue}
-          </div>
-          <div className="mb-1 empty:hidden">
-            <ClassicTag game={game} rivalId={fx.rival.id} />
-          </div>
-          <div className="flex min-w-0 items-center gap-3">
-            <Crest crest={fx.rival.crest} size={48} />
-            <div className="min-w-0 flex-1">
-              <div className="truncate font-display text-xl font-bold leading-tight text-[#F5F5F7]">{fx.rival.name}</div>
-              <FormDots form={fx.rival.form} label={`Forma de ${fx.rival.short}`} />
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Crest crest={fx.rival.crest} size={40} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-display text-lg font-bold leading-tight text-[#F5F5F7]">{fx.rival.name}</div>
+            <div className="flex min-w-0 items-center gap-1.5 text-xs tabular-nums text-[#A1A1AA]">
+              <span className="shrink-0">
+                OVR <span className="font-semibold text-[#F5F5F7]">{fmtDec(teamOvr(club))}</span> vs{' '}
+                <span className="font-semibold text-[#F5F5F7]">{fmtDec(teamOvr(fx.rival))}</span>
+              </span>
+              <ClassicTag game={game} rivalId={fx.rival.id} />
             </div>
           </div>
-          <div className="mt-2 grid grid-cols-2 gap-1.5">
-            <div className="min-w-0 rounded-lg bg-[#121212]/60 px-2 py-1.5">
-              <div className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">OVR {club.short}</div>
-              <div className="font-display text-lg font-bold tabular-nums">{fmtDec(mine)}</div>
-            </div>
-            <div className="min-w-0 rounded-lg bg-[#121212]/60 px-2 py-1.5">
-              <div className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">OVR estimado {fx.rival.short}</div>
-              <div className="font-display text-lg font-bold tabular-nums">{fmtDec(teamOvr(fx.rival))}</div>
-            </div>
-          </div>
-        </>
+          <SpeedToggle />
+        </div>
       ) : (
-        <p className="text-sm text-[#A1A1AA]">{extras.length > 0 ? 'Esta semana no hay liga.' : `Sin partidos de liga por ahora (${weekLabel(game.week)}).`}</p>
-      )}
-      {extras.length > 0 && (
-        <ul className="mt-2 space-y-0.5">
-          {extras.map((e) => (
-            <li key={e} className="text-xs text-[#38BDF8]">
-              Esta semana también: {e}
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="mt-2 flex min-w-0 items-center justify-between gap-2">
-        <span className="text-xs text-[#A1A1AA]">Tu forma</span>
-        <FormDots form={club.form} label={`Forma de ${club.short}`} />
-      </div>
-      <div className="mt-2 border-t border-[#2C2C2E] pt-2">
-        <SpeedToggle />
-      </div>
-      {results.length > 0 && (
-        <div className="mt-2 border-t border-[#2C2C2E] pt-2">
-          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
-            Último resultado{game.lastReport && game.lastReport.season !== game.season ? ' (temporada anterior)' : ''}
-          </div>
-          <div className="space-y-1.5">
-            {results.map((r) => (
-              <ResultLine key={r.key} r={r} />
-            ))}
-          </div>
-          <button
-            type="button"
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-            className="mt-1 flex min-h-[44px] w-full items-center justify-between rounded-lg text-xs font-semibold text-[#38BDF8]"
-          >
-            <span>{open ? 'Ocultar desglose' : 'Ver desglose (goles y 3 barras)'}</span>
-            <span aria-hidden className={open ? 'rotate-180' : ''}>
-              ▾
-            </span>
-          </button>
-          {open && (
-            <div className="space-y-3">
-              {results.map((r) => (
-                <div key={r.key} className="min-w-0">
-                  {results.length > 1 && <div className="mb-1 text-[11px] uppercase tracking-wider text-[#A1A1AA]">{r.label}</div>}
-                  <ResultDetail game={game} r={r} />
-                </div>
-              ))}
-            </div>
-          )}
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <p className="min-w-0 truncate text-sm text-[#A1A1AA]">{extras.length > 0 ? 'Esta semana no hay liga.' : `Sin liga por ahora (${weekLabel(game.week)}).`}</p>
+          <SpeedToggle />
         </div>
       )}
-    </Card>
+      {extras.length > 0 && <p className="mt-1 truncate text-xs text-[#38BDF8]">También esta semana: {extras.join(' · ')} (rival por sorteo)</p>}
+    </section>
   );
 }

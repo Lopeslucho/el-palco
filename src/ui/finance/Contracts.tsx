@@ -27,7 +27,7 @@ function yearsText(n: number): string {
   return n === 1 ? '1 temporada' : `${n} temporadas`;
 }
 
-function ContractCard({ title, c, empty }: { title: string; c: Contract | null; empty: string }) {
+export function ContractCard({ title, c, empty }: { title: string; c: Contract | null; empty: string }) {
   return (
     <Card title={title} right={c ? <Pill tone={c.yearsLeft <= 1 ? 'warn' : 'good'}>{c.yearsLeft <= 1 ? 'Última temporada' : 'Vigente'}</Pill> : <Pill>Sin contrato</Pill>}>
       {c ? (
@@ -60,7 +60,7 @@ function quoteLoan(game: Game, amount: number): Loan | null {
 
 const SHARES = [0.25, 0.5, 0.75, 1] as const;
 
-function LoansCard({ game, act, say }: { game: Game; act: Act; say: Say }) {
+export function LoansCard({ game, act, say }: { game: Game; act: Act; say: Say }) {
   const club = userClub(game);
   const [share, setShare] = useState<(typeof SHARES)[number]>(0.5);
   const [confirm, setConfirm] = useState(false);

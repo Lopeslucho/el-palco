@@ -8,14 +8,19 @@ import { AchievementsCard, ClubRecords, GiantKillings, Legends, SeasonHistory, T
 import { PlayoffsCard, SalaryBanner, StandingsTable } from '../table/Standings';
 
 type Section = 'liga' | 'copa' | 'continental' | 'historial';
+type HistoryView = 'records' | 'trophies' | 'giants' | 'idols' | 'seasons';
 
-/** Pestaña Tabla: liga (posiciones, play-offs y partidos), copas e historial del club. */
+/**
+ * Pestaña Tabla: Liga (lista con scroll), Copa y Continental (fijas, 0 scroll) e Historial (lista con scroll y
+ * subfiltros Récords, Trofeos y logros, Hazañas de Copa, Ídolos, Temporadas).
+ */
 export function TableTab({ game }: TabProps) {
   const club = userClub(game);
   const [section, setSection] = useState<Section>('liga');
   const [tier, setTier] = useState<Tier>(club.tier);
+  const [hist, setHist] = useState<HistoryView>('records');
   return (
-    <>
+    <div className="min-w-0" data-scroll={section === 'liga' || section === 'historial' ? 'allowed' : 'fixed'}>
       <Segmented<Section>
         label="Secciones de Tabla"
         value={section}
@@ -45,14 +50,30 @@ export function TableTab({ game }: TabProps) {
       {section === 'continental' && <ContinentalCard game={game} />}
       {section === 'historial' && (
         <>
-          <ClubRecords game={game} />
-          <TrophyCase game={game} />
-          <GiantKillings game={game} />
-          <Legends game={game} />
-          <AchievementsCard game={game} />
-          <SeasonHistory game={game} />
+          <Segmented<HistoryView>
+            label="Historial"
+            value={hist}
+            onChange={setHist}
+            options={[
+              { id: 'records', label: 'Récords' },
+              { id: 'trophies', label: 'Trofeos', ariaLabel: 'Trofeos y logros' },
+              { id: 'giants', label: 'Hazañas', ariaLabel: 'Hazañas de Copa' },
+              { id: 'idols', label: 'Ídolos' },
+              { id: 'seasons', label: 'Temporadas' },
+            ]}
+          />
+          {hist === 'records' && <ClubRecords game={game} />}
+          {hist === 'trophies' && (
+            <>
+              <TrophyCase game={game} />
+              <AchievementsCard game={game} />
+            </>
+          )}
+          {hist === 'giants' && <GiantKillings game={game} />}
+          {hist === 'idols' && <Legends game={game} />}
+          {hist === 'seasons' && <SeasonHistory game={game} />}
         </>
       )}
-    </>
+    </div>
   );
 }

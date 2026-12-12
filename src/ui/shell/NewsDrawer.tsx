@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { getUrgentDecisions, type Game, type NewsItem, type Urgency } from '../../engine';
-import { Empty, Sheet } from '../kit';
+import { APPROVAL, approvalBand, getUrgentDecisions, userClub, type Game, type NewsItem, type UrgentItem, type Urgency } from '../../engine';
+import { Empty, Screen } from '../kit';
 
 export type NewsCategory = 'partidos' | 'mercado' | 'club';
 type Filter = 'todas' | NewsCategory;
@@ -62,10 +62,27 @@ function deadline(weeksLeft: number | null): string | null {
   return `Vence en ${weeksLeft} sem`;
 }
 
-/** Cajón de noticias (campana): alertas vigentes arriba y luego los eventos, más nuevos primero, agrupados por semana. */
-export function NewsDrawer({ game, open, onClose }: { game: Game; open: boolean; onClose: () => void }) {
+/** Alertas vigentes: las del motor más el boicot de la hinchada (que no es una decisión). */
+export function newsAlerts(game: Game): UrgentItem[] {
+  const club = userClub(game);
+  const out = getUrgentDecisions(game);
+  if (approvalBand(club.approval).name === 'Boicot') {
+    const left = Math.max(0, APPROVAL.boycottMatches - club.boycottStreak);
+    out.unshift({
+      kind: 'admin',
+      title: 'Hinchada en boicot',
+      detail: `Asistencia, abonos y sponsors se derrumban. Si siguen ${left} fecha${left === 1 ? '' : 's'} así, el DT renuncia y los 2 mejores piden irse.`,
+      weeksLeft: null,
+      urgency: 'alta',
+    });
+  }
+  return out;
+}
+
+/** Subpantalla de Noticias (lista con scroll): alertas vigentes arriba y luego los eventos, más nuevos primero, por semana. */
+export function NewsScreen({ game, onClose }: { game: Game; onClose: () => void }) {
   const [filter, setFilter] = useState<Filter>('todas');
-  const alerts = useMemo(() => (open ? getUrgentDecisions(game) : []), [game, open]);
+  const alerts = useMemo(() => newsAlerts(game), [game]);
   const counts = useMemo(() => {
     const c: Record<Filter, number> = { todas: game.news.length, partidos: 0, mercado: 0, club: 0 };
     for (const n of game.news) c[newsCategory(n.text)]++;
@@ -77,7 +94,7 @@ export function NewsDrawer({ game, open, onClose }: { game: Game; open: boolean;
   );
 
   return (
-    <Sheet open={open} onClose={onClose} title="Noticias">
+    <Screen title="Noticias" backLabel="Club" onBack={onClose} scroll>
       {alerts.length > 0 && (
         <section aria-label="Alertas y pendientes" className="mb-3">
           <h3 className="mb-1 font-display text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">Alertas y pendientes</h3>
@@ -101,7 +118,7 @@ export function NewsDrawer({ game, open, onClose }: { game: Game; open: boolean;
         </section>
       )}
 
-      <div role="group" aria-label="Filtrar noticias" className="sticky top-0 z-10 -mx-3 mb-2 grid grid-cols-4 gap-1.5 bg-[#1C1C1E] px-3 py-1">
+      <div role="group" aria-label="Filtrar noticias" className="sticky -top-3 z-10 -mx-3 mb-2 grid grid-cols-4 gap-1.5 bg-[#121212] px-3 py-1">
         {FILTERS.map((f) => {
           const active = filter === f.id;
           return (
@@ -142,6 +159,6 @@ export function NewsDrawer({ game, open, onClose }: { game: Game; open: boolean;
           ))}
         </div>
       )}
-    </Sheet>
+    </Screen>
   );
 }

@@ -15,8 +15,8 @@ import {
   type WorkKind,
   type WorksQuote,
 } from '../../engine';
-import { STADIUM_LEVEL_LABELS, StadiumVisual, stadiumLevelFor } from '../StadiumVisual';
-import { Btn, Card, Sheet, type Act, type Say } from '../kit';
+import { STADIUM_LEVEL_LABELS, StadiumVisual, stadiumLevelFor, type StadiumLevel } from '../StadiumVisual';
+import { Btn, Screen, Sheet, type Act, type Say } from '../kit';
 import { fmtExact, fmtExactWeekly } from '../match/money';
 import { CourseSheet } from './CourseSheet';
 import { Badge, CashAfter, KV, fmtInt } from './parts';
@@ -101,12 +101,25 @@ function Tile({ title, value, status, tone, onClick, disabled }: { title: string
   );
 }
 
-/** Estadio evolutivo (6 etapas) y grilla de infraestructura 2×2 con obras y curso del DT. */
-export function StadiumCard({ game, act, say }: { game: Game; act: Act; say: Say }) {
+/** Nivel del estadio (1–6) para el escenario de Club. */
+export function stadiumLevel(club: Club): StadiumLevel {
+  return stadiumLevelFor(club.stadium.capacity, stdCapacity(club.tier), club.stadium.comfort);
+}
+
+/** Resumen de obras para la tarjeta de Club. */
+export function worksSummary(club: Club): { value: string; sub: string; tone?: 'info' | 'good' } {
+  const busy = club.stadium.works[0];
+  const value = `${fmtInt(club.stadium.capacity)} lugares`;
+  if (busy) return { value, sub: `${WORK_LABEL[busy.kind]} · faltan ${busy.weeksLeft} sem.`, tone: 'info' };
+  return { value, sub: `Nivel ${stadiumLevel(club)}/6 · ${STADIUM_LEVEL_LABELS[stadiumLevel(club)]}` };
+}
+
+/** Subpantalla Estadio y Obras (0 scroll): estadio de 6 etapas y 4 tarjetas que abren su confirmación. */
+export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; say: Say; onBack: () => void }) {
   const club = userClub(game);
   const s = club.stadium;
   const std = stdCapacity(club.tier);
-  const level = stadiumLevelFor(s.capacity, std, s.comfort);
+  const level = stadiumLevel(club);
   const [sheet, setSheet] = useState<WorkKind | 'training' | null>(null);
   const m = club.manager;
   const courseDone = m.lastCourseSeason === game.season;
@@ -127,9 +140,9 @@ export function StadiumCard({ game, act, say }: { game: Game; act: Act; say: Say
     );
   };
   return (
-    <Card title="Estadio" right={<span className="shrink-0 text-xs font-semibold tabular-nums text-[#A1A1AA]">Nivel {level}/6</span>}>
+    <Screen title="Estadio y obras" onBack={onBack} backLabel="Club" right={<span className="shrink-0 text-xs font-semibold tabular-nums text-[#A1A1AA]">Nivel {level}/6</span>}>
       <div className="overflow-hidden rounded-lg">
-        <StadiumVisual level={level} primary={club.primary} />
+        <StadiumVisual level={level} primary={club.primary} className="h-[110px]" />
       </div>
       <div className="mt-1 flex min-w-0 items-baseline justify-between gap-2 text-xs text-[#A1A1AA]">
         <span className="min-w-0 truncate">{STADIUM_LEVEL_LABELS[level]}</span>
@@ -148,12 +161,12 @@ export function StadiumCard({ game, act, say }: { game: Game; act: Act; say: Say
           onClick={() => setSheet('training')}
         />
       </div>
-      <p className="mt-2 text-xs text-[#A1A1AA]">
-        Infraestructura y staff: <span className="tabular-nums text-[#F5F5F7]">{fmtWeekly(infraWeekly(club))}</span>. Entrenamiento: eficiencia según el coaching del DT; se mejora con el
-        curso.
-      </p>
+      <div className="mt-2 flex min-w-0 items-baseline justify-between gap-2 text-xs text-[#A1A1AA]">
+        <span>Infraestructura y staff</span>
+        <span className="tabular-nums text-[#F5F5F7]">{fmtWeekly(infraWeekly(club))}</span>
+      </div>
       <WorksSheet kind={sheet === 'training' ? null : sheet} onClose={() => setSheet(null)} game={game} act={act} say={say} />
       <CourseSheet open={sheet === 'training'} onClose={() => setSheet(null)} game={game} act={act} say={say} />
-    </Card>
+    </Screen>
   );
 }

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { CALENDAR, TIERS, approvalBand, fmtMoney, positionOf, standings, userClub, type ApprovalBandName, type Game } from '../../engine';
-import { tint } from '../kit';
+import { HEADER_H, tint } from '../kit';
 
 /** Color del punto de aprobación por banda (semáforos de la paleta). */
 const BAND_DOT: Record<ApprovalBandName, string> = {
@@ -9,15 +9,6 @@ const BAND_DOT: Record<ApprovalBandName, string> = {
   Crisis: 'bg-[#F59E0B]',
   Boicot: 'bg-[#EF4444]',
 };
-
-function BellIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-    </svg>
-  );
-}
 
 function GearIcon() {
   return (
@@ -28,9 +19,7 @@ function GearIcon() {
   );
 }
 
-const ICON_BTN = 'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#F5F5F7] active:bg-white/10';
-/** Alto exacto de la barra (sin la zona segura). */
-const BAR_H = 52;
+const ICON_BTN = 'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#A1A1AA] active:bg-white/10';
 
 /** Una celda de la barra: valor arriba, rótulo abajo. */
 function Cell({ children, sub, subClass = 'text-[#A1A1AA]', label, tight }: { children: ReactNode; sub: string; subClass?: string; label: string; tight?: boolean }) {
@@ -43,10 +32,10 @@ function Cell({ children, sub, subClass = 'text-[#A1A1AA]', label, tight }: { ch
 }
 
 /**
- * Barra superior fija de 52 px (+ zona segura): división y puesto con la semana, caja (alerta de administración),
- * aprobación con su banda, campana de noticias y ajustes. Deja en el flujo un separador del mismo alto.
+ * Barra superior fija de 48 px (+ zona segura), ultra limpia: división y puesto con la semana, caja (ámbar en negativo,
+ * rojo pulsante en alerta de administración), aprobación con su banda y Ajustes. Las Noticias viven en Club.
  */
-export function Header({ game, unread, onBell, onSettings }: { game: Game; unread: number; onBell: () => void; onSettings: () => void }) {
+export function Header({ game, onSettings }: { game: Game; onSettings: () => void }) {
   const club = userClub(game);
   const tier = TIERS[club.tier];
   const played = standings(game, club.tier).some((r) => r.p > 0);
@@ -54,47 +43,35 @@ export function Header({ game, unread, onBell, onSettings }: { game: Game; unrea
   const band = approvalBand(club.approval);
   const admin = game.gameOver ? null : club.adminWeeksLeft;
   const approval = Math.round(club.approval);
-  const badge = unread > 99 ? '99+' : String(unread);
   const cashClass = admin !== null ? 'animate-pulse text-[#EF4444]' : club.balance < 0 ? 'text-[#F59E0B]' : 'text-[#F5F5F7]';
 
   return (
-    <>
-      <div aria-hidden className="shrink-0" style={{ height: `calc(${BAR_H}px + env(safe-area-inset-top))` }} />
-      <header
-        className="fixed left-1/2 top-0 z-30 w-full max-w-[480px] -translate-x-1/2 pt-[env(safe-area-inset-top)] text-[#F5F5F7] shadow-[0_1px_0_#2C2C2E]"
-        style={{ backgroundColor: '#121212', backgroundImage: `linear-gradient(180deg, ${tint(club.primary, 0.2)}, ${tint(club.primary, 0.15)})` }}
-      >
-        <div className="flex items-center gap-1.5 pl-3 pr-1" style={{ height: BAR_H }}>
-          <Cell label={`${tier.name}, puesto ${pos}, semana ${game.week} de ${CALENDAR.weeks}`} sub={`Sem ${game.week}/${CALENDAR.weeks}`}>
-            {tier.code} · {pos}
-          </Cell>
-          <Cell
-            label={admin !== null ? `Caja ${fmtMoney(club.balance)}, alerta de administración: ${admin} semanas` : `Caja ${fmtMoney(club.balance)}`}
-            sub={admin !== null ? `Alerta ${admin} sem` : 'Caja'}
-            subClass={admin !== null ? 'animate-pulse text-[#EF4444]' : undefined}
-            tight={admin !== null}
-          >
-            <span className={cashClass}>{fmtMoney(club.balance)}</span>
-          </Cell>
-          <Cell label={`Aprobación ${approval} %, ${band.name}`} sub={band.name}>
-            <span className="flex items-center gap-1.5">
-              <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${BAND_DOT[band.name]}`} />
-              <span className="truncate">{approval}%</span>
-            </span>
-          </Cell>
-          <button type="button" className={ICON_BTN} onClick={onBell} aria-label={unread > 0 ? `Noticias: ${unread} sin leer` : 'Noticias'}>
-            <BellIcon />
-            {unread > 0 && (
-              <span className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#EF4444] px-1 text-[10px] font-bold leading-none text-[#F5F5F7] tabular-nums">
-                {badge}
-              </span>
-            )}
-          </button>
-          <button type="button" className={ICON_BTN} onClick={onSettings} aria-label="Ajustes">
-            <GearIcon />
-          </button>
-        </div>
-      </header>
-    </>
+    <header
+      className="z-30 shrink-0 pt-[env(safe-area-inset-top)] text-[#F5F5F7] shadow-[0_1px_0_#2C2C2E]"
+      style={{ backgroundColor: '#121212', backgroundImage: `linear-gradient(180deg, ${tint(club.primary, 0.2)}, ${tint(club.primary, 0.15)})` }}
+    >
+      <div className="flex items-center gap-1.5 pl-3 pr-1" style={{ height: HEADER_H }}>
+        <Cell label={`${tier.name}, puesto ${pos}, semana ${game.week} de ${CALENDAR.weeks}`} sub={`Sem ${game.week}/${CALENDAR.weeks}`}>
+          {tier.code} · {pos}
+        </Cell>
+        <Cell
+          label={admin !== null ? `Caja ${fmtMoney(club.balance)}, alerta de administración: ${admin} semanas` : `Caja ${fmtMoney(club.balance)}`}
+          sub={admin !== null ? `Alerta ${admin} sem` : 'Caja'}
+          subClass={admin !== null ? 'animate-pulse text-[#EF4444]' : undefined}
+          tight={admin !== null}
+        >
+          <span className={cashClass}>{fmtMoney(club.balance)}</span>
+        </Cell>
+        <Cell label={`Aprobación ${approval} %, ${band.name}`} sub={band.name}>
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${BAND_DOT[band.name]}`} />
+            <span className="truncate">{approval}%</span>
+          </span>
+        </Cell>
+        <button type="button" className={ICON_BTN} onClick={onSettings} aria-label="Ajustes">
+          <GearIcon />
+        </button>
+      </div>
+    </header>
   );
 }

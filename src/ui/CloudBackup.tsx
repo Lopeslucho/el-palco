@@ -56,13 +56,14 @@ function ActionButton({
 const INPUT =
   'mt-1 min-h-[44px] w-full min-w-0 rounded-lg border border-[#2C2C2E] bg-[#121212] px-3 text-base text-[#F5F5F7] tabular-nums placeholder:text-[#A1A1AA]/60 focus:border-[#38BDF8] focus:outline-none';
 
-export function CloudBackup({ game, onReplace }: { game: Game; onReplace: (g: Game) => void }) {
+export function CloudBackup({ game, onReplace, alwaysOpen = false }: { game: Game; onReplace: (g: Game) => void; alwaysOpen?: boolean }) {
   const ids = useId();
   const bodyId = `${ids}-cuerpo`;
   const tokenId = `${ids}-token`;
   const gistFieldId = `${ids}-gist`;
   const [initial] = useState(() => loadGistCredentials());
-  const [open, setOpen] = useState(false);
+  const [openState, setOpen] = useState(false);
+  const open = alwaysOpen || openState;
   const [linked, setLinked] = useState(initial !== null);
   const [token, setToken] = useState(initial?.token ?? '');
   const [gistId, setGistId] = useState(initial?.gistId ?? '');
@@ -123,7 +124,8 @@ export function CloudBackup({ game, onReplace }: { game: Game; onReplace: (g: Ga
   const locked = busy !== null;
 
   return (
-    <div className="mt-3 rounded-lg border border-[#2C2C2E] bg-[#121212]/60" aria-busy={locked}>
+    <div className={alwaysOpen ? 'min-w-0 pt-1' : 'mt-3 rounded-lg border border-[#2C2C2E] bg-[#121212]/60'} aria-busy={locked}>
+      {!alwaysOpen && (
       <button
         type="button"
         aria-expanded={open}
@@ -137,9 +139,10 @@ export function CloudBackup({ game, onReplace }: { game: Game; onReplace: (g: Ga
           {open ? '▾' : '▸'}
         </span>
       </button>
+      )}
 
       {open && (
-        <div id={bodyId} className="space-y-3 px-3 pb-3">
+        <div id={bodyId} className={alwaysOpen ? 'space-y-2.5' : 'space-y-3 px-3 pb-3'}>
           <div>
             <label htmlFor={tokenId} className="block text-sm font-semibold text-[#F5F5F7]">
               Token

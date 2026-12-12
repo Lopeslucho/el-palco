@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { CALENDAR, advanceWeek, getUrgentDecisions, skipToMatchday1, type Game, type SkipStop, type WeekReport } from '../../engine';
-import { Btn, tabForUrgent, type Act, type Say, type Tab } from '../kit';
+import { CALENDAR, advanceWeek, skipToMatchday1, type Game, type SkipStop, type WeekReport } from '../../engine';
+import { Btn, type Act, type Say } from '../kit';
+import { flowItems } from '../decisions/flow';
 import { hasUserMatch, nextEventLabel, primaryLabel } from './liveModel';
 
 const STOP_TEXT: Record<Exclude<SkipStop, null>, string> = {
@@ -15,7 +16,7 @@ const STOP_TEXT: Record<Exclude<SkipStop, null>, string> = {
 function skipMessage(stop: SkipStop, weeks: number, week: number): string {
   if (stop === null) return 'Llegamos a la fecha 1.';
   const where = weeks > 0 ? ` (avanzamos ${weeks} ${weeks === 1 ? 'semana' : 'semanas'}; estamos en la semana ${week})` : '';
-  const todo = stop === 'proposal' || stop === 'bid' ? ': resolvelo en Mercado para seguir' : '';
+  const todo = stop === 'proposal' || stop === 'bid' ? ': resolvelo en Pendientes para seguir' : '';
   return `${STOP_TEXT[stop]}${where}${todo}.`;
 }
 
@@ -35,26 +36,14 @@ function Primary({ onClick, children, sub, ariaLabel }: { onClick: () => void; c
 }
 
 /**
- * Barra fija sobre la navegación con un botón principal contextual. Avanza siempre en modo manual
- * (el humano decide el cierre) y, si hubo partido del usuario, entrega el informe para el partido en vivo.
+ * Zona inferior: botón principal contextual de 48 px. Con pendientes, «Resolver pendientes (N)» abre el flujo uno
+ * por uno; si no, «Jugar Fecha X vs. Rival», «Avanzar semana», «Saltar a Fecha 1» o «Iniciar cierre de temporada».
+ * Avanza siempre en modo manual (el humano decide el cierre) y entrega el informe para el partido en vivo.
  */
-export function ContinueBar({
-  game,
-  act,
-  say,
-  onReport,
-  goTo,
-}: {
-  game: Game;
-  act: Act;
-  say: Say;
-  onReport: (r: WeekReport) => void;
-  goTo: (t: Tab) => void;
-}) {
-  const urgent = getUrgentDecisions(game).filter((i) => i.urgency === 'alta');
+export function ContinueBar({ game, act, say, onReport, openFlow }: { game: Game; act: Act; say: Say; onReport: (r: WeekReport) => void; openFlow: () => void }) {
+  const items = flowItems(game);
+  const dueNow = items.filter((i) => i.weeksLeft === 0).length;
   const preseason = game.week < CALENDAR.leagueStart;
-  // Pedidos del DT y ofertas frenan skipToMatchday1 aunque no venzan esta semana: el botón lleva a resolverlos.
-  const blockers = preseason ? game.decisions.filter((d) => d.kind === 'proposal' || d.kind === 'bid') : [];
   const next = nextEventLabel(game);
 
   const advance = () => {
@@ -78,28 +67,15 @@ export function ContinueBar({
 
   let primary: ReactNode;
   let secondary: ReactNode = null;
-  if (urgent.length > 0) {
-    const first = urgent[0];
+  if (items.length > 0) {
     primary = (
-      <Primary onClick={() => first && goTo(tabForUrgent(game, first))} sub={first?.title}>
-        Resolver {urgent.length} {urgent.length === 1 ? 'pendiente' : 'pendientes'}
+      <Primary onClick={openFlow} sub={dueNow > 0 ? `${dueNow} ${dueNow === 1 ? 'vence' : 'vencen'} esta semana` : items[0]?.category}>
+        Resolver pendientes ({items.length})
       </Primary>
     );
     secondary = (
-      <Btn tone="ghost" onClick={advance} ariaLabel={`Avanzar igual: ${next}`}>
-        Avanzar igual
-      </Btn>
-    );
-  } else if (blockers.length > 0) {
-    const first = blockers[0];
-    primary = (
-      <Primary onClick={() => goTo('mercado')} sub={first ? `${first.title} · frena el salto a la Fecha 1` : undefined}>
-        Resolver {blockers.length} {blockers.length === 1 ? 'pendiente' : 'pendientes'}
-      </Primary>
-    );
-    secondary = (
-      <Btn tone="ghost" onClick={advance}>
-        Avanzar semana
+      <Btn tone="ghost" onClick={advance} ariaLabel={`${dueNow > 0 ? 'Avanzar igual: lo que vence se resuelve solo' : 'Avanzar'}: ${next}`}>
+        {dueNow > 0 ? 'Avanzar igual' : 'Avanzar'}
       </Btn>
     );
   } else if (preseason) {
@@ -123,12 +99,7 @@ export function ContinueBar({
   }
 
   return (
-    <div className="fixed bottom-[calc(56px+env(safe-area-inset-bottom))] left-1/2 z-20 w-full max-w-[480px] -translate-x-1/2 border-t border-[#2C2C2E] bg-[#121212]/95 px-3 pb-2 pt-1.5 backdrop-blur">
-      {urgent.length > 0 && (
-        <p className="mb-1.5 line-clamp-2 text-[11px] leading-snug text-[#F59E0B]" role="note">
-          Si avanzás, lo que vence se resuelve con la opción por defecto.
-        </p>
-      )}
+    <div className="z-20 shrink-0 border-t border-[#2C2C2E] bg-[#121212] px-3 py-1.5">
       <div className="flex min-w-0 items-center gap-2">
         <div className="min-w-0 flex-1">{primary}</div>
         {secondary && <div className="shrink-0">{secondary}</div>}

@@ -97,3 +97,38 @@ export function PlayerRow({ p, flags, onOpen }: { p: Player; flags: RowFlags; on
     </button>
   );
 }
+
+/**
+ * Fila de lista de una línea con 5 datos: puesto (verde si es titular) | nombre · edad (+ÍDOLO) | OVR | moral |
+ * sueldo semanal (rojo si es mal pago). Abre la ficha.
+ */
+export function PlayerLine({ p, flags, onOpen }: { p: Player; flags: RowFlags; onOpen: () => void }) {
+  const lastYear = p.years <= 1 && !p.loanFrom;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`Ficha de ${p.name}`}
+      className="flex min-h-[48px] w-full min-w-0 items-center gap-2 border-b border-[#2C2C2E]/60 px-1 text-left last:border-b-0 active:bg-[#2C2C2E]"
+    >
+      <span
+        className={`w-9 shrink-0 rounded px-1 py-0.5 text-center text-[11px] font-bold ${flags.starter ? 'bg-[#10B981]/15 text-[#10B981]' : 'bg-[#2C2C2E] text-[#A1A1AA]'}`}
+        title={flags.starter ? 'Titular' : 'Suplente'}
+      >
+        {POS_LABEL[p.pos]}
+      </span>
+      <span className="flex min-w-0 flex-1 items-center gap-1">
+        <span className="min-w-0 truncate text-sm font-semibold text-[#F5F5F7]">{p.name}</span>
+        <span className={`shrink-0 text-xs tabular-nums ${lastYear ? 'text-[#F59E0B]' : 'text-[#A1A1AA]'}`}>{p.age}</span>
+        {p.isIdol && <span className="shrink-0 rounded bg-[#F59E0B]/15 px-1 text-[9px] font-bold uppercase leading-4 text-[#F59E0B]">Ídolo</span>}
+        {p.loanFrom && <span className="shrink-0 rounded bg-[#38BDF8]/15 px-1 text-[9px] font-bold uppercase leading-4 text-[#38BDF8]">Cedido</span>}
+        {p.injury > 0 && <span className="shrink-0 rounded bg-[#EF4444]/15 px-1 text-[9px] font-bold uppercase leading-4 text-[#EF4444]">Lesión</span>}
+      </span>
+      <span className="w-10 shrink-0 text-right">
+        <OvrEff ovr={p.ovr} eff={flags.eff} />
+      </span>
+      <MoraleDot morale={p.morale} />
+      <span className={`w-[68px] shrink-0 text-right text-xs tabular-nums ${p.underpaid ? 'font-semibold text-[#EF4444]' : 'text-[#F5F5F7]'}`}>{fmtMoney(p.wage)}</span>
+    </button>
+  );
+}
