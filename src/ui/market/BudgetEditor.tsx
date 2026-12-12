@@ -12,8 +12,8 @@ function BudgetField({ label, value, unit, onChange }: { label: string; value: n
   return (
     <div className="min-w-0">
       <div className="mb-1 flex items-baseline justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">{label}</span>
-        <span className="truncate font-display text-lg font-bold tabular-nums">
+        <span className="text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">{label}</span>
+        <span className="truncate font-display text-lg font-bold tabular-nums text-[#F5F5F7]">
           {fmtMoney(value)}
           {unit}
         </span>
@@ -30,7 +30,7 @@ function BudgetField({ label, value, unit, onChange }: { label: string; value: n
           value={value}
           aria-label={label}
           onChange={(e) => onChange(Math.max(0, Math.round(Number(e.target.value) || 0)))}
-          className="h-11 w-full min-w-0 rounded-lg border border-[#2C2C2E] bg-[#121212] px-2 text-center text-base tabular-nums text-neutral-100"
+          className="h-11 w-full min-w-0 rounded-lg border border-[#2C2C2E] bg-[#121212] px-2 text-center text-base tabular-nums text-[#F5F5F7]"
         />
         <Btn ariaLabel={`Subir ${label}`} onClick={() => onChange(value + step)}>
           +
@@ -43,8 +43,8 @@ function BudgetField({ label, value, unit, onChange }: { label: string; value: n
 function Change({ label, from, to }: { label: string; from: string; to: string }) {
   return (
     <li className="flex min-w-0 items-baseline justify-between gap-2">
-      <span className="shrink-0 text-neutral-400">{label}</span>
-      <span className="min-w-0 truncate text-right font-semibold tabular-nums">
+      <span className="shrink-0 text-[#A1A1AA]">{label}</span>
+      <span className="min-w-0 truncate text-right font-semibold tabular-nums text-[#F5F5F7]">
         {from} → {to}
       </span>
     </li>
@@ -87,18 +87,18 @@ export function BudgetEditor({ club, act, say }: { club: Club; act: Act; say: Sa
           }}
         />
       </div>
-      {!paid && <p className="mt-2 text-xs text-neutral-400">En esta división no hay traspasos pagos: el presupuesto de traspasos queda para cuando ascienda el club.</p>}
+      {!paid && <p className="mt-2 text-xs text-[#A1A1AA]">En esta división no hay traspasos pagos: el presupuesto de traspasos queda para cuando ascienda el club.</p>}
       {confirm && changed ? (
         <div className="mt-3 rounded-lg border border-[#2C2C2E] bg-[#121212] p-2.5 text-sm">
-          <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-neutral-400">Antes de confirmar</div>
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">Antes de confirmar</div>
           <ul className="space-y-1">
             <Change label="Traspasos" from={fmtMoney(club.transferBudget)} to={fmtMoney(transfer)} />
             <Change label="Tope sueldos" from={fmtMoney(club.wageBudget)} to={fmtMoney(wage)} />
             <Change label="Margen salarial" from={fmtMoney(roomNow)} to={fmtMoney(roomNext)} />
           </ul>
-          {roomNext <= 0 && <p className="mt-1 text-xs text-amber-300">Sin margen salarial: el DT no puede pedir refuerzos que cobren sueldo.</p>}
-          {transfer > club.balance && <p className="mt-1 text-xs text-amber-300">Supera la caja actual ({fmtMoney(club.balance)}): cada fichaje igual debe respetar el tope de deuda.</p>}
-          <p className="mt-1 text-xs text-neutral-400">
+          {roomNext <= 0 && <p className="mt-1 text-xs text-[#F59E0B]">Sin margen salarial: el DT no puede pedir refuerzos que cobren sueldo.</p>}
+          {transfer > club.balance && <p className="mt-1 text-xs text-[#F59E0B]">Supera la caja actual ({fmtMoney(club.balance)}): cada fichaje igual debe respetar el tope de deuda.</p>}
+          <p className="mt-1 text-xs text-[#A1A1AA]">
             No mueve dinero: son los topes con los que el DT arma sus pedidos. Un solo fichaje no puede llevarse más del {Math.round(TRANSFERS.maxWageShare * 100)} % del tope
             de sueldos.
           </p>
