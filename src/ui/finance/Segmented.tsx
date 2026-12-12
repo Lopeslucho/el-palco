@@ -34,7 +34,7 @@ export function Segmented<T extends string | number>({
             aria-pressed={on}
             aria-label={o.ariaLabel}
             onClick={() => onChange(o.id)}
-            className={`relative min-h-[44px] min-w-0 rounded-lg px-1 text-xs font-semibold uppercase tracking-wide ${on ? 'bg-[#2C2C2E] text-white' : 'text-neutral-400'}`}
+            className={`relative min-h-[44px] min-w-0 rounded-lg px-1 font-semibold uppercase ${options.length >= 4 ? 'text-[11px] tracking-normal' : 'text-xs tracking-wide'} ${on ? 'bg-[#2C2C2E] text-white' : 'text-neutral-400'}`}
           >
             <span className="block truncate">{o.label}</span>
             {o.mark && <span aria-hidden="true" className="absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-emerald-400" />}
