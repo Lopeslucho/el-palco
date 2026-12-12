@@ -45,7 +45,7 @@ export function FanCeiling({ game }: { game: Game }) {
           <span>Techo {num(b.ceiling)}</span>
         </div>
       </div>
-      <Line label="Distancia al techo" value={`${b.gap > 0 ? '+' : ''}${num(b.gap)}`} tone={b.gap >= 0 ? undefined : 'bad'} />
+      <Line label="Distancia al techo" value={Math.abs(b.gap) < 0.5 ? '0' : `${b.gap > 0 ? '+' : '−'}${num(Math.abs(b.gap))}`} tone={b.gap >= 0 ? undefined : 'bad'} />
       <Line label="Al cierre si seguís en la división" value={num(b.projectedIfStay)} />
       <p className="mt-1 text-xs text-[#A1A1AA]">
         Cada temporada la hinchada recorre el {pct(b.convergence.stay)} de la distancia al techo; {pct(b.convergence.promoted)} de golpe al ascender y {pct(b.convergence.relegated)} al descender.
