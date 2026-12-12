@@ -143,6 +143,23 @@ export interface Player {
   careerGoals: number;
   /** Temporadas completas en el club actual (+1 en cada cierre). */
   seasonsAtClub: number;
+  /** Fase 3: ídolo del club (se gana al cierre por mérito). */
+  isIdol?: boolean;
+  /** Fase 3: temporadas en el club como titular (>= 60 % de las fechas de liga). */
+  starterSeasons?: number;
+  /** Fase 3: ascensos o títulos ganados como titular clave. */
+  keySuccesses?: number;
+  /** Fase 3: premios de fin de temporada ganados en el club. */
+  awards?: PlayerAward[];
+  /** Fase 3: multiplicador del valor de mercado por un premio (vale la temporada siguiente). */
+  valueBoost?: number;
+}
+
+export type AwardKind = 'Goleador de la División' | 'Mejor Jugador de la División' | 'Jugador de la Hinchada';
+
+export interface PlayerAward {
+  kind: AwardKind;
+  season: number;
 }
 
 export interface Manager {
@@ -158,6 +175,10 @@ export interface Manager {
   styleAdaptLeft: number;
   /** Años de contrato que le quedan (0 al vencer en el cierre). */
   years: number;
+  /** Fase 3: temporadas completas en el club. */
+  seasonsAtClub?: number;
+  /** Fase 3: ex-ídolo del club como jugador. */
+  exIdol?: boolean;
 }
 
 /* ------------------------------------------------------------------ */
@@ -191,6 +212,17 @@ export interface ClubRecords {
   recordSigning: { player: string; amount: number; season: number } | null;
   allTimeTopScorer: { playerId: number; name: string; goals: number } | null;
   allTimeTopApps: { playerId: number; name: string; apps: number } | null;
+  /** Fase 3: eliminaciones en Copa Nacional de clubes 2+ divisiones arriba. */
+  giantKillings: GiantKilling[];
+}
+
+export interface GiantKilling {
+  season: number;
+  round: string;
+  opponent: string;
+  opponentTier: Tier;
+  ourTier: Tier;
+  score: string;
 }
 
 export interface Loan {
@@ -285,8 +317,16 @@ export interface Club {
   aiProfile?: AiProfile;
   /** Juveniles cedidos a otros clubes: fuera del cupo del plantel, vuelven al cierre de la temporada. */
   loanedOut?: Player[];
-  /** Rival clásico (simétrico). Reservado para Fase 3: todavía sin mecánicas. */
+  /** Rival clásico histórico (simétrico, toda la carrera). */
   rivalClubId: string;
+  /** Fase 3: rival deportivo dinámico (solo el club del usuario). */
+  sportingRivalId: string | null;
+  /** Fase 3: temporada en que nació la rivalidad deportiva. */
+  sportingRivalSince: number | null;
+  /** Fase 3: temporadas seguidas sin compartir división con el rival deportivo. */
+  sportingRivalApart: number;
+  /** Fase 3: suba permanente del consumo por espectador (palcos corporativos). */
+  consumptionBoost?: number;
   /** Historial FFP (últimas temporadas). */
   ffpHistory: FfpSeason[];
   /** Temporada en la que rige la restricción de mercado por FFP grave (gasto neto en traspasos <= £0). */
@@ -441,7 +481,22 @@ export type Decision =
   | (DecisionBase & { kind: 'naming'; offer: Contract })
   | (DecisionBase & { kind: 'proposal'; proposal: TransferProposal })
   | (DecisionBase & { kind: 'bid'; bid: Bid })
-  | (DecisionBase & { kind: 'renewal'; playerId: number; ask: number; years: number });
+  | (DecisionBase & { kind: 'renewal'; playerId: number; ask: number; years: number })
+  | (DecisionBase & { kind: 'dilemma'; dilemmaId: string; playerId: number | null; rivalId: string | null; amounts: Record<string, number> })
+  | (DecisionBase & { kind: 'classicBonus'; rivalId: string; classic: ClassicKind; week: number; amount: number })
+  | (DecisionBase & { kind: 'poaching'; suitorId: string; clause: number; shield: number })
+  | (DecisionBase & { kind: 'managerPick'; candidates: ManagerCandidate[] });
+
+export type ClassicKind = 'historico' | 'deportivo';
+
+/** Candidato a DT (reemplazo tras el robo, o ex-ídolo disponible al despedir). */
+export interface ManagerCandidate {
+  id: string;
+  kind: 'mercado' | 'interino' | 'exIdolo';
+  manager: Manager;
+  fee: number;
+  approval: number;
+}
 
 export interface NewsItem {
   season: number;
@@ -541,6 +596,83 @@ export interface ClosingState {
   managerExpired: boolean;
   /** Paso 3: juveniles candidatos a la espera de decisión. */
   youth: Player[];
+  /** Fase 3: premios de la temporada (Paso 1). */
+  awards?: SeasonAwards | null;
+  /** Fase 3: ídolos que se retiraron en el Paso 2 (partido homenaje). */
+  retiredIdols?: RetiredIdol[];
+}
+
+export interface AwardWinner {
+  playerId: number;
+  name: string;
+  clubId: string;
+  goals: number;
+  apps: number;
+}
+
+export interface SeasonAwards {
+  season: number;
+  tier: Tier;
+  topScorer: AwardWinner | null;
+  best: AwardWinner | null;
+  fans: AwardWinner | null;
+}
+
+export interface RetiredIdol {
+  playerId: number;
+  name: string;
+  personality: Personality;
+  age: number;
+  tribute: boolean;
+}
+
+/** Leyenda del club: ídolo que se retiró o se fue. */
+export interface Legend {
+  playerId: number;
+  name: string;
+  pos: Pos;
+  seasons: number;
+  apps: number;
+  goals: number;
+  since: number;
+  until: number | null;
+  exit: 'activo' | 'retiro' | 'venta' | 'libre';
+  tribute: boolean;
+  awards: PlayerAward[];
+}
+
+/** Ex-ídolo que puede volver como DT. */
+export interface FormerIdolManager {
+  playerId: number;
+  name: string;
+  age: number;
+  personality: Personality;
+  season: number;
+}
+
+/** Estado de la capa de alma (Fase 3). */
+export interface SoulState {
+  /** Dilema → última temporada en que apareció. */
+  dilemmaSeen: Record<string, number>;
+  /** Dilemas por temporada (para el ritmo y el enfriamiento). */
+  dilemmaLog: { season: number; week: number; id: string }[];
+  dilemmaTarget: number;
+  dilemmaTargetSeason: number;
+  /** Ultimátum: el presidente respaldó al DT. */
+  backedManager: { season: number; week: number; name: string } | null;
+  /** Premio prometido para el clásico de la semana. */
+  classicBonus: { season: number; week: number; amount: number } | null;
+  /** Robo de DT: última temporada con oferta. */
+  poachingSeason: number | null;
+  /** El DT bloqueado no renueva hasta reconstruir la relación. */
+  managerRenewBlocked: boolean;
+  /** Promesa de aprobar al menos un pedido en la próxima ventana. */
+  shieldPromise: { season: number; from: number; to: number; kept: boolean; proposals: number } | null;
+  /** Infiltración: riesgo de lesión larga después del partido de esa semana. */
+  delayedInjury: { season: number; week: number; playerId: number; chance: number; weeks: number } | null;
+  formerIdolManagers: FormerIdolManager[];
+  legends: Legend[];
+  awardsHistory: SeasonAwards[];
 }
 
 export interface FfpVerdict {
@@ -622,6 +754,8 @@ export interface Game {
   seasonHistory: SeasonRecord[];
   trophies: Trophy[];
   achievements: Record<string, AchievementUnlock>;
+  /** Fase 3: capa de alma. */
+  soul: SoulState;
 }
 
 export type { ApprovalBandName };

@@ -3,6 +3,7 @@
  */
 import {
   advanceWeek,
+  balancedDilemmaOption,
   sustainableWage,
   bestXI,
   courseCost,
@@ -227,6 +228,11 @@ export const competent: BotPolicy = {
       }
       case 'renewal':
         return renewChoice(g, d);
+      case 'dilemma':
+        return balancedDilemmaOption(d);
+      default:
+        // Clásico, robo de DT y elección de DT: la opción por defecto (equilibrada).
+        return d.defaultOption;
     }
   },
 };
@@ -244,7 +250,9 @@ export const fair: BotPolicy = {
     if (d.kind === 'naming') return 'accept';
     if (d.kind === 'proposal') return 'approve';
     if (d.kind === 'bid') return 'reject';
-    return renewChoice(g, d);
+    if (d.kind === 'renewal') return renewChoice(g, d);
+    if (d.kind === 'dilemma') return balancedDilemmaOption(d);
+    return d.defaultOption;
   },
 };
 

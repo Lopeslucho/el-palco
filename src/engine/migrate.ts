@@ -2,11 +2,12 @@
  * Mundo y migración de partidas: rivales clásicos (Fase 3) y carga de partidas de Fase 1 sin los campos nuevos.
  */
 import { TIER_LIST } from './tiers.config';
-import type { Club, ClubRecords, Game, Player, SeasonRecord, Trophy } from './types';
+import type { Club, ClubRecords, Game, Player, SeasonRecord, SoulState, Trophy } from './types';
+import { CALENDAR, SOUL } from './tiers.config';
 import { TIERS } from './tiers.config';
 
 export function emptyRecords(): ClubRecords {
-  return { biggestWin: null, recordAttendance: null, recordSale: null, recordSigning: null, allTimeTopScorer: null, allTimeTopApps: null };
+  return { biggestWin: null, recordAttendance: null, recordSale: null, recordSigning: null, allTimeTopScorer: null, allTimeTopApps: null, giantKillings: [] };
 }
 
 /**
@@ -30,11 +31,37 @@ export function assignRivals(g: Game): void {
   }
 }
 
-function migratePlayer(p: Player): void {
+/** Estado inicial de la capa de alma (Fase 3). */
+export function emptySoul(season = 1): SoulState {
+  return {
+    dilemmaSeen: {},
+    dilemmaLog: [],
+    dilemmaTarget: 0,
+    dilemmaTargetSeason: season - 1,
+    backedManager: null,
+    classicBonus: null,
+    poachingSeason: null,
+    managerRenewBlocked: false,
+    shieldPromise: null,
+    delayedInjury: null,
+    formerIdolManagers: [],
+    legends: [],
+    awardsHistory: [],
+  };
+}
+
+/**
+ * Los campos de la Fase 3 del jugador (isIdol, awards, keySuccesses…) son opcionales: ausentes valen 0 / false.
+ * Solo una partida anterior a la Fase 3 recibe una estimación de temporadas como titular.
+ */
+function migratePlayer(p: Player, preSoul: boolean): void {
   const q = p as Partial<Player> & Player;
   q.careerApps ??= 0;
   q.careerGoals ??= 0;
   q.seasonsAtClub ??= 0;
+  if (preSoul && q.starterSeasons === undefined && q.careerApps > 0) {
+    q.starterSeasons = Math.min(q.seasonsAtClub, Math.floor(q.careerApps / (SOUL.idols.starterShare * CALENDAR.matchdays)));
+  }
 }
 
 /**
@@ -44,15 +71,20 @@ function migratePlayer(p: Player): void {
 export function migrateGame(raw: Game): Game {
   const g = raw as Game & { version: number };
   let missingRival = false;
+  const preSoul = (g as Partial<Game>).soul === undefined;
   for (const c of Object.values(g.clubs)) {
     const k = c as Partial<Club> & Club;
     if (!k.rivalClubId || !g.clubs[k.rivalClubId]) missingRival = true;
     k.ffpHistory ??= [];
     k.ffpRestrictionSeason ??= null;
     k.records ??= emptyRecords();
+    k.records.giantKillings ??= [];
     k.manager.years ??= 3;
-    for (const p of k.squad) migratePlayer(p);
-    for (const p of k.loanedOut ?? []) migratePlayer(p);
+    k.sportingRivalId ??= null;
+    k.sportingRivalSince ??= null;
+    k.sportingRivalApart ??= 0;
+    for (const p of k.squad) migratePlayer(p, preSoul);
+    for (const p of k.loanedOut ?? []) migratePlayer(p, preSoul);
   }
   if (missingRival) assignRivals(g);
   const h = g as Partial<Game> & Game;
@@ -93,6 +125,14 @@ export function migrateGame(raw: Game): Game {
     h.trophies = t;
   }
   h.achievements ??= {};
+  h.soul ??= emptySoul(g.season);
+  const s = h.soul as Partial<SoulState> & SoulState;
+  const blank = emptySoul(g.season);
+  for (const key of Object.keys(blank) as (keyof SoulState)[]) if (s[key] === undefined) (s as unknown as Record<string, unknown>)[key] = blank[key];
+  if (g.closing) {
+    g.closing.awards ??= null;
+    g.closing.retiredIdols ??= [];
+  }
   g.version = 2;
   return g;
 }

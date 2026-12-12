@@ -35,6 +35,7 @@ import {
   clampPrice,
   collectSeasonTickets,
   credit,
+  classicAttendance,
   cupAttendance,
   debit,
   clubDebtCap,
@@ -63,7 +64,7 @@ import {
   neededPosition,
   loansOut,
 } from './players';
-import { assignRivals, emptyRecords } from './migrate';
+import { assignRivals, emptyRecords, emptySoul } from './migrate';
 import { ffpSeasonNet, ffpVerdict } from './ffp';
 import { playContinentalRound, qualifyContinental, startContinental } from './continental';
 import { recordSeason } from './achievements';
@@ -82,6 +83,29 @@ import {
 import { addDecision, addNews, addResult, clamp, club as getClub, fmtMoney, sortTable, standings, userClub } from './util';
 import { finishUserMatch, injurySnapshot, liveFixture, startLiveMatchday, timelineSide } from './timeline';
 import { wRef } from './valuation';
+import { maybeDilemma, resolveDilemma } from './dilemmas';
+import {
+  afterClassic,
+  checkGiantKilling,
+  classicKind,
+  classicMultiplier,
+  computeAwards,
+  contradictionPenalty,
+  coolSportingRival,
+  idolExitPenalty,
+  idolMoraleDamping,
+  idolSeasonEnd,
+  maybePoaching,
+  noteRetiredIdol,
+  offerClassicBonus,
+  offerExIdolManager,
+  organizeTribute,
+  resolveClassicBonus,
+  resolveManagerPick,
+  resolvePoaching,
+  soulWeekEnd,
+  updateSportingRival,
+} from './soul';
 
 /* ------------------------------------------------------------------ */
 /* Creación                                                            */
@@ -144,6 +168,9 @@ function buildClub(g: Game, idx: number, tier: Tier, stature: number): Club {
     adminWeeksLeft: null,
     parachute: null,
     rivalClubId: '',
+    sportingRivalId: null,
+    sportingRivalSince: null,
+    sportingRivalApart: 0,
     ffpHistory: [],
     ffpRestrictionSeason: null,
     records: emptyRecords(),
@@ -191,6 +218,7 @@ export function createCareer(opts: CareerOptions): Game {
     seasonHistory: [],
     trophies: [],
     achievements: {},
+    soul: emptySoul(1),
   };
   const order = shuffle(g.rng, CLUBS.map((_, i) => i));
   order.forEach((idx, i) => {
@@ -363,10 +391,11 @@ function payWinBonus(c: Club): void {
   debit(c, 'bonuses', amt);
 }
 
-function leagueEffects(g: Game, c: Club, gf: number, ga: number, home: boolean): void {
+function leagueEffects(g: Game, c: Club, gf: number, ga: number, home: boolean, opponentId: string): void {
   const pts = gf > ga ? 3 : gf === ga ? 1 : 0;
   const exp = expectedPoints(c.expectedRank, home);
-  let delta = APPROVAL.resultK * (pts - exp);
+  // Clásico del usuario: el resultado pesa el doble en la tribuna.
+  let delta = APPROVAL.resultK * (pts - exp) * classicMultiplier(g, c, opponentId, gf, ga);
   if (home) {
     const p = c.pricing.p;
     delta += p > 1 ? -(p - 1) * APPROVAL.priceAboveK : (1 - p) * APPROVAL.priceBelowK;
@@ -393,7 +422,8 @@ function playLeague(g: Game, report: WeekReport): void {
       const home = getClub(g, h);
       const away = getClub(g, a);
       const { result, homeXI, awayXI } = simulateMatch(g, home, away, { comp: 'Liga', round: `Fecha ${md + 1}`, neutral: false, knockout: false });
-      const inc = matchIncome(home, leagueAttendance(home));
+      const classic = classicKind(g, h, a);
+      const inc = matchIncome(home, classic ? classicAttendance(home) : leagueAttendance(home));
       credit(home, 'gate', inc.gate);
       credit(home, 'hospitality', inc.hospitality);
       result.attendance = inc.attendance;
@@ -402,8 +432,14 @@ function playLeague(g: Game, report: WeekReport): void {
       const homeScorers = aftermath(g, home, homeXI, result.hg, result.ag, 'Liga');
       const awayScorers = aftermath(g, away, awayXI, result.ag, result.hg, 'Liga');
       if (before) result.events = finishUserMatch(g, result, timelineSide(home, homeXI, homeScorers, before), timelineSide(away, awayXI, awayScorers, before));
-      leagueEffects(g, home, result.hg, result.ag, true);
-      leagueEffects(g, away, result.ag, result.hg, false);
+      leagueEffects(g, home, result.hg, result.ag, true, a);
+      leagueEffects(g, away, result.ag, result.hg, false, h);
+      if (classic) {
+        const userHome = home.isUser;
+        const gf = userHome ? result.hg : result.ag;
+        const ga = userHome ? result.ag : result.hg;
+        afterClassic(g, userHome ? a : h, gf > ga, gf === ga, false);
+      }
       if (live && t === live.tier) live.fixtures.push(liveFixture(g, result));
       if (home.isUser || away.isUser) report.matches.push(result);
     }
@@ -414,7 +450,7 @@ function playLeague(g: Game, report: WeekReport): void {
 function knockout(g: Game, h: Club, a: Club, comp: 'Copa' | 'Playoff', round: string, neutral: boolean): MatchResult {
   const { result, homeXI, awayXI } = simulateMatch(g, h, a, { comp, round, neutral, knockout: true });
   if (!neutral) {
-    const inc = matchIncome(h, cupAttendance(h));
+    const inc = matchIncome(h, comp === 'Copa' && classicKind(g, h.id, a.id) ? classicAttendance(h, true) : cupAttendance(h));
     credit(h, comp === 'Copa' ? 'cup' : 'gate', inc.gate);
     credit(h, 'hospitality', inc.hospitality);
     result.attendance = inc.attendance;
@@ -428,6 +464,7 @@ function knockout(g: Game, h: Club, a: Club, comp: 'Copa' | 'Playoff', round: st
     const won = result.winner === g.userId;
     const outcome = won ? (round.startsWith('Final') ? 'Ganamos la final.' : 'Avanzamos.') : 'Quedamos eliminados.';
     addNews(g, `${comp === 'Copa' ? 'Copa Nacional · ' : ''}${round}: ${h.name} ${result.hg}–${result.ag} ${a.name}${pens}. ${outcome}`);
+    if (comp === 'Copa' && classicKind(g, h.id, a.id)) afterClassic(g, h.isUser ? a.id : h.id, won, false, true);
   }
   return result;
 }
@@ -446,6 +483,7 @@ function playCupRound(g: Game, report: WeekReport): void {
       const w = res.winner as string;
       const l = w === res.home ? res.away : res.home;
       cup.eliminated[l] = label;
+      checkGiantKilling(g, w, l, label, `${res.hg}–${res.ag}${res.pens ? ` (${res.pens.home}–${res.pens.away} pen.)` : ''}`);
       winners.push(w);
       prize(w, prizeIdx);
       if (res.home === g.userId || res.away === g.userId) report.matches.push(res);
@@ -509,6 +547,8 @@ function weeklyPlayers(g: Game, c: Club): void {
   const last = c.form.slice(-5);
   const formPts = last.length ? last.reduce((s, r) => s + (r === 'G' ? 3 : r === 'E' ? 1 : 0), 0) / last.length : 1.37;
   const formAdj = clamp((formPts - 1.37) * M.formK, -8, 8);
+  // Ídolos en el plantel: en las malas rachas amortiguan las caídas de moral colectiva.
+  const damp = formAdj < 0 ? idolMoraleDamping(c) : 1;
   for (const p of c.squad) {
     if (p.injury > 0) p.injury--;
     const starter = xiIds.has(p.id);
@@ -520,13 +560,14 @@ function weeklyPlayers(g: Game, c: Club): void {
       p.noRenew = true;
     }
     if (p.underpaid) target = Math.min(target, M.underpaidCap) + M.underpaidPull;
-    p.morale = clamp(p.morale + M.drift * (target - p.morale), 0, 100);
+    const drift = M.drift * (target - p.morale);
+    p.morale = clamp(p.morale + (drift < 0 ? drift * damp : drift), 0, 100);
     if (p.underpaid) p.morale = Math.min(p.morale, M.underpaidCap);
   }
   if (c.contagionCooldown > 0) c.contagionCooldown--;
   const low = xi.filter((x) => x.player && x.player.morale < M.contagionThreshold).length;
   if (low >= M.contagionCount && c.contagionCooldown === 0) {
-    for (const p of c.squad) if (p.morale >= M.contagionThreshold) p.morale = Math.max(0, p.morale - M.contagionHit);
+    for (const p of c.squad) if (p.morale >= M.contagionThreshold) p.morale = Math.max(0, p.morale - M.contagionHit * damp);
     c.contagionCooldown = M.contagionCooldown;
     c.stats.contagions++;
     if (c.isUser) addNews(g, `Contagio en el vestuario: ${low} titulares con la moral por el piso arrastran al resto.`);
@@ -586,7 +627,11 @@ export function replaceManager(g: Game, c: Club, why: string): void {
   const old = c.manager.name;
   c.manager = makeManager(g.rng, c.tier, -4);
   c.manager.confidence = MANAGER.startConfidence;
-  if (c.isUser) addNews(g, `${old} ${why}. Asume ${c.manager.name}.`);
+  if (c.isUser) {
+    g.soul.managerRenewBlocked = false;
+    g.soul.shieldPromise = null;
+    addNews(g, `${old} ${why}. Asume ${c.manager.name}.`);
+  }
 }
 
 function autoResolve(g: Game, filter: (d: Decision) => boolean): void {
@@ -634,7 +679,7 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
     g.lastReport = report;
     return report;
   }
-  autoResolve(g, (d) => d.expires <= g.week && d.kind === 'sponsor');
+  autoResolve(g, (d) => d.expires <= g.week && (d.kind === 'sponsor' || d.kind === 'classicBonus'));
   const w = g.week;
 
   if (w === 1) {
@@ -659,6 +704,7 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
     weeklyPlayers(g, c);
     if (c.manager.confidence < MANAGER.resignBelow) replaceManager(g, c, 'renunció: no tenía más confianza');
   }
+  soulWeekEnd(g);
   if (w === CALENDAR.renewalFrom) createRenewals(g, u);
   if (w === CALENDAR.windows[0][1] || w === CALENDAR.windows[1][1]) emergencySquad(g, u);
   for (const c of Object.values(g.clubs)) checkAdministration(g, c, false);
@@ -671,6 +717,12 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
     if (opts.auto) runClosingAuto(g);
   } else {
     g.week++;
+    // Capa de alma (solo el club del usuario): lo que llega a la bandeja para la semana que empieza.
+    if (!g.gameOver) {
+      offerClassicBonus(g);
+      maybeDilemma(g);
+      maybePoaching(g);
+    }
   }
   report.news.push(...g.news.slice(lastNews ? g.news.indexOf(lastNews) + 1 : 0).map((n) => n.text));
   g.lastReport = report;
@@ -834,6 +886,8 @@ function beginClosing(g: Game, auto: boolean): void {
     approval: u.approval,
   };
   g.history.push(summary);
+  updateSportingRival(g, mv);
+  const awards = computeAwards(g, u.tier);
   g.closing = {
     step: 'STEP_1_VERDICT',
     season: g.season,
@@ -851,6 +905,8 @@ function beginClosing(g: Game, auto: boolean): void {
     expired: [],
     managerExpired: false,
     youth: [],
+    awards,
+    retiredIdols: [],
   };
   addNews(
     g,
@@ -872,6 +928,7 @@ function closingSquad(g: Game, auto: boolean): void {
       c.squad.push(p);
     }
     if (c.loanedOut) c.loanedOut = [];
+    if (c.isUser) idolSeasonEnd(g, c, cl.movements[c.id]);
     const keep: Player[] = [];
     for (const p of c.squad) {
       if (p.loanFrom) {
@@ -882,7 +939,10 @@ function closingSquad(g: Game, auto: boolean): void {
         continue;
       }
       developPlayer(g.rng, p, c.manager.C, c.stadium.academy);
-      if (retires(g.rng, p)) continue;
+      if (retires(g.rng, p)) {
+        if (c.isUser && p.isIdol) noteRetiredIdol(g, p);
+        continue;
+      }
       p.years -= 1;
       if (p.years <= 0) {
         if (c.isUser) {
@@ -890,7 +950,7 @@ function closingSquad(g: Game, auto: boolean): void {
           if (!auto) {
             p.adaptLeft = 0;
             cl.expired.push(p);
-          }
+          } else idolExitPenalty(g, p, 'libre');
           continue;
         }
         if (!aiRenewOrRelease(g, c, p)) continue;
@@ -903,12 +963,16 @@ function closingSquad(g: Game, auto: boolean): void {
     const m = c.manager;
     m.age++;
     m.years--;
+    if (c.isUser) m.seasonsAtClub = (m.seasonsAtClub ?? 0) + 1;
     if (m.years <= 0) {
       if (c.isUser && !auto) cl.managerExpired = true;
+      else if (c.isUser && g.soul.managerRenewBlocked) replaceManager(g, c, 'no quiso renovar: la relación con la directiva estaba rota');
       else m.years = MANAGER.renewYears;
     }
   }
   cl.step = 'STEP_2_SQUAD';
+  // Modo automático: los homenajes a ídolos retirados se organizan solos.
+  if (auto) for (const r of cl.retiredIdols ?? []) organizeTribute(g, r.playerId);
   if (cl.expired.length > 0) addNews(g, `Cierre: ${cl.expired.length} contratos vencidos para decidir (renovar o dejar libre).`);
   if (cl.managerExpired) addNews(g, `Cierre: venció el contrato del DT ${userClub(g).manager.name}.`);
 }
@@ -921,7 +985,8 @@ function closingYouth(g: Game, auto: boolean): void {
   if (auto) {
     cl.expired = [];
     if (cl.managerExpired) {
-      u.manager.years = MANAGER.renewYears;
+      if (g.soul.managerRenewBlocked) replaceManager(g, u, 'no quiso renovar: la relación con la directiva estaba rota');
+      else u.manager.years = MANAGER.renewYears;
       cl.managerExpired = false;
     }
   }
@@ -965,6 +1030,7 @@ function closingSummary(g: Game, auto: boolean): void {
     checkAdministration(g, c, true);
   }
   for (const t of TIER_LIST) g.divisions[t] = Object.values(g.clubs).filter((c) => c.tier === t).map((c) => c.id);
+  coolSportingRival(g);
   for (const c of Object.values(g.clubs)) {
     if (c.isUser) continue;
     aiDividend(c);
@@ -1111,6 +1177,14 @@ export function resolveDecision(g: Game, id: number, option: string): string {
       return resolveBid(g, d, option);
     case 'renewal':
       return resolveRenewal(g, d, option);
+    case 'dilemma':
+      return resolveDilemma(g, d, option);
+    case 'classicBonus':
+      return resolveClassicBonus(g, d, option);
+    case 'poaching':
+      return resolvePoaching(g, d, option);
+    case 'managerPick':
+      return resolveManagerPick(g, d, option);
   }
 }
 
@@ -1199,6 +1273,7 @@ export function releasePlayer(g: Game, playerId: number): ActionResult {
   if (u.squad.length <= PLAYERS.minSquad) return { ok: false, message: `El plantel no puede bajar de ${PLAYERS.minSquad}.` };
   const cost = severanceCost(p, g.week);
   debit(u, 'severance', cost);
+  idolExitPenalty(g, p, 'libre');
   u.squad.splice(u.squad.indexOf(p), 1);
   return { ok: true, message: `Rescindiste a ${p.name}: ${fmtMoney(cost)}.` };
 }
@@ -1245,8 +1320,10 @@ export function fireManager(g: Game): ActionResult {
   const u = userClub(g);
   const cost = TIERS[u.tier].annualRevenue * MANAGER.fireCost;
   debit(u, 'fines', cost);
+  const contradiction = contradictionPenalty(g);
   replaceManager(g, u, 'fue despedido');
-  return { ok: true, message: `Indemnización: ${fmtMoney(cost)}.` };
+  offerExIdolManager(g);
+  return { ok: true, message: `Indemnización: ${fmtMoney(cost)}.${contradiction ? ' La hinchada lo vive como una contradicción.' : ''}` };
 }
 
 /** Avanza hasta terminar la temporada actual (para tests y simulación rápida). */

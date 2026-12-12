@@ -3,6 +3,7 @@ import {
   APPROVAL_BANDS,
   CALENDAR,
   ECONOMY,
+  SOUL,
   TIERS,
   type ApprovalBand,
   type Tier,
@@ -79,6 +80,18 @@ export function leagueAttendance(club: Club): Attendance {
   };
 }
 
+/**
+ * Fase 3: semana de clásico. Ignora la penalización de Crisis/Boicot y la demanda empuja fuerte
+ * hasta la capacidad del estadio. En copa (`cup`) el abono no cubre.
+ */
+export function classicAttendance(club: Club, cup = false): Attendance {
+  const cap = club.stadium.capacity;
+  const demand = club.fanbase * elasticity(club.pricing.p) * Math.max(1, approvalBand(club.approval).attendance) * SOUL.classic.demand;
+  const holders = cup ? 0 : Math.min(club.seasonTickets, cap);
+  const walkups = Math.max(0, Math.min(demand - holders, cap - holders));
+  return { attendance: Math.round(holders + walkups), holdersPresent: Math.round(holders), walkups: Math.round(walkups) };
+}
+
 /** Copa: el abono no cubre, todos pagan entrada. */
 export function cupAttendance(club: Club): Attendance {
   const band = approvalBand(club.approval);
@@ -97,7 +110,7 @@ export function matchIncome(club: Club, att: Attendance): GateIncome {
   return {
     ...att,
     gate: att.walkups * ticketPrice(club),
-    hospitality: att.attendance * consumptionPerHead(club.tier, club.stadium.comfort),
+    hospitality: att.attendance * consumptionPerHead(club.tier, club.stadium.comfort) * (1 + (club.consumptionBoost ?? 0)),
   };
 }
 
@@ -130,8 +143,15 @@ export function merchAnnual(club: Club): number {
     ECONOMY.merchShare *
     (club.fanbase / t.avgAttendance) *
     approvalBand(club.approval).merch *
-    repFactor(club.reputation)
+    repFactor(club.reputation) *
+    idolMerchFactor(club)
   );
+}
+
+/** Fase 3: +10 % de venta de camisetas por ídolo activo, con tope de +25 %. */
+export function idolMerchFactor(club: Club): number {
+  const n = club.squad.filter((p) => p.isIdol).length;
+  return 1 + Math.min(SOUL.idols.merchCap, n * SOUL.idols.merchPerIdol);
 }
 
 const SPONSOR_NAMES = [

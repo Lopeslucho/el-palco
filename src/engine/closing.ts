@@ -7,6 +7,7 @@ import type { ClosingState, ClosingStep, Game, Player } from './types';
 import { offerRenewal, renewalTerms } from './transfers';
 import { replaceManager, type ActionResult } from './season';
 import { addNews, fmtWeekly, userClub } from './util';
+import { idolExitPenalty, markLegendExit } from './soul';
 
 function at(g: Game, step: ClosingStep): ClosingState | null {
   return g.closing && g.closing.step === step && !g.gameOver ? g.closing : null;
@@ -35,6 +36,7 @@ export function renewExpired(g: Game, playerId: number, option = 'renew'): Actio
   if (!terms) return { ok: false, message: 'Opción de renovación inválida.' };
   take(cl.expired, playerId);
   if (!offerRenewal(g, u, p, terms)) {
+    markLegendExit(g, p, 'libre');
     addNews(g, `${p.name} rechazó la oferta y se fue libre.`);
     return { ok: true, accepted: false, message: `${p.name} rechazó la oferta y se fue libre.` };
   }
@@ -50,6 +52,7 @@ export function releaseExpired(g: Game, playerId: number): ActionResult {
   if (!cl) return { ok: false, message: STEP2 };
   const p = take(cl.expired, playerId);
   if (!p) return { ok: false, message: 'Ese jugador no tiene una renovación pendiente.' };
+  idolExitPenalty(g, p, 'libre');
   addNews(g, `${p.name} se fue libre.`);
   return { ok: true, message: `${p.name} se fue libre.` };
 }
@@ -68,6 +71,7 @@ export function renewManager(g: Game): ActionResult {
   if (!cl) return { ok: false, message: STEP2 };
   if (!cl.managerExpired) return { ok: false, message: 'El contrato del DT no venció.' };
   const m = userClub(g).manager;
+  if (g.soul.managerRenewBlocked) return { ok: false, message: `${m.name} no quiere renovar: la relación quedó rota desde que le negaste la salida.` };
   m.years = MANAGER.renewYears;
   cl.managerExpired = false;
   addNews(g, `${m.name} renovó como DT por ${MANAGER.renewYears} años.`);

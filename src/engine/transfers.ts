@@ -7,6 +7,8 @@ import { playerValue, roundMoney, wRef } from './valuation';
 import { addDecision, addNews, club as getClub, fmtMoney, fmtWeekly } from './util';
 import { noteTransferRecord, resetCareer } from './timeline';
 import { ffpTransferRoom } from './ffp';
+import { idolExitPenalty, markLegendExit, noteProposalForPromise } from './soul';
+import { soulRng } from './soulRng';
 
 export { wRef, playerValue } from './valuation';
 
@@ -27,7 +29,8 @@ export function acceptsWage(g: Game, p: Player, offered: number, demanded: numbe
   return false;
 }
 
-export const valueOf = (p: Player, club: Club): number => playerValue(p, club.tier);
+/** Valor de mercado (Fase 3: un premio de fin de temporada lo sube un 15 % durante la temporada siguiente). */
+export const valueOf = (p: Player, club: Club): number => playerValue(p, club.tier) * (p.valueBoost ?? 1);
 export const squadValue = (club: Club): number =>
   club.squad.filter((p) => !p.loanFrom).reduce((s, p) => s + valueOf(p, club), 0);
 
@@ -322,7 +325,8 @@ export function resolveProposal(g: Game, d: Extract<Decision, { kind: 'proposal'
   const m = club.manager;
   if (option === 'veto') {
     m.confidence = Math.max(0, m.confidence + MANAGER.vetoConfidence);
-    return `Vetaste el pedido de ${prop.player.name}.`;
+    const doubled = noteProposalForPromise(g, false) !== 0;
+    return `Vetaste el pedido de ${prop.player.name}.${doubled ? ' Rompe la promesa del blindaje: el DT lo siente el doble.' : ''}`;
   }
   if (option === 'expire') return `Venció el pedido de ${prop.player.name}.`;
   if (option === 'counter') {
@@ -334,6 +338,7 @@ export function resolveProposal(g: Game, d: Extract<Decision, { kind: 'proposal'
       const ok = executeSigning(g, club, { ...prop, fee: newFee, wage: newWage });
       if (ok) {
         m.confidence = Math.min(100, m.confidence + MANAGER.approveConfidence);
+        noteProposalForPromise(g, true);
         return `Contraoferta aceptada: ${prop.player.name} firma por ${fmtWeekly(newWage)}.`;
       }
       return `No alcanza la caja para cerrar a ${prop.player.name}.`;
@@ -353,6 +358,7 @@ export function resolveProposal(g: Game, d: Extract<Decision, { kind: 'proposal'
     return `No alcanza la caja para cerrar a ${prop.player.name}.`;
   }
   m.confidence = Math.min(100, m.confidence + MANAGER.approveConfidence);
+  noteProposalForPromise(g, true);
   return `${prop.player.name} es nuevo jugador de ${club.name}.`;
 }
 
@@ -385,8 +391,11 @@ export function generateBid(g: Game, club: Club): Decision | null {
   const cands = club.squad.filter((p) => !p.loanFrom && p.ovr >= tierMid(club.tier) - 3);
   if (cands.length === 0) return null;
   const sorted = cands.sort((a, b) => valueOf(b, club) - valueOf(a, club)).slice(0, 6);
-  const player = sorted.find((p) => p.wantsOut) ?? sorted.find((p) => p.transferListed) ?? (above.length > 0 && chance(g.rng, 0.5) ? pick(g.rng, above) : pick(g.rng, sorted));
-  const buyers = ([club.tier, club.tier - 1].filter((t) => t >= 1) as Tier[])
+  // Un premiado de la temporada (Goleador o Mejor Jugador) despierta el interés de los clubes de arriba.
+  const awarded = club.isUser ? sorted.find((p) => (p.valueBoost ?? 1) > 1 && chance(soulRng(g, `award-bid-${p.id}`), 0.5)) : undefined;
+  const player = sorted.find((p) => p.wantsOut) ?? sorted.find((p) => p.transferListed) ?? awarded ?? (above.length > 0 && chance(g.rng, 0.5) ? pick(g.rng, above) : pick(g.rng, sorted));
+  const buyerTiers = (player === awarded && club.tier > 1 ? [club.tier - 1] : [club.tier, club.tier - 1].filter((t) => t >= 1)) as Tier[];
+  const buyers = buyerTiers
     .flatMap((t) => g.divisions[t])
     .map((id) => getClub(g, id))
     .filter((c) => !c.isUser && c.balance > 0);
@@ -397,6 +406,7 @@ export function generateBid(g: Game, club: Club): Decision | null {
   );
   if (buyer.balance < amount * TRANSFERS.bidBuyerCash) return null;
   if (player.clause !== null && amount >= player.clause) {
+    if (club.isUser) markLegendExit(g, player, 'venta');
     sellPlayer(club, player, buyer, player.clause, g.season);
     addNews(g, `${buyer.name} pagó la cláusula de ${player.name}: ${fmtMoney(player.clause)}.`);
     return null;
@@ -426,7 +436,9 @@ export function setTransferListed(g: Game, playerId: number, listed: boolean): {
   const p = club.squad.find((x) => x.id === playerId);
   if (!p) return { ok: false, message: 'El jugador no está en el plantel.' };
   if (p.loanFrom) return { ok: false, message: 'Es un cedido: no se puede vender.' };
+  const wasListed = p.transferListed === true;
   p.transferListed = listed;
+  if (listed && !wasListed) idolExitPenalty(g, p, 'activo');
   if (!listed) return { ok: true, message: `${p.name} sale de la lista de transferibles.` };
   const over = isOversized(club, p);
   return {
@@ -490,6 +502,8 @@ export function resolveBid(g: Game, d: Extract<Decision, { kind: 'bid' }>, optio
   const player = club.squad.find((p) => p.id === d.bid.playerId);
   if (!player) return 'El jugador ya no está en el club.';
   if (option === 'accept') {
+    if (player.transferListed) markLegendExit(g, player, 'venta');
+    else idolExitPenalty(g, player, 'venta');
     sellPlayer(club, player, getClub(g, d.bid.clubId), d.bid.amount, g.season);
     player.transferListed = false;
     return `Vendiste a ${player.name} por ${fmtMoney(d.bid.amount)}.`;
@@ -596,6 +610,7 @@ export function resolveRenewal(g: Game, d: Extract<Decision, { kind: 'renewal' }
   if (!p) return 'El jugador ya no está.';
   const terms = renewalTerms(g, club, p, option);
   if (!terms) {
+    idolExitPenalty(g, p, 'libre');
     p.noRenew = true;
     return `${p.name} se irá libre al final de la temporada.`;
   }

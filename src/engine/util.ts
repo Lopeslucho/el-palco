@@ -13,6 +13,14 @@ export function fmtMoney(v: number): string {
 
 export const fmtWeekly = (v: number): string => `${fmtMoney(v)}/sem`;
 
+/** Monto exacto en libras (Fase 3: montos de dilemas y decisiones). */
+export function fmtExact(v: number): string {
+  const sign = v < 0 ? '−' : '';
+  return `${sign}£${Math.round(Math.abs(v)).toLocaleString('es-AR')}`;
+}
+
+export const fmtExactWeekly = (v: number): string => `${fmtExact(v)}/sem`;
+
 export function userClub(g: Game): Club {
   const c = g.clubs[g.userId];
   if (!c) throw new Error('Club del usuario inexistente');

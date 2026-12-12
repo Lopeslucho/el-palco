@@ -23,6 +23,8 @@ import { roundMoney, wRef } from './valuation';
 import { getFfpStatus } from './ffp';
 import { convergeFanbase } from './season';
 import { userClub } from './util';
+import { DILEMMA_BY_ID, dilemmaAmount } from './dilemmas';
+import { getIdolExitWarning } from './soul';
 
 /* ------------------------------------------------------------------ */
 /* Decisiones urgentes                                                 */
@@ -320,6 +322,8 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
           c.weeklyWages = -(p?.wage ?? 0);
           const starter = p ? bestXI(u).some((x) => x.player?.id === p.id) : false;
           c.reaction = p?.wantsOut ? 'El jugador se va contento.' : starter ? 'Se va un titular: al DT no le gusta.' : 'Sin drama.';
+          const idol = p && !p.transferListed ? getIdolExitWarning(g, p.id) : null;
+          if (idol) c.reaction = idol;
         } else {
           c.reaction = p && (p.wantsOut || p.personality === 'Ambicioso') ? 'El jugador se enoja: baja su moral.' : 'Sin drama.';
         }
@@ -334,7 +338,35 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
           c.reaction = `${opt.response}. ${opt.mood}.${opt.note ? ' ' + opt.note : ''}`;
         } else if (o.id === 'release') {
           c.weeklyWages = -(p?.wage ?? 0);
-          c.reaction = 'Se va libre al final de la temporada.';
+          c.reaction = getIdolExitWarning(g, d.playerId) ?? 'Se va libre al final de la temporada.';
+        }
+        return c;
+      }
+      case 'dilemma': {
+        const def = DILEMMA_BY_ID[d.dilemmaId];
+        const od = def?.options.find((x) => x.id === o.id);
+        if (od) {
+          const amount = d.amounts[o.id] ?? dilemmaAmount(od, u.tier);
+          c.cash = od.cost < 0 ? amount : -amount;
+          const p = d.playerId !== null ? u.squad.find((x) => x.id === d.playerId) : undefined;
+          if (p && od.effects.wageRaise) c.weeklyWages = Math.round(p.wage * od.effects.wageRaise);
+          c.reaction = od.tags.join(' · ');
+        }
+        return c;
+      }
+      case 'classicBonus':
+        c.reaction = o.id === 'promise' ? `Se paga solo si ganan. Plantel motivado.` : 'Sin premio extra.';
+        return c;
+      case 'poaching':
+        if (o.id === 'shield') c.cash = -d.shield;
+        if (o.id === 'release') c.cash = d.clause;
+        c.reaction = o.id === 'block' ? 'El DT queda muy dolido y no renueva hasta recomponer la relación.' : o.id === 'shield' ? 'El DT se queda más leal, con una promesa que cumplir.' : 'Se va el DT: elegís el reemplazo ya.';
+        return c;
+      case 'managerPick': {
+        const cand = d.candidates.find((x) => x.id === o.id);
+        if (cand) {
+          c.cash = -cand.fee;
+          c.reaction = cand.kind === 'exIdolo' ? 'Ídolo del club: la hinchada lo recibe con los brazos abiertos.' : cand.kind === 'interino' ? 'Interino de la casa, sin costo.' : 'DT del mercado.';
         }
         return c;
       }

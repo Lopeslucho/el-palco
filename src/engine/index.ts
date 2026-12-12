@@ -16,3 +16,6 @@ export { playerValue, wRef, roundMoney } from './valuation';
 export * from './achievements';
 export * from './closing';
 export * from './selectors';
+export * from './dilemmas';
+export * from './soul';
+export { soulRng } from './soulRng';

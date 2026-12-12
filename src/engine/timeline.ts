@@ -199,6 +199,11 @@ export function resetCareer(p: Player): void {
   p.careerApps = 0;
   p.careerGoals = 0;
   p.seasonsAtClub = 0;
+  // El ídolo lo es de su club: en el nuevo empieza de cero.
+  delete p.isIdol;
+  delete p.starterSeasons;
+  delete p.keySuccesses;
+  delete p.valueBoost;
 }
 
 /** Récord de venta o de compra del club del usuario (los clubes IA no llevan récords). */

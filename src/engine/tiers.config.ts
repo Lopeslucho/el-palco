@@ -466,3 +466,104 @@ export const ACHIEVEMENT_RULES = {
   /** Ídolo de la casa: temporadas en el club. */
   idolSeasons: 8,
 } as const;
+
+/* ------------------------------------------------------------------ */
+/* Fase 3: capa de alma                                                */
+/* ------------------------------------------------------------------ */
+/**
+ * Dilemas, clásicos, ídolos, premios y robo de DT. Todo afecta solo al club del usuario
+ * (la IA no recibe dilemas ni ofertas por su DT), así la economía de la IA no cambia.
+ */
+export const SOUL = {
+  dilemmas: {
+    /** Dilemas por temporada (sorteado en la semana 1). */
+    perSeason: [4, 6] as const,
+    /** Semanas mínimas entre dos dilemas. */
+    gap: 5,
+    /** Ventana del calendario en la que pueden aparecer. */
+    firstWeek: 2,
+    lastWeek: 42,
+    /** Temporadas que un mismo dilema no se repite. */
+    cooldown: 5,
+    /** Chance semanal de un dilema contextual cuando no es obligatorio todavía. */
+    weeklyChance: 0.22,
+    /** Semanas para decidir antes de que se aplique la opción por defecto. */
+    expiresIn: 2,
+    /** Ultimátum: partidos de liga seguidos sin ganar para que aparezca. */
+    winlessRun: 4,
+    /** Despedir al DT respaldado antes de estas semanas: penalización por contradicción. */
+    contradictionWeeks: 10,
+    contradictionApproval: -10,
+  },
+  classic: {
+    /** Empuje de demanda en la semana del clásico (sin penalización de Crisis/Boicot). */
+    demand: 1.45,
+    /** Multiplicador de los deltas de aprobación y moral al ganar o perder un clásico. */
+    deltaMultiplier: 2.0,
+    /** Delta base de moral del plantel por resultado de un clásico (antes del multiplicador). */
+    morale: 2,
+    /** Delta base de aprobación por un clásico de copa (antes del multiplicador). */
+    cupApproval: 4,
+    /** Premio por ganar el clásico: fracción de la masa salarial semanal. */
+    bonusWageShare: 0.5,
+    /** Moral inmediata del plantel al prometer el premio. */
+    bonusMorale: 4,
+    /** Rival deportivo: diferencia máxima de puntos al cierre y temporadas sin compartir división para enfriarse. */
+    sportingPoints: 3,
+    sportingCooldown: 3,
+  },
+  giantKilling: {
+    /** Divisiones de diferencia mínimas. */
+    tiers: 2,
+    approval: 15,
+    reputation: 0.04,
+  },
+  idols: {
+    minSeasons: 4,
+    /** Titular en una temporada: partidos jugados / fechas de liga. */
+    starterShare: 0.6,
+    keySuccesses: 2,
+    /** Cantera: entre los récords del club, o con estas cifras en el club. */
+    academyApps: 150,
+    academyGoals: 50,
+    merchPerIdol: 0.1,
+    merchCap: 0.25,
+    /** Fracción de las caídas de moral colectiva que se absorbe en malas rachas. */
+    moraleDamping: 0.25,
+    exitApproval: [15, 22] as const,
+    exitMorale: -6,
+    tributeApproval: 12,
+    exManagerConfidence: 85,
+    exManagerApproval: 8,
+  },
+  awards: {
+    valueBoost: 1.15,
+  },
+  poaching: {
+    /** Supera la expectativa salarial por esta cantidad de puestos. */
+    overperform: 4,
+    /** Chance semanal (semanas 14–36) cuando cumple la condición; tras un ascenso, chance en la semana 2. */
+    weeklyChance: 0.06,
+    promotedChance: 0.5,
+    weeks: [14, 36] as const,
+    /** Sueldo anual de referencia del DT, como fracción del ingreso anual de la división. */
+    salaryShare: 0.05,
+    blockConfidence: -25,
+    /** Bloqueado: no renueva hasta volver a esta confianza. */
+    rebuildConfidence: 75,
+    /** Blindaje: aumento único, como fracción del sueldo anual de referencia. */
+    shieldRaise: 0.35,
+    /** DT con 4+ temporadas en el club o ex-ídolo: blindaje más razonable. */
+    loyalSeasons: 4,
+    loyalDiscount: 0.6,
+    shieldConfidence: 8,
+    promiseKeptConfidence: 10,
+    promiseBrokenConfidence: -15,
+    /** Cláusula: entre 1.5 y 2.5 veces el sueldo que le queda. */
+    clause: [1.5, 2.5] as const,
+    /** Contratación del reemplazo: fracción del ingreso anual de la división. */
+    hireFee: 0.02,
+    exIdolFeeShare: 0.5,
+    interimConfidence: 70,
+  },
+} as const;
