@@ -143,7 +143,7 @@ export function SettingsSheet({ game, open, onClose, onImport, onReset }: { game
       <NoticeLine notice={fileMsg} />
       <CloudBackup game={game} onReplace={onImport} />
 
-      <SectionTitle>Nueva Carrera</SectionTitle>
+      <SectionTitle>Reiniciar partida</SectionTitle>
       {confirming ? (
         <div className="space-y-2 rounded-lg border border-[#EF4444]/50 bg-[#EF4444]/10 p-3">
           <p className="text-sm font-semibold text-[#EF4444]">¿Abandonar a {club.name}?</p>
@@ -153,13 +153,13 @@ export function SettingsSheet({ game, open, onClose, onImport, onReset }: { game
           <div className="grid grid-cols-2 gap-2">
             <Btn onClick={() => setConfirming(false)}>Cancelar</Btn>
             <Btn tone="danger" onClick={onReset}>
-              Sí, borrar
+              Sí, reiniciar
             </Btn>
           </div>
         </div>
       ) : (
         <Btn tone="ghost" full onClick={() => setConfirming(true)}>
-          <span className="text-[#EF4444]">Nueva Carrera…</span>
+          <span className="text-[#EF4444]">Reiniciar partida (Nueva Carrera)…</span>
         </Btn>
       )}
     </Sheet>

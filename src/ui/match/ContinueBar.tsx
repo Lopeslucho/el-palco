@@ -109,7 +109,7 @@ export function ContinueBar({
   }
 
   return (
-    <div className="fixed bottom-[calc(52px+env(safe-area-inset-bottom))] left-1/2 z-20 w-full max-w-[480px] -translate-x-1/2 border-t border-[#2C2C2E] bg-[#121212]/95 px-3 pb-2 pt-1.5 backdrop-blur">
+    <div className="fixed bottom-[calc(56px+env(safe-area-inset-bottom))] left-1/2 z-20 w-full max-w-[480px] -translate-x-1/2 border-t border-[#2C2C2E] bg-[#121212]/95 px-3 pb-2 pt-1.5 backdrop-blur">
       {urgent.length > 0 && (
         <p className="mb-1.5 line-clamp-2 text-[11px] leading-snug text-[#F59E0B]" role="note">
           Si avanzás, lo que vence se resuelve con la opción por defecto.

@@ -141,7 +141,7 @@ export function Btn({
       aria-label={ariaLabel}
       disabled={disabled}
       onClick={onClick}
-      className={`min-h-[44px] rounded-lg px-3 text-sm font-semibold disabled:opacity-40 ${full ? 'w-full' : ''} ${tones[tone]}`}
+      className={`min-h-[44px] min-w-[44px] rounded-lg px-3 text-sm font-semibold disabled:opacity-40 ${full ? 'w-full' : ''} ${tones[tone]}`}
     >
       {children}
     </button>
