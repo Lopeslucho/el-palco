@@ -155,7 +155,7 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Montos:** se quitaron repeticiones (tarjetas de pedido, taquilla, renovación, ingresos).
 - **Motor y tests sin cambios:** diff vacío en `src/engine/` y `src/tests/`; 68 de 68 tests en verde.
 
-## 10. Clubes reales 2026–27 — en la rama `claude/clubes-reales-26-27`, sin publicar
+## 10. Clubes reales 2026–27 — publicado
 
 - **Catálogo:** 120 clubes reales (20 por división, revisados en fuentes el 12-12-2026) con nombre, código, nombre corto y colores; 60 clásicos históricos.
 - **Divisiones:** Premier League, Championship, League One, League Two, National League y National League North/South.

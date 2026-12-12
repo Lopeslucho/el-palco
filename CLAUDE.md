@@ -232,7 +232,7 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - **UI de decisiones:** cada opción de dilema muestra el impacto en caja una sola vez y con signo (`+£`, `−£` o `£0`); ninguna tarjeta marca la opción por defecto (el aviso general del botón Continuar sigue explicando que lo que vence se resuelve solo).
 - **Guardado:** los campos nuevos de `Player` son opcionales (ausente = valor por defecto) para que el ida y vuelta por JSON quede idéntico; la migración solo estima temporadas como titular en partidas anteriores a la Fase 3.
 
-## Catálogo real 2026–27 (rama `claude/clubes-reales-26-27`)
+## Catálogo real 2026–27
 
 - Solo identidad: `applyRealCatalog` asigna nombre, código, nombre corto, colores y escudo a los clubes de la IA después de sortear las divisiones, sin tocar estatura, OVR, RNG ni economía. `assignRealRivals` arma los 60 clásicos reales (simétricos, dentro de la misma división).
 - Partidas viejas: conservan los nombres guardados; `migrateGame` no las cambia.
