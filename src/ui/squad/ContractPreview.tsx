@@ -10,6 +10,7 @@ import {
   type PlayerResponse,
 } from '../../engine';
 import { Pill, type Act, type Say } from '../kit';
+import { qualitative } from '../decisions/DecisionCard';
 
 const RESPONSE_TONE: Record<PlayerResponse, 'good' | 'warn' | 'bad'> = { Acepta: 'good', 'Lo duda': 'warn', Rechaza: 'bad' };
 const MOOD_TONE: Record<PlayerMood, 'good' | 'neutral' | 'bad'> = { Contento: 'good', Conforme: 'neutral', Dolido: 'bad' };
@@ -91,7 +92,7 @@ export function ContractPreview({ game, playerId, renewal, act, say }: { game: G
               className="block min-h-[44px] w-full rounded-lg border border-[#2C2C2E] bg-[#121212] px-2.5 py-2 text-left"
             >
               <div className="text-sm font-semibold text-[#F5F5F7]">{release.label}</div>
-              <div className="text-xs text-[#A1A1AA]">{release.consequence}</div>
+              <div className="text-xs text-[#A1A1AA]">{qualitative(release.consequence)}</div>
               {player && <div className="text-xs font-semibold tabular-nums text-[#F5F5F7]">Sueldos −{fmtWeekly(player.wage)} desde la próxima temporada</div>}
             </button>
           </li>

@@ -3,7 +3,10 @@ import { Card, Pill, type Act, type Say } from '../kit';
 
 /** Las reacciones humanas se muestran solo como señal cualitativa: sin deltas numéricos de confianza o moral. */
 export function qualitative(reaction: string): string {
-  return reaction.replace(/\s*\((?:confianza|moral|aprobación)[^)]*\d[^)]*\)/gi, '').trim();
+  return reaction
+    .replace(/\s*\((?:confianza|moral|aprobación)[^)]*\d[^)]*\)/gi, '')
+    .replace(/[:,]?\s*(?:confianza|moral|aprobación)\s*[−+-]\s*\d+(?:[.,]\d+)?/gi, '')
+    .trim();
 }
 
 function signed(n: number, fmt: (x: number) => string): string {
@@ -49,7 +52,7 @@ export function DecisionCard({ game, d, act, say }: { game: Game; d: Decision; a
                 {o.label}
                 {o.id === d.defaultOption && <span className="ml-2 text-[10px] uppercase text-[#A1A1AA]">por defecto</span>}
               </div>
-              <div className="text-xs text-[#A1A1AA]">{o.consequence}</div>
+              <div className="text-xs text-[#A1A1AA]">{qualitative(o.consequence)}</div>
               {money.length > 0 && <div className="mt-0.5 text-xs font-semibold tabular-nums text-[#F5F5F7]">{money.join(' · ')}</div>}
               {c?.reaction && <div className="mt-0.5 text-xs text-[#38BDF8]">{qualitative(c.reaction)}</div>}
             </button>
