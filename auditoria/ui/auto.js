@@ -1,5 +1,5 @@
 // usage: node auto.js <state> <w> <h> <maxSteps> <stopAtClosing 0/1>
-const L = require('./lib'); const { walkFlow } = require('./flow'); const fs = require('fs');
+const L = require('./lib'); const { closingAuto } = require('./closing2'); const { walkFlow } = require('./flow'); const fs = require('fs');
 const [state, W, H, MAX, STOPCLOSE] = [process.argv[2] || 'a', +process.argv[3] || 360, +process.argv[4] || 800, +process.argv[5] || 100, process.argv[6] === '1'];
 const logf = `${L.OUT}/auto-${state}-${W}.log`;
 const log = (...a) => { const s = a.join(' '); fs.appendFileSync(logf, s + '\n'); };
@@ -22,8 +22,8 @@ function parseHdr(t) { const m = t.match(/£\s*(-|−)?([\d.,]+)\s*(mil|M)?/); i
     if (g.gameOver) { log('GAMEOVER ' + JSON.stringify(g.gameOver)); log(await S.audit('gameover', { text: true })); await S.shot('gameover'); break; }
     if (g.closing) {
       if (STOPCLOSE) { log('closing reached'); break; }
-      log('  closing step ' + JSON.stringify(g.closing).slice(0, 100));
-      break;
+      log('  closing ' + await closingAuto(S, log));
+      continue;
     }
     const live = p.locator('[aria-label="Partido en vivo"]');
     if (await live.count()) { await live.locator('button', { hasText: /Continuar|Saltar al final/ }).first().click().catch(() => {}); await L.sleep(300); continue; }
