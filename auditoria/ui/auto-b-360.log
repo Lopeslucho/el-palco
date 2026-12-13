@@ -326,3 +326,116 @@ step93 S3 w1 tier5 bal=10965 hdr="BC N5 · — SEM 1/52 £11 mil CAJA 60% ESTABL
   non-flow dialog: Taquilla
   [360] subscreen Taquilla: ok
     TEXT: BC N5 · — SEM 1/52 £11 mil CAJA 60% ESTABLE BC BRACKENFORD CITY BRACKENFORD CITY N5 · NATIONAL LEAGUE N5 · NATIONAL LEAGUE LIGA · FECHA 1 · VISITANTE en 4 sem. HPL HARTLEPOOL OVR 44,5 VS BC BRACKENFORD CITY OVR 40,3 DIRECTOR TÉCNICO Ollie Barlow Confianza firme ESTADIO Y OBRAS 668 lugares · nivel 1/6 PENDIENTES 2 2 por resolver 2 vencen esta semana NOTICIAS 87 87 sin leer Resultados y avisos Resolver pendientes (2) 2 vencen esta semana Avanzar CLUB PLANTEL 1 MERCADO 1 FINANZAS TABLA ← Pendiente TAQUILLA CAJA DE ABONOS HOY Sin vender £56.772 332 abonados de 668 lugares ENTRADA £10,00 · 1,00x − + Es el precio de referencia de N5 DESCUENTO DEL ABONO 10 % − + Abono £9,00 por partido · 19 de local DEMANDA Normal HINCHADA Justa OCUPACIÓN DEL ESTADIO Mala campaña 96 % Mitad de tabla 100 % · Llena Pelea arriba 100 % · Llena Fijar precios y vender abonos Firmaste con Copperline Rail: £47.500 por año.
+
+#2 Pendiente 2/3 :: TAQUILLA / vence esta semana / Precios y abonos / Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada. / ENTRADA / £10,00 / 1,00x / ABONO / £9,00 / 10 % desc. / ABONADOS / 332 / DEMANDA / Normal / HINCHADA / Justa / OCUPACIÓN DEL ESTADIO / Mala campaña / 96 % / Mitad de tabla / 100 % · Llena / Pelea arriba / 100 % · Llena / Fijar precios y vender abonos / +£56.772 / Ajustar precios ›
+   BUTTONS: ["Fijar precios y vender abonos +£56.772","Ajustar precios ›"]
+  [360] S3w1 Pendiente 2/3 w1: ok
+   CLICK "Fijar precios y vender abonos +£56.772" -> balance 10965.090794882457 -> 67737.09079488246 (diff 56772)
+   TOAST: Vendiste 332 abonos: £57 mil en caja.
+
+#3 Pendiente 3/3 :: VENTANA DE VERANO / vence esta semana / Presupuesto de la ventana / Sem 1–4. Sin traspasos pagos: el escalón fija cuántos refuerzos pide el DT y hasta qué masa salarial. / AUSTERIDAD / Solo un puesto flojo, sin costo · masa hasta £1.950/sem / 0–1 / PEDIDOS / BAJO / Libres y cesiones · masa hasta £2.570/sem / 1–2 / PEDIDOS / MEDIO / Estándar / Libres y cesiones · masa hasta £3.810/sem / 2–3 / PEDIDOS / ALTO / Libres y
+   BUTTONS: ["AUSTERIDAD Solo un puesto flojo, sin costo · masa hasta £1.950/sem 0–1 PEDIDOS","BAJO Libres y cesiones · masa hasta £2.570/sem 1–2 PEDIDOS","MEDIO Estándar Libres y cesiones · masa hasta £3.810/sem 2–3 PEDIDOS","ALTO Libres y cesiones · masa hasta £4.740/sem 3–4 PEDIDOS"]
+  [360] S3w1 Pendiente 3/3 w1: ok
+   CLICK "MEDIO Estándar Libres y cesiones · masa hasta £3.810/sem 2–3 PEDIDOS" -> balance 67737.09079488246 -> 67737.09079488246 (diff 0)
+   TOAST: Presupuesto Medio: el DT no pide refuerzos esta ventana.
+  flow result done 4
+step94 S3 w1 tier5 bal=67737 hdr="BC N5 · — SEM 1/52 £68 mil CAJA 61% ESTABLE" closing=false over=false saveKB=1355
+  primary: "Saltar a Fecha 1 Pretemporada · semana 1 de 4"
+step95 S3 w5 tier5 bal=48087 hdr="BC N5 · — SEM 5/52 £48 mil CAJA 61% ESTABLE" closing=false over=false saveKB=1380
+
+#0 Pendiente 1/1 :: INSTITUCIONAL / vence en 2 semanas / Se retira el médico voluntario / El médico que atendía al plantel sin cobrar se jubila y no aparece un reemplazo voluntario. / Contratar un kinesiólogo / −£4.000 / Atención profesional · Costo fijo nuevo / Arreglarse con un botiquín / £0 / Riesgo de lesión · Recuperaciones lentas
+   BUTTONS: ["Contratar un kinesiólogo −£4.000 Atención profesional · Costo fijo nuevo","Arreglarse con un botiquín £0 Riesgo de lesión · Recuperaciones lentas"]
+  [360] S3w5 Pendiente 1/1 w5: ok
+   CLICK "Contratar un kinesiólogo −£4.000 Atención profesional · Costo fijo nuevo" -> balance 48087.027601794136 -> 44087.027601794136 (diff -4000)
+   TOAST: Se retira el médico voluntario: Contratar un kinesiólogo.
+  flow result done 1
+step96 S3 w5 tier5 bal=44087 hdr="BC N5 · — SEM 5/52 £44 mil CAJA 61% ESTABLE" closing=false over=false saveKB=1379
+  primary: "Jugar Fecha 1 vs. Hartlepool United De visitante"
+step97 S3 w6 tier5 bal=42596 hdr="BC N5 · 2° SEM 6/52 £43 mil CAJA 63% ESTABLE" closing=false over=false saveKB=1389
+step98 S3 w6 tier5 bal=42596 hdr="BC N5 · 2° SEM 6/52 £43 mil CAJA 63% ESTABLE" closing=false over=false saveKB=1389
+  primary: "Jugar Fecha 2 vs. Scunthorpe United De local"
+[360] after "Jugar Fecha 2 vs. Scunthorpe U" S3w6: HSCROLL: span"Jugar Fecha 3 vs. Dagenham & Redbridge" sw=282 cw=272
+    TRUNC: span"Jugar Fecha 3 vs. Dagenham & Redbridge" => "Jugar Fecha 3 vs. Dagenham & Redbridge"
+step99 S3 w7 tier5 bal=47955 hdr="BC N5 · 11° SEM 7/52 £48 mil CAJA 62% ESTABLE" closing=false over=false saveKB=1393
+step100 S3 w7 tier5 bal=47955 hdr="BC N5 · 11° SEM 7/52 £48 mil CAJA 62% ESTABLE" closing=false over=false saveKB=1393
+  primary: "Jugar Fecha 3 vs. Dagenham & Redbridge De visitante"
+step101 S3 w8 tier5 bal=46602 hdr="BC N5 · 12° SEM 8/52 £47 mil CAJA 61% ESTABLE" closing=false over=false saveKB=1395
+step102 S3 w8 tier5 bal=46602 hdr="BC N5 · 12° SEM 8/52 £47 mil CAJA 61% ESTABLE" closing=false over=false saveKB=1395
+  primary: "Jugar Fecha 4 vs. Yeovil Town De local"
+step103 S3 w9 tier5 bal=51962 hdr="BC N5 · 17° SEM 9/52 £52 mil CAJA 59% ESTABLE" closing=false over=false saveKB=1398
+step104 S3 w9 tier5 bal=51962 hdr="BC N5 · 17° SEM 9/52 £52 mil CAJA 59% ESTABLE" closing=false over=false saveKB=1398
+
+#0 Pendiente 1/1 :: INSTITUCIONAL / vence en 2 semanas / La hinchada exige una reacción / Los hinchas esperan al plantel a la salida del entrenamiento. El equipo es 17.º y el clásico con Maidenhead United se acerca. / Recibir a los referentes de la barra / £0 / Hinchada escuchada · DT desautorizado / Entrenar a puertas cerradas y reforzar seguridad / −£2.000 / Plantel resguardado · Hinchada más enojada / Salir a dar la cara en público /
+   BUTTONS: ["Recibir a los referentes de la barra £0 Hinchada escuchada · DT desautorizado","Entrenar a puertas cerradas y reforzar seguridad −£2.000 Plantel resguardado · Hinchada más enojada","Salir a dar la cara en público £0 Compromiso público · DT incómodo por la exposición"]
+  [360] S3w9 Pendiente 1/1 w9: ok
+   CLICK "Entrenar a puertas cerradas y reforzar seguridad −£2.000 Plantel resguardado · Hinchada más enojada" -> balance 51962.058129605204 -> 49962.058129605204 (diff -2000)
+   TOAST: La hinchada exige una reacción: Entrenar a puertas cerradas y reforzar seguridad.
+  flow result done 1
+step105 S3 w9 tier5 bal=49962 hdr="BC N5 · 17° SEM 9/52 £50 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1397
+  primary: "Jugar Fecha 5 vs. Harrogate Town De visitante"
+step106 S3 w10 tier5 bal=48609 hdr="BC N5 · 17° SEM 10/52 £49 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1399
+step107 S3 w10 tier5 bal=48609 hdr="BC N5 · 17° SEM 10/52 £49 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1399
+  primary: "Jugar Fecha 6 vs. Woking De local · Copa Nacional"
+step108 S3 w11 tier5 bal=53830 hdr="BC N5 · 13° SEM 11/52 £54 mil CAJA 57% ESTABLE" closing=false over=false saveKB=1403
+step109 S3 w11 tier5 bal=53830 hdr="BC N5 · 13° SEM 11/52 £54 mil CAJA 57% ESTABLE" closing=false over=false saveKB=1403
+  primary: "Jugar Fecha 7 vs. AFC Fylde De local"
+step110 S3 w12 tier5 bal=59190 hdr="BC N5 · 15° SEM 12/52 £59 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1402
+step111 S3 w12 tier5 bal=59190 hdr="BC N5 · 15° SEM 12/52 £59 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1402
+  primary: "Jugar Fecha 8 vs. Crewe Alexandra De visitante"
+step112 S3 w13 tier5 bal=57837 hdr="BC N5 · 17° SEM 13/52 £58 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1402
+step113 S3 w13 tier5 bal=57837 hdr="BC N5 · 17° SEM 13/52 £58 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1402
+  primary: "Jugar Fecha 9 vs. Boreham Wood De local"
+step114 S3 w14 tier5 bal=63197 hdr="BC N5 · 18° SEM 14/52 £63 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1404
+step115 S3 w14 tier5 bal=63197 hdr="BC N5 · 18° SEM 14/52 £63 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1404
+  primary: "Jugar Fecha 10 vs. Sutton United De visitante"
+step116 S3 w15 tier5 bal=61844 hdr="BC N5 · 19° SEM 15/52 £62 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1406
+step117 S3 w15 tier5 bal=61844 hdr="BC N5 · 19° SEM 15/52 £62 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1406
+
+#0 Pendiente 1/1 :: DIRECCIÓN TÉCNICA / vence en 2 semanas / Ultimátum en conferencia / Tras 4 partidos sin ganar, la prensa pregunta si Ollie Barlow sigue en el cargo. / Respaldar al DT / £0 / Confianza del DT en alza · Compromiso público · Hinchada escéptica / Todos bajo evaluación / £0 / Plantel con urgencia · Confianza del DT en picada / Plazo de tres fechas, sin respaldo total / £0 / DT en la cuerda floja · Plantel atento
+   BUTTONS: ["Respaldar al DT £0 Confianza del DT en alza · Compromiso público · Hinchada escéptica","Todos bajo evaluación £0 Plantel con urgencia · Confianza del DT en picada","Plazo de tres fechas, sin respaldo total £0 DT en la cuerda floja · Plantel atento"]
+  [360] S3w15 Pendiente 1/1 w15: ok
+   CLICK "Plazo de tres fechas, sin respaldo total £0 DT en la cuerda floja · Plantel atento" -> balance 61843.903921321806 -> 61843.903921321806 (diff 0)
+   TOAST: Ultimátum en conferencia: Plazo de tres fechas, sin respaldo total.
+  flow result done 1
+step118 S3 w15 tier5 bal=61844 hdr="BC N5 · 19° SEM 15/52 £62 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1405
+  primary: "Jugar Fecha 11 vs. Southend United De local"
+step119 S3 w16 tier5 bal=67204 hdr="BC N5 · 19° SEM 16/52 £67 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1405
+step120 S3 w16 tier5 bal=67204 hdr="BC N5 · 19° SEM 16/52 £67 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1405
+  primary: "Jugar Fecha 12 vs. Macclesfield De visitante"
+step121 S3 w17 tier5 bal=65851 hdr="BC N5 · 19° SEM 17/52 £66 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1406
+step122 S3 w17 tier5 bal=65851 hdr="BC N5 · 19° SEM 17/52 £66 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1406
+  primary: "Jugar Fecha 13 vs. Torquay United De local"
+step123 S3 w18 tier5 bal=71210 hdr="BC N5 · 19° SEM 18/52 £71 mil CAJA 50% ESTABLE" closing=false over=false saveKB=1406
+step124 S3 w18 tier5 bal=71210 hdr="BC N5 · 19° SEM 18/52 £71 mil CAJA 50% ESTABLE" closing=false over=false saveKB=1406
+  primary: "Jugar Fecha 14 vs. Solihull Moors De visitante"
+step125 S3 w19 tier5 bal=69858 hdr="BC N5 · 19° SEM 19/52 £70 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1407
+step126 S3 w19 tier5 bal=69858 hdr="BC N5 · 19° SEM 19/52 £70 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1407
+  primary: "Jugar Fecha 15 vs. Carlisle United De local"
+step127 S3 w20 tier5 bal=75217 hdr="BC N5 · 19° SEM 20/52 £75 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1407
+step128 S3 w20 tier5 bal=75217 hdr="BC N5 · 19° SEM 20/52 £75 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1407
+
+#0 Pendiente 1/1 :: PRENSA / vence en 2 semanas / Un jugador critica la táctica / Reece Hartley dijo en una nota que "así no se puede jugar" y que Ollie Barlow no encuentra el equipo. Con 5 sin ganar, la frase corre por todos lados. / Multarlo y dejarlo afuera una fecha / £0 / Autoridad del DT · Jugador dolido / Que lo aclare con el DT / £0 / Conflicto contenido · DT todavía molesto / Darle parte de la razón / £0 / Jugador respaldado · 
+   BUTTONS: ["Multarlo y dejarlo afuera una fecha £0 Autoridad del DT · Jugador dolido","Que lo aclare con el DT £0 Conflicto contenido · DT todavía molesto","Darle parte de la razón £0 Jugador respaldado · DT desautorizado"]
+  [360] S3w20 Pendiente 1/1 w20: ok
+   CLICK "Multarlo y dejarlo afuera una fecha £0 Autoridad del DT · Jugador dolido" -> balance 75217.26024815255 -> 75217.26024815255 (diff 0)
+   TOAST: Un jugador critica la táctica: Multarlo y dejarlo afuera una fecha.
+  flow result done 1
+step129 S3 w20 tier5 bal=75217 hdr="BC N5 · 19° SEM 20/52 £75 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1407
+  primary: "Jugar Fecha 16 vs. Chelmsford City De local"
+step130 S3 w21 tier5 bal=80577 hdr="BC N5 · 20° SEM 21/52 £81 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1407
+step131 S3 w21 tier5 bal=80577 hdr="BC N5 · 20° SEM 21/52 £81 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1407
+  primary: "Jugar Fecha 17 vs. Wealdstone De visitante"
+step132 S3 w22 tier5 bal=79085 hdr="BC N5 · 18° SEM 22/52 £79 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1407
+step133 S3 w22 tier5 bal=79085 hdr="BC N5 · 18° SEM 22/52 £79 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1407
+  primary: "Jugar Fecha 18 vs. Tranmere Rovers De local"
+step134 S3 w23 tier5 bal=84445 hdr="BC N5 · 19° SEM 23/52 £84 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1408
+step135 S3 w23 tier5 bal=84445 hdr="BC N5 · 19° SEM 23/52 £84 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1408
+
+#0 Pendiente 1/1 :: VESTUARIO / vence en 2 semanas / Choque entre capitán y cuerpo técnico / En plena mala racha, Noah Shaw discutió con Ollie Barlow en el entrenamiento, delante de todo el plantel. El vestuario espera tu postura. / Respaldar al DT: multa y una fecha afuera / £0 / Autoridad del DT · Capitán sancionado / Respaldar al capitán / £0 / Autoridad del DT dañada · Vestuario dividido / Reunión de los tres para bajar el tono / −£
+   BUTTONS: ["Respaldar al DT: multa y una fecha afuera £0 Autoridad del DT · Capitán sancionado","Respaldar al capitán £0 Autoridad del DT dañada · Vestuario dividido","Reunión de los tres para bajar el tono −£1.500 Conflicto contenido · Ninguno queda conforme"]
+  [360] S3w23 Pendiente 1/1 w23: ok
+   CLICK "Respaldar al capitán £0 Autoridad del DT dañada · Vestuario dividido" -> balance 84445.20131107778 -> 84445.20131107778 (diff 0)
+   TOAST: Choque entre capitán y cuerpo técnico: Respaldar al capitán.
+  flow result done 1
+step136 S3 w23 tier5 bal=84445 hdr="BC N5 · 19° SEM 23/52 £84 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1408
+  primary: "Jugar Fecha 19 vs. FC Halifax Town De visitante"
