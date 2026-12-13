@@ -845,7 +845,7 @@ export const INJURIES = {
 /**
  * Césped (0–1, todos los clubes): se gasta en cada partido de local y se recupera cada semana según el cuidado.
  * El cuidado estándar ya está dentro de infraestructura y staff (la IA siempre lo usa): con él, la cancha arranca en
- * 0,60, baja a ~0,50 al final de la liga y vuelve en el receso. Reducido ahorra y la cancha se hunde; intensivo cuesta
+ * 0,60 y se mantiene entre ~0,42 y su techo de 0,70 temporada tras temporada. Reducido ahorra y la cancha se hunde; intensivo cuesta
  * y la mejora. Costo del cuidado: fracción de la infraestructura estándar semanal de la división.
  */
 export const PITCH = {
@@ -853,13 +853,25 @@ export const PITCH = {
   min: 0.1,
   max: 1,
   wearPerHomeMatch: 0.03,
+  /**
+   * Costo sobre infraestructura y staff semanal. El ahorro de `reducido` (≈0,6 % del ingreso anual) queda muy por
+   * debajo de lo que cuesta reponer con resiembras la recuperación que pierde (≈1,3 %): nunca sale gratis.
+   */
   care: {
-    reducido: { recovery: 0.004, cost: -0.05 },
-    estandar: { recovery: 0.0115, cost: 0 },
-    intensivo: { recovery: 0.022, cost: 0.08 },
+    reducido: { recovery: 0.004, cost: -0.01875, cap: 1 },
+    // Estándar recupera solo hasta `cap`: la IA queda estable en calendarios cargados y no trepa gratis.
+    estandar: { recovery: 0.014, cost: 0, cap: 0.7 },
+    intensivo: { recovery: 0.022, cost: 0.03125, cap: 1 },
   },
-  /** Resiembra: costo sobre el ingreso anual de la división; suma `gain` hasta `cap`. */
+  /** Resiembra: costo sobre el ingreso anual de la división; suma `gain` (35 puntos) hasta `cap` (90 %). */
   reseed: { cost: 0.012, gain: 0.35, cap: 0.9 },
+  /** Al tocar el piso (`min`), la liga obliga a resembrar a `costMult` veces el precio. */
+  forcedReseedMult: 1.5,
+  /** Aviso en Noticias al bajar de este estado. */
+  warnBelow: 0.2,
+  /** Localía completa desde `homeFull`; baja lineal hasta `homeMinFactor` en el piso. */
+  homeFull: 0.35,
+  homeMinFactor: 0.5,
 } as const;
 
 /**

@@ -9,9 +9,11 @@ import {
   courseCost,
   fmtMoney,
   fmtWeekly,
+  forcedReseedCost,
   infraWeekly,
   pitchCareOf,
   pitchCareWeekly,
+  pitchHomeFactor,
   pitchOf,
   pitchRiskFactor,
   pitchTrend,
@@ -116,6 +118,8 @@ function pitchRiskLabel(f: number): { label: string; tone: 'good' | 'warn' | 'ba
 }
 
 const trendLabel = (care: PitchCare): string => {
+  const cap = PITCH.care[care].cap;
+  if (cap < PITCH.max) return `estable, hasta ${Math.round(cap * 100)} %`;
   const t = pitchTrend(care);
   return t > 0.001 ? 'mejora' : t > -0.012 ? 'se gasta de a poco' : 'se degrada';
 };
@@ -162,9 +166,16 @@ function PitchSheet({ open, onClose, game, act, say }: { open: boolean; onClose:
         })}
       </div>
       <p className="mb-2 text-xs text-mute">Cada partido de local gasta el campo. Cuidarlo más cuesta más por semana y baja las lesiones de local.</p>
+      {pitch < PITCH.homeFull && (
+        <p className="mb-2 text-sm text-warn">Con el campo debajo del {Math.round(PITCH.homeFull * 100)} % la ventaja de local baja{pitchHomeFactor(club) <= PITCH.homeMinFactor + 1e-9 ? ' a la mitad' : ''}.</p>
+      )}
+      {pitch < PITCH.warnBelow && (
+        <p className="mb-2 text-sm text-bad">Si llega al {Math.round(PITCH.min * 100)} %, la liga obliga a resembrar por {fmtExact(forcedReseedCost(club))}.</p>
+      )}
       <div className="mb-3">
         <KV label="Resiembra (se paga ahora)" value={fmtExact(-rq.cost)} tone="bad" strong />
         <KV label="Al resembrar" value={`${Math.round(pitch * 100)} % → ${Math.round(rq.after * 100)} %`} tone="good" />
+        <KV label={`Obligatoria al ${Math.round(PITCH.min * 100)} %`} value={fmtExact(-forcedReseedCost(club))} tone="warn" />
       </div>
       {dry && !dry.ok && <p className="mb-2 text-sm text-warn">{dry.message}</p>}
       <div className="grid grid-cols-2 gap-2">

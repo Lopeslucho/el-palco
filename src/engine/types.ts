@@ -290,6 +290,8 @@ export interface Stadium {
   pitch?: number;
   /** Cuidado del césped (partidas viejas: estándar). */
   pitchCare?: PitchCare;
+  /** Ya se avisó que el césped bajó de `PITCH.warnBelow` (se limpia al volver a subir). */
+  pitchLow?: boolean;
   /** Gastronomía / cantina (solo el usuario; ausente = nivel 0). */
   catering?: Venue;
   /** Tienda / merchandising (solo el usuario; ausente = nivel 0). */

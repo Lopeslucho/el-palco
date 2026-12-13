@@ -16,6 +16,7 @@ import {
   type Tier,
   PRICE_FAN_EFFECT,
   PRICE_PERCEPTION,
+  PITCH,
 } from './tiers.config';
 import {
   CLUBS,
@@ -60,9 +61,11 @@ import {
   weeklyRecurring,
   worksQuote,
   pitchCareOf,
+  pitchOf,
   pitchRecover,
   pitchWear,
   reseedQuote,
+  forcedReseedCost,
   venueOf,
 } from './economy';
 import { aftermath, simulateMatch } from './match';
@@ -796,6 +799,7 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
   for (const c of Object.values(g.clubs)) {
     if (w >= CALENDAR.leagueStart && w <= CALENDAR.leagueEnd) c.approval += APPROVAL.weeklyReversion * (APPROVAL.neutral - c.approval);
     weeklyRecurring(c, w);
+    pitchUpkeep(g, c); // tras los partidos de la semana: el piso se mira antes de recuperar
     pitchRecover(c);
     progressWorks(g, c);
     weeklyPlayers(g, c);
@@ -1414,6 +1418,24 @@ export function reseedPitch(g: Game): ActionResult {
   debit(u, 'works', q.cost);
   u.stadium.pitch = q.after;
   return { ok: true, message: 'Césped resembrado.' };
+}
+
+/**
+ * Césped en el piso: la liga obliga a resembrar a `forcedReseedMult` veces el precio (cualquier club; la IA con
+ * cuidado estándar nunca llega). Y un aviso único al usuario cuando baja de `warnBelow`.
+ */
+function pitchUpkeep(g: Game, c: Club): void {
+  if (pitchOf(c) <= PITCH.min + 1e-9) {
+    const cost = forcedReseedCost(c);
+    debit(c, 'works', cost);
+    c.stadium.pitch = Math.min(PITCH.reseed.cap, pitchOf(c) + PITCH.reseed.gain);
+    if (c.isUser) addNews(g, `La liga obligó a resembrar el césped (estaba en ${Math.round(PITCH.min * 100)} %): ${fmtExact(cost)}.`);
+  }
+  const low = pitchOf(c) < PITCH.warnBelow;
+  if (low && !c.stadium.pitchLow && c.isUser)
+    addNews(g, `El césped bajó del ${Math.round(PITCH.warnBelow * 100)} %. Si llega al ${Math.round(PITCH.min * 100)} %, la liga obliga a resembrar por ${fmtExact(forcedReseedCost(c))}.`);
+  if (low) c.stadium.pitchLow = true;
+  else delete c.stadium.pitchLow;
 }
 
 /** Cierra la gastronomía o la tienda: vuelve al nivel base y deja de pagar su gasto semanal. Sin reintegro. */

@@ -193,6 +193,7 @@ export function migrateGame(raw: Game): Game {
     if (st.pitch !== undefined && !(typeof st.pitch === 'number' && Number.isFinite(st.pitch))) delete st.pitch;
     else if (st.pitch !== undefined) st.pitch = Math.min(PITCH.max, Math.max(PITCH.min, st.pitch));
     if (st.pitchCare !== undefined && !(st.pitchCare in PITCH.care)) delete st.pitchCare;
+    if (st.pitchLow !== undefined && st.pitchLow !== true) delete st.pitchLow;
     for (const kind of ['catering', 'shop'] as const) {
       const v = st[kind];
       if (v === undefined) continue;

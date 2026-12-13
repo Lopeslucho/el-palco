@@ -1,7 +1,7 @@
 import { chance, createRng, hashSeed, next, poisson, weighted, type RngState } from './rng';
 import { INJURIES, MATCH } from './tiers.config';
 import type { Bars, Club, Comp, Game, MatchResult, Player, Result, SideFactors, Style } from './types';
-import { approvalBand, pitchRiskFactor } from './economy';
+import { approvalBand, pitchHomeFactor, pitchRiskFactor } from './economy';
 import { addNews } from './util';
 import { bestXI, xiMorale, xiOvr, type XISlot } from './players';
 
@@ -44,7 +44,7 @@ export function sideFactors(club: Club, xi: XISlot[], opts: { home: boolean; neu
     moral: moraleDelta(xiMorale(xi)),
     form: formDelta(club.form),
     tactic: tacticDelta(club, opts.opponent),
-    home: opts.home && !opts.neutral ? approvalBand(club.approval).home : 0,
+    home: opts.home && !opts.neutral ? approvalBand(club.approval).home * pitchHomeFactor(club) : 0,
     physical: physicalDelta(club),
   };
 }

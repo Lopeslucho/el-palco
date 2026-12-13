@@ -343,7 +343,14 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
   - **Azar propio:** cada tirada usa `createRng(hashSeed(seed, 'lesion', temporada, semana, club, jugador, partidos))`. Nunca consume `g.rng`: agregar o cambiar lesiones no mueve partidos, mercado ni creación de carrera.
   - El lesionado no entra al XI ni al banco. DT, IA y selectores planifican con `plannedXI` (bajas de hasta 7 semanas cuentan como disponibles); los partidos usan `bestXI`. El receso cura 8 semanas.
   - **Arquero de emergencia:** si no hay ningún ARQ sano, `bestXI` usa un juvenil sintético (id −1, OVR mínimo de la división − 6, sueldo 0) que no entra al plantel. Un partido o una simulación nunca se traban.
-- **Césped (`PITCH`):** arranca en 60 %, cada partido de local no neutral lo gasta 3 puntos. Cuidado semanal reducido / estándar / intensivo (−5 % / 0 / +8 % de infraestructura y staff; estándar = economía previa). Resiembra: 1,2 % del ingreso anual, +35 puntos, tope 90 %. Mejor césped = menos lesiones de local.
+- **Césped (`PITCH`):** arranca en 60 %, cada partido de local no neutral lo gasta 3 puntos. Cuidado semanal:
+  - Reducido: −1,875 % de infraestructura y staff (N4 −£300/sem), recupera 0,4 puntos/sem.
+  - Estándar: costo £0 (economía previa), recupera 1,4 puntos/sem **solo hasta un techo de 70 %** (si el campo está más alto, no lo recorta). La IA siempre lo usa: en 19 temporadas queda entre ~42 % y 70 % en N6–N1, sin resiembras obligatorias.
+  - Intensivo: +3,125 % (N4 +£500/sem), recupera 2,2 puntos/sem hasta 100 %.
+  - Resiembra voluntaria: 1,2 % del ingreso anual (N6 £1.440, N4 £30.000), +35 puntos, tope 90 %.
+  - En el piso (10 %) la liga obliga a resembrar a 1,5× (N6 £2.160, N4 £45.000), chequeado tras los partidos y antes de recuperar. Aviso único en Noticias al bajar del 20 %.
+  - Localía: completa desde 35 %; debajo baja lineal hasta la mitad en el 10 %.
+  - Reducido nunca sale gratis: reponer con resiembras lo que deja de recuperar cuesta más que lo que ahorra (N4: £15.600 de ahorro vs £44.571). Mejor césped = menos lesiones de local.
 - **Gastronomía y tienda (`VENUES`):** nivel 0 = economía previa. Inversión única + gasto fijo semanal (OpEx) fijado al construir y sumado a infraestructura. La IA no construye. Cerrar no reintegra la inversión.
   - Gastronomía: +12 % del consumo por nivel. En N6 da pérdida neta; recupero ≈ 2,4 temporadas en N4.
   - Tienda: +40 % de camisetas por nivel (sigue a hinchada, división y figuras). Recupero 3–3,4 temporadas de N4 para arriba; en N6–N5 no se paga.

@@ -12,12 +12,14 @@ import {
   bestXI,
   closeVenue,
   createCareer,
+  forcedReseedCost,
   infraWeekly,
   injuryChance,
   matchIncome,
   leagueAttendance,
   migrateGame,
   pitchCareWeekly,
+  pitchHomeFactor,
   pitchOf,
   reseedPitch,
   reseedQuote,
@@ -191,6 +193,93 @@ describe('Bloque 2 — estadio: césped, gastronomía y tienda', () => {
     expect(reseedPitch(g).ok).toBe(true);
     expect(u.balance).toBeCloseTo(cash - q.cost, 6);
     expect(pitchOf(u)).toBeCloseTo(0.3 + PITCH.reseed.gain, 9);
+  });
+
+  it('césped en el piso: la liga obliga a resembrar a 1,5× y suma los mismos puntos; aviso único bajo el 20 %', () => {
+    const g = createCareer({ seed: 63, tier: 4 });
+    const u = userClub(g);
+    u.stadium.pitch = PITCH.min;
+    const works = u.ledger.works ?? 0;
+    advanceWeek(g, { auto: true });
+    const v = userClub(g);
+    const forced = forcedReseedCost(v);
+    expect(forced).toBeCloseTo(reseedQuote(v).cost * PITCH.forcedReseedMult, 0);
+    expect((v.ledger.works ?? 0) - works).toBeCloseTo(forced, 6);
+    expect(pitchOf(v)).toBeCloseTo(PITCH.min + PITCH.reseed.gain + PITCH.care.estandar.recovery, 9);
+    expect(g.news.some((n) => n.text.includes('obligó a resembrar'))).toBe(true);
+
+    v.stadium.pitch = PITCH.warnBelow - 0.05;
+    advanceWeek(g, { auto: true });
+    advanceWeek(g, { auto: true });
+    expect(g.news.filter((n) => n.text.includes(`bajó del ${Math.round(PITCH.warnBelow * 100)} %`)).length).toBe(1);
+  });
+
+  it('localía: completa desde el 35 % y la mitad con el césped en el piso', () => {
+    const u = userClub(createCareer({ seed: 64, tier: 4 }));
+    expect(pitchHomeFactor(u, 0.6)).toBe(1);
+    expect(pitchHomeFactor(u, PITCH.homeFull)).toBeCloseTo(1, 9);
+    expect(pitchHomeFactor(u, PITCH.min)).toBeCloseTo(PITCH.homeMinFactor, 9);
+    expect(pitchHomeFactor(u, (PITCH.min + PITCH.homeFull) / 2)).toBeCloseTo((1 + PITCH.homeMinFactor) / 2, 9);
+  });
+
+  it('cuidado reducido no es plata gratis y el intensivo no es un botón muerto, en todas las divisiones', () => {
+    const weeks = 52;
+    const recGap = (PITCH.care.estandar.recovery - PITCH.care.reducido.recovery) * weeks;
+    const intGap = (PITCH.care.intensivo.recovery - PITCH.care.estandar.recovery) * weeks;
+    for (const tier of [6, 5, 4, 3, 2, 1] as const) {
+      const t = TIERS[tier];
+      const perPoint = (t.annualRevenue * PITCH.reseed.cost) / PITCH.reseed.gain; // £ por punto de césped con resiembra voluntaria
+      const saving = -t.weeklyInfraStaff * PITCH.care.reducido.cost * weeks;
+      const extra = t.weeklyInfraStaff * PITCH.care.intensivo.cost * weeks;
+      log(`(césped N${tier}) reducido ahorra £${Math.round(saving)}/año y recomprar lo perdido cuesta £${Math.round(recGap * perPoint)}; intensivo cuesta £${Math.round(extra)} vs £${Math.round(intGap * perPoint)} en resiembras`);
+      // b) y c): reponer con resiembras voluntarias lo que el reducido deja de recuperar cuesta más que lo que ahorra.
+      expect(saving).toBeLessThan(recGap * perPoint * 0.95);
+      // a): dejar que la liga obligue sale todavía más caro.
+      expect(saving).toBeLessThan(recGap * perPoint * PITCH.forcedReseedMult * 0.95);
+      // Intensivo: más barato que comprar la misma recuperación con resiembras.
+      expect(extra).toBeLessThan(intGap * perPoint);
+    }
+  });
+
+  it('la IA en estándar sigue sana 19 temporadas en todas las divisiones: nunca debajo del 35 % ni arriba del techo', () => {
+    const g = createCareer({ seed: 501, tier: 1 });
+    const cap = PITCH.care.estandar.cap;
+    const range = new Map<number, [number, number]>();
+    let seasons = 0;
+    let forced = 0;
+    while (seasons < 19 && !g.gameOver) {
+      const s0 = g.season;
+      while (g.season === s0 && !g.gameOver) {
+        const works = new Map(Object.values(g.clubs).map((c) => [c.id, c.ledger.works ?? 0]));
+        advanceWeek(g, { auto: true });
+        for (const c of Object.values(g.clubs)) {
+          if (c.isUser) continue;
+          const p = pitchOf(c);
+          const [lo, hi] = range.get(c.tier) ?? [1, 0];
+          range.set(c.tier, [Math.min(lo, p), Math.max(hi, p)]);
+          if (g.season === s0 && (c.ledger.works ?? 0) > (works.get(c.id) ?? 0)) forced++;
+        }
+      }
+      seasons++;
+    }
+    log(`(césped IA, ${seasons} temporadas) ${[...range].sort((a, b) => a[0] - b[0]).map(([t, [lo, hi]]) => `N${t} ${lo.toFixed(2)}–${hi.toFixed(2)}`).join(' · ')}`);
+    expect(seasons).toBe(19);
+    expect(forced).toBe(0);
+    for (const [lo, hi] of range.values()) {
+      expect(lo).toBeGreaterThan(PITCH.homeFull);
+      expect(hi).toBeLessThanOrEqual(cap + 1e-9);
+    }
+  });
+
+  it('estándar no recupera arriba de su techo ni recorta un campo resembrado; intensivo sí sube', () => {
+    const g = createCareer({ seed: 66, tier: 4 });
+    const u = userClub(g);
+    u.stadium.pitch = 0.85;
+    advanceWeek(g, { auto: true });
+    expect(pitchOf(userClub(g))).toBeCloseTo(0.85, 9);
+    expect(setPitchCare(g, 'intensivo').ok).toBe(true);
+    advanceWeek(g, { auto: true });
+    expect(pitchOf(userClub(g))).toBeCloseTo(0.85 + PITCH.care.intensivo.recovery, 9);
   });
 
   it('gastronomía en N6 con poca gente: el neto por temporada da pérdida', () => {

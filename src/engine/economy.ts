@@ -215,7 +215,10 @@ export const pitchCareWeekly = (club: Club, care: PitchCare = pitchCareOf(club))
 
 /** Recuperación semanal del césped (y desgaste de un partido de local). Valores siempre dentro de [min, max]. */
 export function pitchRecover(club: Club, weeks = 1): void {
-  club.stadium.pitch = Math.min(PITCH.max, pitchOf(club) + PITCH.care[pitchCareOf(club)].recovery * weeks);
+  const care = PITCH.care[pitchCareOf(club)];
+  const now = pitchOf(club);
+  // Cada cuidado recupera hasta su techo; si el campo ya está arriba (resiembra, intensivo), no lo recorta.
+  if (now < care.cap) club.stadium.pitch = Math.min(care.cap, now + care.recovery * weeks);
 }
 export function pitchWear(club: Club): void {
   club.stadium.pitch = Math.max(PITCH.min, pitchOf(club) - PITCH.wearPerHomeMatch);
@@ -226,6 +229,17 @@ export function reseedQuote(club: Club): { cost: number; after: number; availabl
   const now = pitchOf(club);
   const after = Math.max(now, Math.min(PITCH.reseed.cap, now + PITCH.reseed.gain));
   return { cost: roundMoney(TIERS[club.tier].annualRevenue * PITCH.reseed.cost), after, available: after > now + 1e-9 };
+}
+
+/** Resiembra obligatoria al tocar el piso: `forcedReseedMult` veces el precio normal. */
+export function forcedReseedCost(club: Club): number {
+  return roundMoney(TIERS[club.tier].annualRevenue * PITCH.reseed.cost * PITCH.forcedReseedMult);
+}
+
+/** Factor sobre la localía: 1 desde `homeFull`, baja lineal hasta `homeMinFactor` con el césped en el piso. */
+export function pitchHomeFactor(club: Club, pitch: number = pitchOf(club)): number {
+  const t = (pitch - PITCH.min) / (PITCH.homeFull - PITCH.min);
+  return Math.min(1, Math.max(PITCH.homeMinFactor, PITCH.homeMinFactor + (1 - PITCH.homeMinFactor) * t));
 }
 
 /** Factor de riesgo de lesión que pone el césped a quienes juegan en este estadio (1 = estado de referencia). */
