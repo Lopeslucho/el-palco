@@ -286,11 +286,12 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 ## Reglas de Pasada 1 (primer DT y Pendientes)
 
 - **Primer DT (Día 0):** `getInitialManagerCandidates(opts)` / `initialManagerCandidatesOf(g)` devuelven 3 candidatos determinísticos sin prima de fichaje (`MANAGER.initial` en `tiers.config.ts`):
-  - Austero: nivel −7 (±2), sueldo ×0,6, confianza 72, caídas de confianza ×0,75 (más paciente).
+  - Austero: nivel −7 (±2), sueldo ×0,6, confianza inicial 65, caídas de confianza ×0,75 (más paciente).
   - Equilibrado: idéntico al DT por defecto (sin campos nuevos: la partida queda igual byte a byte).
-  - Exigente: nivel +7 (±2), sueldo ×1,8, confianza 45, caídas de confianza ×1,35.
+  - Exigente: nivel +7 (±2), sueldo ×1,8, confianza inicial 55, caídas de confianza ×1,35.
   - Sueldo del DT: el estándar es el 20 % de `weeklyInfraStaff` (ya incluido en staff); `infraWeekly` suma solo la diferencia (`managerWageExtra`), así pega en caja, proyecciones y FFP.
   - `createCareer({ initialManager })` lo firma; sin él asigna el Equilibrado.
+  - Topes: C/M/S y potencial siempre en 1–99. Paciencia y sueldo viven en el `Manager` (se guardan en JSON/localStorage); partidas previas usan 1,0. Todo DT nuevo (despido, renuncia, robo, interino, mercado) nace sin estos campos: sueldo estándar y paciencia 1,0.
 - **Portada:** "Empezar con [Club]" abre "Elegí tu primer DT" (← Volver conserva nombre y colores); tocar una tarjeta firma y entra a Club.
 - **Sponsors y naming:** cada oferta muestra su duración y, si la tiene, su premio (`contractTerms`), también en partidas guardadas: el monto anual va una sola vez en la línea de dinero.
 

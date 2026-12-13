@@ -1,6 +1,9 @@
 /** Primer DT elegido al crear la carrera: candidatos, sueldo real y compatibilidad con la creación por defecto. */
 import { describe, expect, it } from 'vitest';
 import {
+  fireManager,
+  managerWageExtra,
+  migrateGame,
   MANAGER,
   advanceWeek,
   createCareer,
@@ -82,4 +85,58 @@ describe('Primer DT: candidatos iniciales', () => {
     expect(aus!.manager.patience).toBeLessThan(1);
     expect(ex!.manager.patience).toBeGreaterThan(1);
   });
+
+  it('topes seguros: C/M/S y potencial dentro de 1–99 en N6 y N1, con el orden de nivel intacto', () => {
+    for (const tier of [6, 1] as const) {
+      for (let seed = 1; seed <= 60; seed++) {
+        const [aus, eq, ex] = initialManagerCandidatesOf(createCareer({ seed, tier }));
+        for (const c of [aus!, eq!, ex!]) {
+          for (const v of [c.manager.C, c.manager.M, c.manager.S, c.manager.pot]) {
+            expect(v).toBeGreaterThanOrEqual(1);
+            expect(v).toBeLessThanOrEqual(99);
+          }
+        }
+        expect(aus!.rating).toBeLessThan(eq!.rating);
+        expect(eq!.rating).toBeLessThan(ex!.rating);
+      }
+    }
+  });
+
+  it('paciencia y sueldo persisten al guardar/cargar, y las partidas viejas usan 1,0', () => {
+    const base = createCareer({ seed: 44, tier: 6 });
+    const [aus, , ex] = initialManagerCandidatesOf(base);
+    for (const c of [aus!, ex!]) {
+      const g = createCareer({ seed: 44, tier: 6, initialManager: c });
+      const loaded = migrateGame(JSON.parse(JSON.stringify(g)));
+      expect(userClub(loaded).manager.patience).toBe(c.manager.patience);
+      expect(userClub(loaded).manager.wageFactor).toBe(c.manager.wageFactor);
+      expect(infraWeekly(userClub(loaded))).toBeCloseTo(infraWeekly(userClub(g)), 6);
+    }
+    // Partida previa a la Pasada 1: sin campos nuevos → sueldo estándar y paciencia 1,0 (mismo resultado que el Equilibrado).
+    const old = createCareer({ seed: 44, tier: 6, initialManager: ex! });
+    delete userClub(old).manager.patience;
+    delete userClub(old).manager.wageFactor;
+    const oldLoaded = migrateGame(JSON.parse(JSON.stringify(old)));
+    expect(managerWageExtra(userClub(oldLoaded))).toBe(0);
+    const ref = createCareer({ seed: 44, tier: 6, initialManager: ex! });
+    userClub(ref).manager.patience = 1;
+    userClub(ref).manager.wageFactor = 1;
+    for (let w = 0; w < 12; w++) {
+      advanceWeek(oldLoaded, { auto: true });
+      advanceWeek(ref, { auto: true });
+    }
+    expect(userClub(oldLoaded).manager.confidence).toBeCloseTo(userClub(ref).manager.confidence, 9);
+  });
+
+  it('al despedir al primer DT, el nuevo vuelve a sueldo y paciencia estándar', () => {
+    const base = createCareer({ seed: 52, tier: 5 });
+    const [, , ex] = initialManagerCandidatesOf(base);
+    const g = createCareer({ seed: 52, tier: 5, initialManager: ex! });
+    fireManager(g);
+    const m = userClub(g).manager;
+    expect(m.patience).toBeUndefined();
+    expect(m.wageFactor).toBeUndefined();
+    expect(managerWageExtra(userClub(g))).toBe(0);
+  });
 });
+

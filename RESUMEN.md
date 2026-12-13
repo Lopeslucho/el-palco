@@ -175,12 +175,13 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Plantel:** encabezados que ordenan por Pos táctico, Edad, OVR y Sueldo.
 - **Tests:** 77 de 77 (9 nuevos de cesiones), 13 de 13 invariantes.
 
-## 13. Primer DT y pantallas de Pendientes — en revisión (rama `claude/primer-dt-pendientes`)
+## 13. Primer DT y pantallas de Pendientes — publicado
 
 - **Primer DT:** al empezar se elige entre 3 candidatos sin prima: Austero (más barato y paciente, nivel más bajo), Equilibrado (el DT de siempre) y Exigente (mejor y más caro, pierde la confianza rápido). El sueldo pega en el gasto semanal real.
 - **Pendientes:** tarjeta y botones en un solo bloque; el aviso de urgencia dentro de la tarjeta; sin la etiqueta repetida.
 - **Sponsors:** cada oferta muestra su duración y su premio. Antes, el contrato fijo de 3 años mostraba solo el monto anual: la frase con la condición se borraba porque repetía el monto.
-- **Tests:** 84 de 84 (7 nuevos), 13 de 13 invariantes.
+- **Auditoría (Fase A):** antes el DT no tenía sueldo propio: estaba incluido en infraestructura y staff. Ahora el estándar es el 20 % de ese rubro y solo la diferencia de cada perfil se suma al gasto semanal. En N6: Austero £84/sem (£4.368/año), Equilibrado £140/sem (£7.280/año), Exigente £252/sem (£13.104/año), +£5.824/año frente al estándar (≈4,9 % del ingreso de N6). En 120 carreras simuladas de 3 temporadas en N6: ningún Game Over por administración con el Exigente; la caja mínima media queda positiva. Confianza inicial ajustada a 65 (Austero) y 55 (Exigente) para que el Exigente no arranque al borde del umbral de 35.
+- **Tests:** 87 de 87 (10 nuevos), 13 de 13 invariantes.
 
 ## 14. Próximos pasos
 

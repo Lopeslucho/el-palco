@@ -419,9 +419,9 @@ export const MANAGER = {
    * `confidence`: confianza inicial; `patience`: multiplicador de las caídas de confianza por partido.
    */
   initial: {
-    Austero: { step: -7, wage: 0.6, confidence: 72, patience: 0.75 },
+    Austero: { step: -7, wage: 0.6, confidence: 65, patience: 0.75 },
     Equilibrado: { step: 0, wage: 1, confidence: 60, patience: 1 },
-    Exigente: { step: 7, wage: 1.8, confidence: 45, patience: 1.35 },
+    Exigente: { step: 7, wage: 1.8, confidence: 55, patience: 1.35 },
   },
 };
 
