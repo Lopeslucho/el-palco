@@ -297,6 +297,17 @@ export interface ClubStats {
   underpaidCapped: number;
 }
 
+/** Presupuesto de una ventana de mercado del usuario: techo real de gasto en traspasos y primas. */
+export interface WindowBudget {
+  season: number;
+  /** 0: verano (Sem 1–4); 1: invierno (Sem 24–27). */
+  window: 0 | 1;
+  tier: import('./tiers.config').BudgetTier;
+  total: number;
+  /** Elegido por el presidente (false: escalón estándar automático). */
+  chosen: boolean;
+}
+
 export interface Club {
   id: string;
   name: string;
@@ -325,6 +336,8 @@ export interface Club {
   loans: Loan[];
   directive: Directive;
   transferBudget: number;
+  /** Presupuesto de la ventana actual (solo el club del usuario; ausente en partidas viejas). */
+  windowBudget?: WindowBudget;
   wageBudget: number;
   adminWeeksLeft: number | null;
   /** División anterior durante la temporada siguiente a un descenso (paracaídas del tope de deuda). */

@@ -2,7 +2,7 @@
  * Selectores puros para la UI: leen el Game y no lo mutan (ni consumen RNG).
  * Las cifras de dinero son exactas; las reacciones humanas (hinchas, jugadores, DT) son etiquetas cualitativas.
  */
-import { APPROVAL, CALENDAR, ECONOMY, MANAGER, PLAYERS, TIERS, TRANSFERS, type Tier } from './tiers.config';
+import { APPROVAL, CALENDAR, ECONOMY, MANAGER, OCCUPANCY_SCENARIOS, PLAYERS, PRICE_PERCEPTION, TIERS, TRANSFERS, type Tier } from './tiers.config';
 import type { Club, Decision, Game, Player } from './types';
 import {
   approvalBand,
@@ -18,7 +18,7 @@ import {
   ticketPrice,
 } from './economy';
 import { bestXI } from './players';
-import { demandedWage, valueOf } from './transfers';
+import { demandedWage, valueOf, windowBudgetPending } from './transfers';
 import { roundMoney, wRef } from './valuation';
 import { getFfpStatus } from './ffp';
 import { convergeFanbase } from './season';
@@ -32,7 +32,7 @@ import { getIdolExitWarning } from './soul';
 export type Urgency = 'alta' | 'media' | 'baja';
 
 export interface UrgentItem {
-  kind: 'closing' | 'admin' | 'decision' | 'preseason' | 'ffp' | 'squad';
+  kind: 'closing' | 'admin' | 'decision' | 'preseason' | 'budget' | 'ffp' | 'squad';
   title: string;
   detail: string;
   /** Semanas que quedan para decidir (0 = esta semana); null si no vence. */
@@ -71,7 +71,11 @@ export function getUrgentDecisions(g: Game): UrgentItem[] {
     const p = g.preseason;
     if (!p.pricingDone && g.week === 1)
       out.push({ kind: 'preseason', title: 'Precios y abonos', detail: 'Confirmá precios y descuento: los abonos se venden esta semana.', weeksLeft: 0, urgency: 'alta' });
-    if (!p.directiveDone) out.push({ kind: 'preseason', title: 'Directiva de mercado', detail: `Confirmá la directiva (${u.directive}).`, weeksLeft: CALENDAR.windows[0][1] - g.week, urgency: 'media' });
+  }
+  // Después del sponsor y de los abonos, para que la caja ya tenga lo cobrado al elegir el presupuesto del DT.
+  if (windowBudgetPending(g))
+    out.push({ kind: 'budget', title: 'Presupuesto de la ventana', detail: 'Elegí cuánto puede gastar el DT: con eso arma sus pedidos.', weeksLeft: 0, urgency: 'alta' });
+  if (!cl && g.week <= CALENDAR.windows[0][1]) {
     const gk = u.squad.some((x) => x.pos === 'POR' && !x.loanFrom);
     if (u.squad.length < PLAYERS.minSquad || !gk)
       out.push({
@@ -91,7 +95,20 @@ export function getUrgentDecisions(g: Game): UrgentItem[] {
       weeksLeft: Math.max(0, CALENDAR.playoffFinal - g.week),
       urgency: ffp.status === 'breach' ? 'alta' : 'media',
     });
-  return out.sort((a, b) => URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || (a.weeksLeft ?? 99) - (b.weeksLeft ?? 99));
+  const sorted = out.sort((a, b) => URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || (a.weeksLeft ?? 99) - (b.weeksLeft ?? 99));
+  // Orden de la Sem 1: sponsor y naming, después precios y abonos, y recién ahí el presupuesto del DT.
+  const bi = sorted.findIndex((x) => x.kind === 'budget');
+  if (bi < 0) return sorted;
+  const commercial = (x: UrgentItem): boolean =>
+    x.kind === 'preseason' || (x.kind === 'decision' && ['sponsor', 'naming'].includes(g.decisions.find((d) => d.id === x.decisionId)?.kind ?? ''));
+  let last = -1;
+  sorted.forEach((x, i) => {
+    if (commercial(x)) last = i;
+  });
+  if (last <= bi) return sorted;
+  const [budget] = sorted.splice(bi, 1);
+  sorted.splice(last, 0, budget as UrgentItem);
+  return sorted;
 }
 
 /* ------------------------------------------------------------------ */
@@ -127,7 +144,7 @@ export function getFanCapBreakdown(g: Game): FanCapBreakdown {
     fanbase: u.fanbase,
     gap: Math.round(ceiling - u.fanbase),
     convergence: { stay: ECONOMY.fanConvergence, promoted: ECONOMY.fanConvergencePromoted, relegated: ECONOMY.fanConvergenceRelegated },
-    projectedIfStay: convergeFanbase(u.fanbase, ceiling, u.tier, u.tier),
+    projectedIfStay: convergeFanbase(u.fanbase, ceiling, u.tier, u.tier, u.pricing.p),
   };
 }
 
@@ -188,6 +205,56 @@ export function getPricingSimulation(g: Game, p: number, d?: number): PricingSim
     approvalFromDiscount: sold ? 0 : pricing.d * APPROVAL.discountK,
     fanMood,
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Taquilla: percepción del precio y 3 escenarios de ocupación         */
+/* ------------------------------------------------------------------ */
+export type PricePerception = (typeof PRICE_PERCEPTION)[number]['label'];
+
+/** Cómo ve la hinchada el precio de la entrada (p = entrada / referencia). */
+export function pricePerception(p: number): PricePerception {
+  return (PRICE_PERCEPTION.find((x) => p <= x.max) ?? PRICE_PERCEPTION[PRICE_PERCEPTION.length - 1]).label;
+}
+
+export type DemandLevel = 'Alta' | 'Normal' | 'Baja' | 'Muy baja';
+
+/** Demanda por el precio (elasticidad), como etiqueta. */
+export function demandLevel(p: number): DemandLevel {
+  const e = elasticity(clampPrice(p));
+  return e >= 1.05 ? 'Alta' : e >= 0.95 ? 'Normal' : e >= 0.75 ? 'Baja' : 'Muy baja';
+}
+
+export interface OccupancyScenario {
+  key: keyof typeof OCCUPANCY_SCENARIOS;
+  label: string;
+  /** Ocupación esperada del estadio (0–1, nunca más de 1). */
+  occupancy: number;
+  /** La demanda supera la capacidad: estadio lleno. */
+  full: boolean;
+  attendance: number;
+}
+
+/**
+ * Tres escenarios de ocupación según cómo venga la campaña (la campaña mueve la aprobación, y la aprobación
+ * mueve la demanda). Los abonados son los vendidos o, en la pretemporada, los que se venderían a este precio.
+ */
+export function getOccupancyScenarios(g: Game, p?: number, d?: number): OccupancyScenario[] {
+  const u = userClub(g);
+  const sold = g.preseason.pricingDone;
+  const pricing = sold ? u.pricing : { p: clampPrice(p ?? u.pricing.p), d: clampDiscount(d ?? u.pricing.d) };
+  const sim: Club = { ...u, pricing };
+  const holders = sold ? u.seasonTickets : seasonTicketHolders(sim);
+  const cap = Math.max(1, u.stadium.capacity);
+  return (Object.keys(OCCUPANCY_SCENARIOS) as (keyof typeof OCCUPANCY_SCENARIOS)[]).map((key) => {
+    const sc = OCCUPANCY_SCENARIOS[key];
+    const club: Club = { ...sim, approval: sc.approval, seasonTickets: holders };
+    const att = leagueAttendance(club);
+    const band = approvalBand(sc.approval);
+    const demand = club.fanbase * elasticity(pricing.p) * band.attendance;
+    const full = Math.max(demand, holders) >= cap;
+    return { key, label: sc.label, occupancy: full ? 1 : Math.min(1, att.attendance / cap), full, attendance: Math.min(att.attendance, cap) };
+  });
 }
 
 /* ------------------------------------------------------------------ */

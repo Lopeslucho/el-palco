@@ -13,6 +13,8 @@ import {
   LOWEST_TIER,
   tierMid,
   type Tier,
+  PRICE_FAN_EFFECT,
+  PRICE_PERCEPTION,
 } from './tiers.config';
 import {
   CLUBS,
@@ -76,7 +78,10 @@ import {
   createRenewals,
   generateBid,
   generateLiquidationBids,
-  generateProposals,
+  activeWindowBudget,
+  windowBudgetPending,
+  applyWindowBudget,
+  standardBudgetTier,
   improveContract,
   inWindow,
   resolveBid,
@@ -683,7 +688,12 @@ function autoResolve(g: Game, filter: (d: Decision) => boolean): void {
 function windowsAndMarket(g: Game, u: Club): void {
   const w = g.week;
   if (w === CALENDAR.windows[0][0] || w === CALENDAR.windows[1][0]) {
-    generateProposals(g, u);
+    // Si el presidente no fijó el presupuesto de la ventana, rige el escalón estándar que la caja permite.
+    if (!activeWindowBudget(g, u)) {
+      const b = standardBudgetTier(g);
+      const n = applyWindowBudget(g, u, b, false);
+      addNews(g, `Presupuesto de la ventana: ${b} (estándar). El DT pidió ${n} ${n === 1 ? 'refuerzo' : 'refuerzos'}.`);
+    }
     for (const c of Object.values(g.clubs)) {
       const leaving = c.squad.filter((p) => p.wantsOut && !TIERS[c.tier].paidTransfers);
       for (const p of leaving) {
@@ -694,8 +704,9 @@ function windowsAndMarket(g: Game, u: Club): void {
       if (!(c.isUser && w === CALENDAR.windows[0][0])) ensureMinimumSquad(g, c);
     }
   }
-  if (inWindow(w)) generateBid(g, u);
+  // Primero la liquidación garantizada del sobredimensionado en venta; después las ofertas comunes.
   generateLiquidationBids(g, u);
+  if (inWindow(w)) generateBid(g, u);
 }
 
 export interface AdvanceOptions {
@@ -827,9 +838,14 @@ export function applyFfp(g: Game, c: Club): FfpVerdict | null {
 /**
  * Convergencia anual de la hinchada hacia el techo de la división de la temporada próxima:
  * 25 % si se queda, 45 % de golpe al ascender (euforia) y 50 % al descender (fuga del público casual).
+ * El precio de la entrada de la temporada (p) modula la tasa (PRICE_FAN_EFFECT): caro frena el crecimiento y acelera
+ * la caída; barato acompaña el crecimiento y amortigua la caída. Con precio justo no cambia nada.
  */
-export function convergeFanbase(fanbase: number, ceiling: number, nextTier: Tier, tier: Tier): number {
-  const rate = nextTier < tier ? ECONOMY.fanConvergencePromoted : nextTier > tier ? ECONOMY.fanConvergenceRelegated : ECONOMY.fanConvergence;
+export function convergeFanbase(fanbase: number, ceiling: number, nextTier: Tier, tier: Tier, p = 1): number {
+  const base = nextTier < tier ? ECONOMY.fanConvergencePromoted : nextTier > tier ? ECONOMY.fanConvergenceRelegated : ECONOMY.fanConvergence;
+  const view = (PRICE_PERCEPTION.find((x) => p <= x.max) ?? PRICE_PERCEPTION[PRICE_PERCEPTION.length - 1]).label;
+  const k = ceiling >= fanbase ? PRICE_FAN_EFFECT.growth[view] : PRICE_FAN_EFFECT.decline[view];
+  const rate = Math.min(1, base * k);
   return Math.round(fanbase + rate * (ceiling - fanbase));
 }
 
@@ -891,7 +907,7 @@ function beginClosing(g: Game, auto: boolean): void {
       1,
     );
     c.reputation = clamp(c.reputation + R.speed * (repTarget - c.reputation), 0, 1);
-    c.fanbase = convergeFanbase(c.fanbase, fanCeiling(m.next, c.reputation, c.stadium.comfort), m.next, c.tier);
+    c.fanbase = convergeFanbase(c.fanbase, fanCeiling(m.next, c.reputation, c.stadium.comfort), m.next, c.tier, c.pricing.p);
     const dt = c.manager;
     dt.confidence = clamp(dt.confidence + (c.expectedRank - m.position) * MANAGER.seasonConfidenceK + (m.promoted ? MANAGER.promotionConfidence : 0) - (m.relegated ? MANAGER.relegationConfidence : 0), 0, 100);
     if (m.promoted || m.position < c.expectedRank) {
@@ -1159,7 +1175,7 @@ export function confirmDirective(g: Game): ActionResult {
   return { ok: true, message: `Directiva confirmada: ${userClub(g).directive}.` };
 }
 
-export type SkipStop = 'proposal' | 'bid' | 'admin' | 'closing' | 'gameOver' | null;
+export type SkipStop = 'budget' | 'proposal' | 'bid' | 'admin' | 'closing' | 'gameOver' | null;
 
 /**
  * Avanza la pretemporada hasta la fecha 1. Se detiene (sin avanzar más) si hay pedidos del DT,
@@ -1173,7 +1189,9 @@ export function skipToMatchday1(g: Game): { reports: WeekReport[]; stoppedBy: Sk
       ? 'gameOver'
       : g.closing
         ? 'closing'
-        : g.decisions.some((d) => d.kind === 'proposal')
+        : windowBudgetPending(g)
+          ? 'budget'
+          : g.decisions.some((d) => d.kind === 'proposal')
           ? 'proposal'
           : g.decisions.some((d) => d.kind === 'bid')
             ? 'bid'
@@ -1232,6 +1250,8 @@ export function resolveDecision(g: Game, id: number, option: string): string {
 
 export function setPricing(g: Game, p: number, d?: number): ActionResult {
   const u = userClub(g);
+  // Precio congelado: una vez vendidos los abonos, entrada y descuento quedan fijos hasta la próxima pretemporada.
+  if (g.preseason.pricingDone) return { ok: false, message: 'Los precios quedan fijos hasta la próxima pretemporada.' };
   u.pricing.p = clampPrice(p);
   if (d !== undefined) {
     if (g.week !== 1) return { ok: false, message: 'El descuento de abonos solo se define en la pretemporada, antes de la semana 1.' };
@@ -1251,7 +1271,8 @@ export function setDirective(g: Game, directive: Directive): ActionResult {
 
 export function setBudgets(g: Game, transfer: number, wageWeekly: number): ActionResult {
   const u = userClub(g);
-  u.transferBudget = Math.max(0, Math.round(transfer));
+  // Con presupuesto de ventana (4 escalones) el techo de traspasos lo fija el escalón; acá solo se edita la masa salarial.
+  if (!u.windowBudget) u.transferBudget = Math.max(0, Math.round(transfer));
   u.wageBudget = Math.max(0, Math.round(wageWeekly));
   return { ok: true, message: 'Presupuestos actualizados.' };
 }

@@ -5,6 +5,7 @@ import { flowItems } from '../decisions/flow';
 import { hasUserMatch, nextEventLabel, primaryLabel } from './liveModel';
 
 const STOP_TEXT: Record<Exclude<SkipStop, null>, string> = {
+  budget: 'Falta el presupuesto de la ventana',
   proposal: 'El DT pidió refuerzos',
   bid: 'Llegó una oferta',
   admin: 'Alerta de administración',
@@ -16,7 +17,7 @@ const STOP_TEXT: Record<Exclude<SkipStop, null>, string> = {
 function skipMessage(stop: SkipStop, weeks: number, week: number): string {
   if (stop === null) return 'Llegamos a la fecha 1.';
   const where = weeks > 0 ? ` (avanzamos ${weeks} ${weeks === 1 ? 'semana' : 'semanas'}; estamos en la semana ${week})` : '';
-  const todo = stop === 'proposal' || stop === 'bid' ? ': resolvelo en Pendientes para seguir' : '';
+  const todo = stop === 'proposal' || stop === 'bid' || stop === 'budget' ? ': resolvelo en Pendientes para seguir' : '';
   return `${STOP_TEXT[stop]}${where}${todo}.`;
 }
 
