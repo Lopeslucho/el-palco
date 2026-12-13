@@ -107,3 +107,122 @@ step27 S2 w16 tier6 bal=26352 hdr="BC N6 · 1° SEM 16/52 £26 mil CAJA 56% ESTA
 #0 Pendiente 1/1 :: PRENSA / vence en 2 semanas / Documental sobre el vestuario / Con el equipo 1.º en la tabla, una productora quiere filmar la intimidad del plantel durante toda la temporada. / Aceptar la filmación / +£960 / DT incómodo · Vestuario expuesto / Rechazarla / £0 / Vestuario protegido · Ingreso que se pierde / Tres episodios, sin entrar al vestuario / +£480 / Ingreso menor · DT con reservas
    BUTTONS: ["Aceptar la filmación +£960 DT incómodo · Vestuario expuesto","Rechazarla £0 Vestuario protegido · Ingreso que se pierde","Tres episodios, sin entrar al vestuario +£480 Ingreso menor · DT con reservas"]
   [360] S2w16 Pendiente 1/1 w16: ok
+   CLICK "Aceptar la filmación +£960 DT incómodo · Vestuario expuesto" -> balance 26351.8134208843 -> 27311.8134208843 (diff 960)
+   TOAST: Documental sobre el vestuario: Aceptar la filmación.
+  flow result done 1
+step28 S2 w16 tier6 bal=27312 hdr="BC N6 · 1° SEM 16/52 £27 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1391
+  primary: "Jugar Fecha 12 vs. Dorking Wanderers De visitante"
+step29 S2 w17 tier6 bal=25442 hdr="BC N6 · 1° SEM 17/52 £25 mil CAJA 58% ESTABLE" closing=false over=false saveKB=1392
+step30 S2 w17 tier6 bal=25442 hdr="BC N6 · 1° SEM 17/52 £25 mil CAJA 58% ESTABLE" closing=false over=false saveKB=1392
+  primary: "Jugar Fecha 13 vs. Ebbsfleet United De local"
+step31 S2 w18 tier6 bal=26573 hdr="BC N6 · 1° SEM 18/52 £27 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1392
+step32 S2 w18 tier6 bal=26573 hdr="BC N6 · 1° SEM 18/52 £27 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1392
+  primary: "Jugar Fecha 14 vs. Chelmsford City De visitante"
+step33 S2 w19 tier6 bal=24702 hdr="BC N6 · 1° SEM 19/52 £25 mil CAJA 58% ESTABLE" closing=false over=false saveKB=1393
+step34 S2 w19 tier6 bal=24702 hdr="BC N6 · 1° SEM 19/52 £25 mil CAJA 58% ESTABLE" closing=false over=false saveKB=1393
+
+#0 Pendiente 1/1 :: PREMIO DE CLÁSICO / vence esta semana / Clásico con Maidenhead United / Esta semana jugamos de local ante Maidenhead United. El plantel pregunta si hay premio por ganarlo. / Prometer premio / £892 solo si ganan · Plantel motivado / Se paga solo si ganan. Plantel motivado. / Disciplina presupuestaria / £0 · Sin premio extra · Plantel sin estímulo / Sin premio extra.
+   BUTTONS: ["Prometer premio £892 solo si ganan · Plantel motivado Se paga solo si ganan. Plantel motivado.","Disciplina presupuestaria £0 · Sin premio extra · Plantel sin estímulo Sin premio extra."]
+  [360] S2w19 Pendiente 1/1 w19: ok
+   CLICK "Disciplina presupuestaria £0 · Sin premio extra · Plantel sin estímulo Sin premio extra." -> balance 24702.343718607754 -> 24702.343718607754 (diff 0)
+   TOAST: Sin premio extra para el partido con Maidenhead United.
+  flow result done 1
+step35 S2 w19 tier6 bal=24702 hdr="BC N6 · 1° SEM 19/52 £25 mil CAJA 58% ESTABLE" closing=false over=false saveKB=1392
+  primary: "Jugar Fecha 15 vs. Maidenhead United De local"
+step36 S2 w20 tier6 bal=27635 hdr="BC N6 · 1° SEM 20/52 £28 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1393
+step37 S2 w20 tier6 bal=27635 hdr="BC N6 · 1° SEM 20/52 £28 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1393
+  primary: "Jugar Fecha 16 vs. Boston United De visitante"
+[360] after "Jugar Fecha 16 vs. Boston Unit" S2w20: HSCROLL: span"Jugar Fecha 17 vs. Scarborough Athletic" sw=275 cw=272
+    TRUNC: span"Jugar Fecha 17 vs. Scarborough Athletic" => "Jugar Fecha 17 vs. Scarborough Athletic"
+step38 S2 w21 tier6 bal=25924 hdr="BC N6 · 1° SEM 21/52 £26 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1392
+step39 S2 w21 tier6 bal=25924 hdr="BC N6 · 1° SEM 21/52 £26 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1392
+  primary: "Jugar Fecha 17 vs. Scarborough Athletic De local"
+step40 S2 w22 tier6 bal=26896 hdr="BC N6 · 1° SEM 22/52 £27 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1393
+step41 S2 w22 tier6 bal=26896 hdr="BC N6 · 1° SEM 22/52 £27 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1393
+  primary: "Jugar Fecha 18 vs. Morecambe De visitante"
+step42 S2 w23 tier6 bal=25185 hdr="BC N6 · 1° SEM 23/52 £25 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1393
+step43 S2 w23 tier6 bal=25185 hdr="BC N6 · 1° SEM 23/52 £25 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1393
+
+#0 Pendiente 1/1 :: DIRECCIÓN TÉCNICA / vence en 2 semanas / Tientan al ayudante de campo / Un club de una división superior quiere llevarse a la mano derecha de Ollie Barlow. / Retenerlo con un aumento / −£480 / Cuerpo técnico estable · Costo de staff / Dejarlo ir / £0 / DT molesto · Entrenamientos resentidos
+   BUTTONS: ["Retenerlo con un aumento −£480 Cuerpo técnico estable · Costo de staff","Dejarlo ir £0 DT molesto · Entrenamientos resentidos"]
+  [360] S2w23 Pendiente 1/1 w23: ok
+   CLICK "Dejarlo ir £0 DT molesto · Entrenamientos resentidos" -> balance 25184.720449226876 -> 25184.720449226876 (diff 0)
+   TOAST: Tientan al ayudante de campo: Dejarlo ir.
+  flow result done 1
+step44 S2 w23 tier6 bal=25185 hdr="BC N6 · 1° SEM 23/52 £25 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1393
+  primary: "Jugar Fecha 19 vs. Macclesfield De local"
+step45 S2 w24 tier6 bal=26316 hdr="BC N6 · 1° SEM 24/52 £26 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1393
+step46 S2 w24 tier6 bal=26316 hdr="BC N6 · 1° SEM 24/52 £26 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1393
+
+#0 Pendiente 1/1 :: VENTANA DE INVIERNO / vence esta semana / Presupuesto de la ventana / Sem 24–27. Sin traspasos pagos: el escalón fija cuántos refuerzos pide el DT y hasta qué masa salarial. / AUSTERIDAD / Solo un puesto flojo, sin costo · masa hasta £1.950/sem / 0–1 / PEDIDOS / BAJO / Libres y cesiones · misma masa / 1–2 / PEDIDOS / MEDIO / Estándar / Libres y cesiones · misma masa / 2–3 / PEDIDOS / ALTO / Libres y cesiones · masa h
+   BUTTONS: ["AUSTERIDAD Solo un puesto flojo, sin costo · masa hasta £1.950/sem 0–1 PEDIDOS","BAJO Libres y cesiones · misma masa 1–2 PEDIDOS","MEDIO Estándar Libres y cesiones · misma masa 2–3 PEDIDOS","ALTO Libres y cesiones · masa hasta £2.175/sem 3–4 PEDIDOS"]
+  [360] S2w24 Pendiente 1/1 w24: ok
+   CLICK "AUSTERIDAD Solo un puesto flojo, sin costo · masa hasta £1.950/sem 0–1 PEDIDOS" -> balance 26315.763881993113 -> 26315.763881993113 (diff 0)
+   TOAST: Presupuesto Austeridad: el DT no pide refuerzos esta ventana.
+  flow result done 1
+step47 S2 w24 tier6 bal=26316 hdr="BC N6 · 1° SEM 24/52 £26 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1393
+  primary: "Jugar Fecha 20 vs. Dover Athletic De visitante"
+step48 S2 w25 tier6 bal=24446 hdr="BC N6 · 1° SEM 25/52 £24 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1394
+step49 S2 w25 tier6 bal=24446 hdr="BC N6 · 1° SEM 25/52 £24 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1394
+
+#0 Pendiente 1/1 :: El DT sugiere una salida / vence en 2 semanas / 25 / POT 39 / CHARLIE DENTON / DEL / 18 años · Ambicioso / Plantel casi completo / Plantel 25/25 / SUELDO / £7/sem / VALOR / £4.083 / PLAZO / 3 años / Ollie Barlow pide liberar un lugar: el plantel está casi completo contando sus pedidos. Charlie Denton no entra en el XI; sugiere buscarle una cesión. / Buscar cesión / Queda disponible para cesión: la confirmás desde su 
+   BUTTONS: ["Buscar cesión Queda disponible para cesión: la confirmás desde su ficha, con destino y sueldo a la vista. Interesado esta ventana: Morecambe (cubre el 39 % del sueldo).","Mantener en el plantel Sigue en el plantel. Al DT no le gusta: necesitaba liberar un lugar."]
+  [360] S2w25 Pendiente 1/1 w25: ok
+   CLICK "Mantener en el plantel Sigue en el plantel. Al DT no le gusta: necesitaba liberar un lugar." -> balance 24445.50731447172 -> 24445.50731447172 (diff 0)
+   TOAST: Charlie Denton sigue en el plantel. Al DT no le gusta: necesitaba liberar un lugar.
+  flow result done 1
+step50 S2 w25 tier6 bal=24446 hdr="BC N6 · 1° SEM 25/52 £24 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1394
+  primary: "Jugar Fecha 21 vs. Darlington De visitante"
+step51 S2 w26 tier6 bal=22734 hdr="BC N6 · 1° SEM 26/52 £23 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1394
+step52 S2 w26 tier6 bal=22734 hdr="BC N6 · 1° SEM 26/52 £23 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1394
+
+#0 Pendiente 1/1 :: VESTUARIO / vence en 2 semanas / El referente pide un aumento anticipado / Con el equipo 1.º en la tabla, Archie Sefton pide mejorar su contrato ya, sin esperar a la renovación. Dice que el club está cosechando lo que él siembra. / Subirle el sueldo ahora / £0 · Sueldos +£25/sem / /sem · Referente conforme · Masa salarial en alza · Precedente en el vestuario / Pedirle que espere a la renovación / £0 / Caja intacta · 
+   BUTTONS: ["Subirle el sueldo ahora £0 · Sueldos +£25/sem /sem · Referente conforme · Masa salarial en alza · Precedente en el vestuario","Pedirle que espere a la renovación £0 Caja intacta · Referente dolido · Puede pedir irse","Premio extra por los objetivos −£480 Gesto sin tocar el sueldo · Gasto único · El DT no fue consultado"]
+  [360] S2w26 Pendiente 1/1 w26: ok
+   CLICK "Premio extra por los objetivos −£480 Gesto sin tocar el sueldo · Gasto único · El DT no fue consultado" -> balance 22734.010746950327 -> 22254.010746950327 (diff -480)
+   TOAST: El referente pide un aumento anticipado: Premio extra por los objetivos.
+  flow result done 1
+step53 S2 w26 tier6 bal=22254 hdr="BC N6 · 1° SEM 26/52 £22 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1394
+  primary: "Jugar Fecha 22 vs. Aldershot Town De local"
+step54 S2 w27 tier6 bal=23226 hdr="BC N6 · 1° SEM 27/52 £23 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1394
+step55 S2 w27 tier6 bal=23226 hdr="BC N6 · 1° SEM 27/52 £23 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1394
+  primary: "Jugar Fecha 23 vs. Southport De visitante"
+step56 S2 w28 tier6 bal=21356 hdr="BC N6 · 1° SEM 28/52 £21 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1394
+step57 S2 w28 tier6 bal=21356 hdr="BC N6 · 1° SEM 28/52 £21 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1394
+  primary: "Jugar Fecha 24 vs. South Shields De local"
+step58 S2 w29 tier6 bal=22487 hdr="BC N6 · 1° SEM 29/52 £22 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1394
+step59 S2 w29 tier6 bal=22487 hdr="BC N6 · 1° SEM 29/52 £22 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1394
+  primary: "Jugar Fecha 25 vs. AFC Telford United De visitante"
+step60 S2 w30 tier6 bal=20776 hdr="BC N6 · 1° SEM 30/52 £21 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1394
+step61 S2 w30 tier6 bal=20776 hdr="BC N6 · 1° SEM 30/52 £21 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1394
+  primary: "Jugar Fecha 26 vs. Maidstone United De local"
+step62 S2 w31 tier6 bal=21907 hdr="BC N6 · 1° SEM 31/52 £22 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1398
+step63 S2 w31 tier6 bal=21907 hdr="BC N6 · 1° SEM 31/52 £22 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1398
+
+#0 Pendiente 1/5 :: TERMINA CONTRATO / vence en 13 semanas / 40 / POT 43 / REECE HARTLEY / DEF / 28 años · Profesional / Cobra hoy £101/sem · margen £167/sem / Pide seguir con el mismo sueldo · titular · 1–3 años / «Lo duda» depende del azar. Los años se definen al firmar. / Renovar / Acepta / Contento / → mismo sueldo · £0 · margen sin cambios / Renovar sin bonos / Acepta / Contento / → £110/sem · +£9 · margen £158 / Ofrecer 65 % / Lo 
+   BUTTONS: ["Renovar Acepta Contento → mismo sueldo · £0 · margen sin cambios","Renovar sin bonos Acepta Contento → £110/sem · +£9 · margen £158","Ofrecer 65 % Lo duda Dolido → £66/sem · −£35 · margen £202","Dejar ir libera su sueldo Se va libre al final de la temporada."]
+  [360] S2w31 Pendiente 1/5 w31: ok
+   CLICK "Renovar Acepta Contento → mismo sueldo · £0 · margen sin cambios" -> balance 21906.627910206254 -> 21906.627910206254 (diff 0)
+   TOAST: Reece Hartley renovó por 1 años a £101/sem.
+
+#1 Pendiente 2/5 :: TERMINA CONTRATO / vence en 13 semanas / 39 / POT 41 / SAM BIRCH / DEF / 28 años · Profesional / Cobra hoy £88/sem · margen £167/sem / Pide seguir con el mismo sueldo · titular · 1–3 años / «Lo duda» depende del azar. Los años se definen al firmar. / Renovar / Acepta / Contento / → mismo sueldo · £0 · margen sin cambios / Renovar sin bonos / Acepta / Contento / → £96/sem · +£8 · margen £159 / Ofrecer 65 % / Lo duda /
+   BUTTONS: ["Renovar Acepta Contento → mismo sueldo · £0 · margen sin cambios","Renovar sin bonos Acepta Contento → £96/sem · +£8 · margen £159","Ofrecer 65 % Lo duda Dolido → £57/sem · −£31 · margen £198","Dejar ir libera su sueldo Se va libre al final de la temporada."]
+  [360] S2w31 Pendiente 2/5 w31: ok
+   CLICK "Ofrecer 65 % Lo duda Dolido → £57/sem · −£31 · margen £198" -> balance 21906.627910206254 -> 21906.627910206254 (diff 0)
+   TOAST: Sam Birch rechazó la oferta y se irá libre.
+
+#2 Pendiente 3/5 :: TERMINA CONTRATO / vence en 13 semanas / 37 / POT 39 / LIAM LISTER / MED / 31 años · Profesional / Cobra hoy £88/sem · margen £167/sem / Aceptaría cobrar menos · 1–3 años / «Lo duda» depende del azar. Los años se definen al firmar. / Renovar / Acepta / Contento / → £66/sem · −£22 · margen £189 / Renovar sin bonos / Acepta / Contento / → £72/sem · −£16 · margen £183 / Ofrecer 65 % / Lo duda / Conforme / → £43/sem · −£
+   BUTTONS: ["Renovar Acepta Contento → £66/sem · −£22 · margen £189","Renovar sin bonos Acepta Contento → £72/sem · −£16 · margen £183","Ofrecer 65 % Lo duda Conforme → £43/sem · −£45 · margen £212","Dejar ir libera su sueldo Se va libre al final de la temporada."]
+  [360] S2w31 Pendiente 3/5 w31: ok
+   CLICK "Renovar sin bonos Acepta Contento → £72/sem · −£16 · margen £183" -> balance 21906.627910206254 -> 21906.627910206254 (diff 0)
+   TOAST: Liam Lister renovó por 2 años a £72/sem.
+
+#3 Pendiente 4/5 :: TERMINA CONTRATO / vence en 13 semanas / 37 / POT 39 / EDDIE COLE / MED / 25 años · Profesional / Cobra hoy £58/sem · margen £183/sem / Pide una suba · 1–3 años / «Lo duda» depende del azar. Los años se definen al firmar. / Renovar / Acepta / Contento / → £66/sem · +£8 · margen £175 / Renovar sin bonos / Acepta / Contento / → £72/sem · +£14 · margen £169 / Ofrecer 65 % / Lo duda / Conforme / → £43/sem · −£15 · margen
+   BUTTONS: ["Renovar Acepta Contento → £66/sem · +£8 · margen £175","Renovar sin bonos Acepta Contento → £72/sem · +£14 · margen £169","Ofrecer 65 % Lo duda Conforme → £43/sem · −£15 · margen £198","Dejar ir libera su sueldo Se va libre al final de la temporada."]
+  [360] S2w31 Pendiente 4/5 w31: ok
+   CLICK "Renovar Acepta Contento → £66/sem · +£8 · margen £175" -> balance 21906.627910206254 -> 21906.627910206254 (diff 0)
+   TOAST: Eddie Cole renovó por 2 años a £66/sem.
+
+#4 Pendiente 5/5 :: TERMINA CONTRATO / vence en 13 semanas / 47 / POT 61 / ARCHIE SEFTON / DEF / 22 años · Profesional / Cobra hoy £206/sem · margen £175/sem / Pide una suba · titular · 1–3 años / «Lo duda» depende del azar. Los años se definen al firmar. / Renovar / Acepta / Contento / → £274/sem · +£68 · margen £107 / Renovar sin bonos / Acepta / Contento / → £297/sem · +£91 · margen £84 / Ofrecer 65 % / Lo duda / Dolido / → £178/sem 
+   BUTTONS: ["Renovar Acepta Contento → £274/sem · +£68 · margen £107","Renovar sin bonos Acepta Contento → £297/sem · +£91 · margen £84","Ofrecer 65 % Lo duda Dolido → £178/sem · −£28 · margen £203","Dejar ir libera su sueldo Se va libre al final de la temporada."]
+  [360] S2w31 Pendiente 5/5 w31: ok
