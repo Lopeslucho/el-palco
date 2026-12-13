@@ -1,4 +1,4 @@
-import { PLAYERS, TIERS, activeWindowBudget, ffpTransferRoom, fmtMoney, fmtWeekly, getFfpStatus, loanOutCount, loansInCount, wageRoom, type Club, type Game } from '../../engine';
+import { PLAYERS, TIERS, WINDOW_BUDGET, activeWindowBudget, ffpTransferRoom, fmtMoney, fmtWeekly, getFfpStatus, loanOutCount, loansInCount, wageRoom, type Club, type Game } from '../../engine';
 import { Stat } from '../kit';
 import { plural } from '../squad/helpers';
 import { windowStatus } from './window';
@@ -52,12 +52,21 @@ export function MarketStrip({ game, club }: { game: Game; club: Club }) {
         </div>
       </div>
       <div className="mt-2.5 grid grid-cols-2 gap-2">
-        <Stat
-          label="Restante ventana"
-          value={wb ? fmtMoney(club.transferBudget) : '—'}
-          sub={restricted ? 'sanción FFP' : !paid ? `sin uso en ${TIERS[club.tier].code}` : wb ? `presupuesto ${wb.tier}${wb.chosen ? '' : ' (estándar)'}` : 'se elige al abrir'}
-          tone={restricted ? 'bad' : undefined}
-        />
+        {paid ? (
+          <Stat
+            label="Restante ventana"
+            value={wb ? fmtMoney(club.transferBudget) : '—'}
+            sub={restricted ? 'sanción FFP' : wb ? `presupuesto ${wb.tier}${wb.chosen ? '' : ' (estándar)'}` : 'se elige al abrir'}
+            tone={restricted ? 'bad' : undefined}
+          />
+        ) : (
+          // Sin traspasos pagos el techo es £0 siempre: lo que cuenta es el escalón y cuántos refuerzos pide el DT.
+          <Stat
+            label="Presupuesto"
+            value={wb ? wb.tier : '—'}
+            sub={wb ? `${WINDOW_BUDGET.proposals[wb.tier][0]}–${WINDOW_BUDGET.proposals[wb.tier][1]} pedidos${wb.chosen ? '' : ' (estándar)'}` : 'se elige al abrir'}
+          />
+        )}
         <Stat label="Margen salarial" value={fmtWeekly(room)} sub={`tope ${fmtMoney(club.wageBudget)}/sem`} tone={room <= 0 ? 'bad' : undefined} />
       </div>
       {restricted ? (

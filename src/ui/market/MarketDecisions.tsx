@@ -57,9 +57,10 @@ export function PlayerHead({ ovr, pot, name, line, tier, pos }: { ovr: number; p
       )}
       <div className="min-w-0 flex-1">
         <div className="truncate font-display text-xl font-bold uppercase leading-tight tracking-wide text-ink">{name}</div>
-        <div className="flex min-w-0 items-center gap-1.5">
+        {/* La línea de contexto puede ocupar 2 renglones a 320 px (club de origen largo) en vez de cortarse. */}
+        <div className="flex min-w-0 items-start gap-1.5">
           {pos && <PosChip pos={pos} starter={false} size="sm" />}
-          <span className="min-w-0 truncate text-xs text-mute">{line}</span>
+          <span className="line-clamp-2 min-w-0 text-xs leading-5 text-mute">{line}</span>
         </div>
       </div>
     </div>
@@ -88,14 +89,18 @@ export function proposalLabel(d: ProposalDecision, id: string, label: string): s
   return id === 'counter' ? `${label} · ronda ${d.proposal.round + 1}/${TRANSFERS.maxCounterRounds}` : label;
 }
 
-/** Pedido del DT: jugador, mejora del XI y cuatro cifras exactas. */
-export function ProposalSummary({ game, club, d }: { game: Game; club: Club; d: ProposalDecision }) {
+/**
+ * Pedido del DT: jugador, mejora del XI y cuatro cifras exactas. Con `kindInHeader` el tipo (pase, libre, cesión) ya
+ * va en el encabezado de la tarjeta y no se repite como insignia.
+ */
+export function ProposalSummary({ game, club, d, kindInHeader = false }: { game: Game; club: Club; d: ProposalDecision; kindInHeader?: boolean }) {
   const pr = d.proposal;
   const p = pr.player;
   const slots = bestXI(club).filter((x) => x.pos === p.pos);
   const weakest = slots.length > 0 ? Math.min(...slots.map((x) => x.eff)) : null;
   const block = approvalBlock(game, club, d);
-  const from = pr.fromClub ? (game.clubs[pr.fromClub]?.name ?? '—') : 'libre';
+  // Nombre corto del club de origen: la línea comparte renglón con edad y personalidad.
+  const from = pr.fromClub ? clubLabel(game.clubs[pr.fromClub], '—') : 'libre';
   return (
     <div className="min-w-0">
       <PlayerHead
@@ -106,12 +111,13 @@ export function ProposalSummary({ game, club, d }: { game: Game; club: Club; d: 
         pos={p.pos}
         line={
           <>
-            <span className="tabular-nums">{p.age}</span> años · {p.personality} · {pr.kind === 'free' ? 'agente libre' : `de ${from}`}
+            <span className="tabular-nums">{p.age}</span> años · {p.personality}
+            {pr.kind === 'free' ? (kindInHeader ? '' : ' · agente libre') : ` · de ${from}`}
           </>
         }
       />
       <div className="mt-2 flex flex-wrap gap-1">
-        <Pill tone="info">{KIND_LABEL[pr.kind]}</Pill>
+        {!kindInHeader && <Pill tone="info">{KIND_LABEL[pr.kind]}</Pill>}
         {weakest !== null && <Pill tone={p.ovr > weakest ? 'good' : 'neutral'}>{`${POS_LABEL[p.pos]} del XI: ${weakest} → ${p.ovr}`}</Pill>}
         {pr.round > 0 && <Pill tone="warn">{`Contraoferta ${pr.round}/${TRANSFERS.maxCounterRounds} rechazada`}</Pill>}
         <Pill>{`Plantel ${club.squad.length} → ${club.squad.length + 1}/${PLAYERS.maxSquad}`}</Pill>
