@@ -33,7 +33,7 @@ export function MarketTab({ game, act, say, goTo }: TabProps) {
     : proposals > 0
       ? 'Aprobar, contraofertar o vetar'
       : wb
-        ? `Presupuesto ${wb.tier}${paid ? ` · quedan ${fmtMoney(club.transferBudget)}` : ''}`
+        ? `Presupuesto ${wb.tier}${wb.chosen ? '' : ' (estándar)'} · sin pedidos pendientes`
         : `Los arma al abrir cada ventana (semanas ${WINDOWS})`;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 tabular-nums">

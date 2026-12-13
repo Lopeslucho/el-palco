@@ -25,7 +25,7 @@ export function MarketStrip({ game, club }: { game: Game; club: Club }) {
     <section className="min-w-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-2" aria-label="Resumen del mercado">
       <div className="grid grid-cols-2 gap-1.5">
         <Stat
-          label="Restante de la ventana"
+          label="Restante ventana"
           value={wb ? fmtMoney(club.transferBudget) : '—'}
           sub={restricted ? `FFP: gasto neto <= £0 · tope ${fmtMoney(ffpRoom)}` : wb ? `presupuesto ${wb.tier}${wb.chosen ? '' : ' (estándar)'}` : 'se elige al abrir la ventana'}
           tone={restricted ? 'bad' : undefined}

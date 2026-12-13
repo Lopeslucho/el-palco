@@ -131,7 +131,7 @@ export function OccupancyScenarios({ scenarios }: { scenarios: OccupancyScenario
       <ul className="grid grid-cols-3 gap-1.5">
         {scenarios.map((s) => (
           <li key={s.key} className="min-w-0 rounded-lg bg-[#121212]/60 px-1.5 py-1.5 text-center" aria-label={`${s.label}: ${pct(s.occupancy)}${s.full ? ', llena' : ''}`}>
-            <div className="truncate text-[11px] leading-tight text-[#A1A1AA]">{s.label}</div>
+            <div className="flex min-h-[26px] items-end justify-center text-[11px] leading-tight text-[#A1A1AA]">{s.label}</div>
             <div className={`font-display text-lg font-bold leading-tight tabular-nums ${occTone(s)}`}>{pct(s.occupancy)}</div>
             <div className="text-[11px] leading-tight text-[#A1A1AA]">{s.full ? 'Llena' : '\u00a0'}</div>
           </li>
@@ -230,9 +230,11 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
       onBack={onBack}
       right={<Pill tone="warn">Sin vender</Pill>}
       footer={
-        <Btn tone="primary" onClick={() => setConfirm(true)}>
-          Fijar precios y vender abonos ›
-        </Btn>
+        <div className="grid grid-cols-1">
+          <Btn tone="primary" onClick={() => setConfirm(true)}>
+            Fijar precios y vender abonos ›
+          </Btn>
+        </div>
       }
     >
       <div className="space-y-2.5">

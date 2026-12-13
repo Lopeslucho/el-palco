@@ -54,7 +54,7 @@ function BigButton({ label, money, onClick, tone = 'primary' }: { label: string;
         tone === 'primary' ? 'bg-[#10B981] text-[#121212]' : 'border border-[#2C2C2E] bg-[#1C1C1E] text-[#F5F5F7]'
       }`}
     >
-      <span className="truncate">{label}</span>
+      <span className="min-w-0 text-left leading-tight">{label}</span>
       {money && <span className="shrink-0 tabular-nums">{money}</span>}
     </button>
   );
@@ -126,7 +126,7 @@ function renderItem(
         <Panel title="Precios y abonos" badge={badge} sub="Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada.">
           <div className="grid grid-cols-3 gap-1.5">
             <Figure label="Entrada" value={fmtPrice(sim.ticketPrice)} sub={mult(sim.p)} />
-            <Figure label="Abono/partido" value={fmtPrice(sim.seasonTicketPrice)} sub={`−${pct(sim.d)}`} />
+            <Figure label="Abono" value={fmtPrice(sim.seasonTicketPrice)} sub={`${pct(sim.d)} desc.`} />
             <Figure label="Abonados" value={num(sim.seasonTicketHolders)} />
           </div>
           <div className="mt-2 space-y-2">

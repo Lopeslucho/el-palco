@@ -21,7 +21,7 @@ Simulador móvil de presidencia de un club en el fútbol inglés. Moneda en libr
 
 ## Prohibiciones de diseño (NO implementar)
 
-- **Sin compra directa de jugadores por el presidente.** Es 100 % principal-agente: todo fichaje entrante sale de una propuesta del DT, guiada por la Directiva de Mercado. El presidente solo puede aprobar, contraofertar (máx. 2 rondas) o vetar.
+- **Sin compra directa de jugadores por el presidente.** Es 100 % principal-agente: todo fichaje entrante sale de una propuesta del DT, guiada por el presupuesto de la ventana (4 escalones). El presidente solo puede aprobar, contraofertar (máx. 2 rondas) o vetar.
 - **Sin fortuna personal del presidente.** Ni sueldo propio ni inyecciones de capital privado.
 - **Sin APIs de Claude Artifacts** ni código acoplado al DOM dentro del motor.
 
@@ -133,7 +133,7 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
   - **Cambio de estilo:** confianza −10 y −1.0 de OVR táctico durante 6 partidos de adaptación.
 - **Pedidos de fichaje del DT:**
   - Hay 1 a 3 por ventana: semanas 1–4 y 24–27.
-  - Los guía la Directiva: `Formar y Vender`, `Equilibrado` o `Ganar Ya`. `Ganar Ya` se bloquea si la confianza es menor a 40.
+  - Los guía el presupuesto de la ventana (ver Reglas de Fase B). La Directiva (`Formar y Vender`, `Equilibrado`, `Ganar Ya`) sigue en el motor para bots y simulaciones; el humano usa `Equilibrado` y no la ve.
 - **Agentes libres en N4–N1:**
   - Prima de firma del 20–35 % del salario anual, y salario +15–25 %.
   - Perfil más veterano.
@@ -294,4 +294,18 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
   - Topes: C/M/S y potencial siempre en 1–99. Paciencia y sueldo viven en el `Manager` (se guardan en JSON/localStorage); partidas previas usan 1,0. Todo DT nuevo (despido, renuncia, robo, interino, mercado) nace sin estos campos: sueldo estándar y paciencia 1,0.
 - **Portada:** "Empezar con [Club]" abre "Elegí tu primer DT" (← Volver conserva nombre y colores); tocar una tarjeta firma y entra a Club.
 - **Sponsors y naming:** cada oferta muestra su duración y, si la tiene, su premio (`contractTerms`), también en partidas guardadas: el monto anual va una sola vez en la línea de dinero.
+
+## Reglas de Fase B (taquilla y presupuesto del DT, rama `claude/taquilla-presupuesto-dt`)
+
+- **Sin doble conteo:** la entrada suelta se cobra solo a `asistencia − abonados presentes`; consumo y palcos, sobre la asistencia total. La UI ya no suma consumo como si fuera "taquilla".
+- **Precio congelado:** entrada y descuento se fijan una sola vez, en la Sem 1, con "Fijar precios y vender abonos". Después `setPricing` responde "Los precios quedan fijos hasta la próxima pretemporada." y la pantalla es de solo lectura. Partidas viejas: `pricingDone` ya marcado bloquea igual.
+- **Taquilla (UI):** sin "Temporada £", "+£ vs. actual" ni "Taquilla/partido". Solo "Caja de abonos hoy", "Demanda" (`demandLevel`) y "Hinchada" (`pricePerception`: Muy barata / Justa / Cara / Abusiva), y 3 escenarios de ocupación (`getOccupancyScenarios`: Mala campaña / Mitad de tabla / Pelea arriba, aprobación 30 / 55 / 80) con "100 % · Llena" cuando la demanda supera la capacidad.
+- **Presupuesto de la ventana (`WINDOW_BUDGET`):** se elige al abrir cada ventana (Sem 1 y Sem 24), como pendiente o desde Mercado → Pedidos del DT.
+  - Escalones: Austeridad (techo £0, 0–1 pedidos), Bajo (5 % del ingreso anual, 1–2), Medio (12 %, 2–3, estándar), Alto (35 %, 3–4). Tope duro: 4 pedidos. N6–N5: techo £0 (sin traspasos pagos); cambian los pedidos y el margen de sueldos.
+  - Margen de masa salarial al elegir: +0 / +10 / +30 / +45 % sobre la masa actual (nunca baja el tope vigente).
+  - Un escalón se deshabilita si la caja no lo cubre, si hay sanción FFP (gasto neto £0) o, el Alto, si la confianza del DT es menor a 40.
+  - Es un techo real: aprobar o contraofertar un pedido que lo supera se rechaza. Nunca rompe caja, FFP ni margen salarial.
+  - Al elegir, el DT arma los pedidos en el momento (reparto justo del techo entre pedidos). Austeridad solo pide (cesión o libre sin costo) si hay puestos flojos o menos de 16 jugadores.
+  - Si el humano avanza sin elegir, o en simulaciones `auto` y partidas viejas, se aplica el escalón estándar (Medio o el mayor disponible por debajo) sin subir el tope de sueldos, con una noticia.
+  - `setBudgets` ya no edita el techo de traspasos cuando hay presupuesto de ventana: Mercado → Sueldos y récords edita solo el tope de sueldos.
 

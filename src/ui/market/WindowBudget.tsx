@@ -47,7 +47,7 @@ export function BudgetTierList({ game, act, say, onPicked }: { game: Game; act: 
                 <span className="truncate text-sm font-bold text-[#F5F5F7]">{o.tier}</span>
                 {o.standard && <Pill tone="good">Estándar</Pill>}
               </span>
-              <span className={`block truncate text-xs tabular-nums ${o.available ? 'text-[#A1A1AA]' : 'text-[#F59E0B]'}`}>
+              <span className={`block text-xs leading-snug tabular-nums ${o.available ? 'text-[#A1A1AA]' : 'text-[#F59E0B]'}`}>
                 {o.available ? `${lo}–${hi} pedidos · ${cap}` : o.reason}
               </span>
             </span>
