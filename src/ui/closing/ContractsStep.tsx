@@ -22,7 +22,7 @@ import { IdolTag } from '../soulTags';
 import { OfferMoney, RenewalAsk, cutLine } from '../squad/ContractPreview';
 import { useState } from 'react';
 import { Btn, Empty, JumpRow, Pill, Screen, type Act, type Say } from '../kit';
-import { Footer, SquadCount, StepBody, StepList, fmtExactWeekly } from './parts';
+import { Footer, SquadCount, StepBody, StepCard, StepList, fmtExactWeekly } from './parts';
 
 const RESPONSE_TONE = { Acepta: 'good', 'Lo duda': 'warn', Rechaza: 'bad' } as const;
 const RESPONSE_HINT = { Acepta: 'Acepta', 'Lo duda': 'Lo duda: puede irse', Rechaza: 'Rechaza: se va libre' } as const;
@@ -67,11 +67,7 @@ export function ContractsStep({ game, cl, act, say }: { game: Game; cl: ClosingS
   return (
     <>
       <StepBody>
-        <section className="shrink-0 rounded-xl border border-line bg-card px-3 py-2">
-          <div className="flex min-w-0 items-center justify-between gap-2">
-            <h2 className="truncate font-display text-sm font-semibold uppercase tracking-wider text-mute">Contratos vencidos ({n})</h2>
-            <SquadCount n={u.squad.length} />
-          </div>
+        <StepCard title={`Contratos vencidos (${n})`} right={<SquadCount n={u.squad.length} />}>
           <p className="mt-0.5 line-clamp-2 text-xs text-ink">
             {n + (cl.managerExpired ? 1 : 0) === 0
               ? 'No quedan contratos por decidir.'
@@ -79,18 +75,20 @@ export function ContractsStep({ game, cl, act, say }: { game: Game; cl: ClosingS
                 ? `Plantel completo (${PLAYERS.maxSquad}): no se puede renovar a nadie más.`
                 : 'Tocá cada jugador para ver su respuesta antes de ofrecer. Si rechaza, se va libre.'}
           </p>
-        </section>
+        </StepCard>
 
         {cl.managerExpired && <ManagerCard game={game} act={act} say={say} />}
 
         {retired.length > 0 && (
-          <JumpRow
-            title="Ídolos que se retiran"
-            sub={tributesLeft > 0 ? `${tributesLeft} sin partido homenaje` : 'Homenajes jugados'}
-            count={tributesLeft}
-            tone={tributesLeft > 0 ? 'warn' : undefined}
-            onClick={() => setIdols(true)}
-          />
+          <div className="shrink-0 animate-enter-up">
+            <JumpRow
+              title="Ídolos que se retiran"
+              sub={tributesLeft > 0 ? `${tributesLeft} sin partido homenaje` : 'Homenajes jugados'}
+              count={tributesLeft}
+              tone={tributesLeft > 0 ? 'warn' : undefined}
+              onClick={() => setIdols(true)}
+            />
+          </div>
         )}
 
         {n > 0 && (
@@ -130,20 +128,26 @@ function ExpiredRow({ game, p, onOpen }: { game: Game; p: Player; onOpen: () => 
       type="button"
       onClick={onOpen}
       aria-label={`Decidir el contrato de ${p.name}`}
-      className="flex min-h-[56px] w-full min-w-0 items-center gap-2 rounded-xl border border-line bg-card px-2.5 text-left active:bg-line"
+      className="surface flex min-h-[56px] w-full min-w-0 items-center gap-2 rounded-2xl px-3 text-left active:bg-raised"
     >
+      <span className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl bg-bg/60 ring-1 ring-inset ring-line">
+        <span className="font-display text-lg font-bold leading-none tabular-nums text-ink">{p.ovr}</span>
+        <span className="text-[10px] font-semibold uppercase leading-none text-mute">OVR</span>
+      </span>
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate text-sm font-semibold">{p.name}</span>
           {p.isIdol && <IdolTag />}
         </span>
         <span className="block truncate text-[11px] tabular-nums text-mute">
-          {p.pos} · {p.age} años · OVR {p.ovr}
+          {p.pos} · {p.age} años
           {prev ? ` · pide ${fmtExactWeekly(prev.ask)}` : ''}
         </span>
       </span>
       {best && <Pill tone={RESPONSE_TONE[best.response]}>{prev?.starter ? 'Titular' : best.response}</Pill>}
-      <span aria-hidden className="shrink-0 text-lg text-mute">›</span>
+      <span aria-hidden className="shrink-0 text-xl text-dim">
+        ›
+      </span>
     </button>
   );
 }
@@ -151,7 +155,7 @@ function ExpiredRow({ game, p, onOpen }: { game: Game; p: Player; onOpen: () => 
 function TributeRow({ game, r, act, say }: { game: Game; r: RetiredIdol; act: Act; say: Say }) {
   const amount = tributeIncome(userClub(game));
   return (
-    <div className="mb-2 rounded-lg border border-line bg-bg/60 p-2 last:mb-0">
+    <div className="surface mb-2 rounded-2xl p-3 last:mb-0">
       <div className="flex min-w-0 items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{r.name}</span>
         <IdolTag />
@@ -180,9 +184,9 @@ function ManagerCard({ game, act, say }: { game: Game; act: Act; say: Say }) {
   const m = userClub(game).manager;
   const blocked = game.soul.managerRenewBlocked;
   return (
-    <section className="shrink-0 min-w-0 rounded-xl border border-warn/50 bg-card px-3 py-2">
+    <section className="surface min-w-0 shrink-0 animate-enter-up rounded-2xl px-3.5 py-2.5 ring-1 ring-inset ring-warn/40">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <h2 className="truncate font-display text-sm font-semibold uppercase tracking-wider text-mute">Contrato del DT</h2>
+        <h2 className="label truncate">Contrato del DT</h2>
         <Pill tone="warn">Vencido</Pill>
       </div>
       <p className="text-sm">
@@ -220,6 +224,8 @@ function ManagerCard({ game, act, say }: { game: Game; act: Act; say: Say }) {
 function ExpiredPlayer({ game, p, full, act, say }: { game: Game; p: Player; full: boolean; act: Act; say: Say }) {
   const prev = getContractNegotiationPreview(game, p.id);
   const idolWarn = getIdolExitWarning(game, p.id);
+  // Una sola acción principal en lima: la primera oferta que acepta.
+  const bestId = prev?.options.find((o) => o.response === 'Acepta')?.id;
   return (
     <div className="min-w-0">
       <div className="flex min-w-0 items-start justify-between gap-2">
@@ -238,9 +244,9 @@ function ExpiredPlayer({ game, p, full, act, say }: { game: Game; p: Player; ful
         <RenewalAsk game={game} playerId={p.id} past />
       </div>
       {prev ? (
-        <ul className="space-y-1.5">
+        <ul className="stagger space-y-1.5">
           {prev.options.map((o) => (
-            <li key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-card p-2">
+            <li key={o.id} className="surface grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl p-2.5">
               <div className="min-w-0">
                 <div className="truncate text-sm font-semibold">{o.label}</div>
                 <OfferMoney game={game} playerId={p.id} wage={o.wage} weeklyDelta={o.weeklyDelta} />
@@ -252,7 +258,7 @@ function ExpiredPlayer({ game, p, full, act, say }: { game: Game; p: Player; ful
                 {o.note && !(o.id === 'renewCut' && o.note.startsWith('Cobra')) && <div className="mt-1 text-[11px] leading-snug text-warn">{o.note}</div>}
               </div>
               <Btn
-                tone={o.response === 'Acepta' ? 'primary' : 'neutral'}
+                tone={o.id === bestId ? 'primary' : 'neutral'}
                 disabled={full}
                 ariaLabel={`${o.label}: ofrecer a ${p.name}`}
                 onClick={() => say(act((g) => renewExpired(g, p.id, o.id))?.message)}

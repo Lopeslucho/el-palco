@@ -15,6 +15,7 @@ const STEPS: { id: ClosingStep; label: string }[] = [
 /**
  * Asistente de cierre de temporada en 4 pasos, a pantalla completa mientras exista `game.closing`.
  * 100 % manual: cada paso avanza con advanceClosing (nunca en modo automático) y el motor frena si falta decidir algo.
+ * Cada paso entra deslizándose desde la derecha, como el pase de una ceremonia.
  */
 export function ClosingWizard({ game, act, say }: { game: Game; act: Act; say: Say }) {
   const cl = game.closing;
@@ -27,33 +28,48 @@ export function ClosingWizard({ game, act, say }: { game: Game; act: Act; say: S
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col text-ink">
       <div
-        className="mb-2 shrink-0 rounded-xl border border-line px-3 py-2"
-        style={{ backgroundImage: `linear-gradient(135deg, ${tint(u.primary, 0.2)}, ${tint(u.primary, 0.06)})` }}
+        className="surface mb-2 shrink-0 rounded-2xl px-3.5 pb-2.5 pt-2"
+        style={{ backgroundImage: `linear-gradient(135deg, ${tint(u.primary, 0.22)}, ${tint(u.primary, 0.04)} 70%)` }}
       >
         <div className="flex min-w-0 items-baseline justify-between gap-2">
-          <h1 className="min-w-0 truncate font-display text-lg font-bold uppercase leading-tight">
-            Paso <span className="tabular-nums">{idx + 1}</span>/<span className="tabular-nums">{STEPS.length}</span> · {current?.label}
+          <h1 className="min-w-0 truncate font-display text-xl font-bold uppercase leading-tight tracking-wide">
+            <span className="text-mute">
+              Paso <span className="tabular-nums">{idx + 1}</span>/<span className="tabular-nums">{STEPS.length}</span> ·{' '}
+            </span>
+            <span key={current?.id} className="inline-block animate-enter-up">
+              {current?.label}
+            </span>
           </h1>
-          <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-mute">
+          <span className="label shrink-0">
             Cierre <span className="tabular-nums">T{cl.season}</span>
           </span>
         </div>
-        <ol className="mt-1.5 grid grid-cols-4 gap-1" aria-label="Pasos del cierre">
+        <ol className="mt-2 grid grid-cols-4 gap-1.5" aria-label="Pasos del cierre">
           {STEPS.map((s, i) => {
             const state = i < idx ? 'done' : i === idx ? 'current' : 'next';
             return (
-              <li key={s.id} aria-current={state === 'current' ? 'step' : undefined} aria-label={`${s.label}${state === 'done' ? ' (hecho)' : ''}`} className="min-w-0">
-                <div className={`h-1 rounded-full ${state === 'next' ? 'bg-line' : 'bg-ok'}`} />
+              <li
+                key={s.id}
+                aria-current={state === 'current' ? 'step' : undefined}
+                aria-label={`${s.label}${state === 'done' ? ' (hecho)' : ''}`}
+                className="min-w-0"
+              >
+                <div className="h-1 overflow-hidden rounded-full bg-line">
+                  {state !== 'next' && <div className={`h-full rounded-full ${state === 'current' ? 'animate-enter bg-accent' : 'bg-ink/45'}`} />}
+                </div>
               </li>
             );
           })}
         </ol>
       </div>
 
-      {cl.step === 'STEP_1_VERDICT' && <VerdictStep {...props} />}
-      {cl.step === 'STEP_2_SQUAD' && <ContractsStep {...props} />}
-      {cl.step === 'STEP_3_YOUTH' && <YouthStep key={cl.youth.map((p) => p.id).join('-')} {...props} />}
-      {cl.step === 'STEP_4_SUMMARY' && <SummaryStep {...props} />}
+      {/* Sin transform en este contenedor: las subpantallas (position: fixed) quedan como hermanas del cuerpo animado. */}
+      <div key={cl.step} className="flex min-h-0 flex-1 flex-col">
+        {cl.step === 'STEP_1_VERDICT' && <VerdictStep {...props} />}
+        {cl.step === 'STEP_2_SQUAD' && <ContractsStep {...props} />}
+        {cl.step === 'STEP_3_YOUTH' && <YouthStep key={cl.youth.map((p) => p.id).join('-')} {...props} />}
+        {cl.step === 'STEP_4_SUMMARY' && <SummaryStep {...props} />}
+      </div>
     </div>
   );
 }

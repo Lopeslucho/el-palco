@@ -24,6 +24,9 @@ export interface LiveSide {
   short: string;
   crest: CrestData;
   isUser: boolean;
+  /** Colores del club (datos del catálogo o de la portada): placas del marcador y barras del desglose. */
+  primary: string;
+  secondary: string;
 }
 
 export interface LiveGame {
@@ -61,8 +64,11 @@ export function hasUserMatch(r: WeekReport, userId: string): boolean {
 
 function clubSide(g: Game, id: string): LiveSide {
   const c = g.clubs[id];
-  if (!c) return { name: id, short: id.slice(0, 3).toUpperCase(), crest: rivalCrest(id), isUser: false };
-  return { name: clubLabel(c), short: c.short, crest: c.crest, isUser: c.id === g.userId };
+  if (!c) {
+    const crest = rivalCrest(id);
+    return { name: id, short: id.slice(0, 3).toUpperCase(), crest, isUser: false, primary: crest.primary, secondary: crest.secondary };
+  }
+  return { name: clubLabel(c), short: c.short, crest: c.crest, isUser: c.id === g.userId, primary: c.primary, secondary: c.secondary };
 }
 
 /** Escudo geométrico neutro para un rival continental generado (no tiene identidad en la liga). */
@@ -95,7 +101,15 @@ export function liveGames(g: Game, r: WeekReport): LiveGame[] {
   const tie = r.continental;
   if (tie && tie.clubId === g.userId) {
     const me = clubSide(g, g.userId);
-    const rival: LiveSide = { name: tie.rival, short: tie.rival.split(' ').pop()?.slice(0, 3).toUpperCase() ?? 'RIV', crest: rivalCrest(tie.rival), isUser: false };
+    const crest = rivalCrest(tie.rival);
+    const rival: LiveSide = {
+      name: tie.rival,
+      short: tie.rival.split(' ').pop()?.slice(0, 3).toUpperCase() ?? 'RIV',
+      crest,
+      isUser: false,
+      primary: crest.primary,
+      secondary: crest.secondary,
+    };
     // En la planilla el usuario figura como local si juega en casa o en cancha neutral.
     const userSide: Side = tie.home || tie.neutral ? 'home' : 'away';
     const ri = continentalRoundAt(r.week);
@@ -246,7 +260,8 @@ export function nextEventLabel(g: Game): string {
 /** Etiqueta del botón principal fuera de la pretemporada y sin pendientes urgentes. */
 export function primaryLabel(g: Game): { title: string; sub?: string } {
   const p = weekPlan(g);
-  if (g.week >= CALENDAR.playoffFinal) return { title: 'Iniciar cierre de temporada', sub: p.playoff ? `Antes: ${p.playoff}` : 'Veredicto, contratos, cantera y resumen' };
+  if (g.week >= CALENDAR.playoffFinal)
+    return { title: 'Iniciar cierre de temporada', sub: p.playoff ? `Antes: ${p.playoff}` : 'Veredicto, contratos, cantera y resumen' };
   if (p.league) {
     const more = extras(p);
     return {
