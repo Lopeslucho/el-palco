@@ -660,3 +660,21 @@ export const PRICE_FAN_EFFECT = {
   decline: { 'Muy barata': 0.8, Justa: 1, Cara: 1.3, Abusiva: 1.6 },
 } as const;
 
+
+/**
+ * Pulido visual (cierre del rediseño "Estadio de noche"): reglas de generación que se ven en pantalla.
+ * Arqueros del plantel inicial dentro de un rango realista y abreviaturas de división para vistas apretadas.
+ */
+export const VISUAL_POLISH = {
+  /** Arqueros de un plantel recién generado: nunca menos de 2 ni más de 3. */
+  startKeepers: { min: 2, max: 3 },
+  /** Nombre abreviado de cada división, para cuando el oficial no entra en una línea. */
+  tierShortName: {
+    1: 'Premier League',
+    2: 'Championship',
+    3: 'League One',
+    4: 'League Two',
+    5: 'National League',
+    6: 'National North/South',
+  } as Record<Tier, string>,
+} as const;
