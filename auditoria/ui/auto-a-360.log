@@ -243,3 +243,67 @@ step59 S1 w31 tier6 bal=31080 hdr="BC N6 · 10° SEM 31/52 £31 mil CAJA 51% EST
 #10 Pendiente 11/12 :: TERMINA CONTRATO / vence en 13 semanas / 40 / POT 40 / NOAH SHAW / DEL / 29 años · Profesional / Cobra hoy £101/sem · margen £242/sem / Pide seguir con el mismo sueldo · titular · 1–3 años / «Lo duda» depende del azar. Los años se definen al firmar. / Renovar / Acepta / Contento / → mismo sueldo · £0 · margen sin cambios / Renovar sin bonos / Acepta / Contento / → £110/sem · +£9 · margen £233 / Ofrecer 65 % / Lo duda
    BUTTONS: ["Renovar Acepta Contento → mismo sueldo · £0 · margen sin cambios","Renovar sin bonos Acepta Contento → £110/sem · +£9 · margen £233","Ofrecer 65 % Lo duda Dolido → £66/sem · −£35 · margen £277","Dejar ir libera su sueldo Se va libre al final de la temporada."]
   [360] S1w31 Pendiente 11/12 w31: ok
+   CLICK "Renovar sin bonos Acepta Contento → £110/sem · +£9 · margen £233" -> balance 31080.33688786703 -> 31080.33688786703 (diff 0)
+   TOAST: Noah Shaw renovó por 3 años a £110/sem.
+
+#11 Pendiente 12/12 :: TERMINA CONTRATO / vence en 13 semanas / 36 / POT 38 / REECE RADLEY / DEL / 28 años · Ambicioso / Cobra hoy £58/sem · margen £233/sem / Pide una suba · 1–3 años / «Lo duda» depende del azar. Los años se definen al firmar. / Renovar / Acepta / Contento / → £63/sem · +£5 · margen £228 / Renovar sin bonos / Acepta / Contento / → £69/sem · +£11 · margen £222 / Ofrecer 65 % / Rechaza / Conforme / → £37/sem · −£21 · margen
+   BUTTONS: ["Renovar Acepta Contento → £63/sem · +£5 · margen £228","Renovar sin bonos Acepta Contento → £69/sem · +£11 · margen £222","Ofrecer 65 % Rechaza Conforme → £37/sem · −£21 · margen £254","Dejar ir libera su sueldo Se va libre al final de la temporada."]
+  [360] S1w31 Pendiente 12/12 w31: ok
+   CLICK "Renovar Acepta Contento → £63/sem · +£5 · margen £228" -> balance 31080.33688786703 -> 31080.33688786703 (diff 0)
+   TOAST: Reece Radley renovó por 3 años a £63/sem.
+  flow result done 12
+step60 S1 w31 tier6 bal=31080 hdr="BC N6 · 10° SEM 31/52 £31 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1330
+  primary: "Jugar Fecha 27 vs. Maidenhead United De visitante"
+step61 S1 w32 tier6 bal=29260 hdr="BC N6 · 10° SEM 32/52 £29 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1331
+step62 S1 w32 tier6 bal=29260 hdr="BC N6 · 10° SEM 32/52 £29 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1331
+  primary: "Jugar Fecha 28 vs. Chorley De local"
+step63 S1 w33 tier6 bal=30452 hdr="BC N6 · 11° SEM 33/52 £30 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1331
+step64 S1 w33 tier6 bal=30452 hdr="BC N6 · 11° SEM 33/52 £30 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1331
+  primary: "Jugar Fecha 29 vs. Ebbsfleet United De visitante"
+step65 S1 w34 tier6 bal=28801 hdr="BC N6 · 11° SEM 34/52 £29 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1331
+step66 S1 w34 tier6 bal=28801 hdr="BC N6 · 11° SEM 34/52 £29 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1331
+  primary: "Jugar Fecha 30 vs. Macclesfield De local"
+step67 S1 w35 tier6 bal=29993 hdr="BC N6 · 11° SEM 35/52 £30 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1331
+step68 S1 w35 tier6 bal=29993 hdr="BC N6 · 11° SEM 35/52 £30 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1331
+  primary: "Jugar Fecha 31 vs. Maidstone United De visitante"
+[360] after "Jugar Fecha 31 vs. Maidstone U" S1w35: HSCROLL: span"Jugar Fecha 32 vs. Dagenham & Redbridge" sw=291 cw=272
+    TRUNC: span"Jugar Fecha 32 vs. Dagenham & Redbridge" => "Jugar Fecha 32 vs. Dagenham & Redbridge"
+step69 S1 w36 tier6 bal=28342 hdr="BC N6 · 11° SEM 36/52 £28 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1331
+step70 S1 w36 tier6 bal=28342 hdr="BC N6 · 11° SEM 36/52 £28 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1331
+  primary: "Jugar Fecha 32 vs. Dagenham & Redbridge De local"
+step71 S1 w37 tier6 bal=29364 hdr="BC N6 · 11° SEM 37/52 £29 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1331
+step72 S1 w37 tier6 bal=29364 hdr="BC N6 · 11° SEM 37/52 £29 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1331
+  primary: "Jugar Fecha 33 vs. Truro City De visitante"
+step73 S1 w38 tier6 bal=27713 hdr="BC N6 · 13° SEM 38/52 £28 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1331
+step74 S1 w38 tier6 bal=27713 hdr="BC N6 · 13° SEM 38/52 £28 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1331
+  primary: "Jugar Fecha 34 vs. Torquay United De visitante"
+step75 S1 w39 tier6 bal=26062 hdr="BC N6 · 13° SEM 39/52 £26 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1334
+step76 S1 w39 tier6 bal=26062 hdr="BC N6 · 13° SEM 39/52 £26 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1334
+  primary: "Jugar Fecha 35 vs. Chelmsford City De local"
+step77 S1 w40 tier6 bal=27085 hdr="BC N6 · 10° SEM 40/52 £27 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1334
+step78 S1 w40 tier6 bal=27085 hdr="BC N6 · 10° SEM 40/52 £27 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1334
+
+#0 Pendiente 1/1 :: INSTITUCIONAL / vence en 2 semanas / Micro averiado antes del viaje / El micro contratado para jugar de visitante se rompió. El partido es mañana, a 200 km. / Alquilar un micro privado / −£720 / Viaje en condiciones · Gasto no previsto / Viajar en autos particulares / £0 / Plantel cansado · Malestar en el vestuario
+   BUTTONS: ["Alquilar un micro privado −£720 Viaje en condiciones · Gasto no previsto","Viajar en autos particulares £0 Plantel cansado · Malestar en el vestuario"]
+  [360] S1w40 Pendiente 1/1 w40: ok
+   CLICK "Viajar en autos particulares £0 Plantel cansado · Malestar en el vestuario" -> balance 27084.531369920263 -> 27084.531369920263 (diff 0)
+   TOAST: Micro averiado antes del viaje: Viajar en autos particulares.
+  flow result done 1
+step79 S1 w40 tier6 bal=27085 hdr="BC N6 · 10° SEM 40/52 £27 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1334
+  primary: "Jugar Fecha 36 vs. South Shields De visitante"
+step80 S1 w41 tier6 bal=25434 hdr="BC N6 · 11° SEM 41/52 £25 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1334
+step81 S1 w41 tier6 bal=25434 hdr="BC N6 · 11° SEM 41/52 £25 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1334
+  primary: "Jugar Fecha 37 vs. Hereford De local"
+step82 S1 w42 tier6 bal=26625 hdr="BC N6 · 12° SEM 42/52 £27 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1334
+step83 S1 w42 tier6 bal=26625 hdr="BC N6 · 12° SEM 42/52 £27 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1334
+  primary: "Jugar Fecha 38 vs. AFC Telford United De visitante"
+step84 S1 w43 tier6 bal=24805 hdr="BC N6 · 11° SEM 43/52 £25 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1334
+step85 S1 w43 tier6 bal=24805 hdr="BC N6 · 11° SEM 43/52 £25 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1334
+  primary: "Avanzar semana Play-offs · sin partido"
+step86 S1 w44 tier6 bal=22772 hdr="BC N6 · 11° SEM 44/52 £23 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1331
+  primary: "Iniciar cierre de temporada Veredicto, contratos, cantera y resumen"
+[360] after "Iniciar cierre de temporada Ve" S1w44: HSCROLL: section"BC NATIONAL LEAGUE NORTH/SOUTH 11° DE 20" sw=374 cw=334
+step87 S1 w44 tier6 bal=13900 hdr="BC N6 · 11° SEM 44/52 £14 mil CAJA 51% ESTABLE" closing=true over=false saveKB=1351
+closing reached
+LAST [360] final: HSCROLL: section"BC NATIONAL LEAGUE NORTH/SOUTH 11° DE 20" sw=374 cw=334
+    TEXT: BC N6 · 11° SEM 44/52 £14 mil CAJA 51% ESTABLE PASO 1/4 · VEREDICTO CIERRE T1 BC NATIONAL LEAGUE NORTH/SOUTH 11° DE 20 · PUESTO FINAL CUMPLIMOS LO ESPERADO Se esperaba terminar 11°. 50 pts · DG −1 13 G 11 E 14 P TV POR MÉRITO £9.425 Premio por el puesto RECESO −£16.264 8 semanas sin partidos Premios de la división Goleador: Scott Calloway › Cómo queda el club Aprobación: Estable · DT: confianza firme › Siguiente: Contratos Evolución, retiros y contratos vencidos Terminó la temporada: arranca el cierre en 4 pasos.

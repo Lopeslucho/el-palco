@@ -173,3 +173,22 @@
 [360] S1w31 Pendiente 9/12 w31: ok
 [360] S1w31 Pendiente 10/12 w31: ok
 [360] S1w31 Pendiente 11/12 w31: ok
+[360] S1w31 Pendiente 12/12 w31: ok
+[360] after "Jugar Fecha 27 vs. Maidenhead " S1w31: ok
+[360] after "Jugar Fecha 28 vs. Chorley De " S1w32: ok
+[360] after "Jugar Fecha 29 vs. Ebbsfleet U" S1w33: ok
+[360] after "Jugar Fecha 30 vs. Macclesfiel" S1w34: ok
+[360] after "Jugar Fecha 31 vs. Maidstone U" S1w35: HSCROLL: span"Jugar Fecha 32 vs. Dagenham & Redbridge" sw=291 cw=272
+    TRUNC: span"Jugar Fecha 32 vs. Dagenham & Redbridge" => "Jugar Fecha 32 vs. Dagenham & Redbridge"
+[360] after "Jugar Fecha 32 vs. Dagenham & " S1w36: ok
+[360] after "Jugar Fecha 33 vs. Truro City " S1w37: ok
+[360] after "Jugar Fecha 34 vs. Torquay Uni" S1w38: ok
+[360] after "Jugar Fecha 35 vs. Chelmsford " S1w39: ok
+[360] S1w40 Pendiente 1/1 w40: ok
+[360] after "Jugar Fecha 36 vs. South Shiel" S1w40: ok
+[360] after "Jugar Fecha 37 vs. Hereford De" S1w41: ok
+[360] after "Jugar Fecha 38 vs. AFC Telford" S1w42: ok
+[360] after "Avanzar semana Play-offs · sin" S1w43: ok
+[360] after "Iniciar cierre de temporada Ve" S1w44: HSCROLL: section"BC NATIONAL LEAGUE NORTH/SOUTH 11° DE 20" sw=374 cw=334
+[360] final: HSCROLL: section"BC NATIONAL LEAGUE NORTH/SOUTH 11° DE 20" sw=374 cw=334
+[360] closing step1: HSCROLL: section"BC NATIONAL LEAGUE NORTH/SOUTH 11° DE 20" sw=374 cw=334
