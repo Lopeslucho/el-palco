@@ -1,31 +1,39 @@
 /**
- * Taquilla y abonos (subpantalla fija, sin scroll): sliders de entrada y descuento con getPricingSimulation
- * (cifras exactas del motor), demanda y clima de hinchada como insignias y la barra del techo de hinchada.
- * El descuento de abonos solo se define en la semana 1, antes de vender; después queda fijo hasta la próxima pretemporada.
+ * Taquilla y abonos (subpantalla fija, sin scroll). Precio congelado: entrada y descuento se eligen una sola vez,
+ * en la Sem 1 de la pretemporada, con un único botón («Fijar precios y vender abonos»); después la pantalla es de
+ * solo lectura hasta la próxima pretemporada. Muestra la caja de abonos de hoy, la demanda y la percepción de la
+ * hinchada como etiquetas y 3 escenarios de ocupación (getOccupancyScenarios).
  */
 import { useId, useState } from 'react';
-import { CALENDAR, ECONOMY, TIERS, confirmPricing, getFanCapBreakdown, getPricingSimulation, setPricing, userClub, type FanMood, type Game } from '../../engine';
+import {
+  CALENDAR,
+  ECONOMY,
+  TIERS,
+  confirmPricing,
+  demandLevel,
+  getOccupancyScenarios,
+  getPricingSimulation,
+  pricePerception,
+  setPricing,
+  userClub,
+  type DemandLevel,
+  type Game,
+  type OccupancyScenario,
+  type PricePerception,
+} from '../../engine';
 import { Btn, Pill, Screen, Stat, type Act, type Say } from '../kit';
-import { fmtExact, fmtPrice, num, pct, signedMoney } from './format';
+import { fmtExact, fmtPrice, num, pct } from './format';
 
 const P_STEP = 0.05;
 const D_STEP = 0.01;
 
 type Tone = 'good' | 'neutral' | 'warn' | 'bad' | 'info';
 
-export const MOOD_TONE: Record<FanMood, Tone> = { Contentos: 'good', Conformes: 'info', Quejas: 'warn', Enojo: 'bad' };
-
-/** Demanda cualitativa a partir de la ocupación que devuelve el selector (solo presentación). */
-export function demandLabel(occupancy: number): { label: string; tone: Tone } {
-  if (occupancy >= 0.98) return { label: 'Llena', tone: 'info' };
-  if (occupancy >= 0.8) return { label: 'Alta', tone: 'good' };
-  if (occupancy >= 0.55) return { label: 'Media', tone: 'warn' };
-  return { label: 'Baja', tone: 'bad' };
-}
+export const DEMAND_TONE: Record<DemandLevel, Tone> = { Alta: 'good', Normal: 'info', Baja: 'warn', 'Muy baja': 'bad' };
+export const PERCEPTION_TONE: Record<PricePerception, Tone> = { 'Muy barata': 'good', Justa: 'info', Cara: 'warn', Abusiva: 'bad' };
 
 /** Redondeo al paso del slider (evita 0.7500000001 en pantalla y en el motor). */
 const snap = (v: number, step: number, min: number, max: number): number => Math.min(max, Math.max(min, Math.round(v / step) * step));
-const same = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
 export const mult = (p: number): string => `${p.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x`;
 
 function Slider({
@@ -98,53 +106,59 @@ function Slider({
   );
 }
 
-/** Barra compacta de la hinchada contra su techo (getFanCapBreakdown). */
-export function FanCeilingBar({ game }: { game: Game }) {
-  const b = getFanCapBreakdown(game);
-  const top = Math.max(b.ceiling, b.fanbase, 1);
+/** Insignias «Demanda» y «Hinchada» (percepción del precio). */
+export function PriceTags({ p }: { p: number }) {
+  const demand = demandLevel(p);
+  const view = pricePerception(p);
   return (
-    <div
-      className="min-w-0 rounded-lg bg-[#1C1C1E] px-2.5 py-2"
-      role="meter"
-      aria-label="Hinchada sobre el techo"
-      aria-valuemin={0}
-      aria-valuemax={Math.round(top)}
-      aria-valuenow={Math.round(b.fanbase)}
-      aria-valuetext={`${num(b.fanbase)} hinchas de un techo de ${num(b.ceiling)}`}
-    >
-      <div className="flex items-baseline justify-between gap-2 text-xs">
-        <span className="font-semibold uppercase tracking-wider text-[#A1A1AA]">Techo de hinchada</span>
-        <Pill tone={b.gap > 0 ? 'good' : b.gap < 0 ? 'warn' : 'neutral'}>{b.gap > 0 ? 'Puede crecer' : b.gap < 0 ? 'Sobre el techo' : 'En el techo'}</Pill>
-      </div>
-      <div className="relative mt-1.5 h-2.5 overflow-hidden rounded-md bg-[#121212]">
-        <div className="absolute inset-y-0 left-0 rounded-r bg-[#38BDF8]" style={{ width: `${(b.fanbase / top) * 100}%` }} />
-        <div className="absolute inset-y-0 w-0.5 bg-[#F5F5F7]" style={{ left: `calc(${(b.ceiling / top) * 100}% - 2px)` }} />
-      </div>
-      <div className="mt-1 flex justify-between text-[11px] tabular-nums text-[#A1A1AA]">
-        <span>Hinchada {num(b.fanbase)}</span>
-        <span>Techo {num(b.ceiling)}</span>
-      </div>
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="text-xs text-[#A1A1AA]">Demanda</span>
+      <Pill tone={DEMAND_TONE[demand]}>{demand}</Pill>
+      <span className="ml-1 text-xs text-[#A1A1AA]">Hinchada</span>
+      <Pill tone={PERCEPTION_TONE[view]}>{view}</Pill>
     </div>
   );
 }
 
-/** Subpantalla «Taquilla y abonos»: dos sliders, insignias, 4 cifras y la barra del techo. Acciones fijas abajo. */
+const occTone = (s: OccupancyScenario): string =>
+  s.full || s.occupancy >= 0.8 ? 'text-[#10B981]' : s.occupancy >= 0.55 ? 'text-[#F59E0B]' : 'text-[#EF4444]';
+
+/** Ocupación esperada en 3 escenarios de campaña (Mala ≤ Media ≤ Arriba). Lleno = «100 % · Llena». */
+export function OccupancyScenarios({ scenarios }: { scenarios: OccupancyScenario[] }) {
+  return (
+    <div className="min-w-0">
+      <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Ocupación del estadio</div>
+      <ul className="grid grid-cols-3 gap-1.5">
+        {scenarios.map((s) => (
+          <li key={s.key} className="min-w-0 rounded-lg bg-[#121212]/60 px-1.5 py-1.5 text-center" aria-label={`${s.label}: ${pct(s.occupancy)}${s.full ? ', llena' : ''}`}>
+            <div className="truncate text-[11px] leading-tight text-[#A1A1AA]">{s.label}</div>
+            <div className={`font-display text-lg font-bold leading-tight tabular-nums ${occTone(s)}`}>{pct(s.occupancy)}</div>
+            <div className="text-[11px] leading-tight text-[#A1A1AA]">{s.full ? 'Llena' : '\u00a0'}</div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Subpantalla «Taquilla y abonos». En la Sem 1, antes de vender: dos sliders y un solo botón primario que lleva a
+ * la confirmación. Después: solo lectura (precios fijos hasta la próxima pretemporada).
+ */
 export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' }: { game: Game; act: Act; say: Say; onBack: () => void; backLabel?: string }) {
   const club = userClub(game);
   const sold = game.preseason.pricingDone;
-  const canSell = game.week === 1 && !sold;
+  const canSell = game.week === 1 && !sold && !game.closing;
   const [p, setP] = useState(() => snap(club.pricing.p, P_STEP, ECONOMY.priceMin, ECONOMY.priceMax));
-  const [dLocal, setD] = useState(() => snap(club.pricing.d, D_STEP, ECONOMY.discountMin, ECONOMY.discountMax));
+  const [d, setD] = useState(() => snap(club.pricing.d, D_STEP, ECONOMY.discountMin, ECONOMY.discountMax));
   const [confirm, setConfirm] = useState(false);
-  const d = canSell ? dLocal : club.pricing.d;
+  const tier = TIERS[club.tier];
 
-  const sim = getPricingSimulation(game, p, d);
-  const current = getPricingSimulation(game, club.pricing.p, club.pricing.d);
-  const changed = !same(p, club.pricing.p) || (canSell && !same(d, club.pricing.d));
-  const delta = sim.seasonProjection - current.seasonProjection;
-  const demand = demandLabel(sim.occupancy);
+  const pp = canSell ? p : club.pricing.p;
+  const dd = canSell ? d : club.pricing.d;
+  const sim = getPricingSimulation(game, pp, dd);
+  const scenarios = getOccupancyScenarios(game, pp, dd);
 
-  const apply = () => say(act((g) => setPricing(g, p, canSell ? d : undefined).message));
   const sell = () => {
     setConfirm(false);
     say(
@@ -160,7 +174,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
   if (confirm)
     return (
       <Screen
-        title="Vender abonos"
+        title="Fijar precios"
         backLabel="Taquilla"
         onBack={() => setConfirm(false)}
         footer={
@@ -169,19 +183,43 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
               Cancelar
             </Btn>
             <Btn tone="primary" onClick={sell}>
-              Confirmar venta
+              Confirmar
             </Btn>
           </div>
         }
       >
-        <p className="text-sm text-[#A1A1AA]">Se aplican estos precios y se venden los abonos de la temporada. La venta no se puede deshacer.</p>
+        <p className="text-sm text-[#A1A1AA]">
+          Entrada {fmtPrice(sim.ticketPrice)} y abono con {pct(d)} de descuento. Los abonos se venden ahora y los precios quedan fijos hasta la próxima pretemporada.
+        </p>
         <div className="mt-3 grid grid-cols-2 gap-1.5">
           <Stat label="Entra en caja" value={fmtExact(sim.seasonTicketCash)} tone="good" />
           <Stat label="Abonados" value={num(sim.seasonTicketHolders)} />
-          <Stat label="Abono por partido" value={fmtPrice(sim.seasonTicketPrice)} sub={`${pct(d)} de descuento`} />
+          <Stat label="Abono por partido" value={fmtPrice(sim.seasonTicketPrice)} />
           <Stat label="Caja después" value={fmtExact(club.balance + sim.seasonTicketCash)} />
         </div>
-        <p className="mt-3 text-xs text-[#A1A1AA]">El descuento queda fijo hasta la próxima pretemporada; el precio de la entrada suelta se puede cambiar después.</p>
+      </Screen>
+    );
+
+  if (!canSell)
+    return (
+      <Screen title="Taquilla y abonos" backLabel={backLabel} onBack={onBack} right={<Pill tone="neutral">Precios fijos</Pill>}>
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-2 gap-1.5">
+            <Stat label="Entrada" value={fmtPrice(sim.ticketPrice)} sub={`${mult(sim.p)} la referencia`} />
+            <Stat label="Abono por partido" value={fmtPrice(sim.seasonTicketPrice)} sub={`${pct(sim.d)} de descuento`} />
+            <Stat label="Abonados" value={num(sim.seasonTicketHolders)} sub={`de ${num(club.stadium.capacity)} lugares`} />
+            <Stat
+              label="Caja de abonos"
+              value={fmtExact(sim.seasonTicketHolders * sim.seasonTicketPrice * CALENDAR.homeGames)}
+              sub={sold ? 'cobrada en la Sem 1' : 'se cobra en la Sem 1'}
+            />
+          </div>
+          <PriceTags p={sim.p} />
+          <OccupancyScenarios scenarios={scenarios} />
+          <p className="text-xs text-[#A1A1AA]">
+            {game.closing ? 'Los precios de la próxima temporada se fijan en la Sem 1 de la pretemporada.' : 'Los precios quedan fijos hasta la próxima pretemporada.'}
+          </p>
+        </div>
       </Screen>
     );
 
@@ -190,18 +228,11 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
       title="Taquilla y abonos"
       backLabel={backLabel}
       onBack={onBack}
-      right={canSell ? <Pill tone="warn">Sin vender</Pill> : <Pill tone="good">Vendidos</Pill>}
+      right={<Pill tone="warn">Sin vender</Pill>}
       footer={
-        <div className={`grid gap-2 ${canSell ? 'grid-cols-2' : 'grid-cols-1'}`}>
-          <Btn tone={changed && !canSell ? 'primary' : 'ghost'} disabled={!changed} onClick={apply}>
-            {changed ? 'Aplicar precios' : 'Precios aplicados'}
-          </Btn>
-          {canSell && (
-            <Btn tone="primary" onClick={() => setConfirm(true)}>
-              Vender abonos ›
-            </Btn>
-          )}
-        </div>
+        <Btn tone="primary" onClick={() => setConfirm(true)}>
+          Fijar precios y vender abonos ›
+        </Btn>
       }
     >
       <div className="space-y-2.5">
@@ -214,7 +245,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
           max={ECONOMY.priceMax}
           step={P_STEP}
           onChange={setP}
-          hint={Math.abs(p - 1) < 1e-9 ? `Es el precio de referencia de ${TIERS[club.tier].code}` : `Referencia ${TIERS[club.tier].code}: ${fmtPrice(TIERS[club.tier].refTicket)} (1,00x)`}
+          hint={Math.abs(p - 1) < 1e-9 ? `Es el precio de referencia de ${tier.code}` : `Referencia ${tier.code}: ${fmtPrice(tier.refTicket)} (1,00x)`}
         />
         <Slider
           label="Descuento del abono"
@@ -224,34 +255,15 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
           min={ECONOMY.discountMin}
           max={ECONOMY.discountMax}
           step={D_STEP}
-          disabled={!canSell}
           onChange={setD}
-          hint={
-            canSell
-              ? `Abono ${fmtPrice(sim.seasonTicketPrice)} por partido · ${CALENDAR.homeGames} de local`
-              : sold
-                ? 'Fijo: los abonos ya se vendieron.'
-                : 'Se define solo en la semana 1, antes de vender.'
-          }
+          hint={`Abono ${fmtPrice(sim.seasonTicketPrice)} por partido · ${CALENDAR.homeGames} de local`}
         />
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs text-[#A1A1AA]">Demanda</span>
-          <Pill tone={demand.tone}>{demand.label}</Pill>
-          <span className="ml-1 text-xs text-[#A1A1AA]">Hinchada</span>
-          <Pill tone={MOOD_TONE[sim.fanMood]}>{sim.fanMood}</Pill>
-        </div>
+        <PriceTags p={p} />
         <div className="grid grid-cols-2 gap-1.5">
-          <Stat label={sold ? 'Abonados' : 'Abonados previstos'} value={num(sim.seasonTicketHolders)} sub={sold ? 'ya vendidos' : `caja ${fmtExact(sim.seasonTicketCash)}`} />
-          <Stat label="Asistencia" value={num(sim.attendance)} sub={`${pct(sim.occupancy)} de ${num(club.stadium.capacity)}`} />
-          <Stat label="Taquilla/partido" value={fmtExact(sim.gatePerMatch + sim.hospitalityPerMatch)} sub="entradas + palcos" />
-          <Stat
-            label="Temporada"
-            value={fmtExact(sim.seasonProjection)}
-            sub={changed ? `${signedMoney(delta)} vs. actual` : 'abonos + local'}
-            tone={changed ? (delta >= 0 ? 'good' : 'bad') : undefined}
-          />
+          <Stat label="Caja de abonos hoy" value={fmtExact(sim.seasonTicketCash)} tone="good" />
+          <Stat label="Abonados" value={num(sim.seasonTicketHolders)} sub={`de ${num(club.stadium.capacity)} lugares`} />
         </div>
-        <FanCeilingBar game={game} />
+        <OccupancyScenarios scenarios={scenarios} />
       </div>
     </Screen>
   );

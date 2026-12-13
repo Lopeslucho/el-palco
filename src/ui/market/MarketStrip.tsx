@@ -1,9 +1,9 @@
-import { PLAYERS, TIERS, ffpTransferRoom, fmtMoney, fmtWeekly, getFfpStatus, loanOutCount, loansInCount, wageRoom, type Club, type Game } from '../../engine';
+import { PLAYERS, TIERS, activeWindowBudget, ffpTransferRoom, fmtMoney, fmtWeekly, getFfpStatus, loanOutCount, loansInCount, wageRoom, type Club, type Game } from '../../engine';
 import { Pill, Stat } from '../kit';
 import { plural } from '../squad/helpers';
 import { windowStatus } from './window';
 
-/** Franja superior del Mercado: presupuesto de fichajes (con aviso FFP), margen salarial, ventana y cupos de cesiones. */
+/** Franja superior del Mercado: lo que queda del presupuesto de la ventana (con aviso FFP), margen salarial, ventana y cupos de cesiones. */
 export function MarketStrip({ game, club }: { game: Game; club: Club }) {
   const w = windowStatus(game.week);
   const room = wageRoom(club);
@@ -19,14 +19,15 @@ export function MarketStrip({ game, club }: { game: Game; club: Club }) {
       ? `abre la sem. ${w.window[0]}`
       : 'abre la sem. 1';
   const paid = TIERS[club.tier].paidTransfers;
+  const wb = activeWindowBudget(game, club);
   const paidFrom = ([6, 5, 4, 3, 2, 1] as const).find((t) => TIERS[t].paidTransfers) ?? 4;
   return (
     <section className="min-w-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-2" aria-label="Resumen del mercado">
       <div className="grid grid-cols-2 gap-1.5">
         <Stat
-          label="Presupuesto fichajes"
-          value={fmtMoney(club.transferBudget)}
-          sub={restricted ? `FFP: gasto neto <= £0 · tope ${fmtMoney(ffpRoom)}` : `caja ${fmtMoney(club.balance)}`}
+          label="Restante de la ventana"
+          value={wb ? fmtMoney(club.transferBudget) : '—'}
+          sub={restricted ? `FFP: gasto neto <= £0 · tope ${fmtMoney(ffpRoom)}` : wb ? `presupuesto ${wb.tier}${wb.chosen ? '' : ' (estándar)'}` : 'se elige al abrir la ventana'}
           tone={restricted ? 'bad' : undefined}
         />
         <Stat label="Margen salarial" value={fmtWeekly(room)} sub={`tope ${fmtMoney(club.wageBudget)}/sem`} tone={room <= 0 ? 'bad' : undefined} />

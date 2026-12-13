@@ -120,7 +120,7 @@ export function FinanceTab({ game, act, say, goTo }: TabProps) {
       <div className="space-y-2">
         <JumpRow
           title="Taquilla y abonos"
-          sub={`Entrada ${fmtPrice(sim.ticketPrice)} · ${sim.seasonTicketsSold ? 'abonos vendidos' : 'abonos sin vender'}`}
+          sub={`Entrada ${fmtPrice(sim.ticketPrice)} · ${sim.seasonTicketsSold ? 'precios fijos' : 'precios sin fijar'}`}
           count={pricingPending || undefined}
           tone={pricingPending ? 'warn' : undefined}
           onClick={() => setSub('taquilla')}

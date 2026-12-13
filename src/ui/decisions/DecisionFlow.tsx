@@ -5,33 +5,23 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  CALENDAR,
-  MANAGER,
   addNews,
-  confirmDirective,
   confirmPricing,
+  getOccupancyScenarios,
   getPricingSimulation,
-  setDirective,
   userClub,
   type Decision,
-  type Directive,
   type Game,
 } from '../../engine';
 import { Pill, Screen, type Act, type Say } from '../kit';
 import { fmtExact, fmtPrice, num, pct } from '../finance/format';
-import { MOOD_TONE, TaquillaScreen, demandLabel, mult } from '../finance/PricingSimulator';
+import { OccupancyScenarios, PriceTags, TaquillaScreen, mult } from '../finance/PricingSimulator';
+import { BudgetTierList, windowName } from '../market/WindowBudget';
 import { BID_TONE, BidSummary, Figure, PROPOSAL_TONE, PlayerHead, ProposalSummary, proposalLabel } from '../market/MarketDecisions';
-import { POS_LABEL, confidenceQual, toneText } from '../squad/helpers';
+import { POS_LABEL } from '../squad/helpers';
 import { RenewalAsk, RenewalOptions } from '../squad/ContractPreview';
 import { OptionButton, optionViews, resolveWith } from './DecisionCard';
 import { flowItems, weeksText, type FlowItem } from './flow';
-
-const DIRECTIVES: readonly Directive[] = ['Formar y Vender', 'Equilibrado', 'Ganar Ya'];
-export const DIRECTIVE_TEXT: Record<Directive, string> = {
-  'Formar y Vender': 'El DT busca juveniles con potencial para desarrollar y vender.',
-  Equilibrado: 'El DT equilibra mejora inmediata, potencial y precio.',
-  'Ganar Ya': 'El DT busca la mayor mejora inmediata, con jugadores hechos.',
-};
 
 /**
  * Tarjeta del pendiente. El aviso de urgencia («vence esta semana») va dentro de su encabezado, a la derecha
@@ -131,27 +121,24 @@ function renderItem(
   const club = userClub(game);
   if (item.kind === 'pricing') {
     const sim = getPricingSimulation(game, club.pricing.p, club.pricing.d);
-    const demand = demandLabel(sim.occupancy);
     return {
       body: (
-        <Panel title="Precios y abonos" badge={badge} sub="Los abonos se venden una sola vez, ahora, y se cobran completos en caja.">
+        <Panel title="Precios y abonos" badge={badge} sub="Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada.">
           <div className="grid grid-cols-3 gap-1.5">
             <Figure label="Entrada" value={fmtPrice(sim.ticketPrice)} sub={mult(sim.p)} />
             <Figure label="Abono/partido" value={fmtPrice(sim.seasonTicketPrice)} sub={`−${pct(sim.d)}`} />
             <Figure label="Abonados" value={num(sim.seasonTicketHolders)} />
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="text-xs text-[#A1A1AA]">Demanda</span>
-            <Pill tone={demand.tone}>{demand.label}</Pill>
-            <span className="ml-1 text-xs text-[#A1A1AA]">Hinchada</span>
-            <Pill tone={MOOD_TONE[sim.fanMood]}>{sim.fanMood}</Pill>
+          <div className="mt-2 space-y-2">
+            <PriceTags p={sim.p} />
+            <OccupancyScenarios scenarios={getOccupancyScenarios(game)} />
           </div>
         </Panel>
       ),
       footer: (
         <>
           <BigButton
-            label="Vender abonos"
+            label="Fijar precios y vender abonos"
             money={`+${fmtExact(sim.seasonTicketCash)}`}
             onClick={() => {
               say(
@@ -170,48 +157,12 @@ function renderItem(
     };
   }
 
-  if (item.kind === 'directive') {
-    const locked = club.manager.confidence < MANAGER.ganarYaMin;
-    const conf = confidenceQual(club.manager.confidence);
+  if (item.kind === 'budget') {
     return {
       body: (
-        <Panel title="Directiva de mercado" badge={badge} sub={`Guía los pedidos del DT en la ventana (semanas ${CALENDAR.windows[0][0]}–${CALENDAR.windows[0][1]}).`}>
-          <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#121212] p-1" role="radiogroup" aria-label="Directiva de mercado">
-            {DIRECTIVES.map((d) => {
-              const on = club.directive === d;
-              const dis = d === 'Ganar Ya' && locked && !on;
-              return (
-                <button
-                  key={d}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  disabled={dis}
-                  onClick={() => !on && say(act((g) => setDirective(g, d).message))}
-                  className={`min-h-[44px] min-w-0 rounded-md px-1 text-xs font-semibold leading-tight disabled:opacity-50 ${on ? 'bg-[#F5F5F7] text-[#121212]' : 'text-[#A1A1AA]'}`}
-                >
-                  {dis && <span aria-hidden="true">🔒 </span>}
-                  {d}
-                </button>
-              );
-            })}
-          </div>
-          <p className="mt-2 text-sm text-[#F5F5F7]">{DIRECTIVE_TEXT[club.directive]}</p>
-          <p className="mt-1 text-xs text-[#A1A1AA]">
-            Confianza del DT: <b className={toneText[conf.tone ?? 'none']}>{conf.label}</b>
-            {locked ? ' · «Ganar Ya» bloqueada.' : ''}
-          </p>
-        </Panel>
+        <Panel title="Presupuesto de la ventana" badge={badge} sub={`${windowName(game.week)}. Con este techo el DT arma sus pedidos ahora.`} />
       ),
-      footer: (
-        <BigButton
-          label={`Confirmar: ${club.directive}`}
-          onClick={() => {
-            say(act((g) => confirmDirective(g).message));
-            next();
-          }}
-        />
-      ),
+      footer: <BudgetTierList game={game} act={act} say={say} onPicked={next} />,
     };
   }
 
