@@ -185,6 +185,10 @@ export interface Manager {
   seasonsAtClub?: number;
   /** Fase 3: ex-ídolo del club como jugador. */
   exIdol?: boolean;
+  /** Primer DT elegido: múltiplo del sueldo estándar de la división. Sin campo = estándar (incluido en staff). */
+  wageFactor?: number;
+  /** Primer DT elegido: multiplicador de las caídas de confianza por partido. Sin campo = 1. */
+  patience?: number;
 }
 
 /* ------------------------------------------------------------------ */

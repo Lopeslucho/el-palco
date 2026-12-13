@@ -18,10 +18,12 @@ import {
   CLUBS,
   type AiProfile,
   type Club,
+  type Contract,
   type Decision,
   type Directive,
   type FfpVerdict,
   type Game,
+  type Manager,
   type MatchResult,
   type Player,
   type SeasonSummary,
@@ -85,6 +87,7 @@ import { addDecision, addNews, addResult, clamp, club as getClub, fmtMoney, sort
 import { finishUserMatch, injurySnapshot, liveFixture, startLiveMatchday, timelineSide } from './timeline';
 import { wRef } from './valuation';
 import { getLoanOutStatus, loanBlockMessage } from './loans';
+import type { InitialManagerCandidate } from './initialManager';
 import { maybeDilemma, resolveDilemma } from './dilemmas';
 import {
   afterClassic,
@@ -128,6 +131,8 @@ export interface CareerOptions {
   userInCup?: boolean;
   /** Identidad elegida por el usuario en la portada (solo textos y colores; no toca el azar ni la economía). */
   identity?: ClubCustomIdentity;
+  /** Primer DT elegido en la portada (ver `getInitialManagerCandidates`). Sin campo: el Equilibrado por defecto. */
+  initialManager?: InitialManagerCandidate;
 }
 
 /** Nombre, nombre corto, código y colores del club del usuario elegidos en la portada. */
@@ -273,6 +278,8 @@ export function createCareer(opts: CareerOptions): Game {
   u.balance = opts.balance ?? Math.round(TIERS[u.tier].annualRevenue * ECONOMY.startBalanceShare);
   u.approval = APPROVAL.start;
   u.manager.confidence = MANAGER.startConfidence;
+  // Primer DT elegido: reemplaza al por defecto sin consumir el azar de la partida.
+  if (opts.initialManager) u.manager = JSON.parse(JSON.stringify(opts.initialManager.manager)) as Manager;
   u.wageBudget = Math.round(weeklyWages(u) * ECONOMY.startWageBudgetUser);
   u.transferBudget = Math.round(Math.max(0, u.balance) * ECONOMY.startTransferShare);
   if (!g.options.userInCup) g.options.userInCup = false;
@@ -360,6 +367,14 @@ export function startSeason(g: Game): void {
   startContinental(g);
 }
 
+/** Duración y condición de un contrato de sponsor o de naming, sin repetir el monto anual (va aparte). */
+export function contractTerms(o: Contract): string {
+  if (o.kind === 'naming') return `Contrato por ${o.yearsLeft} años.`;
+  if (o.kind === 'high1') return `Contrato por ${o.yearsLeft} año: se renegocia el año que viene.`;
+  if (o.kind === 'fixed3') return `Contrato fijo por ${o.yearsLeft} años, pase lo que pase.`;
+  return `Contrato por ${o.yearsLeft} años, con premio por objetivo.`;
+}
+
 function userPreseason(g: Game, c: Club): void {
   if (!c.sponsor) {
     const offers = sponsorOffers(g.rng, c, c.expectedRank);
@@ -371,12 +386,8 @@ function userPreseason(g: Game, c: Club): void {
       options: offers.map((o, i) => ({
         id: String(i),
         label: o.name,
-        consequence:
-          o.kind === 'high1'
-            ? `${fmtMoney(o.annual)} por 1 año. Se renegocia el año que viene.`
-            : o.kind === 'fixed3'
-              ? `${fmtMoney(o.annual)} por año durante 3 años, pase lo que pase.`
-              : `${fmtMoney(o.annual)} por año (2 años) + ${fmtMoney(o.bonus)} si terminás ${o.target}° o mejor.`,
+        // Primero el monto (la tarjeta lo muestra aparte) y después la condición, en una frase sin montos repetidos.
+        consequence: `${fmtMoney(o.annual)} por año. ${contractTerms(o)}`,
       })),
       defaultOption: '1',
       expires: 1,
@@ -391,7 +402,7 @@ function userPreseason(g: Game, c: Club): void {
         title: 'Naming del estadio',
         body: `${offer.name} quiere ponerle nombre al estadio.`,
         options: [
-          { id: 'accept', label: 'Aceptar', consequence: `${fmtMoney(offer.annual)} por año durante ${offer.yearsLeft} años.` },
+          { id: 'accept', label: 'Aceptar', consequence: `${fmtMoney(offer.annual)} por año. ${contractTerms(offer)}` },
           { id: 'reject', label: 'Rechazar', consequence: 'El estadio conserva su nombre. Vuelve a ofrecerse la próxima temporada.' },
         ],
         defaultOption: 'accept',
@@ -427,7 +438,8 @@ function leagueEffects(g: Game, c: Club, gf: number, ga: number, home: boolean, 
     delta += p > 1 ? -(p - 1) * APPROVAL.priceAboveK : (1 - p) * APPROVAL.priceBelowK;
   }
   c.approval = clamp(c.approval + delta, 0, 100);
-  c.manager.confidence = clamp(c.manager.confidence + MANAGER.confidenceK * 0.5 * (pts - exp), 0, 100);
+  const dConf = MANAGER.confidenceK * 0.5 * (pts - exp);
+  c.manager.confidence = clamp(c.manager.confidence + (dConf < 0 ? dConf * (c.manager.patience ?? 1) : dConf), 0, 100);
   if (pts === 3) payWinBonus(c);
   c.boycottStreak = c.approval < APPROVAL.boycottLimit ? c.boycottStreak + 1 : 0;
   // La alerta de la Bandeja también queda en el historial de noticias (campana), al entrar en boicot.

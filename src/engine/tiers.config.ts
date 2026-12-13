@@ -411,6 +411,18 @@ export const MANAGER = {
   /** Contrato del DT: años al asumir y al renovar en el cierre. */
   contractYears: 3,
   renewYears: 2,
+  /** Sueldo estándar del DT: fracción de `weeklyInfraStaff` (ya incluido en infraestructura y staff). */
+  wageShareOfStaff: 0.2,
+  /**
+   * Primer DT elegido al crear la carrera (Día 0, sin prima). Equilibrado = el DT por defecto, sin cambios.
+   * `step`: escalón de atributos (C/M/S) respecto del Equilibrado; `wage`: múltiplo del sueldo estándar;
+   * `confidence`: confianza inicial; `patience`: multiplicador de las caídas de confianza por partido.
+   */
+  initial: {
+    Austero: { step: -7, wage: 0.6, confidence: 72, patience: 0.75 },
+    Equilibrado: { step: 0, wage: 1, confidence: 60, patience: 1 },
+    Exigente: { step: 7, wage: 1.8, confidence: 45, patience: 1.35 },
+  },
 };
 
 export const TRANSFERS = {

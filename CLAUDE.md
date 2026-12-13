@@ -275,10 +275,22 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - **Sin scroll:** a 360×800 y 320×700, toda pantalla, subpantalla, ficha y flujo entra en el alto visible. Solo se desplazan: la lista del Plantel, Tabla → Liga, Tabla → Historial y Noticias (marcadas con `data-scroll="allowed"` o `Screen scroll`). En el cierre (pasos 2–3) y el relato del partido solo se desplaza la lista interna (`data-scroll-body="list"`).
 - **Saltos de pantalla:** lo que no entra va a una subpantalla `Screen` a pantalla completa con cabecera fija "← Volver + título" y pie fijo; se usan `JumpTile` (2×2) y `JumpRow` (filas de salto). Nada de hojas que tapan a medias.
 - **Shell:** barra superior de 48 px (`N# · Pos°`, `Sem X/52`, caja ámbar en negativo y roja pulsante en Administración, aprobación con punto, Ajustes); botón contextual de 48 px ("Resolver pendientes (N)" o Jugar/Avanzar/Saltar a Fecha 1/Iniciar cierre) y 5 pestañas de 56 px, ocultos dentro de las subpantallas. Alto con `100vh` de respaldo y `100dvh` donde exista.
-- **Flujo de decisiones:** de a una, "← Pausar" + "Pendiente X/N" + categoría; tarjeta con el dinero una sola vez; al resolver la última vuelve a Club. Mercado y Sponsors reutilizan el mismo flujo filtrado por tipo.
+- **Flujo de decisiones:** de a una, "← Pausar" + "Pendiente X/N" + categoría; tarjeta y botones en **un solo bloque** (16 px entre ambos, apoyado en el centro-bajo, sin pie separado); el aviso de urgencia (`vence esta semana`) va en el encabezado de la tarjeta y no hay pill que repita el título; dinero una sola vez; al resolver la última vuelve a Club. Mercado y Sponsors reutilizan el mismo flujo filtrado por tipo.
 - **Club:** estadio compacto con nombre, próximo partido (escudo, local/visitante, OVR vs OVR, CLÁSICO; la velocidad `3s | Inst.` vive solo en Ajustes) y 2×2: Director técnico, Estadio y obras, Pendientes y Noticias (último resultado, alertas y boicot).
 - **Finanzas / Mercado / Tabla / Plantel:** panel de solvencia + 4 saltos; franja de mercado + directiva + 4 saltos; Copa y Continental sin scroll (premios y clubes en subpantallas); lista del Plantel de 5 datos por fila con filtros y ficha sin scroll.
 - **Partido en vivo:** marcador compacto y pestañas Relato | Tabla (fechas finales) | Desglose | Caja; al terminar abre en Desglose.
 - **Cierre y Game Over:** encabezado de paso de una línea, cuerpo fijo y botón al pie; detalles (FFP, premios, ídolos, renovación, trofeos, carrera, logros, récords) en subpantallas.
 - **Montos:** cada importe aparece una vez por pantalla; si la línea de dinero de una opción ya lo dice, se omiten las frases del motor que lo repiten. Nunca "(POR DEFECTO)".
 - **Verificación visual:** navegador sin interfaz a 360×800 y 320×700 sobre ~50 pantallas: sin scroll vertical fuera de las vistas permitidas, sin scroll horizontal y controles de 44×44 o más.
+
+## Reglas de Pasada 1 (primer DT y Pendientes)
+
+- **Primer DT (Día 0):** `getInitialManagerCandidates(opts)` / `initialManagerCandidatesOf(g)` devuelven 3 candidatos determinísticos sin prima de fichaje (`MANAGER.initial` en `tiers.config.ts`):
+  - Austero: nivel −7 (±2), sueldo ×0,6, confianza 72, caídas de confianza ×0,75 (más paciente).
+  - Equilibrado: idéntico al DT por defecto (sin campos nuevos: la partida queda igual byte a byte).
+  - Exigente: nivel +7 (±2), sueldo ×1,8, confianza 45, caídas de confianza ×1,35.
+  - Sueldo del DT: el estándar es el 20 % de `weeklyInfraStaff` (ya incluido en staff); `infraWeekly` suma solo la diferencia (`managerWageExtra`), así pega en caja, proyecciones y FFP.
+  - `createCareer({ initialManager })` lo firma; sin él asigna el Equilibrado.
+- **Portada:** "Empezar con [Club]" abre "Elegí tu primer DT" (← Volver conserva nombre y colores); tocar una tarjeta firma y entra a Club.
+- **Sponsors y naming:** cada oferta muestra su duración y, si la tiene, su premio (`contractTerms`), también en partidas guardadas: el monto anual va una sola vez en la línea de dinero.
+

@@ -175,6 +175,13 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Plantel:** encabezados que ordenan por Pos táctico, Edad, OVR y Sueldo.
 - **Tests:** 77 de 77 (9 nuevos de cesiones), 13 de 13 invariantes.
 
-## 13. Próximos pasos
+## 13. Primer DT y pantallas de Pendientes — en revisión (rama `claude/primer-dt-pendientes`)
+
+- **Primer DT:** al empezar se elige entre 3 candidatos sin prima: Austero (más barato y paciente, nivel más bajo), Equilibrado (el DT de siempre) y Exigente (mejor y más caro, pierde la confianza rápido). El sueldo pega en el gasto semanal real.
+- **Pendientes:** tarjeta y botones en un solo bloque; el aviso de urgencia dentro de la tarjeta; sin la etiqueta repetida.
+- **Sponsors:** cada oferta muestra su duración y su premio. Antes, el contrato fijo de 3 años mostraba solo el monto anual: la frase con la condición se borraba porque repetía el monto.
+- **Tests:** 84 de 84 (7 nuevos), 13 de 13 invariantes.
+
+## 14. Próximos pasos
 
 - Ajustes de balance o UX según la auditoría de Gemini.

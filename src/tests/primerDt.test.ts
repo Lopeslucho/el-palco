@@ -1,0 +1,85 @@
+/** Primer DT elegido al crear la carrera: candidatos, sueldo real y compatibilidad con la creación por defecto. */
+import { describe, expect, it } from 'vitest';
+import {
+  MANAGER,
+  advanceWeek,
+  createCareer,
+  getInitialManagerCandidates,
+  infraWeekly,
+  initialManagerCandidatesOf,
+  managerRating,
+  stdManagerWage,
+  userClub,
+  type CareerOptions,
+} from '../engine';
+
+const OPTS: CareerOptions[] = [
+  { seed: 11 },
+  { seed: 12, tier: 6 },
+  { seed: 13, tier: 1 },
+  { seed: 14, tier: 1 },
+  { seed: 15, tier: 3 },
+];
+
+describe('Primer DT: candidatos iniciales', () => {
+  it('3 candidatos determinísticos, Austero < Equilibrado < Exigente en nivel y sueldo (N6 y N1)', () => {
+    for (const o of OPTS) {
+      const a = getInitialManagerCandidates(o);
+      expect(getInitialManagerCandidates(o)).toEqual(a);
+      expect(a.map((c) => c.profile)).toEqual(['Austero', 'Equilibrado', 'Exigente']);
+      const [aus, eq, ex] = a;
+      expect(aus!.rating).toBeLessThan(eq!.rating);
+      expect(eq!.rating).toBeLessThan(ex!.rating);
+      expect(aus!.wage).toBeLessThan(eq!.wage);
+      expect(eq!.wage).toBeLessThan(ex!.wage);
+      expect(aus!.manager.confidence).toBeGreaterThan(eq!.manager.confidence);
+      expect(ex!.manager.confidence).toBeLessThan(eq!.manager.confidence);
+      expect(eq!.wageDelta).toBe(0);
+      expect(managerRating(eq!.manager)).toBe(eq!.rating);
+    }
+  });
+
+  it('el Equilibrado es exactamente el DT por defecto y elegirlo da la misma partida', () => {
+    for (const o of OPTS) {
+      const def = createCareer(o);
+      const [, eq] = initialManagerCandidatesOf(def);
+      expect(eq!.manager).toEqual(userClub(def).manager);
+      expect(JSON.stringify(createCareer({ ...o, initialManager: eq }))).toBe(JSON.stringify(def));
+    }
+  });
+
+  it('sin initialManager la creación no cambia: misma semilla, mismo mundo, DT estándar', () => {
+    const a = createCareer({ seed: 77 });
+    const b = createCareer({ seed: 77 });
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    const u = userClub(a);
+    expect(u.manager.wageFactor).toBeUndefined();
+    expect(u.manager.patience).toBeUndefined();
+    expect(u.manager.confidence).toBe(MANAGER.startConfidence);
+  });
+
+  it('cada candidato queda firmado y su sueldo pesa en el gasto semanal real', () => {
+    for (const tier of [6, 1] as const) {
+      const base = createCareer({ seed: 21, tier });
+      const baseInfra = infraWeekly(userClub(base));
+      for (const c of initialManagerCandidatesOf(base)) {
+        const g = createCareer({ seed: 21, tier, initialManager: c });
+        const u = userClub(g);
+        expect(u.manager).toEqual(c.manager);
+        expect(infraWeekly(u) - baseInfra).toBeCloseTo(c.wageDelta, 6);
+        expect(c.wage).toBeCloseTo(stdManagerWage(u.tier) * (c.manager.wageFactor ?? 1), 6);
+        // El débito semanal de infraestructura y staff (caja y FFP) incluye la diferencia de sueldo.
+        const before = u.ledger.infra ?? 0;
+        advanceWeek(g, { auto: true });
+        expect((u.ledger.infra ?? 0) - before).toBeCloseTo(infraWeekly(u), 6);
+      }
+    }
+  });
+
+  it('Austero más paciente y Exigente menos paciente que el estándar', () => {
+    const base = createCareer({ seed: 31, tier: 4 });
+    const [aus, , ex] = initialManagerCandidatesOf(base);
+    expect(aus!.manager.patience).toBeLessThan(1);
+    expect(ex!.manager.patience).toBeGreaterThan(1);
+  });
+});
