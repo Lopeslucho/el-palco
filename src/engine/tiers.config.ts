@@ -517,19 +517,51 @@ export const ACHIEVEMENT_RULES = {
  */
 export const SOUL = {
   dilemmas: {
-    /** Dilemas por temporada (sorteado en la semana 1). */
-    perSeason: [4, 6] as const,
-    /** Semanas mínimas entre dos dilemas. */
-    gap: 5,
+    /** Dilemas por temporada (objetivo sorteado al empezar el año). Bloque 3: 6–9, tope duro 10 incluyendo los de contexto. */
+    perSeason: [6, 9] as const,
+    /** Objetivo de la primera temporada de la carrera (arranque protegido: entra más acotado). */
+    firstSeasonPerSeason: [6, 8] as const,
+    /** Tope duro por temporada, incluso con dilemas de contexto obligatorio. */
+    hardCap: 10,
+    /** Semanas mínimas entre dos dilemas (antifatiga). */
+    gap: 3,
     /** Ventana del calendario en la que pueden aparecer. */
     firstWeek: 2,
     lastWeek: 42,
-    /** Temporadas que un mismo dilema no se repite. */
-    cooldown: 5,
-    /** Chance semanal de un dilema contextual cuando no es obligatorio todavía. */
-    weeklyChance: 0.22,
+    /**
+     * Semanas de silencio (cargadas): pretemporada (Sem 1), cierre de cada ventana de mercado (Sem 4 y 27) y
+     * play-offs (Sem 43 y 44). El cierre de temporada no admite dilemas (solo se juega semana a semana hasta la 42).
+     */
+    silentWeeks: [CALENDAR.preseason[0], CALENDAR.windows[0][1], CALENDAR.windows[1][1], CALENDAR.playoffSemis, CALENDAR.playoffFinal] as readonly number[],
+    /** Chance semanal mínima de un dilema cuando no es obligatorio todavía y ya pasó el intervalo mínimo. */
+    weeklyChance: 0.2,
+    /** Peso de un dilema institucional neutral frente a uno de vestuario, prensa o DT (los conflictos pesan más). */
+    institutionalWeight: 0.6,
+    /** Peso de un dilema del estado de ánimo del momento (éxito o crisis) frente a uno neutral (1). */
+    moodWeight: 3,
+    /** Peso de un dilema que ya apareció la temporada anterior (preferencia blanda por los que no se vieron). */
+    lastSeasonWeight: 0.5,
+    /** Estado de ánimo del club (`dilemmaMood`): umbrales de éxito y crisis. */
+    mood: {
+      /** Partidos de liga jugados antes de que la tabla cuente para el ánimo. */
+      minPlayed: 5,
+      /** Éxito: puesto máximo (pelea arriba). */
+      topZone: 3,
+      /** Crisis: puestos de abajo (los últimos N de la tabla, zona de descenso). */
+      bottomZone: 3,
+      /** Éxito: victorias seguidas (de los últimos 5 partidos). */
+      goodStreak: 3,
+      /** Crisis: partidos seguidos sin ganar. */
+      badWinless: 3,
+    },
+    /** Queja del DT por el césped: estado por debajo del cual aparece. */
+    pitchComplaint: 0.5,
+    /** Queja del DT por lesiones: jugadores del plantel lesionados a la vez. */
+    injuryStreak: 3,
     /** Semanas para decidir antes de que se aplique la opción por defecto. */
     expiresIn: 2,
+    /** Registro de dilemas que se conserva (aprox. 6 temporadas con el tope duro). */
+    logMax: 90,
     /** Ultimátum: partidos de liga seguidos sin ganar para que aparezca. */
     winlessRun: 4,
     /** Despedir al DT respaldado antes de estas semanas: penalización por contradicción. */
