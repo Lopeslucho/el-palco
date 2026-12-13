@@ -42,7 +42,8 @@ export function tabForUrgent(g: Game, item: UrgentItem): Tab {
   }
   if (item.kind === 'squad') return 'plantel';
   if (item.kind === 'admin' || item.kind === 'ffp') return 'finanzas';
-  if (item.kind === 'preseason') return item.title.startsWith('Directiva') ? 'mercado' : 'finanzas';
+  if (item.kind === 'budget') return 'mercado';
+  if (item.kind === 'preseason') return 'finanzas';
   return 'club';
 }
 

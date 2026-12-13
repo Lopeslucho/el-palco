@@ -1,11 +1,11 @@
-import { PLAYERS, TIERS, ffpTransferRoom, fmtMoney, fmtWeekly, getFfpStatus, loanOutCount, loansInCount, wageRoom, type Club, type Game } from '../../engine';
+import { PLAYERS, TIERS, activeWindowBudget, ffpTransferRoom, fmtMoney, fmtWeekly, getFfpStatus, loanOutCount, loansInCount, wageRoom, type Club, type Game } from '../../engine';
 import { Stat } from '../kit';
 import { plural } from '../squad/helpers';
 import { windowStatus } from './window';
 
 /**
- * Franja superior del Mercado: estado de la ventana (con punto), cupos de cesiones, presupuesto de fichajes
- * (con aviso FFP) y margen salarial. La caja no se repite: ya está en la barra superior.
+ * Franja superior del Mercado: estado de la ventana (con punto), cupos de cesiones, lo que queda del presupuesto
+ * de la ventana (con aviso FFP) y margen salarial. La caja no se repite: ya está en la barra superior.
  */
 export function MarketStrip({ game, club }: { game: Game; club: Club }) {
   const w = windowStatus(game.week);
@@ -23,6 +23,7 @@ export function MarketStrip({ game, club }: { game: Game; club: Club }) {
       ? `abre la semana ${w.window[0]}`
       : 'abre la semana 1';
   const paid = TIERS[club.tier].paidTransfers;
+  const wb = activeWindowBudget(game, club);
   const paidFrom = ([6, 5, 4, 3, 2, 1] as const).find((t) => TIERS[t].paidTransfers) ?? 4;
   return (
     <section className="surface min-w-0 animate-enter-up rounded-2xl p-3" aria-label="Resumen del mercado">
@@ -52,9 +53,9 @@ export function MarketStrip({ game, club }: { game: Game; club: Club }) {
       </div>
       <div className="mt-2.5 grid grid-cols-2 gap-2">
         <Stat
-          label="Fichajes"
-          value={fmtMoney(club.transferBudget)}
-          sub={restricted ? 'sanción FFP' : paid ? 'pases y primas' : `sin uso en ${TIERS[club.tier].code}`}
+          label="Restante ventana"
+          value={wb ? fmtMoney(club.transferBudget) : '—'}
+          sub={restricted ? 'sanción FFP' : !paid ? `sin uso en ${TIERS[club.tier].code}` : wb ? `presupuesto ${wb.tier}${wb.chosen ? '' : ' (estándar)'}` : 'se elige al abrir'}
           tone={restricted ? 'bad' : undefined}
         />
         <Stat label="Margen salarial" value={fmtWeekly(room)} sub={`tope ${fmtMoney(club.wageBudget)}/sem`} tone={room <= 0 ? 'bad' : undefined} />

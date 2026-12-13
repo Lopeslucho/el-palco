@@ -21,7 +21,7 @@ Simulador móvil de presidencia de un club en el fútbol inglés. Moneda en libr
 
 ## Prohibiciones de diseño (NO implementar)
 
-- **Sin compra directa de jugadores por el presidente.** Es 100 % principal-agente: todo fichaje entrante sale de una propuesta del DT, guiada por la Directiva de Mercado. El presidente solo puede aprobar, contraofertar (máx. 2 rondas) o vetar.
+- **Sin compra directa de jugadores por el presidente.** Es 100 % principal-agente: todo fichaje entrante sale de una propuesta del DT, guiada por el presupuesto de la ventana (4 escalones). El presidente solo puede aprobar, contraofertar (máx. 2 rondas) o vetar.
 - **Sin fortuna personal del presidente.** Ni sueldo propio ni inyecciones de capital privado.
 - **Sin APIs de Claude Artifacts** ni código acoplado al DOM dentro del motor.
 
@@ -133,7 +133,7 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
   - **Cambio de estilo:** confianza −10 y −1.0 de OVR táctico durante 6 partidos de adaptación.
 - **Pedidos de fichaje del DT:**
   - Hay 1 a 3 por ventana: semanas 1–4 y 24–27.
-  - Los guía la Directiva: `Formar y Vender`, `Equilibrado` o `Ganar Ya`. `Ganar Ya` se bloquea si la confianza es menor a 40.
+  - Los guía el presupuesto de la ventana (ver Reglas de Fase B). La Directiva (`Formar y Vender`, `Equilibrado`, `Ganar Ya`) sigue en el motor para bots y simulaciones; el humano usa `Equilibrado` y no la ve.
 - **Agentes libres en N4–N1:**
   - Prima de firma del 20–35 % del salario anual, y salario +15–25 %.
   - Perfil más veterano.
@@ -275,10 +275,40 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - **Sin scroll:** a 360×800 y 320×700, toda pantalla, subpantalla, ficha y flujo entra en el alto visible. Solo se desplazan: la lista del Plantel, Tabla → Liga, Tabla → Historial y Noticias (marcadas con `data-scroll="allowed"` o `Screen scroll`). En el cierre (pasos 2–3) y el relato del partido solo se desplaza la lista interna (`data-scroll-body="list"`).
 - **Saltos de pantalla:** lo que no entra va a una subpantalla `Screen` a pantalla completa con cabecera fija "← Volver + título" y pie fijo; se usan `JumpTile` (2×2) y `JumpRow` (filas de salto). Nada de hojas que tapan a medias.
 - **Shell:** barra superior de 48 px (`N# · Pos°`, `Sem X/52`, caja ámbar en negativo y roja pulsante en Administración, aprobación con punto, Ajustes); botón contextual de 48 px ("Resolver pendientes (N)" o Jugar/Avanzar/Saltar a Fecha 1/Iniciar cierre) y 5 pestañas de 56 px, ocultos dentro de las subpantallas. Alto con `100vh` de respaldo y `100dvh` donde exista.
-- **Flujo de decisiones:** de a una, "← Pausar" + "Pendiente X/N" + categoría; tarjeta con el dinero una sola vez; al resolver la última vuelve a Club. Mercado y Sponsors reutilizan el mismo flujo filtrado por tipo.
+- **Flujo de decisiones:** de a una, "← Pausar" + "Pendiente X/N" + categoría; tarjeta y botones en **un solo bloque** (16 px entre ambos, apoyado en el centro-bajo, sin pie separado); el aviso de urgencia (`vence esta semana`) va en el encabezado de la tarjeta y no hay pill que repita el título; dinero una sola vez; al resolver la última vuelve a Club. Mercado y Sponsors reutilizan el mismo flujo filtrado por tipo.
 - **Club:** estadio compacto con nombre, próximo partido (escudo, local/visitante, OVR vs OVR, CLÁSICO; la velocidad `3s | Inst.` vive solo en Ajustes) y 2×2: Director técnico, Estadio y obras, Pendientes y Noticias (último resultado, alertas y boicot).
 - **Finanzas / Mercado / Tabla / Plantel:** panel de solvencia + 4 saltos; franja de mercado + directiva + 4 saltos; Copa y Continental sin scroll (premios y clubes en subpantallas); lista del Plantel de 5 datos por fila con filtros y ficha sin scroll.
 - **Partido en vivo:** marcador compacto y pestañas Relato | Tabla (fechas finales) | Desglose | Caja; al terminar abre en Desglose.
 - **Cierre y Game Over:** encabezado de paso de una línea, cuerpo fijo y botón al pie; detalles (FFP, premios, ídolos, renovación, trofeos, carrera, logros, récords) en subpantallas.
 - **Montos:** cada importe aparece una vez por pantalla; si la línea de dinero de una opción ya lo dice, se omiten las frases del motor que lo repiten. Nunca "(POR DEFECTO)".
 - **Verificación visual:** navegador sin interfaz a 360×800 y 320×700 sobre ~50 pantallas: sin scroll vertical fuera de las vistas permitidas, sin scroll horizontal y controles de 44×44 o más.
+
+## Reglas de Pasada 1 (primer DT y Pendientes)
+
+- **Primer DT (Día 0):** `getInitialManagerCandidates(opts)` / `initialManagerCandidatesOf(g)` devuelven 3 candidatos determinísticos sin prima de fichaje (`MANAGER.initial` en `tiers.config.ts`):
+  - Austero: nivel −7 (±2), sueldo ×0,6, confianza inicial 65, caídas de confianza ×0,75 (más paciente).
+  - Equilibrado: idéntico al DT por defecto (sin campos nuevos: la partida queda igual byte a byte).
+  - Exigente: nivel +7 (±2), sueldo ×1,8, confianza inicial 55, caídas de confianza ×1,35.
+  - Sueldo del DT: el estándar es el 20 % de `weeklyInfraStaff` (ya incluido en staff); `infraWeekly` suma solo la diferencia (`managerWageExtra`), así pega en caja, proyecciones y FFP.
+  - `createCareer({ initialManager })` lo firma; sin él asigna el Equilibrado.
+  - Topes: C/M/S y potencial siempre en 1–99. Paciencia y sueldo viven en el `Manager` (se guardan en JSON/localStorage); partidas previas usan 1,0. Todo DT nuevo (despido, renuncia, robo, interino, mercado) nace sin estos campos: sueldo estándar y paciencia 1,0.
+- **Portada:** "Empezar con [Club]" abre "Elegí tu primer DT" (← Volver conserva nombre y colores); tocar una tarjeta firma y entra a Club.
+- **Sponsors y naming:** cada oferta muestra su duración y, si la tiene, su premio (`contractTerms`), también en partidas guardadas: el monto anual va una sola vez en la línea de dinero.
+
+## Reglas de Fase B (taquilla y presupuesto del DT, rama `claude/taquilla-presupuesto-dt`)
+
+- **Sin doble conteo:** la entrada suelta se cobra solo a `asistencia − abonados presentes`; consumo y palcos, sobre la asistencia total. La UI ya no suma consumo como si fuera "taquilla".
+- **Precio congelado:** entrada y descuento se fijan una sola vez, en la Sem 1, con "Fijar precios y vender abonos". Después `setPricing` responde "Los precios quedan fijos hasta la próxima pretemporada." y la pantalla es de solo lectura. Partidas viejas: `pricingDone` ya marcado bloquea igual.
+- **Taquilla (UI):** sin "Temporada £", "+£ vs. actual" ni "Taquilla/partido". Solo "Caja de abonos hoy", "Demanda" (`demandLevel`) y "Hinchada" (`pricePerception`: Muy barata / Justa / Cara / Abusiva), y 3 escenarios de ocupación (`getOccupancyScenarios`: Mala campaña / Mitad de tabla / Pelea arriba, aprobación 30 / 55 / 80) con "100 % · Llena" cuando la demanda supera la capacidad.
+- **Presupuesto de la ventana (`WINDOW_BUDGET`):** se elige al abrir cada ventana (Sem 1 y Sem 24), como pendiente o desde Mercado → Pedidos del DT.
+  - Escalones: Austeridad (techo £0, 0–1 pedidos), Bajo (5 % del ingreso anual, 1–2), Medio (12 %, 2–3, estándar), Alto (22 %, 3–4). Tope duro: 4 pedidos. N6–N5: techo £0 (sin traspasos pagos); la UI muestra pedidos y masa salarial en vez de £0.
+  - Margen de masa salarial al elegir: tope = `min(masa de referencia, tope vigente) + margen × masa de referencia`, con margen 0 / 10 / 30 / 45 %. No se compone ventana tras ventana, Austeridad nunca sube el tope y nunca baja un tope mayor.
+  - Un escalón se deshabilita si la caja no lo cubre, si hay sanción FFP (gasto neto £0) o, el Alto, si la confianza del DT es menor a 40.
+  - Es un techo real: aprobar o contraofertar un pedido que lo supera se rechaza. Nunca rompe caja, FFP ni margen salarial.
+  - Al elegir, el DT arma los pedidos en el momento (reparto justo del techo entre pedidos). Austeridad solo pide (cesión o libre sin costo) si hay puestos flojos o menos de 16 jugadores.
+  - Si el humano avanza sin elegir, o en simulaciones `auto` y partidas viejas, se aplica el escalón estándar (Medio o el mayor disponible por debajo) sin subir el tope de sueldos, con una noticia.
+  - `setBudgets` ya no edita el techo de traspasos cuando hay presupuesto de ventana: Mercado → Sueldos y récords edita solo el tope de sueldos.
+- **Orden de la Sem 1:** sponsor y naming, después "Fijar precios y vender abonos", y recién ahí el presupuesto de la ventana (`getUrgentDecisions` y el flujo de Pendientes respetan ese orden). Antes de vender los abonos `setWindowBudget` responde "Primero fijá los precios y vendé los abonos…" y los escalones figuran como "Primero fijá los precios", así la caja ya incluye lo cobrado.
+- **Precio y hinchada (`PRICE_FAN_EFFECT`):** la convergencia anual de la hinchada se multiplica según la percepción del precio de la temporada. Crecimiento: Muy barata ×1,2 / Justa ×1 / Cara ×0,6 / Abusiva ×0,25. Caída: ×0,8 / ×1 / ×1,3 / ×1,6. Justa no cambia nada; la IA usa precio justo.
+- **Bots:** venden los abonos antes de elegir escalón y solo eligen uno cuyo techo más una temporada del margen de sueldos que habilita entra en el dinero que quieren arriesgar.
+

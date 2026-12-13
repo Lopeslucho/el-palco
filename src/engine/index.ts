@@ -20,3 +20,4 @@ export * from './selectors';
 export * from './dilemmas';
 export * from './soul';
 export { soulRng } from './soulRng';
+export * from './initialManager';

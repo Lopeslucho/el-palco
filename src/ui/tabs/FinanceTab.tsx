@@ -179,7 +179,7 @@ export function FinanceTab({ game, act, say, goTo }: TabProps) {
           title="Taquilla"
           ariaLabel="Taquilla y abonos"
           value={fmtPrice(sim.ticketPrice)}
-          sub={pricingPending ? 'Abonos sin vender' : `Ocupación ${pct(sim.occupancy)}`}
+          sub={pricingPending ? 'Precios sin fijar' : `Ocupación ${pct(sim.occupancy)}`}
           subTone={pricingPending ? 'warn' : undefined}
           badge={pricingPending}
           meter={<Meter ratio={sim.occupancy} tone="info" />}

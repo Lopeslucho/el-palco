@@ -411,6 +411,18 @@ export const MANAGER = {
   /** Contrato del DT: años al asumir y al renovar en el cierre. */
   contractYears: 3,
   renewYears: 2,
+  /** Sueldo estándar del DT: fracción de `weeklyInfraStaff` (ya incluido en infraestructura y staff). */
+  wageShareOfStaff: 0.2,
+  /**
+   * Primer DT elegido al crear la carrera (Día 0, sin prima). Equilibrado = el DT por defecto, sin cambios.
+   * `step`: escalón de atributos (C/M/S) respecto del Equilibrado; `wage`: múltiplo del sueldo estándar;
+   * `confidence`: confianza inicial; `patience`: multiplicador de las caídas de confianza por partido.
+   */
+  initial: {
+    Austero: { step: -7, wage: 0.6, confidence: 65, patience: 0.75 },
+    Equilibrado: { step: 0, wage: 1, confidence: 60, patience: 1 },
+    Exigente: { step: 7, wage: 1.8, confidence: 55, patience: 1.35 },
+  },
 };
 
 export const TRANSFERS = {
@@ -602,3 +614,49 @@ export const SOUL = {
     interimConfidence: 70,
   },
 } as const;
+
+/* ------------------------------------------------------------------ */
+/* Presupuesto de la ventana del DT (Fase B)                           */
+/* ------------------------------------------------------------------ */
+export type BudgetTier = 'Austeridad' | 'Bajo' | 'Medio' | 'Alto';
+
+export const WINDOW_BUDGET = {
+  tiers: ['Austeridad', 'Bajo', 'Medio', 'Alto'] as readonly BudgetTier[],
+  /** Techo de traspasos y primas de la ventana, como fracción del ingreso anual de la división (N6–N5: £0). */
+  share: { Austeridad: 0, Bajo: 0.05, Medio: 0.12, Alto: 0.22 } as Record<BudgetTier, number>,
+  /**
+   * Margen de masa salarial que habilita el escalón elegido: tope = masa de REFERENCIA de la división × (1 + margen),
+   * sin componerse ventana tras ventana. Nunca baja un tope mayor. Es lo único que diferencia los escalones en N6–N5.
+   */
+  wageRoom: { Austeridad: 0, Bajo: 0.1, Medio: 0.3, Alto: 0.45 } as Record<BudgetTier, number>,
+  /** Cantidad de refuerzos que propone el DT (mín.–máx.; tope duro 4). */
+  proposals: { Austeridad: [0, 1], Bajo: [1, 2], Medio: [2, 3], Alto: [3, 4] } as Record<BudgetTier, readonly [number, number]>,
+  /** Escalón estándar (simulaciones automáticas, partidas viejas o si el presidente no elige): el más alto que la caja permite, sin pasar de este. */
+  standard: 'Medio' as BudgetTier,
+} as const;
+
+/** Escenarios de ocupación de la pretemporada: aprobación representativa de cada campaña. */
+export const OCCUPANCY_SCENARIOS = {
+  mala: { label: 'Mala campaña', approval: 30 },
+  media: { label: 'Mitad de tabla', approval: 55 },
+  arriba: { label: 'Pelea arriba', approval: 80 },
+} as const;
+
+/** Percepción del precio de la entrada (p = entrada / referencia): techo de cada etiqueta. */
+export const PRICE_PERCEPTION = [
+  { max: 0.85, label: 'Muy barata' },
+  { max: 1.1, label: 'Justa' },
+  { max: 1.3, label: 'Cara' },
+  { max: Infinity, label: 'Abusiva' },
+] as const;
+
+/**
+ * Efecto del precio de la entrada sobre la convergencia anual de la hinchada (multiplica la tasa 25/45/50 %).
+ * Crecimiento (techo arriba de la hinchada): barato acompaña, caro frena. Caída (techo abajo, mala campaña):
+ * caro la acelera, barato la amortigua. Justa = 1 (sin efecto).
+ */
+export const PRICE_FAN_EFFECT = {
+  growth: { 'Muy barata': 1.2, Justa: 1, Cara: 0.6, Abusiva: 0.25 },
+  decline: { 'Muy barata': 0.8, Justa: 1, Cara: 1.3, Abusiva: 1.6 },
+} as const;
+

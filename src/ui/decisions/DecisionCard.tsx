@@ -1,4 +1,4 @@
-import { addNews, getDecisionConsequences, resolveDecision, type Decision, type Game } from '../../engine';
+import { addNews, contractTerms, getDecisionConsequences, resolveDecision, type Decision, type Game } from '../../engine';
 import { Card, Pill, type Act, type Say } from '../kit';
 import { fmtExact, fmtExactWeekly } from '../match/money';
 
@@ -84,7 +84,10 @@ export function optionViews(game: Game, d: Decision): OptionView[] {
           .join(' · ');
     const reaction = c?.reaction ? poundsInText(qualitative(c.reaction)) : '';
     // El monto exacto ya va una vez en la línea de dinero: las frases del motor que lo repiten se omiten.
-    const text = money ? withoutMoneySentences(note) : note;
+    // Sponsor y naming: la duración y la condición salen siempre del contrato ofrecido (también en partidas
+    // guardadas con textos viejos), así ninguna oferta queda mostrando solo el monto anual.
+    const terms = d.kind === 'sponsor' ? d.offers[Number(o.id)] : d.kind === 'naming' && o.id === 'accept' ? d.offer : undefined;
+    const text = terms ? contractTerms(terms) : money ? withoutMoneySentences(note) : note;
     return { id: o.id, label: o.label, money, note: text, reaction: reaction && reaction !== text ? reaction : '' };
   });
 }
@@ -134,7 +137,7 @@ export function OptionButton({ o, idol, onClick, tone, label }: { o: OptionView;
       </span>
       {o.money && !inline && <span className="block truncate font-display text-[15px] font-bold leading-tight tabular-nums text-ink">{o.money}</span>}
       {o.note && <span className="mt-0.5 line-clamp-2 block text-xs leading-snug text-mute">{o.note}</span>}
-      {o.reaction && <span className="mt-0.5 block truncate text-xs text-info">{o.reaction}</span>}
+      {o.reaction && <span className="mt-0.5 line-clamp-2 block text-xs leading-snug text-info">{o.reaction}</span>}
     </button>
   );
 }

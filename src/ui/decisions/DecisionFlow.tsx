@@ -5,34 +5,25 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  CALENDAR,
-  MANAGER,
+  TIERS,
   addNews,
-  confirmDirective,
   confirmPricing,
+  getOccupancyScenarios,
   getPricingSimulation,
-  setDirective,
   userClub,
   type Decision,
-  type Directive,
   type Game,
 } from '../../engine';
 import { Pill, Screen, type Act, type Say } from '../kit';
 import { NextIcon, PrimaryAction } from '../shell/PrimaryAction';
 import { fmtExact, fmtPrice, num, pct } from '../finance/format';
-import { MOOD_TONE, TaquillaScreen, demandLabel, mult } from '../finance/PricingSimulator';
+import { OccupancyScenarios, PriceTags, TaquillaScreen, mult } from '../finance/PricingSimulator';
+import { BudgetTierList, windowName } from '../market/WindowBudget';
 import { BID_TONE, BidSummary, Figure, PROPOSAL_TONE, PlayerHead, ProposalSummary, proposalLabel } from '../market/MarketDecisions';
-import { POS_LABEL, confidenceQual, toneText } from '../squad/helpers';
+import { POS_LABEL } from '../squad/helpers';
 import { RenewalAsk, RenewalOptions } from '../squad/ContractPreview';
 import { OptionButton, optionViews, resolveWith } from './DecisionCard';
 import { flowItems, weeksText, type FlowItem } from './flow';
-
-const DIRECTIVES: readonly Directive[] = ['Formar y Vender', 'Equilibrado', 'Ganar Ya'];
-export const DIRECTIVE_TEXT: Record<Directive, string> = {
-  'Formar y Vender': 'El DT busca juveniles con potencial para desarrollar y vender.',
-  Equilibrado: 'El DT equilibra mejora inmediata, potencial y precio.',
-  'Ganar Ya': 'El DT busca la mayor mejora inmediata, con jugadores hechos.',
-};
 
 const TITLE: Partial<Record<Decision['kind'], string>> = {
   sponsor: 'Sponsor principal',
@@ -42,11 +33,19 @@ const TITLE: Partial<Record<Decision['kind'], string>> = {
   managerPick: 'Elegí al nuevo DT',
 };
 
-/** Tarjeta central del flujo: rótulo chico, título grande, contexto en tono bajo y el detalle. */
-function Panel({ eyebrow, title, sub, children }: { eyebrow?: string; title?: string; sub?: ReactNode; children?: ReactNode }) {
+/**
+ * Tarjeta central del flujo: rótulo chico, título grande, contexto en tono bajo y el detalle. El aviso de urgencia
+ * («vence esta semana») va dentro de su encabezado, a la derecha del rótulo (o del título si no hay rótulo).
+ */
+function Panel({ eyebrow, title, sub, badge, children }: { eyebrow?: string; title?: string; sub?: ReactNode; badge?: ReactNode; children?: ReactNode }) {
   return (
     <section className="surface min-w-0 rounded-2xl p-4">
-      {eyebrow && <p className="label mb-1.5">{eyebrow}</p>}
+      {(eyebrow || badge) && (
+        <div className="mb-1.5 flex min-w-0 items-center justify-between gap-2">
+          {eyebrow ? <p className="label min-w-0 truncate">{eyebrow}</p> : <span />}
+          {badge && <div className="shrink-0">{badge}</div>}
+        </div>
+      )}
       {title && <h3 className="font-display text-[26px] font-bold leading-[1.05] text-ink">{title}</h3>}
       {sub && <div className="mt-1.5 line-clamp-6 text-sm leading-snug text-mute">{sub}</div>}
       {children && <div className={title || sub ? 'mt-3' : ''}>{children}</div>}
@@ -63,7 +62,7 @@ function BigButton({ label, money, onClick, tone = 'primary' }: { label: string;
       onClick={onClick}
       className="flex min-h-[48px] w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-raised px-3.5 text-sm font-bold text-ink active:bg-line"
     >
-      <span className="truncate">{label}</span>
+      <span className="min-w-0 text-left leading-tight">{label}</span>
       {money && <span className="shrink-0 tabular-nums">{money}</span>}
     </button>
   );
@@ -120,58 +119,59 @@ export function DecisionFlow({
 
   if (item.kind === 'pricing' && adjust) return <TaquillaScreen game={game} act={act} say={say} backLabel="Pendiente" onBack={() => setAdjust(false)} />;
 
-  const { body, footer } = renderItem(game, item, act, say, next, () => setAdjust(true));
   const weeks = weeksText(item.weeksLeft);
   const total = done + items.length;
+  const badge = weeks ? <Pill tone={item.weeksLeft === 0 ? 'bad' : (item.weeksLeft ?? 9) <= 2 ? 'warn' : 'neutral'}>{weeks}</Pill> : null;
+  const { body, footer } = renderItem(game, item, act, say, next, () => setAdjust(true), badge);
+  // Tarjeta y botones forman un solo bloque (16 px entre ambos), apoyado en el centro-bajo de la pantalla:
+  // sin pie separado ni hueco negro entre el contexto y la decisión. La clave reinicia la entrada escalonada.
   return (
-    <Screen
-      title={`${label} ${done + 1}/${total}`}
-      backLabel={backLabel}
-      onBack={onClose}
-      right={<Pill tone="info">{item.category}</Pill>}
-      footer={
-        // La clave reinicia la entrada escalonada de las opciones con cada pendiente nuevo.
-        <div key={item.key} className="stagger space-y-1.5">
-          {footer}
+    <Screen title={`${label} ${done + 1}/${total}`} backLabel={backLabel} onBack={onClose} right={<Pill tone="info">{item.category}</Pill>}>
+      <div className="flex min-h-full min-w-0 flex-col">
+        <div className="flex min-h-[6px] items-center">
+          <Progress done={done} total={total} />
         </div>
-      }
-    >
-      <div className="mb-3 flex min-h-[22px] items-center gap-3">
-        <Progress done={done} total={total} />
-        {weeks && <Pill tone={item.weeksLeft === 0 ? 'bad' : (item.weeksLeft ?? 9) <= 2 ? 'warn' : 'neutral'}>{weeks}</Pill>}
-      </div>
-      <div key={item.key} data-flow-item={item.key} className="min-w-0 animate-enter-up">
-        {body}
+        <div aria-hidden className="flex-[3]" />
+        <div key={item.key} data-flow-item={item.key} data-flow-block className="flex min-w-0 animate-enter-up flex-col gap-4">
+          {body}
+          <div className="stagger space-y-1.5">{footer}</div>
+        </div>
+        <div aria-hidden className="flex-[2]" />
       </div>
     </Screen>
   );
 }
 
-function renderItem(game: Game, item: FlowItem, act: Act, say: Say, next: () => void, adjust: () => void): { body: ReactNode; footer: ReactNode } {
+function renderItem(
+  game: Game,
+  item: FlowItem,
+  act: Act,
+  say: Say,
+  next: () => void,
+  adjust: () => void,
+  badge: ReactNode,
+): { body: ReactNode; footer: ReactNode } {
   const club = userClub(game);
   if (item.kind === 'pricing') {
     const sim = getPricingSimulation(game, club.pricing.p, club.pricing.d);
-    const demand = demandLabel(sim.occupancy);
     return {
       body: (
-        <Panel title="Precios y abonos" sub="Los abonos se venden una sola vez, ahora, y se cobran completos en caja.">
+        <Panel title="Precios y abonos" badge={badge} sub="Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada.">
           <div className="grid grid-cols-3 gap-1.5">
             <Figure label="Entrada" value={fmtPrice(sim.ticketPrice)} sub={mult(sim.p)} />
-            <Figure label="Abono/partido" value={fmtPrice(sim.seasonTicketPrice)} sub={`−${pct(sim.d)}`} />
+            <Figure label="Abono" value={fmtPrice(sim.seasonTicketPrice)} sub={`${pct(sim.d)} desc.`} />
             <Figure label="Abonados" value={num(sim.seasonTicketHolders)} />
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="text-xs text-mute">Demanda</span>
-            <Pill tone={demand.tone}>{demand.label}</Pill>
-            <span className="ml-1 text-xs text-mute">Hinchada</span>
-            <Pill tone={MOOD_TONE[sim.fanMood]}>{sim.fanMood}</Pill>
+          <div className="mt-2 space-y-2">
+            <PriceTags p={sim.p} />
+            <OccupancyScenarios scenarios={getOccupancyScenarios(game)} />
           </div>
         </Panel>
       ),
       footer: (
         <>
           <BigButton
-            label="Vender abonos"
+            label="Fijar precios y vender abonos"
             money={`+${fmtExact(sim.seasonTicketCash)}`}
             onClick={() => {
               say(
@@ -190,48 +190,12 @@ function renderItem(game: Game, item: FlowItem, act: Act, say: Say, next: () => 
     };
   }
 
-  if (item.kind === 'directive') {
-    const locked = club.manager.confidence < MANAGER.ganarYaMin;
-    const conf = confidenceQual(club.manager.confidence);
+  if (item.kind === 'budget') {
     return {
       body: (
-        <Panel title="Directiva de mercado" sub={`Guía los pedidos del DT en la ventana (semanas ${CALENDAR.windows[0][0]}–${CALENDAR.windows[0][1]}).`}>
-          <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-bg/60 p-1" role="radiogroup" aria-label="Directiva de mercado">
-            {DIRECTIVES.map((d) => {
-              const on = club.directive === d;
-              const dis = d === 'Ganar Ya' && locked && !on;
-              return (
-                <button
-                  key={d}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  disabled={dis}
-                  onClick={() => !on && say(act((g) => setDirective(g, d).message))}
-                  className={`min-h-[44px] min-w-0 rounded-lg px-1 text-xs font-semibold leading-tight disabled:opacity-50 ${on ? 'bg-accent/15 text-accent ring-1 ring-inset ring-accent/50' : 'text-mute active:bg-raised'}`}
-                >
-                  {dis && <span aria-hidden="true">🔒 </span>}
-                  {d}
-                </button>
-              );
-            })}
-          </div>
-          <p className="mt-2 text-sm text-ink">{DIRECTIVE_TEXT[club.directive]}</p>
-          <p className="mt-1 text-xs text-mute">
-            Confianza del DT: <b className={toneText[conf.tone ?? 'none']}>{conf.label}</b>
-            {locked ? ' · «Ganar Ya» bloqueada.' : ''}
-          </p>
-        </Panel>
+        <Panel title="Presupuesto de la ventana" badge={badge} sub={`${windowName(game.week)}. ${TIERS[club.tier].paidTransfers ? 'Con este techo el DT arma sus pedidos ahora.' : 'Sin traspasos pagos: el escalón fija cuántos refuerzos pide el DT y hasta qué masa salarial.'}`} />
       ),
-      footer: (
-        <BigButton
-          label={`Confirmar: ${club.directive}`}
-          onClick={() => {
-            say(act((g) => confirmDirective(g).message));
-            next();
-          }}
-        />
-      ),
+      footer: <BudgetTierList game={game} act={act} say={say} onPicked={next} />,
     };
   }
 
@@ -246,7 +210,7 @@ function renderItem(game: Game, item: FlowItem, act: Act, say: Say, next: () => 
   if (d.kind === 'proposal')
     return {
       body: (
-        <Panel>
+        <Panel badge={badge}>
           <ProposalSummary game={game} club={club} d={d} />
         </Panel>
       ),
@@ -256,7 +220,7 @@ function renderItem(game: Game, item: FlowItem, act: Act, say: Say, next: () => 
   if (d.kind === 'bid')
     return {
       body: (
-        <Panel>
+        <Panel badge={badge}>
           <BidSummary game={game} club={club} d={d} />
         </Panel>
       ),
@@ -267,7 +231,7 @@ function renderItem(game: Game, item: FlowItem, act: Act, say: Say, next: () => 
     const p = club.squad.find((x) => x.id === d.playerId);
     return {
       body: (
-        <Panel>
+        <Panel badge={badge}>
           {p && (
             <PlayerHead
               ovr={p.ovr}
@@ -292,7 +256,7 @@ function renderItem(game: Game, item: FlowItem, act: Act, say: Say, next: () => 
 
   const idolIds = new Set(d.kind === 'managerPick' ? d.candidates.filter((c) => c.kind === 'exIdolo').map((c) => c.id) : []);
   return {
-    body: <Panel eyebrow={TITLE[d.kind]} title={d.title} sub={d.body} />,
+    body: <Panel eyebrow={TITLE[d.kind]} title={d.title} sub={d.body} badge={badge} />,
     footer: views.map((o) => <OptionButton key={o.id} o={o} idol={idolIds.has(o.id)} onClick={() => pick(o.id)} />),
   };
 }

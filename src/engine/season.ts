@@ -13,15 +13,19 @@ import {
   LOWEST_TIER,
   tierMid,
   type Tier,
+  PRICE_FAN_EFFECT,
+  PRICE_PERCEPTION,
 } from './tiers.config';
 import {
   CLUBS,
   type AiProfile,
   type Club,
+  type Contract,
   type Decision,
   type Directive,
   type FfpVerdict,
   type Game,
+  type Manager,
   type MatchResult,
   type Player,
   type SeasonSummary,
@@ -74,7 +78,10 @@ import {
   createRenewals,
   generateBid,
   generateLiquidationBids,
-  generateProposals,
+  activeWindowBudget,
+  windowBudgetPending,
+  applyWindowBudget,
+  standardBudgetTier,
   improveContract,
   inWindow,
   resolveBid,
@@ -85,6 +92,7 @@ import { addDecision, addNews, addResult, clamp, club as getClub, fmtMoney, sort
 import { finishUserMatch, injurySnapshot, liveFixture, startLiveMatchday, timelineSide } from './timeline';
 import { wRef } from './valuation';
 import { getLoanOutStatus, loanBlockMessage } from './loans';
+import type { InitialManagerCandidate } from './initialManager';
 import { maybeDilemma, resolveDilemma } from './dilemmas';
 import {
   afterClassic,
@@ -128,6 +136,8 @@ export interface CareerOptions {
   userInCup?: boolean;
   /** Identidad elegida por el usuario en la portada (solo textos y colores; no toca el azar ni la economía). */
   identity?: ClubCustomIdentity;
+  /** Primer DT elegido en la portada (ver `getInitialManagerCandidates`). Sin campo: el Equilibrado por defecto. */
+  initialManager?: InitialManagerCandidate;
 }
 
 /** Nombre, nombre corto, código y colores del club del usuario elegidos en la portada. */
@@ -273,6 +283,8 @@ export function createCareer(opts: CareerOptions): Game {
   u.balance = opts.balance ?? Math.round(TIERS[u.tier].annualRevenue * ECONOMY.startBalanceShare);
   u.approval = APPROVAL.start;
   u.manager.confidence = MANAGER.startConfidence;
+  // Primer DT elegido: reemplaza al por defecto sin consumir el azar de la partida.
+  if (opts.initialManager) u.manager = JSON.parse(JSON.stringify(opts.initialManager.manager)) as Manager;
   u.wageBudget = Math.round(weeklyWages(u) * ECONOMY.startWageBudgetUser);
   u.transferBudget = Math.round(Math.max(0, u.balance) * ECONOMY.startTransferShare);
   if (!g.options.userInCup) g.options.userInCup = false;
@@ -360,6 +372,14 @@ export function startSeason(g: Game): void {
   startContinental(g);
 }
 
+/** Duración y condición de un contrato de sponsor o de naming, sin repetir el monto anual (va aparte). */
+export function contractTerms(o: Contract): string {
+  if (o.kind === 'naming') return `Contrato por ${o.yearsLeft} años.`;
+  if (o.kind === 'high1') return `Contrato por ${o.yearsLeft} año: se renegocia el año que viene.`;
+  if (o.kind === 'fixed3') return `Contrato fijo por ${o.yearsLeft} años, pase lo que pase.`;
+  return `Contrato por ${o.yearsLeft} años, con premio por objetivo.`;
+}
+
 function userPreseason(g: Game, c: Club): void {
   if (!c.sponsor) {
     const offers = sponsorOffers(g.rng, c, c.expectedRank);
@@ -371,12 +391,8 @@ function userPreseason(g: Game, c: Club): void {
       options: offers.map((o, i) => ({
         id: String(i),
         label: o.name,
-        consequence:
-          o.kind === 'high1'
-            ? `${fmtMoney(o.annual)} por 1 año. Se renegocia el año que viene.`
-            : o.kind === 'fixed3'
-              ? `${fmtMoney(o.annual)} por año durante 3 años, pase lo que pase.`
-              : `${fmtMoney(o.annual)} por año (2 años) + ${fmtMoney(o.bonus)} si terminás ${o.target}° o mejor.`,
+        // Primero el monto (la tarjeta lo muestra aparte) y después la condición, en una frase sin montos repetidos.
+        consequence: `${fmtMoney(o.annual)} por año. ${contractTerms(o)}`,
       })),
       defaultOption: '1',
       expires: 1,
@@ -391,7 +407,7 @@ function userPreseason(g: Game, c: Club): void {
         title: 'Naming del estadio',
         body: `${offer.name} quiere ponerle nombre al estadio.`,
         options: [
-          { id: 'accept', label: 'Aceptar', consequence: `${fmtMoney(offer.annual)} por año durante ${offer.yearsLeft} años.` },
+          { id: 'accept', label: 'Aceptar', consequence: `${fmtMoney(offer.annual)} por año. ${contractTerms(offer)}` },
           { id: 'reject', label: 'Rechazar', consequence: 'El estadio conserva su nombre. Vuelve a ofrecerse la próxima temporada.' },
         ],
         defaultOption: 'accept',
@@ -427,7 +443,8 @@ function leagueEffects(g: Game, c: Club, gf: number, ga: number, home: boolean, 
     delta += p > 1 ? -(p - 1) * APPROVAL.priceAboveK : (1 - p) * APPROVAL.priceBelowK;
   }
   c.approval = clamp(c.approval + delta, 0, 100);
-  c.manager.confidence = clamp(c.manager.confidence + MANAGER.confidenceK * 0.5 * (pts - exp), 0, 100);
+  const dConf = MANAGER.confidenceK * 0.5 * (pts - exp);
+  c.manager.confidence = clamp(c.manager.confidence + (dConf < 0 ? dConf * (c.manager.patience ?? 1) : dConf), 0, 100);
   if (pts === 3) payWinBonus(c);
   c.boycottStreak = c.approval < APPROVAL.boycottLimit ? c.boycottStreak + 1 : 0;
   // La alerta de la Bandeja también queda en el historial de noticias (campana), al entrar en boicot.
@@ -671,7 +688,12 @@ function autoResolve(g: Game, filter: (d: Decision) => boolean): void {
 function windowsAndMarket(g: Game, u: Club): void {
   const w = g.week;
   if (w === CALENDAR.windows[0][0] || w === CALENDAR.windows[1][0]) {
-    generateProposals(g, u);
+    // Si el presidente no fijó el presupuesto de la ventana, rige el escalón estándar que la caja permite.
+    if (!activeWindowBudget(g, u)) {
+      const b = standardBudgetTier(g);
+      const n = applyWindowBudget(g, u, b, false);
+      addNews(g, `Presupuesto de la ventana: ${b} (estándar). El DT pidió ${n} ${n === 1 ? 'refuerzo' : 'refuerzos'}.`);
+    }
     for (const c of Object.values(g.clubs)) {
       const leaving = c.squad.filter((p) => p.wantsOut && !TIERS[c.tier].paidTransfers);
       for (const p of leaving) {
@@ -682,8 +704,9 @@ function windowsAndMarket(g: Game, u: Club): void {
       if (!(c.isUser && w === CALENDAR.windows[0][0])) ensureMinimumSquad(g, c);
     }
   }
-  if (inWindow(w)) generateBid(g, u);
+  // Primero la liquidación garantizada del sobredimensionado en venta; después las ofertas comunes.
   generateLiquidationBids(g, u);
+  if (inWindow(w)) generateBid(g, u);
 }
 
 export interface AdvanceOptions {
@@ -815,9 +838,14 @@ export function applyFfp(g: Game, c: Club): FfpVerdict | null {
 /**
  * Convergencia anual de la hinchada hacia el techo de la división de la temporada próxima:
  * 25 % si se queda, 45 % de golpe al ascender (euforia) y 50 % al descender (fuga del público casual).
+ * El precio de la entrada de la temporada (p) modula la tasa (PRICE_FAN_EFFECT): caro frena el crecimiento y acelera
+ * la caída; barato acompaña el crecimiento y amortigua la caída. Con precio justo no cambia nada.
  */
-export function convergeFanbase(fanbase: number, ceiling: number, nextTier: Tier, tier: Tier): number {
-  const rate = nextTier < tier ? ECONOMY.fanConvergencePromoted : nextTier > tier ? ECONOMY.fanConvergenceRelegated : ECONOMY.fanConvergence;
+export function convergeFanbase(fanbase: number, ceiling: number, nextTier: Tier, tier: Tier, p = 1): number {
+  const base = nextTier < tier ? ECONOMY.fanConvergencePromoted : nextTier > tier ? ECONOMY.fanConvergenceRelegated : ECONOMY.fanConvergence;
+  const view = (PRICE_PERCEPTION.find((x) => p <= x.max) ?? PRICE_PERCEPTION[PRICE_PERCEPTION.length - 1]).label;
+  const k = ceiling >= fanbase ? PRICE_FAN_EFFECT.growth[view] : PRICE_FAN_EFFECT.decline[view];
+  const rate = Math.min(1, base * k);
   return Math.round(fanbase + rate * (ceiling - fanbase));
 }
 
@@ -879,7 +907,7 @@ function beginClosing(g: Game, auto: boolean): void {
       1,
     );
     c.reputation = clamp(c.reputation + R.speed * (repTarget - c.reputation), 0, 1);
-    c.fanbase = convergeFanbase(c.fanbase, fanCeiling(m.next, c.reputation, c.stadium.comfort), m.next, c.tier);
+    c.fanbase = convergeFanbase(c.fanbase, fanCeiling(m.next, c.reputation, c.stadium.comfort), m.next, c.tier, c.pricing.p);
     const dt = c.manager;
     dt.confidence = clamp(dt.confidence + (c.expectedRank - m.position) * MANAGER.seasonConfidenceK + (m.promoted ? MANAGER.promotionConfidence : 0) - (m.relegated ? MANAGER.relegationConfidence : 0), 0, 100);
     if (m.promoted || m.position < c.expectedRank) {
@@ -1147,7 +1175,7 @@ export function confirmDirective(g: Game): ActionResult {
   return { ok: true, message: `Directiva confirmada: ${userClub(g).directive}.` };
 }
 
-export type SkipStop = 'proposal' | 'bid' | 'admin' | 'closing' | 'gameOver' | null;
+export type SkipStop = 'budget' | 'proposal' | 'bid' | 'admin' | 'closing' | 'gameOver' | null;
 
 /**
  * Avanza la pretemporada hasta la fecha 1. Se detiene (sin avanzar más) si hay pedidos del DT,
@@ -1161,7 +1189,9 @@ export function skipToMatchday1(g: Game): { reports: WeekReport[]; stoppedBy: Sk
       ? 'gameOver'
       : g.closing
         ? 'closing'
-        : g.decisions.some((d) => d.kind === 'proposal')
+        : windowBudgetPending(g)
+          ? 'budget'
+          : g.decisions.some((d) => d.kind === 'proposal')
           ? 'proposal'
           : g.decisions.some((d) => d.kind === 'bid')
             ? 'bid'
@@ -1220,6 +1250,8 @@ export function resolveDecision(g: Game, id: number, option: string): string {
 
 export function setPricing(g: Game, p: number, d?: number): ActionResult {
   const u = userClub(g);
+  // Precio congelado: una vez vendidos los abonos, entrada y descuento quedan fijos hasta la próxima pretemporada.
+  if (g.preseason.pricingDone) return { ok: false, message: 'Los precios quedan fijos hasta la próxima pretemporada.' };
   u.pricing.p = clampPrice(p);
   if (d !== undefined) {
     if (g.week !== 1) return { ok: false, message: 'El descuento de abonos solo se define en la pretemporada, antes de la semana 1.' };
@@ -1239,7 +1271,8 @@ export function setDirective(g: Game, directive: Directive): ActionResult {
 
 export function setBudgets(g: Game, transfer: number, wageWeekly: number): ActionResult {
   const u = userClub(g);
-  u.transferBudget = Math.max(0, Math.round(transfer));
+  // Con presupuesto de ventana (4 escalones) el techo de traspasos lo fija el escalón; acá solo se edita la masa salarial.
+  if (!u.windowBudget) u.transferBudget = Math.max(0, Math.round(transfer));
   u.wageBudget = Math.max(0, Math.round(wageWeekly));
   return { ok: true, message: 'Presupuestos actualizados.' };
 }

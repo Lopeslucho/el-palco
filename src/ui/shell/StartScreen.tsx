@@ -1,7 +1,21 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { LOWEST_TIER, TIERS, TIER_LIST, createCareer, fmtMoney, teamOvr, userClub, type ClubCustomIdentity, type Game, type Tier } from '../../engine';
+import {
+  LOWEST_TIER,
+  TIERS,
+  TIER_LIST,
+  createCareer,
+  fmtMoney,
+  initialManagerCandidatesOf,
+  teamOvr,
+  userClub,
+  type ClubCustomIdentity,
+  type Game,
+  type InitialManagerCandidate,
+  type Tier,
+} from '../../engine';
 import { Crest } from '../Crest';
 import { Btn, Stat, tint } from '../kit';
+import { ManagerPick } from './ManagerPick';
 import { PrimaryAction } from './PrimaryAction';
 import { CLUB_PALETTE, NAME_MAX, cleanName, deriveCode, deriveShort } from './clubIdentity';
 import { fmtInt } from './format';
@@ -18,9 +32,9 @@ const TIER_CHOICES: readonly Tier[] = [...TIER_LIST].sort((a, b) => b - a);
  * Crea la carrera. En la división más baja no se pasa `tier`, para respetar el plantel propio del club
  * sorteado (con `tier`, el motor le da el plantel promedio de esa división).
  */
-function newCareer(seed: number, tier: Tier, identity?: ClubCustomIdentity): Game {
+function newCareer(seed: number, tier: Tier, identity?: ClubCustomIdentity, initialManager?: InitialManagerCandidate): Game {
   const base = tier === LOWEST_TIER ? { seed } : { seed, tier };
-  return createCareer(identity ? { ...base, identity } : base);
+  return createCareer({ ...base, ...(identity ? { identity } : {}), ...(initialManager ? { initialManager } : {}) });
 }
 
 type Slot = 'primary' | 'secondary';
@@ -112,7 +126,9 @@ export function StartScreen({ onStart, toast }: { onStart: (g: Game) => void; to
   const [tier, setTier] = useState<Tier>(LOWEST_TIER);
   const [custom, setCustom] = useState<Custom>({});
   const [sheet, setSheet] = useState<Slot | null>(null);
+  const [pickingDt, setPickingDt] = useState(false);
   const preview = useMemo(() => newCareer(seed, tier), [seed, tier]);
+  const candidates = useMemo(() => initialManagerCandidatesOf(preview), [preview]);
   const club = userClub(preview);
 
   const nameEdited = custom.name !== undefined;
@@ -152,15 +168,20 @@ export function StartScreen({ onStart, toast }: { onStart: (g: Game) => void; to
     el.style.height = `${el.scrollHeight}px`;
   }, [nameValue, nameSize]);
 
+  const shell = 'mx-auto flex min-h-[100vh] supports-[height:100dvh]:min-h-dvh w-full max-w-[480px] flex-col justify-center gap-3 overflow-x-hidden bg-bg px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(16px,env(safe-area-inset-top))] text-ink tabular-nums';
+  // Luz de estadio teñida con el color elegido: cambia en vivo al tocar la paleta.
+  const bg = { backgroundImage: `radial-gradient(130% 55% at 50% 0%, ${tint(primary, 0.24)}, transparent 70%)` };
+
+  if (pickingDt)
+    return (
+      <main className={shell} style={bg}>
+        <ManagerPick candidates={candidates} onBack={() => setPickingDt(false)} onPick={(c) => onStart(newCareer(seed, tier, identity, c))} />
+      </main>
+    );
+
   return (
     <>
-      <main
-        className="stagger mx-auto flex min-h-[100vh] supports-[height:100dvh]:min-h-dvh w-full max-w-[480px] flex-col justify-center gap-3 overflow-x-hidden bg-bg px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(16px,env(safe-area-inset-top))] text-ink tabular-nums"
-        style={{
-          // Luz de estadio teñida con el color elegido: cambia en vivo al tocar la paleta.
-          backgroundImage: `radial-gradient(130% 55% at 50% 0%, ${tint(primary, 0.24)}, transparent 70%)`,
-        }}
-      >
+      <main className={`stagger ${shell}`} style={bg}>
         <div>
           <p className="label tracking-[0.24em]">Simulador de presidencia</p>
           <h1 className="whitespace-nowrap bg-gradient-to-b from-ink to-mute bg-clip-text pb-1 font-display text-[clamp(2.5rem,13vw,3.25rem)] font-extrabold uppercase leading-[0.9] tracking-tight text-transparent">
@@ -249,7 +270,7 @@ export function StartScreen({ onStart, toast }: { onStart: (g: Game) => void; to
           </div>
         </fieldset>
 
-        <PrimaryAction tall onClick={() => onStart(newCareer(seed, tier, identity))}>
+        <PrimaryAction tall onClick={() => setPickingDt(true)}>
           Empezar con {name}
         </PrimaryAction>
 

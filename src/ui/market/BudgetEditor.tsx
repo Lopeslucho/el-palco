@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TIERS, TRANSFERS, fmtMoney, setBudgets, wageRoom, weeklyWages, type Club } from '../../engine';
+import { TRANSFERS, fmtMoney, userClub, setBudgets, wageRoom, weeklyWages, type Club } from '../../engine';
 import { Btn, Card, Stat, type Act, type Say } from '../kit';
 import { Change } from '../squad/PlayerActions';
 
@@ -48,31 +48,27 @@ function BudgetField({ label, value, unit, onChange }: { label: string; value: n
 }
 
 /**
- * Editor de presupuestos: guía los pedidos del DT (setBudgets). Dos pasos sin scroll: editar los topes y revisar
- * los cambios (antes → después) antes de confirmar. La caja no se repite: ya está en la barra superior.
+ * Editor del tope de sueldos (setBudgets). El techo de traspasos y primas ya no se edita acá: lo fija el presupuesto
+ * de la ventana (4 escalones) al abrir cada ventana. Dos pasos sin scroll: editar y revisar (antes → después).
  */
 export function BudgetEditor({ club, act, say }: { club: Club; act: Act; say: Say }) {
-  const [transfer, setTransfer] = useState(club.transferBudget);
   const [wage, setWage] = useState(club.wageBudget);
   const [confirm, setConfirm] = useState(false);
   const wages = weeklyWages(club);
-  const changed = transfer !== club.transferBudget || wage !== club.wageBudget;
+  const changed = wage !== club.wageBudget;
   const roomNow = wageRoom(club);
   const roomNext = wageRoom({ ...club, wageBudget: wage });
-  const paid = TIERS[club.tier].paidTransfers;
 
   if (confirm && changed) {
     return (
-      <Card title="Revisar presupuestos">
+      <Card title="Revisar tope de sueldos">
         <ul className="animate-enter-up text-sm">
-          {transfer !== club.transferBudget && <Change label="Traspasos y primas" from={fmtMoney(club.transferBudget)} to={fmtMoney(transfer)} />}
-          {wage !== club.wageBudget && <Change label="Tope de sueldos" from={fmtMoney(club.wageBudget)} to={fmtMoney(wage)} />}
+          <Change label="Tope de sueldos" from={fmtMoney(club.wageBudget)} to={fmtMoney(wage)} />
           <Change label="Margen salarial" from={fmtMoney(roomNow)} to={fmtMoney(roomNext)} />
         </ul>
         {roomNext <= 0 && <p className="mt-2 text-xs font-semibold text-warn">Sin margen salarial: el DT no puede pedir refuerzos que cobren sueldo.</p>}
-        {transfer > club.balance && <p className="mt-2 text-xs font-semibold text-warn">Supera la caja actual: cada fichaje igual debe respetar el tope de deuda.</p>}
         <p className="mt-2 text-xs leading-snug text-mute">
-          No mueve dinero: son los topes con los que el DT arma sus pedidos. Un solo fichaje no puede llevarse más del {Math.round(TRANSFERS.maxWageShare * 100)} % del tope de
+          No mueve dinero: es el tope con el que el DT arma sus pedidos. Un solo fichaje no puede llevarse más del {Math.round(TRANSFERS.maxWageShare * 100)} % del tope de
           sueldos.
         </p>
         <div className="mt-3 grid grid-cols-2 gap-2">
@@ -82,7 +78,7 @@ export function BudgetEditor({ club, act, say }: { club: Club; act: Act; say: Sa
           <Btn
             tone="primary"
             onClick={() => {
-              say(act((g) => setBudgets(g, transfer, wage).message));
+              say(act((g) => setBudgets(g, userClub(g).transferBudget, wage).message));
               setConfirm(false);
             }}
           >
@@ -94,25 +90,15 @@ export function BudgetEditor({ club, act, say }: { club: Club; act: Act; say: Sa
   }
 
   return (
-    <Card title="Presupuestos">
+    <Card title="Tope de sueldos">
       <div className="mb-3 grid grid-cols-2 gap-2">
         <Stat label="Masa salarial" value={`${fmtMoney(wages)}/sem`} />
         <Stat label="Margen" value={`${fmtMoney(roomNow)}/sem`} tone={roomNow < 0 ? 'bad' : undefined} />
       </div>
-      <div className="space-y-3">
-        <BudgetField label="Traspasos y primas" value={transfer} onChange={setTransfer} />
-        <BudgetField label="Tope de sueldos" value={wage} unit="/sem" onChange={setWage} />
-      </div>
-      {!paid && <p className="mt-2 text-xs leading-snug text-mute">En esta división no hay traspasos pagos: el presupuesto de traspasos queda para cuando ascienda el club.</p>}
+      <BudgetField label="Tope de sueldos" value={wage} unit="/sem" onChange={setWage} />
+      <p className="mt-2 text-xs leading-snug text-mute">El techo de traspasos y primas lo fija el presupuesto de la ventana, al abrir cada ventana.</p>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <Btn
-          tone="ghost"
-          disabled={!changed}
-          onClick={() => {
-            setTransfer(club.transferBudget);
-            setWage(club.wageBudget);
-          }}
-        >
+        <Btn tone="ghost" disabled={!changed} onClick={() => setWage(club.wageBudget)}>
           Deshacer
         </Btn>
         <Btn tone="primary" disabled={!changed} onClick={() => setConfirm(true)}>

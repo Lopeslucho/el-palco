@@ -3,6 +3,7 @@ import {
   APPROVAL_BANDS,
   CALENDAR,
   ECONOMY,
+  MANAGER,
   SOUL,
   TIERS,
   type ApprovalBand,
@@ -195,8 +196,17 @@ export function infraWeekly(club: Club): number {
   // Sin tope: un estadio sobredimensionado paga su mantenimiento real aunque el club baje de división.
   const ratio = club.stadium.capacity / stdCapacity(club.tier);
   const cap = ECONOMY.infraFixed + (1 - ECONOMY.infraFixed) * ratio;
-  return t.weeklyInfraStaff * comfort * cap * (1 + club.stadium.academy * ECONOMY.infraAcademy);
+  return t.weeklyInfraStaff * comfort * cap * (1 + club.stadium.academy * ECONOMY.infraAcademy) + managerWageExtra(club);
 }
+
+/** Sueldo estándar semanal del DT en una división (ya incluido en infraestructura y staff). */
+export const stdManagerWage = (tier: Tier): number => TIERS[tier].weeklyInfraStaff * MANAGER.wageShareOfStaff;
+
+/** Sueldo semanal del DT del club: estándar, salvo el primer DT elegido con otro perfil. */
+export const managerWage = (club: Club): number => stdManagerWage(club.tier) * (club.manager.wageFactor ?? 1);
+
+/** Diferencia semanal del sueldo del DT contra el estándar (positiva = gasto extra; negativa = ahorro). */
+export const managerWageExtra = (club: Club): number => managerWage(club) - stdManagerWage(club.tier);
 
 export const debtCap = (tier: Tier): number => TIERS[tier].annualRevenue * ECONOMY.debtCapRatio;
 

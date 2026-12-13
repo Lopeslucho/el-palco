@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { CALENDAR, loansOut, userClub } from '../../engine';
+import { CALENDAR, TIERS, activeWindowBudget, fmtMoney, loansOut, userClub, windowBudgetPending } from '../../engine';
 import { JumpTile, Screen, type TabProps } from '../kit';
 import { BudgetEditor } from '../market/BudgetEditor';
-import { DirectiveSelector } from '../market/DirectiveSelector';
 import { MarketStrip } from '../market/MarketStrip';
 import { RecordsCard } from '../market/RecordsCard';
 import { TransferListCard } from '../market/TransferListCard';
@@ -30,8 +29,9 @@ function EmptyState({ icon, title, children }: { icon: ReactNode; title: string;
 }
 
 /**
- * Pestaña Mercado (100 % principal-agente, 0 scroll): franja de ventana y presupuestos, directiva y 2×2 de saltos a
- * pedidos del DT, ofertas recibidas, salidas (en venta y cedidos) y presupuestos. El presidente nunca ficha directo.
+ * Pestaña Mercado (100 % principal-agente, 0 scroll): franja con lo que queda del presupuesto de la ventana y 2×2
+ * de saltos a pedidos del DT (con la elección del presupuesto al abrir la ventana), ofertas recibidas, salidas
+ * (en venta y cedidos) y sueldos y récords. El presidente nunca ficha directo.
  */
 export function MarketTab({ game, act, say, goTo }: TabProps) {
   const club = userClub(game);
@@ -41,20 +41,22 @@ export function MarketTab({ game, act, say, goTo }: TabProps) {
   const bids = game.decisions.filter((d) => d.kind === 'bid').length;
   const listed = club.squad.filter((p) => p.transferListed && !p.loanFrom).length;
   const loaned = loansOut(club).length;
+  const pending = windowBudgetPending(game);
+  const wb = activeWindowBudget(game, club);
+  const paid = TIERS[club.tier].paidTransfers;
   return (
     <>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 tabular-nums">
         <MarketStrip game={game} club={club} />
-        <DirectiveSelector game={game} club={club} act={act} say={say} />
         <div className="stagger grid grid-cols-2 gap-2 [&>*]:flex [&>*>button]:w-full">
           <div>
             <JumpTile
               title="Pedidos del DT"
-              value={proposals > 0 ? plural(proposals, 'pedido', 'pedidos') : 'Sin pedidos'}
-              sub={proposals > 0 ? 'Aprobar o vetar' : 'Llegan en ventana'}
-              tone={proposals > 0 ? 'warn' : undefined}
-              badge={proposals}
-              onClick={() => setSub(proposals > 0 ? 'proposals' : 'noProposals')}
+              value={pending ? 'Elegí presupuesto' : proposals > 0 ? plural(proposals, 'pedido', 'pedidos') : 'Sin pedidos'}
+              sub={pending ? 'Abre la ventana' : proposals > 0 ? 'Aprobar o vetar' : wb ? `Presupuesto ${wb.tier}` : 'Llegan en ventana'}
+              tone={pending || proposals > 0 ? 'warn' : undefined}
+              badge={proposals + (pending ? 1 : 0)}
+              onClick={() => setSub(pending || proposals > 0 ? 'proposals' : 'noProposals')}
             />
           </div>
           <div>
@@ -71,7 +73,7 @@ export function MarketTab({ game, act, say, goTo }: TabProps) {
             <JumpTile title="Salidas" value={`${listed} en venta`} sub={plural(loaned, 'cedido', 'cedidos')} onClick={() => setSub('listed')} />
           </div>
           <div>
-            <JumpTile title="Presupuestos" value="Topes del DT" sub="y récords del club" onClick={() => setSub('budgets')} />
+            <JumpTile title="Sueldos" value="Tope del DT" sub="y récords del club" onClick={() => setSub('budgets')} />
           </div>
         </div>
       </div>
@@ -97,7 +99,9 @@ export function MarketTab({ game, act, say, goTo }: TabProps) {
               </>
             }
           >
-            El DT propone de 1 a 3 refuerzos al abrir cada ventana (semanas {WINDOWS}), según la directiva.
+            {wb
+              ? `Presupuesto ${wb.tier} en esta ventana${paid ? `: quedan ${fmtMoney(club.transferBudget)} para traspasos y primas` : ''}.`
+              : `Al abrir cada ventana (semanas ${WINDOWS}) elegís el presupuesto y el DT arma sus pedidos.`}
           </EmptyState>
         </Screen>
       ) : sub === 'noBids' ? (
@@ -122,8 +126,8 @@ export function MarketTab({ game, act, say, goTo }: TabProps) {
         </Screen>
       )}
       {sub === 'budgets' && (
-        <Screen title="Presupuestos y récords" onBack={back} backLabel="Mercado">
-          <BudgetEditor key={`${club.transferBudget}:${club.wageBudget}`} club={club} act={act} say={say} />
+        <Screen title="Sueldos y récords" onBack={back} backLabel="Mercado">
+          <BudgetEditor key={club.wageBudget} club={club} act={act} say={say} />
           <RecordsCard club={club} />
         </Screen>
       )}

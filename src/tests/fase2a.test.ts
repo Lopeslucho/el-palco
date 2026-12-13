@@ -38,7 +38,9 @@ import {
   renewExpired,
   renewManager,
   resolveDecision,
+  setWindowBudget,
   skipToMatchday1,
+  standardBudgetTier,
   startContinental,
   userClub,
   type Club,
@@ -349,12 +351,18 @@ describe('Invariante 12 (g) — pretemporada', () => {
     expect(confirmPricing(g).ok).toBe(false);
   });
 
-  it('skipToMatchday1 se frena en pedidos del DT y ofertas, y llega a la fecha 1', () => {
+  it('skipToMatchday1 se frena en el presupuesto de la ventana, pedidos del DT y ofertas, y llega a la fecha 1', () => {
     const g = createCareer({ seed: 12, tier: 4 });
     let stops = 0;
     let res = skipToMatchday1(g);
     while (res.stoppedBy !== null && stops++ < 10) {
-      expect(['proposal', 'bid', 'admin']).toContain(res.stoppedBy);
+      expect(['budget', 'proposal', 'bid', 'admin']).toContain(res.stoppedBy);
+      // Presupuesto de la ventana: el presidente fija el escalón estándar y el DT arma sus pedidos.
+      if (res.stoppedBy === 'budget') {
+        // El flujo de la UI pide primero precios y abonos, después el escalón.
+        if (!g.preseason.pricingDone) expect(confirmPricing(g).ok).toBe(true);
+        expect(setWindowBudget(g, standardBudgetTier(g)).ok).toBe(true);
+      }
       expect(g.week).toBeLessThanOrEqual(CALENDAR.leagueStart);
       decideAll(g);
       if (res.stoppedBy === 'admin') break;

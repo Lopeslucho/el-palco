@@ -175,6 +175,23 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Plantel:** encabezados que ordenan por Pos táctico, Edad, OVR y Sueldo.
 - **Tests:** 77 de 77 (9 nuevos de cesiones), 13 de 13 invariantes.
 
-## 13. Próximos pasos
+## 13. Primer DT y pantallas de Pendientes — publicado
+
+- **Primer DT:** al empezar se elige entre 3 candidatos sin prima: Austero (más barato y paciente, nivel más bajo), Equilibrado (el DT de siempre) y Exigente (mejor y más caro, pierde la confianza rápido). El sueldo pega en el gasto semanal real.
+- **Pendientes:** tarjeta y botones en un solo bloque; el aviso de urgencia dentro de la tarjeta; sin la etiqueta repetida.
+- **Sponsors:** cada oferta muestra su duración y su premio. Antes, el contrato fijo de 3 años mostraba solo el monto anual: la frase con la condición se borraba porque repetía el monto.
+- **Auditoría (Fase A):** antes el DT no tenía sueldo propio: estaba incluido en infraestructura y staff. Ahora el estándar es el 20 % de ese rubro y solo la diferencia de cada perfil se suma al gasto semanal. En N6: Austero £84/sem (£4.368/año), Equilibrado £140/sem (£7.280/año), Exigente £252/sem (£13.104/año), +£5.824/año frente al estándar (≈4,9 % del ingreso de N6). En 120 carreras simuladas de 3 temporadas en N6: ningún Game Over por administración con el Exigente; la caja mínima media queda positiva. Confianza inicial ajustada a 65 (Austero) y 55 (Exigente) para que el Exigente no arranque al borde del umbral de 35.
+- **Tests:** 87 de 87 (10 nuevos), 13 de 13 invariantes.
+
+## 14. Taquilla y presupuesto del DT (Fase B) — en revisión
+
+- **Auditoría del doble conteo:** el motor no cuenta dos veces a los abonados. La entrada suelta se cobra solo a los que no tienen abono; el consumo y los palcos, a todos. La cifra "Taquilla/partido" de la UI sumaba el consumo y por eso parecía duplicada.
+- **Precio congelado:** entrada y descuento se eligen una vez en la Sem 1 ("Fijar precios y vender abonos") y quedan fijos hasta la próxima pretemporada.
+- **Taquilla:** caja de abonos de hoy, demanda, percepción de la hinchada y 3 escenarios de ocupación (Mala campaña / Mitad de tabla / Pelea arriba), con "100 % · Llena" si la demanda supera la capacidad.
+- **Presupuesto de la ventana:** Austeridad, Bajo, Medio o Alto al abrir cada ventana; el DT arma sus pedidos al instante y el techo es real. Reemplaza a la Directiva en la UI.
+- **Ajustes de la revisión:** la Sem 1 pide sponsor y precios antes del presupuesto; Alto bajó de 35 % a 22 % del ingreso anual; el margen de sueldos de cada escalón se ancla en la masa de referencia (no se compone y Austeridad no sube sueldos); el precio de la entrada frena o empuja el crecimiento de la hinchada; en N6–N5 la lista muestra pedidos y masa salarial en vez de £0.
+- **Tests:** 102 de 102 (15 nuevos), 13 de 13 invariantes. Invariante 7: caída de puntos 39,1 % (umbral 12 %).
+
+## 15. Próximos pasos
 
 - Ajustes de balance o UX según la auditoría de Gemini.
