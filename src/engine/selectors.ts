@@ -293,7 +293,7 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
       case 'sponsor': {
         const s = d.offers[Number(o.id)];
         if (s) c.annual = s.annual;
-        c.reaction = s?.kind === 'objective' ? `Premio de ${Math.round(s.bonus)} si terminás ${s.target}° o mejor.` : '';
+        c.reaction = s?.kind === 'objective' ? `Premio de ${Math.round(s.bonus)} por temporada si terminás ${s.target}° o mejor.` : '';
         return c;
       }
       case 'naming':

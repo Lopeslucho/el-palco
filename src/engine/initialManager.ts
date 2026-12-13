@@ -1,0 +1,88 @@
+/**
+ * Primer DT de la carrera (Día 0, sin prima): 3 candidatos con un dilema real de costo y beneficio.
+ * - Austero: un escalón por debajo en C/M/S, sueldo más bajo y más paciencia.
+ * - Equilibrado: exactamente el DT por defecto de la partida (mismo nombre, atributos y sueldo estándar).
+ * - Exigente: un escalón por encima, sueldo notablemente más alto y menos paciencia.
+ * Puro y determinístico: Austero y Exigente salen de una semilla propia (partida + club); no consume `g.rng`.
+ */
+import { managerWage, stdManagerWage } from './economy';
+import { personName } from './players';
+import { createRng, hashSeed, int, pick, range } from './rng';
+import { createCareer, type CareerOptions } from './season';
+import { MANAGER, type Tier } from './tiers.config';
+import type { Game, Manager, Style } from './types';
+import { userClub } from './util';
+
+export type InitialManagerProfile = 'Austero' | 'Equilibrado' | 'Exigente';
+
+export interface InitialManagerCandidate {
+  profile: InitialManagerProfile;
+  manager: Manager;
+  /** Sueldo semanal exacto (£/sem). */
+  wage: number;
+  /** Diferencia semanal contra el sueldo estándar de la división (negativa = ahorro). */
+  wageDelta: number;
+  /** Nivel: promedio de coaching, manejo de grupo y scouting. */
+  rating: number;
+}
+
+export const INITIAL_MANAGER_PROFILES: readonly InitialManagerProfile[] = ['Austero', 'Equilibrado', 'Exigente'];
+const STYLES: readonly Style[] = ['Posesión', 'Mixto', 'Directo'];
+
+export const managerRating = (m: Pick<Manager, 'C' | 'M' | 'S'>): number => Math.round((m.C + m.M + m.S) / 3);
+
+const clampAttr = (v: number): number => Math.max(1, Math.min(99, Math.round(v)));
+
+/** Variante un escalón por debajo o por encima del DT base, con nombre, edad y estilo propios. */
+function variant(base: Manager, profile: InitialManagerProfile, seed: number): Manager {
+  const cfg = MANAGER.initial[profile];
+  const rng = createRng(hashSeed(seed, 'dt-inicial', profile));
+  const shift = (v: number) => clampAttr(v + cfg.step + range(rng, -2, 2));
+  let C = shift(base.C);
+  let M = shift(base.M);
+  let S = shift(base.S);
+  // El escalón manda: si un tope (1 o 99) borra la diferencia, se corre el atributo con más lugar.
+  const want = managerRating(base) + Math.sign(cfg.step) * 3;
+  for (let i = 0; i < 12 && (cfg.step > 0 ? managerRating({ C, M, S }) < want : managerRating({ C, M, S }) > want); i++) {
+    const d = Math.sign(cfg.step);
+    if (clampAttr(C + d) !== C) C += d;
+    else if (clampAttr(M + d) !== M) M += d;
+    else if (clampAttr(S + d) !== S) S += d;
+    else break;
+  }
+  const veteran = profile === 'Austero';
+  return {
+    name: personName(rng),
+    age: veteran ? int(rng, 48, 64) : int(rng, 36, 50),
+    C,
+    M,
+    S,
+    pot: Math.min(99, Math.max(C, M, S) + int(rng, veteran ? 4 : 10, veteran ? 14 : 28)),
+    style: pick(rng, STYLES),
+    confidence: cfg.confidence,
+    lastCourseSeason: 0,
+    styleAdaptLeft: 0,
+    years: MANAGER.contractYears,
+    wageFactor: cfg.wage,
+    patience: cfg.patience,
+  };
+}
+
+function candidate(profile: InitialManagerProfile, manager: Manager, tier: Tier): InitialManagerCandidate {
+  const wage = managerWage({ tier, manager } as Parameters<typeof managerWage>[0]);
+  return { profile, manager, wage, wageDelta: wage - stdManagerWage(tier), rating: managerRating(manager) };
+}
+
+/** Los 3 candidatos a partir de la partida ya creada (sin `initialManager`): el Equilibrado es su DT. */
+export function initialManagerCandidatesOf(g: Game): InitialManagerCandidate[] {
+  const u = userClub(g);
+  const base = JSON.parse(JSON.stringify(u.manager)) as Manager;
+  const seed = hashSeed(g.seed, u.id);
+  return INITIAL_MANAGER_PROFILES.map((p) => candidate(p, p === 'Equilibrado' ? base : variant(base, p, seed), u.tier));
+}
+
+/** Los 3 candidatos para esas opciones de carrera (misma división, semilla y club). Puro. */
+export function getInitialManagerCandidates(opts: CareerOptions): InitialManagerCandidate[] {
+  const { initialManager: _ignored, ...rest } = opts;
+  return initialManagerCandidatesOf(createCareer(rest));
+}

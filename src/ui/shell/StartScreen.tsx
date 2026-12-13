@@ -1,7 +1,21 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { LOWEST_TIER, TIERS, TIER_LIST, createCareer, fmtMoney, teamOvr, userClub, type ClubCustomIdentity, type Game, type Tier } from '../../engine';
+import {
+  LOWEST_TIER,
+  TIERS,
+  TIER_LIST,
+  createCareer,
+  fmtMoney,
+  initialManagerCandidatesOf,
+  teamOvr,
+  userClub,
+  type ClubCustomIdentity,
+  type Game,
+  type InitialManagerCandidate,
+  type Tier,
+} from '../../engine';
 import { Crest } from '../Crest';
 import { Btn, Stat, tint } from '../kit';
+import { ManagerPick } from './ManagerPick';
 import { CLUB_PALETTE, NAME_MAX, cleanName, deriveCode, deriveShort } from './clubIdentity';
 import { fmtInt } from './format';
 
@@ -17,9 +31,9 @@ const TIER_CHOICES: readonly Tier[] = [...TIER_LIST].sort((a, b) => b - a);
  * Crea la carrera. En la división más baja no se pasa `tier`, para respetar el plantel propio del club
  * sorteado (con `tier`, el motor le da el plantel promedio de esa división).
  */
-function newCareer(seed: number, tier: Tier, identity?: ClubCustomIdentity): Game {
+function newCareer(seed: number, tier: Tier, identity?: ClubCustomIdentity, initialManager?: InitialManagerCandidate): Game {
   const base = tier === LOWEST_TIER ? { seed } : { seed, tier };
-  return createCareer(identity ? { ...base, identity } : base);
+  return createCareer({ ...base, ...(identity ? { identity } : {}), ...(initialManager ? { initialManager } : {}) });
 }
 
 type Slot = 'primary' | 'secondary';
@@ -109,7 +123,9 @@ export function StartScreen({ onStart, toast }: { onStart: (g: Game) => void; to
   const [tier, setTier] = useState<Tier>(LOWEST_TIER);
   const [custom, setCustom] = useState<Custom>({});
   const [sheet, setSheet] = useState<Slot | null>(null);
+  const [pickingDt, setPickingDt] = useState(false);
   const preview = useMemo(() => newCareer(seed, tier), [seed, tier]);
+  const candidates = useMemo(() => initialManagerCandidatesOf(preview), [preview]);
   const club = userClub(preview);
 
   const nameEdited = custom.name !== undefined;
@@ -148,6 +164,16 @@ export function StartScreen({ onStart, toast }: { onStart: (g: Game) => void; to
     el.style.height = 'auto';
     el.style.height = `${el.scrollHeight}px`;
   }, [nameValue, nameSize]);
+
+  const shell = 'mx-auto flex min-h-[100vh] supports-[height:100dvh]:min-h-dvh w-full max-w-[480px] flex-col justify-center gap-3 overflow-x-hidden bg-[#121212] px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(16px,env(safe-area-inset-top))] text-[#F5F5F7] tabular-nums';
+  const bg = { backgroundImage: `linear-gradient(180deg, ${tint(primary, 0.18)}, transparent 320px)` };
+
+  if (pickingDt)
+    return (
+      <main className={shell} style={bg}>
+        <ManagerPick candidates={candidates} onBack={() => setPickingDt(false)} onPick={(c) => onStart(newCareer(seed, tier, identity, c))} />
+      </main>
+    );
 
   return (
     <main
@@ -240,7 +266,7 @@ export function StartScreen({ onStart, toast }: { onStart: (g: Game) => void; to
         </div>
       </fieldset>
 
-      <Btn tone="primary" full onClick={() => onStart(newCareer(seed, tier, identity))}>
+      <Btn tone="primary" full onClick={() => setPickingDt(true)}>
         <span className="block truncate">Empezar con {name}</span>
       </Btn>
 
