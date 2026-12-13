@@ -714,7 +714,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
     options: [
       opt('A', 'Subirle el sueldo ahora', 0, 'wages', ['Referente conforme', 'Masa salarial en alza', 'Precedente en el vestuario'], { wageRaise: 0.12, playerMorale: 8, squadMorale: -1 }),
       opt('B', 'Pedirle que espere a la renovación', 0, 'wages', ['Caja intacta', 'Referente dolido', 'Puede pedir irse'], { playerMorale: -7, wantsOutChance: 0.12 }),
-      opt('C', 'Premio extra por los objetivos', 0.004, 'bonuses', ['Gesto sin tocar el sueldo', 'Gasto único', 'Otros pedirán lo mismo'], { playerMorale: 3, squadMorale: -1 }),
+      opt('C', 'Premio extra por los objetivos', 0.004, 'bonuses', ['Gesto sin tocar el sueldo', 'Gasto único', 'El DT no fue consultado'], { playerMorale: 3, confidence: -2 }),
     ],
   },
   {
