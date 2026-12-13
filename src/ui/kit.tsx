@@ -98,7 +98,7 @@ export function useMatchSpeed(): [MatchSpeed, (s: MatchSpeed) => void] {
 
 export function tint(hex: string, alpha: number): string {
   const n = Number.parseInt(hex.replace('#', ''), 16);
-  if (Number.isNaN(n)) return `rgba(56, 189, 248, ${alpha})`;
+  if (Number.isNaN(n)) return `rgba(96, 165, 250, ${alpha})`;
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
 
