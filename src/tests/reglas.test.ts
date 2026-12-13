@@ -166,8 +166,10 @@ describe('(c) Convergencia asimétrica de la hinchada', () => {
 
 describe('(d) Paracaídas de deuda acotado', () => {
   it('una sola temporada a −50 % del ingreso de la nueva división; después, −35 %', () => {
-    const g = createCareer({ seed: 15 });
+    // El usuario arranca en N4 para que ningún descenso suyo corte la partida antes del segundo cierre.
+    const g = createCareer({ seed: 15, tier: 4 });
     advanceSeason(g);
+    expect(g.gameOver).toBeFalsy();
     const dropped = Object.values(g.clubs).filter((c) => c.parachute !== null);
     expect(dropped.length).toBeGreaterThan(0);
     for (const c of dropped) {
@@ -177,6 +179,7 @@ describe('(d) Paracaídas de deuda acotado', () => {
     log(`(d) ${dropped.length} descendidos con paracaídas; ej. ${dropped[0]?.name}: tope −${Math.round(clubDebtCap(dropped[0] as Club))}`);
     const ids = new Set(dropped.map((c) => c.id));
     advanceSeason(g);
+    expect(g.gameOver).toBeFalsy();
     for (const c of Object.values(g.clubs)) {
       if (!ids.has(c.id) || c.parachute !== null) continue;
       expect(clubDebtCap(c)).toBeCloseTo(TIERS[c.tier].annualRevenue * ECONOMY.debtCapRatio, 6);

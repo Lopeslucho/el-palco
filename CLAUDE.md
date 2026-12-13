@@ -336,3 +336,23 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - **Pedido del DT (`pedidoDt.ts`):** cabecera "El DT pide traer a préstamo a / fichar libre a / comprar a"; "Agente libre + prima" solo con prima > 0; en cesiones "Cargo £0" + sueldo semanal real.
 - **Sugerencia de salida (`EXIT_SUGGESTION`):** máximo 1 por ventana, solo con motivo real (plantel ≥ 24 contando pedidos → suplente más flojo; juvenil ≤ 21 con +5 de potencial y sin minutos → cesión; suplente con sueldo ≥ 1,3 × `W_ref` → transferibles). Opciones: "Poner en transferibles" (`setTransferListed`) o "Buscar cesión" (`setLoanListed`, solo marca), y "Mantener en el plantel" (−2 de confianza solo con 25/25). Nunca vende ni cede; vence al cerrar la ventana; no es un pedido ni usa presupuesto.
 - **Pulido:** coma decimal única (`fmtDecimal`); montos exactos en contratos, pedidos, toasts y Noticias; abreviatura de división (`VISUAL_POLISH.tierShortName`) y `FitText` en Club y Portada; pastilla del selector segmentado con `ResizeObserver`; sin inicial + apellido repetido en un plantel; el club del usuario arranca con 2–3 arqueros (la IA conserva su generación para no mover el balance).
+
+## Reglas del Bloque 2 (lesiones y estadio)
+
+- **Lesiones (`INJURIES`):** simétricas para todos los clubes. Por jugador del XI y partido: `base × edad × (1 + 0,2 × fatiga) × riesgo del césped del local × entrenamiento (C del DT)`. Edad: ≤23 ×0,85, 31–33 ×1,4, 34+ ×1,75. En cancha neutral el césped no cuenta. Duración ponderada: ~75 % leves (1–3 sem), ~20 % medias (4–6), ~5 % graves (8–16). Meta: 4–7 por plantel en 38 fechas (medido 5,3).
+  - **Azar propio:** cada tirada usa `createRng(hashSeed(seed, 'lesion', temporada, semana, club, jugador, partidos))`. Nunca consume `g.rng`: agregar o cambiar lesiones no mueve partidos, mercado ni creación de carrera.
+  - El lesionado no entra al XI ni al banco. DT, IA y selectores planifican con `plannedXI` (bajas de hasta 7 semanas cuentan como disponibles); los partidos usan `bestXI`. El receso cura 8 semanas.
+  - **Arquero de emergencia:** si no hay ningún ARQ sano, `bestXI` usa un juvenil sintético (id −1, OVR mínimo de la división − 6, sueldo 0) que no entra al plantel. Un partido o una simulación nunca se traban.
+- **Césped (`PITCH`):** arranca en 60 %, cada partido de local no neutral lo gasta 3 puntos. Cuidado semanal:
+  - Reducido: −1,875 % de infraestructura y staff (N4 −£300/sem), recupera 0,4 puntos/sem.
+  - Estándar: costo £0 (economía previa), recupera 1,4 puntos/sem **solo hasta un techo de 70 %** (si el campo está más alto, no lo recorta). La IA siempre lo usa: en 19 temporadas queda entre ~42 % y 70 % en N6–N1, sin resiembras obligatorias.
+  - Intensivo: +3,125 % (N4 +£500/sem), recupera 2,2 puntos/sem hasta 100 %.
+  - Resiembra voluntaria: 1,2 % del ingreso anual (N6 £1.440, N4 £30.000), +35 puntos, tope 90 %.
+  - En el piso (10 %) la liga obliga a resembrar a 1,5× (N6 £2.160, N4 £45.000), chequeado tras los partidos y antes de recuperar. Aviso único en Noticias al bajar del 20 %.
+  - Localía: completa desde 35 %; debajo baja lineal hasta la mitad en el 10 %.
+  - Reducido nunca sale gratis: reponer con resiembras lo que deja de recuperar cuesta más que lo que ahorra (N4: £15.600 de ahorro vs £44.571). Mejor césped = menos lesiones de local.
+- **Gastronomía y tienda (`VENUES`):** nivel 0 = economía previa. Inversión única + gasto fijo semanal (OpEx) fijado al construir y sumado a infraestructura. La IA no construye. Cerrar no reintegra la inversión.
+  - Gastronomía: +12 % del consumo por nivel. En N6 da pérdida neta; recupero ≈ 2,4 temporadas en N4.
+  - Tienda: +40 % de camisetas por nivel (sigue a hinchada, división y figuras). Recupero 3–3,4 temporadas de N4 para arriba; en N6–N5 no se paga.
+- **UI:** Estadio y obras en grilla 2×2 sin scroll (Estadio → Tribunas/Césped; Comercial → Comodidad y palcos/Gastronomía/Tienda), con costo, OpEx, neto y recupero exactos antes de confirmar. Lesionados con semanas en Plantel (lista, ficha y Alertas) y en Noticias; alerta "Sin arquero sano".
+- **Partidas viejas:** `migrateGame` valida y recorta césped, cuidado y niveles; los campos faltantes quedan en el valor base.

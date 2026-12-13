@@ -263,12 +263,22 @@ export interface Loan {
   weeksLeft: number;
 }
 
-export type WorkKind = 'capacity' | 'comfort' | 'academy';
+export type WorkKind = 'capacity' | 'comfort' | 'academy' | 'catering' | 'shop';
 export interface Work {
   kind: WorkKind;
   weeksLeft: number;
   cost: number;
   amount: number;
+  /** Gastronomía y tienda: OpEx semanal del nivel que se suma al terminar. */
+  opex?: number;
+}
+
+export type PitchCare = 'reducido' | 'estandar' | 'intensivo';
+export type VenueKind = 'catering' | 'shop';
+/** Gastronomía o tienda: nivel (0–3) y OpEx semanal fijo acumulado. */
+export interface Venue {
+  level: number;
+  opex: number;
 }
 
 export interface Stadium {
@@ -276,6 +286,16 @@ export interface Stadium {
   comfort: number;
   academy: number;
   works: Work[];
+  /** Estado del césped (0–1). Partidas viejas: sin campo = `PITCH.start`. */
+  pitch?: number;
+  /** Cuidado del césped (partidas viejas: estándar). */
+  pitchCare?: PitchCare;
+  /** Ya se avisó que el césped bajó de `PITCH.warnBelow` (se limpia al volver a subir). */
+  pitchLow?: boolean;
+  /** Gastronomía / cantina (solo el usuario; ausente = nivel 0). */
+  catering?: Venue;
+  /** Tienda / merchandising (solo el usuario; ausente = nivel 0). */
+  shop?: Venue;
 }
 
 export type LedgerKey =

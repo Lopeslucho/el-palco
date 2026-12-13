@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { APPROVAL, approvalBand, getUrgentDecisions, userClub, type Game, type NewsItem, type UrgentItem, type Urgency } from '../../engine';
+import { APPROVAL, approvalBand, emergencyKeeper, getUrgentDecisions, userClub, type Game, type NewsItem, type UrgentItem, type Urgency } from '../../engine';
 import { Empty, Screen } from '../kit';
 import { ResultLine, lastUserResults } from '../club/LastResult';
 
@@ -75,6 +75,31 @@ export function newsAlerts(game: Game): UrgentItem[] {
       detail: `Asistencia, abonos y sponsors se derrumban. Si siguen ${left} fecha${left === 1 ? '' : 's'} así, el DT renuncia y los 2 mejores piden irse.`,
       weeksLeft: null,
       urgency: 'alta',
+    });
+  }
+  // Sin arquero sano: ataja un juvenil de emergencia (no es decisión; el partido se juega igual).
+  if (!club.squad.some((p) => p.pos === 'POR' && p.injury <= 0)) {
+    out.push({
+      kind: 'squad',
+      title: 'Sin arquero sano',
+      detail: `Ataja un juvenil de emergencia (OVR ${emergencyKeeper(club).ovr}) hasta que vuelva un arquero.`,
+      weeksLeft: null,
+      urgency: 'media',
+    });
+  }
+  // Lesionados: no son decisiones (no suman insignias), pero se ven acá con sus semanas de baja.
+  const injured = club.squad.filter((p) => p.injury > 0).sort((a, b) => b.injury - a.injury);
+  if (injured.length > 0) {
+    const list = injured
+      .slice(0, 3)
+      .map((p) => `${p.name} (${p.injury} sem)`)
+      .join(', ');
+    out.push({
+      kind: 'squad',
+      title: injured.length === 1 ? '1 lesionado' : `${injured.length} lesionados`,
+      detail: `${list}${injured.length > 3 ? ` y ${injured.length - 3} más` : ''}. No pueden jugar ni ir al banco.`,
+      weeksLeft: null,
+      urgency: 'baja',
     });
   }
   return out;

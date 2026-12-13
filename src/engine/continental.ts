@@ -5,7 +5,7 @@
 import { int, pick, poisson, range } from './rng';
 import { APPROVAL_BANDS, CONTINENTAL, MATCH } from './tiers.config';
 import type { Club, ContinentalTie, Game, WeekReport } from './types';
-import { credit } from './economy';
+import { credit, pitchWear } from './economy';
 import { finishUserMatch, injurySnapshot, rivalSide, timelineSide } from './timeline';
 import { aftermath, lambdas, penaltyShootout, sideFactors, toBars } from './match';
 import { bestXI, xiMorale } from './players';
@@ -96,7 +96,10 @@ export function playContinentalRound(g: Game, report: WeekReport): void {
     // Jugar suma desgaste: −0,5 de físico en la fecha de liga de esta misma semana.
     c.fatigue = Math.min(-MATCH.physical.min, c.fatigue + CONTINENTAL.fatigue);
     const before = c.isUser ? injurySnapshot(xi) : null;
-    const scorers = aftermath(g, c, xi, gf, ga, 'Continental');
+    // Césped: solo cuenta (y se gasta) el propio estadio cuando se juega de local; en cancha ajena o neutral, factor 1.
+    const venue = home && !neutral ? c : null;
+    const scorers = aftermath(g, c, xi, gf, ga, 'Continental', venue);
+    if (venue) pitchWear(venue);
     if (before) {
       // Línea de tiempo (sub-semilla aislada) y estadísticas de carrera del usuario.
       const me = timelineSide(c, xi, scorers, before);

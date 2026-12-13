@@ -3,14 +3,17 @@ import {
   APPROVAL_BANDS,
   CALENDAR,
   ECONOMY,
+  INJURIES,
   MANAGER,
+  PITCH,
   SEASON_TICKET_CURVE,
   SOUL,
   TIERS,
+  VENUES,
   type ApprovalBand,
   type Tier,
 } from './tiers.config';
-import type { Club, Contract, Ledger, LedgerKey } from './types';
+import type { Club, Contract, Ledger, LedgerKey, PitchCare, VenueKind } from './types';
 import { weeklyWages } from './players';
 import { roundMoney } from './valuation';
 
@@ -161,7 +164,7 @@ export function matchIncome(club: Club, att: Attendance): GateIncome {
   return {
     ...att,
     gate: att.walkups * ticketPrice(club),
-    hospitality: att.attendance * consumptionPerHead(club.tier, club.stadium.comfort) * (1 + (club.consumptionBoost ?? 0)),
+    hospitality: att.attendance * consumptionPerHead(club.tier, club.stadium.comfort) * (1 + (club.consumptionBoost ?? 0)) * venueFactor(club, 'catering'),
   };
 }
 
@@ -195,8 +198,125 @@ export function merchAnnual(club: Club): number {
     (club.fanbase / t.avgAttendance) *
     approvalBand(club.approval).merch *
     repFactor(club.reputation) *
-    idolMerchFactor(club)
+    idolMerchFactor(club) *
+    venueFactor(club, 'shop')
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* Bloque 2: césped, gastronomía y tienda                              */
+/* ------------------------------------------------------------------ */
+/** Estado del césped (0–1). Partidas viejas: el estándar. */
+export const pitchOf = (club: Club): number => club.stadium.pitch ?? PITCH.start;
+export const pitchCareOf = (club: Club): PitchCare => club.stadium.pitchCare ?? 'estandar';
+
+/** Costo semanal extra (o ahorro, negativo) del cuidado del césped frente al estándar incluido en infraestructura. */
+export const pitchCareWeekly = (club: Club, care: PitchCare = pitchCareOf(club)): number => TIERS[club.tier].weeklyInfraStaff * PITCH.care[care].cost;
+
+/** Recuperación semanal del césped (y desgaste de un partido de local). Valores siempre dentro de [min, max]. */
+export function pitchRecover(club: Club, weeks = 1): void {
+  const care = PITCH.care[pitchCareOf(club)];
+  const now = pitchOf(club);
+  // Cada cuidado recupera hasta su techo; si el campo ya está arriba (resiembra, intensivo), no lo recorta.
+  if (now < care.cap) club.stadium.pitch = Math.min(care.cap, now + care.recovery * weeks);
+}
+export function pitchWear(club: Club): void {
+  club.stadium.pitch = Math.max(PITCH.min, pitchOf(club) - PITCH.wearPerHomeMatch);
+}
+
+/** Resiembra: costo exacto y estado del césped después. */
+export function reseedQuote(club: Club): { cost: number; after: number; available: boolean } {
+  const now = pitchOf(club);
+  const after = Math.max(now, Math.min(PITCH.reseed.cap, now + PITCH.reseed.gain));
+  return { cost: roundMoney(TIERS[club.tier].annualRevenue * PITCH.reseed.cost), after, available: after > now + 1e-9 };
+}
+
+/** Resiembra obligatoria al tocar el piso: `forcedReseedMult` veces el precio normal. */
+export function forcedReseedCost(club: Club): number {
+  return roundMoney(TIERS[club.tier].annualRevenue * PITCH.reseed.cost * PITCH.forcedReseedMult);
+}
+
+/** Factor sobre la localía: 1 desde `homeFull`, baja lineal hasta `homeMinFactor` con el césped en el piso. */
+export function pitchHomeFactor(club: Club, pitch: number = pitchOf(club)): number {
+  const t = (pitch - PITCH.min) / (PITCH.homeFull - PITCH.min);
+  return Math.min(1, Math.max(PITCH.homeMinFactor, PITCH.homeMinFactor + (1 - PITCH.homeMinFactor) * t));
+}
+
+/** Factor de riesgo de lesión que pone el césped a quienes juegan en este estadio (1 = estado de referencia). */
+export const pitchRiskFactor = (club: Club, pitch: number = pitchOf(club)): number =>
+  Math.max(0.2, 1 + INJURIES.pitchK * (INJURIES.pitchRef - pitch));
+
+/** Cambio neto del césped cada dos semanas (un partido de local) con un cuidado dado: positivo mejora. */
+export const pitchTrend = (care: PitchCare): number => 2 * PITCH.care[care].recovery - PITCH.wearPerHomeMatch;
+
+export const venueOf = (club: Club, kind: VenueKind): { level: number; opex: number } => club.stadium[kind] ?? { level: 0, opex: 0 };
+
+/** Multiplicador del ingreso base del rubro (consumo por asistente o camisetas) por el nivel construido. */
+export const venueFactor = (club: Club, kind: VenueKind): number => 1 + venueOf(club, kind).level * VENUES[kind].uplift;
+
+/** Ingreso base anual del rubro en la división (ancla de inversión y OpEx): gastronomía o camisetas estándar. */
+export function venueTierBase(tier: Tier, kind: VenueKind): number {
+  const t = TIERS[tier];
+  return kind === 'catering' ? t.avgAttendance * t.consumption * CALENDAR.homeGames : t.nonGateBlock * ECONOMY.merchShare;
+}
+
+/** OpEx semanal fijo de un nivel nuevo construido en esta división. */
+export const venueLevelOpex = (tier: Tier, kind: VenueKind): number =>
+  VENUES[kind].opexFixed + (VENUES[kind].opexShare * venueTierBase(tier, kind)) / CALENDAR.weeks;
+
+/** Inversión de un nivel nuevo en esta división. */
+export const venueLevelCost = (tier: Tier, kind: VenueKind): number => roundMoney(VENUES[kind].investShare * venueTierBase(tier, kind));
+
+/** OpEx semanal total de gastronomía y tienda (se debita con infraestructura). */
+export const venuesOpex = (club: Club): number => venueOf(club, 'catering').opex + venueOf(club, 'shop').opex;
+
+/** Proyección exacta de gastronomía o tienda al público y la hinchada de hoy (temporada = 19 partidos de local / 52 semanas). */
+export interface VenueProjection {
+  kind: VenueKind;
+  level: number;
+  levels: number;
+  /** Inversión del próximo nivel (se paga al iniciar la obra). */
+  cost: number;
+  /** OpEx semanal fijo que suma el próximo nivel. */
+  opexWeekly: number;
+  /** Ingreso extra por temporada que suma el próximo nivel. */
+  extraSeason: number;
+  /** Neto por temporada del próximo nivel (extra − OpEx). */
+  netSeason: number;
+  /** Temporadas para recuperar la inversión; null si el neto no es positivo (da pérdida). */
+  paybackSeasons: number | null;
+  /** Lo ya construido: ingreso extra y OpEx por temporada frente al nivel base. */
+  builtExtraSeason: number;
+  builtOpexSeason: number;
+  available: boolean;
+}
+
+function venueExtra(club: Club, kind: VenueKind, from: number, to: number): number {
+  const at = (level: number): Club => ({ ...club, stadium: { ...club.stadium, [kind]: { level, opex: 0 } } });
+  if (kind === 'shop') return merchAnnual(at(to)) - merchAnnual(at(from));
+  const att = leagueAttendance(club);
+  return (matchIncome(at(to), att).hospitality - matchIncome(at(from), att).hospitality) * CALENDAR.homeGames;
+}
+
+export function venueProjection(club: Club, kind: VenueKind): VenueProjection {
+  const q = worksQuote(club, kind);
+  const v = venueOf(club, kind);
+  const extraSeason = venueExtra(club, kind, v.level, v.level + 1);
+  const opexWeekly = q.opex ?? 0;
+  const netSeason = extraSeason - opexWeekly * CALENDAR.weeks;
+  return {
+    kind,
+    level: v.level,
+    levels: VENUES[kind].levels,
+    cost: q.cost,
+    opexWeekly,
+    extraSeason,
+    netSeason,
+    paybackSeasons: netSeason > 0 ? q.cost / netSeason : null,
+    builtExtraSeason: venueExtra(club, kind, 0, v.level),
+    builtOpexSeason: v.opex * CALENDAR.weeks,
+    available: q.available,
+  };
 }
 
 /** Fase 3: +10 % de venta de camisetas por ídolo activo, con tope de +25 %. */
@@ -246,7 +366,12 @@ export function infraWeekly(club: Club): number {
   // Sin tope: un estadio sobredimensionado paga su mantenimiento real aunque el club baje de división.
   const ratio = club.stadium.capacity / stdCapacity(club.tier);
   const cap = ECONOMY.infraFixed + (1 - ECONOMY.infraFixed) * ratio;
-  return t.weeklyInfraStaff * comfort * cap * (1 + club.stadium.academy * ECONOMY.infraAcademy) + managerWageExtra(club);
+  return (
+    t.weeklyInfraStaff * comfort * cap * (1 + club.stadium.academy * ECONOMY.infraAcademy) +
+    managerWageExtra(club) +
+    pitchCareWeekly(club) +
+    venuesOpex(club)
+  );
 }
 
 /** Sueldo estándar semanal del DT en una división (ya incluido en infraestructura y staff). */
@@ -269,11 +394,13 @@ export function clubDebtCap(club: Club): number {
 /* Obras                                                               */
 /* ------------------------------------------------------------------ */
 export interface WorksQuote {
-  kind: 'capacity' | 'comfort' | 'academy';
+  kind: 'capacity' | 'comfort' | 'academy' | VenueKind;
   cost: number;
   weeks: number;
   amount: number;
   available: boolean;
+  /** Gastronomía y tienda: OpEx semanal fijo que suma el nivel nuevo. */
+  opex?: number;
 }
 
 export function worksQuote(club: Club, kind: WorksQuote['kind']): WorksQuote {
@@ -286,6 +413,11 @@ export function worksQuote(club: Club, kind: WorksQuote['kind']): WorksQuote {
   }
   if (kind === 'comfort') {
     return { kind, cost: roundMoney(rev * W.comfort.cost), weeks: W.comfort.weeks, amount: W.comfort.step, available: club.stadium.comfort < 1 - 1e-9 };
+  }
+  if (kind === 'catering' || kind === 'shop') {
+    const v = venueOf(club, kind);
+    const building = club.stadium.works.filter((w) => w.kind === kind).length;
+    return { kind, cost: venueLevelCost(club.tier, kind), weeks: VENUES[kind].weeks, amount: 1, available: v.level + building < VENUES[kind].levels, opex: venueLevelOpex(club.tier, kind) };
   }
   return { kind, cost: roundMoney(rev * W.academy.cost), weeks: W.academy.weeks, amount: 1, available: club.stadium.academy < W.academy.max };
 }

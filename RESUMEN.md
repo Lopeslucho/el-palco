@@ -203,6 +203,18 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Pulido:** coma decimal, montos exactos, nombres largos sin recortes, sin nombres repetidos, 2–3 arqueros iniciales.
 - **Tests:** 151 de 151 (50 nuevos; saqué un borrador de medición que solo imprimía datos, sin verificar nada), 13 de 13 invariantes.
 
-## 16. Próximos pasos
+## 16. Lesiones, césped, gastronomía y tienda (Bloque 2)
+
+- **Lesiones:** iguales para todos los clubes, ~5,3 por plantel y temporada (75 % leves, 20 % medias, 5 % graves). Suben con la edad (31+), la carga de partidos y el césped gastado; bajan con un buen DT. Usan un azar propio, así no cambian partidos ni mercado.
+- **Arquero de emergencia:** si no queda ningún arquero sano, ataja un juvenil con OVR bajo. El partido nunca se traba.
+- **Césped:** se gasta en cada partido de local; el cuidado semanal y la resiembra lo recuperan y bajan las lesiones de local.
+  - Estándar no cuesta nada y recupera hasta 70 %; intensivo cuesta más y sube hasta 100 %; reducido ahorra pero hunde el campo.
+  - Resembrar suma 35 puntos (N4 £30.000). Si el campo llega al 10 %, la liga obliga a resembrar a 1,5× (N4 £45.000), y debajo del 35 % baja la ventaja de local.
+  - En N4, jugar en reducido pierde entre £29.000 y £52.000 por temporada frente a estándar, resiembre o no.
+- **Gastronomía y tienda:** inversión más gasto fijo semanal. En N6 pierden plata; desde N4 se recuperan en 2,4 (gastronomía) y 3–3,4 temporadas (tienda).
+- **Estadio y obras:** grilla 2×2 sin scroll con submenús Estadio (Tribunas, Césped) y Comercial (Comodidad y palcos, Gastronomía, Tienda).
+- **Tests:** test de eventos de partido encadena hasta 5 carreras para revisar 100 partidos; 16 tests nuevos del Bloque 2; 167 de 167 en total, 13 de 13 invariantes.
+
+## 17. Próximos pasos
 
 - Ajustes de balance o UX según la auditoría de Gemini.

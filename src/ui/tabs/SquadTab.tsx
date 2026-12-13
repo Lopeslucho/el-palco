@@ -11,7 +11,7 @@ import { DecisionFlow } from '../decisions/DecisionFlow';
 type RenewalDecision = Extract<Decision, { kind: 'renewal' }>;
 type Filter = 'all' | Pos | 'alerts';
 
-const alert = (p: Player): boolean => !p.loanFrom && (p.years <= 1 || p.underpaid);
+const alert = (p: Player): boolean => p.injury > 0 || (!p.loanFrom && (p.years <= 1 || p.underpaid));
 
 type SortKey = 'pos' | 'age' | 'ovr' | 'wage';
 interface Sort {
@@ -149,7 +149,7 @@ export function SquadTab({ game, act, say }: TabProps) {
         <div key={filter} className="surface stagger mb-3 divide-y divide-line/50 overflow-hidden rounded-2xl">
           {visible.length === 0 ? (
             <div className="px-3">
-              <Empty>{filter === 'alerts' ? 'Nadie con contrato por vencer ni mal pago.' : 'Sin jugadores en el puesto.'}</Empty>
+              <Empty>{filter === 'alerts' ? 'Nadie lesionado, con contrato por vencer ni mal pago.' : 'Sin jugadores en el puesto.'}</Empty>
             </div>
           ) : (
             visible.map((p) => (

@@ -2,7 +2,7 @@ import { int, range } from './rng';
 import { AI, CALENDAR, ECONOMY, PLAYERS, TIERS, tierMid } from './tiers.config';
 import type { AiProfile, Club, Game, Player, Pos } from './types';
 import { credit, debit, infraWeekly, projectAnnual, severanceCost, sponsorOffers, namingOffer, worksQuote } from './economy';
-import { bestXI, makePlayer, POSITIONS, randomAge, weeklyWages } from './players';
+import { plannedXI, makePlayer, POSITIONS, randomAge, weeklyWages } from './players';
 import { playerValue, reserveOvr, wRef } from './valuation';
 
 const EXPECTED_BONUS = 1 + PLAYERS.winBonusShare * 0.37;
@@ -87,7 +87,7 @@ function sellOversized(g: Game, club: Club, WT: number, T: number): void {
   const over = club.squad.filter((p) => !p.loanFrom && p.ovr > max).sort((a, b) => b.wage - a.wage);
   for (const p of over) {
     if (weeklyWages(club) <= WT * AI.overTolerance) break;
-    const starter = new Set(bestXI(club).map((x) => x.player?.id)).has(p.id);
+    const starter = new Set(plannedXI(club).map((x) => x.player?.id)).has(p.id);
     dropPlayer(club, p);
     sign(g, club, p.pos, (starter ? T : reserveOvr(T)) + range(g.rng, -1.5, 1), !starter);
   }
@@ -114,7 +114,7 @@ export function ensureMinimumSquad(g: Game, club: Club, T?: number): void {
 export function aiManageSquad(g: Game, club: Club, maxChanges: number = AI.maxChanges): void {
   if (club.isUser) return;
   // Igual que el usuario: un titular que cobra menos del 70 % de W_ref exige mejora (la IA la concede).
-  const xiIds = new Set(bestXI(club).map((x) => x.player?.id));
+  const xiIds = new Set(plannedXI(club).map((x) => x.player?.id));
   for (const p of club.squad) {
     if (!p.loanFrom && xiIds.has(p.id) && p.wage < wRef(p.ovr) * PLAYERS.morale.underpaidRatio) p.wage = Math.round(wRef(p.ovr));
   }
@@ -134,7 +134,7 @@ export function aiManageSquad(g: Game, club: Club, maxChanges: number = AI.maxCh
   }
   // Sobre el tope: vender caros y reemplazar por más baratos.
   while (weeklyWages(club) > WT * AI.overTolerance && changes < maxChanges) {
-    const xiIds = new Set(bestXI(club).map((x) => x.player?.id));
+    const xiIds = new Set(plannedXI(club).map((x) => x.player?.id));
     const pricey = [...club.squad]
       .filter((p) => !p.loanFrom)
       .sort((a, b) => b.wage - wRef(xiIds.has(b.id) ? T : R) - (a.wage - wRef(xiIds.has(a.id) ? T : R)))[0];
@@ -147,7 +147,7 @@ export function aiManageSquad(g: Game, club: Club, maxChanges: number = AI.maxCh
   // Bajo el tope: mejorar el titular más flojo (no con sanción FFP grave: gasto neto <= £0).
   const ffpBlocked = club.ffpRestrictionSeason !== null && club.ffpRestrictionSeason >= g.season;
   while (!ffpBlocked && weeklyWages(club) < WT * AI.underTolerance && changes < maxChanges) {
-    const xi = bestXI(club);
+    const xi = plannedXI(club);
     const weakest = [...xi].sort((a, b) => a.eff - b.eff)[0];
     if (!weakest || weakest.eff >= T - 1) break;
     const p = sign(g, club, weakest.pos, T + range(g.rng, -1, 1.5), false);

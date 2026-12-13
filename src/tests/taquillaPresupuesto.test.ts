@@ -28,7 +28,7 @@ import {
   type Game,
   type Tier,
 } from '../engine';
-import { botSeason, fairWithPricing } from './bots';
+import { botWeek as botSeasonWeek, fairWithPricing } from './bots';
 
 const log = (s: string): void => console.log(s);
 const proposals = (g: Game) => g.decisions.flatMap((d) => (d.kind === 'proposal' ? [d] : []));
@@ -299,17 +299,33 @@ describe('Fase B2 — orden de la Sem 1, techo Alto y efecto del precio en la hi
     log(`(B2 hinchada) crece +${grow(0.7)}/+${grow(1)}/+${grow(1.2)}/+${grow(1.5)} · cae −${fall(0.7)}/−${fall(1)}/−${fall(1.2)}/−${fall(1.5)}`);
   });
 
-  it('una temporada completa con entrada abusiva deja menos hinchada que a precio justo', () => {
-    for (const seed of [1, 2, 3]) {
-      const run = (p: number) => {
-        const g = createCareer({ seed, tier: 4 });
-        botSeason(g, fairWithPricing(p, 0.1));
-        return userClub(g).fanbase;
-      };
-      const fair = run(1);
-      const abusive = run(1.5);
-      log(`(B2 hinchada) seed ${seed}: justa ${fair} vs abusiva ${abusive}`);
-      expect(abusive).toBeLessThan(fair);
+  it('cierre de temporada a igualdad de puesto y resultados: Muy barata > Justa > Cara > Abusiva al crecer y al caer', () => {
+    // Una temporada real hasta la última semana; después, el mismo estado clonado con 4 precios y 2 hinchadas de partida.
+    const g = createCareer({ seed: 2, tier: 4 });
+    const bot = fairWithPricing(1, 0.1);
+    while (g.week < CALENDAR.playoffFinal) botSeasonWeek(g, bot);
+    const prices = [0.7, 1, 1.2, 1.5] as const;
+    for (const scenario of ['crece', 'cae'] as const) {
+      const out = prices.map((p) => {
+        const c = structuredClone(g);
+        const u = userClub(c);
+        u.pricing.p = p;
+        u.fanbase = scenario === 'crece' ? 1_500 : 9_000;
+        const s0 = c.season;
+        while (c.season === s0) advanceWeek(c, { auto: true });
+        const h = c.history.at(-1)!;
+        return { p, label: pricePerception(p), fanbase: userClub(c).fanbase, position: h.position, points: h.points, rep: userClub(c).reputation };
+      });
+      log(`(B2 hinchada, ${scenario}) ${out.map((o) => `${o.label} ${o.fanbase}`).join(' · ')} · puesto ${out[0]!.position}`);
+      expect(out.map((o) => o.label)).toEqual(['Muy barata', 'Justa', 'Cara', 'Abusiva']);
+      for (const o of out) {
+        expect(o.position).toBe(out[0]!.position);
+        expect(o.points).toBe(out[0]!.points);
+        expect(o.rep).toBe(out[0]!.rep);
+      }
+      if (scenario === 'crece') expect(out[0]!.fanbase).toBeGreaterThan(1_500);
+      else expect(out[0]!.fanbase).toBeLessThan(9_000);
+      for (let k = 1; k < out.length; k++) expect(out[k]!.fanbase).toBeLessThan(out[k - 1]!.fanbase);
     }
   });
 });

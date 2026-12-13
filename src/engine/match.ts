@@ -1,7 +1,8 @@
-import { chance, next, poisson, weighted, type RngState } from './rng';
-import { MATCH } from './tiers.config';
+import { chance, createRng, hashSeed, next, poisson, weighted, type RngState } from './rng';
+import { INJURIES, MATCH } from './tiers.config';
 import type { Bars, Club, Comp, Game, MatchResult, Player, Result, SideFactors, Style } from './types';
-import { approvalBand } from './economy';
+import { approvalBand, pitchHomeFactor, pitchRiskFactor } from './economy';
+import { addNews } from './util';
 import { bestXI, xiMorale, xiOvr, type XISlot } from './players';
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
@@ -43,7 +44,7 @@ export function sideFactors(club: Club, xi: XISlot[], opts: { home: boolean; neu
     moral: moraleDelta(xiMorale(xi)),
     form: formDelta(club.form),
     tactic: tacticDelta(club, opts.opponent),
-    home: opts.home && !opts.neutral ? approvalBand(club.approval).home : 0,
+    home: opts.home && !opts.neutral ? approvalBand(club.approval).home * pitchHomeFactor(club) : 0,
     physical: physicalDelta(club),
   };
 }
@@ -163,11 +164,28 @@ export function simulateMatch(g: Game, home: Club, away: Club, ctx: MatchContext
 
 const SCORER_W = { POR: 0.02, DEF: 0.6, MED: 2, DEL: 4 } as const;
 
+/** Factor de edad del riesgo de lesión (31+ sube). */
+export function injuryAgeFactor(age: number): number {
+  for (const [max, f] of INJURIES.age) if (age <= max) return f;
+  return (INJURIES.age[INJURIES.age.length - 1] as readonly [number, number])[1];
+}
+
+/**
+ * Probabilidad de lesión de un titular en un partido (todos los clubes por igual): base × edad × carga (fatiga del
+ * club) × césped del estadio (`venue`; cancha neutral = 1) × entrenamiento (coaching del DT).
+ */
+export function injuryChance(club: Club, p: Player, venue: Club | null): number {
+  const load = 1 + INJURIES.fatigueK * club.fatigue;
+  const pitch = venue ? pitchRiskFactor(venue) : 1;
+  const training = 1 - (INJURIES.trainingK * (club.manager.C - 50)) / 49;
+  return INJURIES.base * injuryAgeFactor(p.age) * load * pitch * training;
+}
+
 /**
  * Efectos posteriores: forma, apariciones, goles, lesiones, adaptación y fatiga.
- * Devuelve los goleadores en el orden en que se eligieron (uno por gol), sin consumir números extra del RNG.
+ * Devuelve los goleadores en el orden en que se eligieron (uno por gol). Las lesiones usan un azar derivado propio.
  */
-export function aftermath(g: Game, club: Club, xi: XISlot[], gf: number, ga: number, comp: Comp): Player[] {
+export function aftermath(g: Game, club: Club, xi: XISlot[], gf: number, ga: number, comp: Comp, venue: Club | null = null): Player[] {
   const res: Result = gf > ga ? 'G' : gf < ga ? 'P' : 'E';
   if (comp === 'Liga') {
     club.form.push(res);
@@ -186,7 +204,16 @@ export function aftermath(g: Game, club: Club, xi: XISlot[], gf: number, ga: num
     scorers.push(s);
   }
   for (const p of players) {
-    if (next(g.rng) < MATCH.injuryChance) p.injury = weighted(g.rng, MATCH.injuryWeeks);
+    if (p.id < 0) continue; // el juvenil de emergencia no es del plantel
+    // Azar propio de lesiones, derivado de (semilla, temporada, semana, club, jugador, partido del jugador): no toca
+    // g.rng, así agregar o calibrar lesiones nunca corre la secuencia de partidos, mercado ni creación de carrera.
+    // `apps` (ya sumado) distingue dos partidos de la misma semana (semifinal y final de copa).
+    const r = createRng(hashSeed(g.seed, 'lesion', g.season, g.week, club.id, p.id, p.apps));
+    if (next(r) >= injuryChance(club, p, venue)) continue;
+    const weeks = weighted(r, INJURIES.weeks);
+    // +1: la semana en curso se descuenta al cerrarla, así se pierde exactamente `weeks` semanas.
+    p.injury = Math.max(p.injury, weeks + 1);
+    if (club.isUser && p.id >= 0) addNews(g, `${p.name} se lesionó${comp === 'Liga' ? '' : ` (${comp})`}: ${weeks} ${weeks === 1 ? 'semana' : 'semanas'} de baja.`);
   }
   // El desgaste continental se aplica aparte (exactamente CONTINENTAL.fatigue).
   if (comp !== 'Liga' && comp !== 'Continental') club.fatigue = Math.min(-MATCH.physical.min, club.fatigue + MATCH.physical.cupFatigue);
