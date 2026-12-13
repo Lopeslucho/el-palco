@@ -5,7 +5,7 @@ import { confidenceQual, toneText } from '../squad/helpers';
 const DIRECTIVES: readonly Directive[] = ['Formar y Vender', 'Equilibrado', 'Ganar Ya'];
 
 const DIRECTIVE_TEXT: Record<Directive, string> = {
-  'Formar y Vender': 'El DT busca juveniles con potencial para desarrollar y vender. En divisiones con traspasos no pide agentes libres.',
+  'Formar y Vender': 'El DT busca juveniles para desarrollar y vender. Con traspasos pagos, no pide libres.',
   Equilibrado: 'El DT equilibra mejora inmediata, potencial y precio.',
   'Ganar Ya': 'El DT busca la mayor mejora inmediata, con jugadores hechos.',
 };
@@ -27,19 +27,26 @@ export function DirectiveSelector({ game, club, act, say }: { game: Game; club: 
         return r.message;
       }),
     );
+  const idx = Math.max(0, DIRECTIVES.indexOf(club.directive));
   return (
-    <section className="min-w-0 rounded-xl border border-line bg-card p-2" aria-label="Directiva de mercado">
-      <div className="mb-1.5 flex min-w-0 items-center justify-between gap-2 px-1">
-        <h2 className="truncate text-[11px] font-semibold uppercase tracking-wider text-mute">Directiva de mercado</h2>
+    <section className="surface min-w-0 animate-enter-up rounded-2xl p-3 [animation-delay:60ms]" aria-label="Directiva de mercado">
+      <div className="mb-2 flex min-w-0 items-center justify-between gap-2">
+        <h2 className="label truncate">Directiva de mercado</h2>
         {pending ? (
           <Pill tone="warn">Sin confirmar</Pill>
         ) : (
           <span className="shrink-0 text-[11px] text-mute">
-            Confianza <b className={toneText[conf.tone ?? 'none']}>{conf.label.toLowerCase()}</b>
+            Confianza del DT <b className={toneText[conf.tone ?? 'none']}>{conf.label.toLowerCase()}</b>
           </span>
         )}
       </div>
-      <div className="grid grid-cols-3 gap-1 rounded-lg bg-bg p-1" role="radiogroup" aria-label="Directiva de mercado">
+      <div className="relative grid grid-cols-3 gap-1 rounded-xl bg-bg/70 p-1 ring-1 ring-inset ring-line/70" role="radiogroup" aria-label="Directiva de mercado">
+        {/* Indicador que se desliza a la opción activa. */}
+        <span
+          aria-hidden
+          className="absolute inset-y-1 left-1 rounded-lg bg-accent/15 ring-1 ring-inset ring-accent/55 transition-transform duration-300 ease-out-soft"
+          style={{ width: 'calc((100% - 1rem) / 3)', transform: `translateX(calc(${idx} * (100% + 0.25rem)))` }}
+        />
         {DIRECTIVES.map((d) => {
           const on = club.directive === d;
           const dis = d === 'Ganar Ya' && locked && !on;
@@ -52,14 +59,28 @@ export function DirectiveSelector({ game, club, act, say }: { game: Game; club: 
               aria-label={dis ? `${d} (bloqueada: falta confianza del DT)` : d}
               disabled={dis}
               onClick={() => (pending && on ? say(act((g) => confirmDirective(g).message)) : !on && choose(d))}
-              className={`min-h-[44px] rounded-md px-1 text-xs font-semibold leading-tight disabled:opacity-50 ${on ? 'bg-ink text-bg' : 'text-mute'}`}
+              className={`relative min-h-[44px] rounded-lg px-1 text-xs font-bold leading-tight disabled:opacity-45 ${on ? 'text-accent' : 'text-mute active:text-ink'}`}
             >
-              {dis ? `${d} (bloq.)` : d}
+              <span className="inline-flex items-center justify-center gap-1">
+                {dis && <LockIcon />}
+                {d}
+              </span>
             </button>
           );
         })}
       </div>
-      <p className="mt-1.5 line-clamp-2 px-1 text-xs text-mute">{DIRECTIVE_TEXT[club.directive]}</p>
+      <p key={club.directive} className="mt-2 line-clamp-2 animate-enter text-xs leading-snug text-mute">
+        {DIRECTIVE_TEXT[club.directive]}
+      </p>
     </section>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
   );
 }
