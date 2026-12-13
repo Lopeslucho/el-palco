@@ -12,6 +12,7 @@ import {
   elasticity,
   fanCeiling,
   leagueAttendance,
+  leagueDemand,
   matchIncome,
   repFactor,
   seasonTicketHolders,
@@ -250,9 +251,7 @@ export function getOccupancyScenarios(g: Game, p?: number, d?: number): Occupanc
     const sc = OCCUPANCY_SCENARIOS[key];
     const club: Club = { ...sim, approval: sc.approval, seasonTickets: holders };
     const att = leagueAttendance(club);
-    const band = approvalBand(sc.approval);
-    const demand = club.fanbase * elasticity(pricing.p) * band.attendance;
-    const full = Math.max(demand, holders) >= cap;
+    const full = Math.max(leagueDemand(club), holders) >= cap;
     return { key, label: sc.label, occupancy: full ? 1 : Math.min(1, att.attendance / cap), full, attendance: Math.min(att.attendance, cap) };
   });
 }

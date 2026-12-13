@@ -138,7 +138,10 @@ export const ECONOMY = {
   priceMax: 1.5,
   discountMin: 0,
   discountMax: 0.25,
-  /** Proporción de la hinchada que saca abono a precio de referencia. */
+  /**
+   * Cuota de abonos: con el abono estándar (entrada de referencia y 10 % de descuento) saca abono
+   * 0,40 × E(0,90) = 41,4 % de la hinchada. Lejos del estándar manda la curva propia de abonos (`SEASON_TICKET_CURVE`).
+   */
   seasonTicketShare: 0.4,
   /** Convergencia anual de la hinchada hacia su techo: misma división, ascenso (euforia) y descenso (fuga). */
   fanConvergence: 0.25,
@@ -660,3 +663,26 @@ export const PRICE_FAN_EFFECT = {
   decline: { 'Muy barata': 0.8, Justa: 1, Cara: 1.3, Abusiva: 1.6 },
 } as const;
 
+/**
+ * Curva de conversión de abonos (elasticidad del descuento). El abono responde a su precio efectivo
+ * x = p·(1 − d), nunca a d aislado, con una curva propia normalizada a 1 en el abono estándar (p = 1, d = 10 %).
+ * Los abonados del estándar son de dos tipos:
+ * - Núcleo duro (`coreShare`): saca abono casi a cualquier precio; gasta lo mismo (elasticidad `coreElasticity`).
+ * - Por conveniencia: solo saca abono si ahorra claramente frente a la entrada de referencia. Logística centrada en
+ *   `convenienceMidpoint` (5 % de ahorro) y de ancho `convenienceWidth`: sin descuento casi desaparece y con
+ *   descuentos grandes se satura (rendimientos decrecientes).
+ * Con p = 1: d = 0 → ×0,67 de abonados; 10 % → ×1; 20 % → ×1,13; 25 % → ×1,18.
+ *
+ * Fidelidad (`loyalty`): el abonado va a todos los partidos de liga. Cada abonado de más (o de menos) frente a los
+ * que habría con el descuento estándar, al mismo precio de entrada, suma (o resta) esta asistencia por partido: el
+ * hincha que con abono va siempre y sin abono iría solo a algunos. Con el descuento estándar no cambia nada.
+ * Con 0,3 y la parte de la entrada en lo que gasta cada asistente (entrada / (entrada + consumo) ≈ 0,7 en todas las
+ * divisiones), el 10 % deja más caja en la temporada que el 0 % mientras el 0 % pierda más de ~24 % de abonados.
+ */
+export const SEASON_TICKET_CURVE = {
+  coreShare: 0.7,
+  coreElasticity: 1,
+  convenienceMidpoint: 0.95,
+  convenienceWidth: 0.025,
+  loyalty: 0.3,
+} as const;
