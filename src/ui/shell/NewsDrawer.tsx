@@ -77,6 +77,21 @@ export function newsAlerts(game: Game): UrgentItem[] {
       urgency: 'alta',
     });
   }
+  // Lesionados: no son decisiones (no suman insignias), pero se ven acá con sus semanas de baja.
+  const injured = club.squad.filter((p) => p.injury > 0).sort((a, b) => b.injury - a.injury);
+  if (injured.length > 0) {
+    const list = injured
+      .slice(0, 3)
+      .map((p) => `${p.name} (${p.injury} sem)`)
+      .join(', ');
+    out.push({
+      kind: 'squad',
+      title: injured.length === 1 ? '1 lesionado' : `${injured.length} lesionados`,
+      detail: `${list}${injured.length > 3 ? ` y ${injured.length - 3} más` : ''}. No pueden jugar ni ir al banco.`,
+      weeksLeft: null,
+      urgency: 'baja',
+    });
+  }
   return out;
 }
 

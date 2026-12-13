@@ -3,7 +3,7 @@
  */
 import { TIER_LIST } from './tiers.config';
 import type { Club, ClubRecords, Game, Player, SeasonRecord, SoulState, Trophy } from './types';
-import { CALENDAR, SOUL } from './tiers.config';
+import { CALENDAR, PITCH, SOUL, VENUES } from './tiers.config';
 import { TIERS } from './tiers.config';
 import { REAL_CLUBS, REAL_RIVALS } from './clubs.catalog';
 import { poachingCompensation, poachingReleaseConsequence, syncManagerSearch } from './managerMarket';
@@ -188,6 +188,18 @@ export function migrateGame(raw: Game): Game {
     if (ex !== undefined && (typeof ex.season !== 'number' || (ex.window !== 0 && ex.window !== 1) || typeof ex.count !== 'number')) delete k.exitSuggestions;
     for (const p of k.squad) if (p.loanListed !== undefined && (p.loanListed !== true || p.loanFrom)) delete p.loanListed;
     for (const p of k.loanedOut ?? []) delete p.loanListed;
+    // Bloque 2: césped, cuidado, gastronomía y tienda son opcionales (ausentes = economía y césped estándar).
+    const st = k.stadium;
+    if (st.pitch !== undefined && !(typeof st.pitch === 'number' && Number.isFinite(st.pitch))) delete st.pitch;
+    else if (st.pitch !== undefined) st.pitch = Math.min(PITCH.max, Math.max(PITCH.min, st.pitch));
+    if (st.pitchCare !== undefined && !(st.pitchCare in PITCH.care)) delete st.pitchCare;
+    for (const kind of ['catering', 'shop'] as const) {
+      const v = st[kind];
+      if (v === undefined) continue;
+      const ok = typeof v.level === 'number' && Number.isInteger(v.level) && v.level >= 0 && v.level <= VENUES[kind].levels && typeof v.opex === 'number' && Number.isFinite(v.opex) && v.opex >= 0;
+      if (!ok) delete st[kind];
+    }
+    st.works = st.works.filter((w) => (w.kind !== 'catering' && w.kind !== 'shop') || (typeof w.opex === 'number' && Number.isFinite(w.opex)));
   }
   if (missingRival) assignRivals(g);
   const h = g as Partial<Game> & Game;

@@ -3,6 +3,7 @@ import {
   APPROVAL_BANDS,
   CALENDAR,
   ECONOMY,
+  INJURIES,
   MANAGER,
   PITCH,
   SEASON_TICKET_CURVE,
@@ -226,6 +227,13 @@ export function reseedQuote(club: Club): { cost: number; after: number; availabl
   const after = Math.max(now, Math.min(PITCH.reseed.cap, now + PITCH.reseed.gain));
   return { cost: roundMoney(TIERS[club.tier].annualRevenue * PITCH.reseed.cost), after, available: after > now + 1e-9 };
 }
+
+/** Factor de riesgo de lesión que pone el césped a quienes juegan en este estadio (1 = estado de referencia). */
+export const pitchRiskFactor = (club: Club, pitch: number = pitchOf(club)): number =>
+  Math.max(0.2, 1 + INJURIES.pitchK * (INJURIES.pitchRef - pitch));
+
+/** Cambio neto del césped cada dos semanas (un partido de local) con un cuidado dado: positivo mejora. */
+export const pitchTrend = (care: PitchCare): number => 2 * PITCH.care[care].recovery - PITCH.wearPerHomeMatch;
 
 export const venueOf = (club: Club, kind: VenueKind): { level: number; opex: number } => club.stadium[kind] ?? { level: 0, opex: 0 };
 

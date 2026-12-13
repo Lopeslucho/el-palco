@@ -1,7 +1,7 @@
-import { chance, next, poisson, weighted, type RngState } from './rng';
+import { chance, createRng, hashSeed, next, poisson, weighted, type RngState } from './rng';
 import { INJURIES, MATCH } from './tiers.config';
 import type { Bars, Club, Comp, Game, MatchResult, Player, Result, SideFactors, Style } from './types';
-import { approvalBand, pitchOf } from './economy';
+import { approvalBand, pitchRiskFactor } from './economy';
 import { addNews } from './util';
 import { bestXI, xiMorale, xiOvr, type XISlot } from './players';
 
@@ -176,14 +176,14 @@ export function injuryAgeFactor(age: number): number {
  */
 export function injuryChance(club: Club, p: Player, venue: Club | null): number {
   const load = 1 + INJURIES.fatigueK * club.fatigue;
-  const pitch = venue ? Math.max(0.2, 1 + INJURIES.pitchK * (INJURIES.pitchRef - pitchOf(venue))) : 1;
+  const pitch = venue ? pitchRiskFactor(venue) : 1;
   const training = 1 - (INJURIES.trainingK * (club.manager.C - 50)) / 49;
   return INJURIES.base * injuryAgeFactor(p.age) * load * pitch * training;
 }
 
 /**
  * Efectos posteriores: forma, apariciones, goles, lesiones, adaptación y fatiga.
- * Devuelve los goleadores en el orden en que se eligieron (uno por gol), sin consumir números extra del RNG.
+ * Devuelve los goleadores en el orden en que se eligieron (uno por gol). Las lesiones usan un azar derivado propio.
  */
 export function aftermath(g: Game, club: Club, xi: XISlot[], gf: number, ga: number, comp: Comp, venue: Club | null = null): Player[] {
   const res: Result = gf > ga ? 'G' : gf < ga ? 'P' : 'E';
@@ -204,8 +204,13 @@ export function aftermath(g: Game, club: Club, xi: XISlot[], gf: number, ga: num
     scorers.push(s);
   }
   for (const p of players) {
-    if (next(g.rng) >= injuryChance(club, p, venue)) continue;
-    const weeks = weighted(g.rng, INJURIES.weeks);
+    if (p.id < 0) continue; // el juvenil de emergencia no es del plantel
+    // Azar propio de lesiones, derivado de (semilla, temporada, semana, club, jugador, partido del jugador): no toca
+    // g.rng, así agregar o calibrar lesiones nunca corre la secuencia de partidos, mercado ni creación de carrera.
+    // `apps` (ya sumado) distingue dos partidos de la misma semana (semifinal y final de copa).
+    const r = createRng(hashSeed(g.seed, 'lesion', g.season, g.week, club.id, p.id, p.apps));
+    if (next(r) >= injuryChance(club, p, venue)) continue;
+    const weeks = weighted(r, INJURIES.weeks);
     // +1: la semana en curso se descuenta al cerrarla, así se pierde exactamente `weeks` semanas.
     p.injury = Math.max(p.injury, weeks + 1);
     if (club.isUser && p.id >= 0) addNews(g, `${p.name} se lesionó${comp === 'Liga' ? '' : ` (${comp})`}: ${weeks} ${weeks === 1 ? 'semana' : 'semanas'} de baja.`);

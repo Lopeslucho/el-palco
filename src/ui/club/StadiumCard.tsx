@@ -2,25 +2,42 @@ import { useMemo, useState } from 'react';
 import {
   APPROVAL,
   ECONOMY,
+  PITCH,
+  PITCH_CARE_NAMES,
+  closeVenue,
   courseBlocker,
   courseCost,
   fmtMoney,
   fmtWeekly,
   infraWeekly,
+  pitchCareOf,
+  pitchCareWeekly,
+  pitchOf,
+  pitchRiskFactor,
+  pitchTrend,
+  reseedPitch,
+  reseedQuote,
+  setPitchCare,
   startWorks,
+  venueOf,
+  venueProjection,
   stdCapacity,
   userClub,
   worksQuote,
   type Club,
   type Game,
+  type PitchCare,
+  type VenueKind,
   type WorkKind,
   type WorksQuote,
 } from '../../engine';
 import { STADIUM_LEVEL_LABELS, StadiumVisual, stadiumLevelFor, type StadiumLevel } from '../StadiumVisual';
-import { Btn, Screen, Sheet, type Act, type Say } from '../kit';
+import { Btn, JumpRow, Screen, Sheet, type Act, type Say } from '../kit';
 import { fmtExact, fmtExactWeekly } from '../match/money';
 import { CourseSheet } from './CourseSheet';
 import { Badge, CashAfter, KV, fmtInt } from './parts';
+
+const VENUE_LEVELS = 3;
 
 const WORK_LABEL: Record<WorkKind, string> = { capacity: 'Tribunas', comfort: 'Comodidad y palcos', academy: 'Cantera', catering: 'Gastronomía', shop: 'Tienda' };
 
@@ -32,7 +49,9 @@ function withWork(club: Club, q: WorksQuote): Club {
       ? { ...s, capacity: s.capacity + q.amount }
       : q.kind === 'comfort'
         ? { ...s, comfort: Math.min(1, s.comfort + q.amount) }
-        : { ...s, academy: s.academy + q.amount };
+        : q.kind === 'catering' || q.kind === 'shop'
+          ? { ...s, [q.kind]: { level: venueOf(club, q.kind).level + q.amount, opex: venueOf(club, q.kind).opex + (q.opex ?? 0) } }
+          : { ...s, academy: s.academy + q.amount };
   return { ...club, stadium };
 }
 
@@ -40,6 +59,7 @@ function currentValue(club: Club, kind: WorkKind): string {
   const s = club.stadium;
   if (kind === 'capacity') return `${fmtInt(s.capacity)} lugares`;
   if (kind === 'comfort') return `${Math.round(s.comfort * 100)} %`;
+  if (kind === 'catering' || kind === 'shop') return `nivel ${venueOf(club, kind).level}/${VENUE_LEVELS}`;
   return `nivel ${s.academy}/${ECONOMY.works.academy.max}`;
 }
 
@@ -83,6 +103,154 @@ function WorksSheet({ kind, onClose, game, act, say }: { kind: WorkKind | null; 
           Iniciar · <span className="whitespace-nowrap">{fmtMoney(q.cost)}</span>
         </Btn>
       </div>
+    </Sheet>
+  );
+}
+
+/** Riesgo de lesión por el césped, como etiqueta (la política se muestra cualitativa). */
+function pitchRiskLabel(f: number): { label: string; tone: 'good' | 'warn' | 'bad' | 'info' } {
+  if (f <= 0.92) return { label: 'Riesgo de lesión bajo', tone: 'good' };
+  if (f < 1.08) return { label: 'Riesgo de lesión normal', tone: 'info' };
+  if (f < 1.25) return { label: 'Riesgo de lesión alto', tone: 'warn' };
+  return { label: 'Riesgo de lesión muy alto', tone: 'bad' };
+}
+
+const trendLabel = (care: PitchCare): string => {
+  const t = pitchTrend(care);
+  return t > 0.001 ? 'mejora' : t > -0.012 ? 'se gasta de a poco' : 'se degrada';
+};
+
+const CARE_ORDER: PitchCare[] = ['reducido', 'estandar', 'intensivo'];
+
+/** Césped: estado, cuidado semanal (costo exacto) y resiembra. */
+function PitchSheet({ open, onClose, game, act, say }: { open: boolean; onClose: () => void; game: Game; act: Act; say: Say }) {
+  const club = userClub(game);
+  const dry = useMemo(() => (open ? reseedPitch(structuredClone(game)) : null), [game, open]);
+  if (!open) return null;
+  const pitch = pitchOf(club);
+  const care = pitchCareOf(club);
+  const risk = pitchRiskLabel(pitchRiskFactor(club));
+  const rq = reseedQuote(club);
+  const signed = (n: number): string => (Math.abs(n) < 0.5 ? '£0/sem' : `${n > 0 ? '+' : '−'}${fmtExactWeekly(Math.abs(n))}`);
+  return (
+    <Sheet open onClose={onClose} title="Césped">
+      <div className="mb-2">
+        <KV label="Estado del campo" value={`${Math.round(pitch * 100)} %`} tone={risk.tone === 'info' ? undefined : risk.tone} strong />
+        <KV label="Con este cuidado" value={trendLabel(care)} />
+      </div>
+      <div className="mb-2 flex flex-wrap gap-1.5">
+        <Badge tone={risk.tone}>{risk.label} de local</Badge>
+      </div>
+      <h3 className="label mb-1">Cuidado semanal</h3>
+      <div className="mb-2 grid grid-cols-3 gap-1.5">
+        {CARE_ORDER.map((c) => {
+          const on = c === care;
+          return (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={on}
+              onClick={() => {
+                if (!on) say(act((g) => setPitchCare(g, c).message));
+              }}
+              className={`flex min-h-[56px] min-w-0 flex-col items-center justify-center rounded-xl border px-1 text-center ${on ? 'border-accent bg-raised text-ink' : 'border-line text-mute active:bg-raised'}`}
+            >
+              <span className="block w-full truncate text-xs font-bold uppercase tracking-wide">{PITCH_CARE_NAMES[c]}</span>
+              <span className="block w-full truncate text-[11px] tabular-nums">{signed(pitchCareWeekly(club, c))}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="mb-2 text-xs text-mute">Cada partido de local gasta el campo. Cuidarlo más cuesta más por semana y baja las lesiones de local.</p>
+      <div className="mb-3">
+        <KV label="Resiembra (se paga ahora)" value={fmtExact(-rq.cost)} tone="bad" strong />
+        <KV label="Al resembrar" value={`${Math.round(pitch * 100)} % → ${Math.round(rq.after * 100)} %`} tone="good" />
+      </div>
+      {dry && !dry.ok && <p className="mb-2 text-sm text-warn">{dry.message}</p>}
+      <div className="grid grid-cols-2 gap-2">
+        <Btn tone="ghost" onClick={onClose}>
+          Volver
+        </Btn>
+        <Btn tone="primary" disabled={!dry?.ok} onClick={() => say(act((g) => reseedPitch(g).message))}>
+          Resembrar · <span className="whitespace-nowrap">{fmtMoney(rq.cost)}</span>
+        </Btn>
+      </div>
+    </Sheet>
+  );
+}
+
+const VENUE_TEXT: Record<VenueKind, string> = {
+  catering: 'Sube el consumo por asistente en cada partido de local. Rinde con mucha gente en la cancha.',
+  shop: 'Sube la venta de camisetas: depende de la hinchada, la división y las figuras. Se recupera lento.',
+};
+
+/** Gastronomía o tienda: inversión, OpEx semanal fijo, ingreso extra y recupero, exactos al público de hoy. */
+function VenueSheet({ kind, onClose, game, act, say }: { kind: VenueKind | null; onClose: () => void; game: Game; act: Act; say: Say }) {
+  const club = userClub(game);
+  const dry = useMemo(() => (kind ? startWorks(structuredClone(game), kind) : null), [game, kind]);
+  const [confirmClose, setConfirmClose] = useState(false);
+  if (!kind) return null;
+  const v = venueProjection(club, kind);
+  const busy = club.stadium.works.find((w) => w.kind === kind);
+  const payback = v.paybackSeasons === null ? 'no se recupera' : `${v.paybackSeasons.toFixed(1).replace('.', ',')} temporadas`;
+  return (
+    <Sheet open onClose={onClose} title={WORK_LABEL[kind]}>
+      <p className="mb-2 text-xs text-mute">{VENUE_TEXT[kind]}</p>
+      <div className="mb-2">
+        <KV label="Nivel" value={`${v.level}/${v.levels}${busy ? ` · en obra ${busy.weeksLeft} sem.` : ''}`} strong />
+        {v.level > 0 && <KV label="Lo construido, por temporada" value={`${fmtExact(v.builtExtraSeason)} − ${fmtExact(v.builtOpexSeason)}`} />}
+      </div>
+      {v.available ? (
+        <div className="mb-2">
+          <KV label="Inversión (se paga ahora)" value={fmtExact(-v.cost)} tone="bad" strong />
+          <CashAfter club={club} cost={v.cost} />
+          <KV label="Gasto fijo" value={`+${fmtExactWeekly(v.opexWeekly)}`} tone="warn" />
+          <KV label="Ingreso extra por temporada" value={`+${fmtExact(v.extraSeason)}`} tone="good" />
+          <KV label="Neto por temporada" value={fmtExact(v.netSeason)} tone={v.netSeason > 0 ? 'good' : 'bad'} strong />
+          <KV label="Recupero" value={payback} tone={v.paybackSeasons === null ? 'bad' : undefined} />
+        </div>
+      ) : (
+        <p className="mb-2 text-sm text-mute">{busy ? 'Hay una obra en curso.' : 'Está al máximo.'}</p>
+      )}
+      {dry && !dry.ok && v.available && !busy && <p className="mb-2 text-sm text-warn">{dry.message}</p>}
+      {confirmClose ? (
+        <div className="grid grid-cols-2 gap-2">
+          <Btn tone="ghost" onClick={() => setConfirmClose(false)}>
+            No cerrar
+          </Btn>
+          <Btn
+            tone="danger"
+            onClick={() => {
+              say(act((g) => closeVenue(g, kind).message));
+              setConfirmClose(false);
+            }}
+          >
+            Cerrar sin reintegro
+          </Btn>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-2">
+          {v.level > 0 && !busy ? (
+            <Btn tone="ghost" onClick={() => setConfirmClose(true)}>
+              Cerrar
+            </Btn>
+          ) : (
+            <Btn tone="ghost" onClick={onClose}>
+              Volver
+            </Btn>
+          )}
+          <Btn
+            tone="primary"
+            disabled={!dry?.ok}
+            onClick={() => {
+              say(act((g) => startWorks(g, kind).message));
+              onClose();
+            }}
+          >
+            Construir · <span className="whitespace-nowrap">{fmtMoney(v.cost)}</span>
+          </Btn>
+        </div>
+      )}
     </Sheet>
   );
 }
@@ -131,7 +299,8 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
   const s = club.stadium;
   const std = stdCapacity(club.tier);
   const level = stadiumLevel(club);
-  const [sheet, setSheet] = useState<WorkKind | 'training' | null>(null);
+  const [sheet, setSheet] = useState<WorkKind | 'training' | 'pitch' | null>(null);
+  const [menu, setMenu] = useState<'stadium' | 'commercial' | null>(null);
   const m = club.manager;
   const courseBusy = m.course !== undefined;
   const courseDone = courseBlocker(game) !== null;
@@ -151,6 +320,12 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
       />
     );
   };
+  const workSub = (kind: WorkKind): string => {
+    const busy = s.works.find((w) => w.kind === kind);
+    if (busy) return `${currentValue(club, kind)} · en obra, faltan ${busy.weeksLeft} sem.`;
+    const q = worksQuote(club, kind);
+    return q.available ? `${currentValue(club, kind)} · mejorar por ${fmtMoney(q.cost)}` : `${currentValue(club, kind)} · al máximo`;
+  };
   return (
     <Screen title="Estadio y obras" onBack={onBack} backLabel="Club" right={<span className="shrink-0 text-xs font-semibold tabular-nums text-mute">Nivel {level}/6</span>}>
       <section className="surface relative h-[136px] animate-enter overflow-hidden rounded-2xl">
@@ -162,8 +337,20 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
         </div>
       </section>
       <div className="stagger mt-2.5 grid grid-cols-2 gap-2">
-        {tile('capacity')}
-        {tile('comfort')}
+        <Tile
+          title="Estadio"
+          value={currentValue(club, 'capacity')}
+          status={s.works.some((w) => w.kind === 'capacity') ? 'Tribunas en obra' : `Tribunas · césped ${Math.round(pitchOf(club) * 100)} %`}
+          tone={s.works.some((w) => w.kind === 'capacity') ? 'busy' : undefined}
+          onClick={() => setMenu('stadium')}
+        />
+        <Tile
+          title="Comercial y palcos"
+          value={currentValue(club, 'comfort')}
+          status={s.works.some((w) => w.kind === 'comfort' || w.kind === 'catering' || w.kind === 'shop') ? 'Obra en curso' : `Gastro ${venueOf(club, 'catering').level} · tienda ${venueOf(club, 'shop').level}`}
+          tone={s.works.some((w) => w.kind === 'comfort' || w.kind === 'catering' || w.kind === 'shop') ? 'busy' : undefined}
+          onClick={() => setMenu('commercial')}
+        />
         {tile('academy')}
         <Tile
           title="Entrenamiento"
@@ -178,7 +365,33 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
         <span>Infraestructura y staff</span>
         <span className="font-semibold tabular-nums text-ink">{fmtWeekly(infraWeekly(club))}</span>
       </div>
-      <WorksSheet kind={sheet === 'training' ? null : sheet} onClose={() => setSheet(null)} game={game} act={act} say={say} />
+      <Sheet open={menu === 'stadium' && sheet === null} onClose={() => setMenu(null)} title="Estadio">
+        <div className="stagger grid gap-2">
+          <JumpRow title="Tribunas" sub={workSub('capacity')} onClick={() => setSheet('capacity')} />
+          <JumpRow
+            title="Césped"
+            sub={`${Math.round(pitchOf(club) * 100)} % · cuidado ${PITCH_CARE_NAMES[pitchCareOf(club)]}`}
+            tone={pitchOf(club) < PITCH.start - 0.15 ? 'warn' : undefined}
+            onClick={() => setSheet('pitch')}
+          />
+        </div>
+      </Sheet>
+      <Sheet open={menu === 'commercial' && sheet === null} onClose={() => setMenu(null)} title="Comercial y palcos">
+        <div className="stagger grid gap-2">
+          <JumpRow title="Comodidad y palcos" sub={workSub('comfort')} onClick={() => setSheet('comfort')} />
+          <JumpRow title="Gastronomía" sub={workSub('catering')} onClick={() => setSheet('catering')} />
+          <JumpRow title="Tienda" sub={workSub('shop')} onClick={() => setSheet('shop')} />
+        </div>
+      </Sheet>
+      <WorksSheet
+        kind={sheet === 'capacity' || sheet === 'comfort' || sheet === 'academy' ? sheet : null}
+        onClose={() => setSheet(null)}
+        game={game}
+        act={act}
+        say={say}
+      />
+      <VenueSheet kind={sheet === 'catering' || sheet === 'shop' ? sheet : null} onClose={() => setSheet(null)} game={game} act={act} say={say} />
+      <PitchSheet open={sheet === 'pitch'} onClose={() => setSheet(null)} game={game} act={act} say={say} />
       <CourseSheet open={sheet === 'training'} onClose={() => setSheet(null)} game={game} act={act} say={say} />
     </Screen>
   );

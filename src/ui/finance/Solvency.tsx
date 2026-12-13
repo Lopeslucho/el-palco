@@ -245,7 +245,7 @@ export function AnnualProjection({ club }: { club: Club }) {
     ...(TIERS[club.tier].namingEnabled ? [{ label: 'Naming del estadio', value: a.naming }] : []),
     { label: 'Abonos', value: a.seasonTickets },
     { label: 'Taquilla (entrada suelta)', value: a.gate },
-    { label: 'Palcos y consumo', value: a.hospitality },
+    { label: 'Gastronomía y palcos', value: a.hospitality },
   ];
   const max = Math.max(1, costs, ...rows.map((r) => r.value));
   return (
