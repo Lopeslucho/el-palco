@@ -192,3 +192,7 @@
 [360] after "Iniciar cierre de temporada Ve" S1w44: HSCROLL: section"BC NATIONAL LEAGUE NORTH/SOUTH 11° DE 20" sw=374 cw=334
 [360] final: HSCROLL: section"BC NATIONAL LEAGUE NORTH/SOUTH 11° DE 20" sw=374 cw=334
 [360] closing step1: HSCROLL: section"BC NATIONAL LEAGUE NORTH/SOUTH 11° DE 20" sw=374 cw=334
+[360] closing STEP_1_VERDICT: HSCROLL: section"BC NATIONAL LEAGUE NORTH/SOUTH 11° DE 20" sw=374 cw=334
+[360] closing sub Premios: HSCROLL: section"BC NATIONAL LEAGUE NORTH/SOUTH 11° DE 20" sw=374 cw=334
+[360] closing sub Cómo queda: HSCROLL: section"BC NATIONAL LEAGUE NORTH/SOUTH 11° DE 20" sw=374 cw=334
+[360] closing STEP_2_SQUAD: ok
