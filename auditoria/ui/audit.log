@@ -1,0 +1,111 @@
+[360] portada: HSCROLL: label"Tu club" sw=47 cw=1 | span"TU CLUB · N6 · NATIONAL LEAGUE NORTH/SOU" sw=278 cw=1 | span"Empezar con Sandholme Rovers" sw=220 cw=1
+[360] portada: ok
+[360] portada nombre largo: ok
+[360] hoja color primario: ok
+[360] tras swap: ok
+[360] N1: ok
+[360] elegi DT: ok
+[320] portada: ok
+[320] portada nombre largo: ok
+[320] hoja color primario: ok
+[320] tras swap: ok
+[320] N1: ok
+[320] elegi DT: ok
+[360] club inicial: ok
+[360] w1 Pendiente 1/3 w1: ok
+[360] w1 Pendiente 2/3 w1: ok
+[360] w1 Pendiente 3/3 w1: ok
+[360] club after flow: ok
+[360] TAB CLUB: ok
+[360] CLUB > DIRECTOR TÉCNICO Rhys Hartley Confianza firme => [Director técnico]: ok
+[360] CLUB > ESTADIO Y OBRAS 668 lugares · nivel 1/6 => [Estadio y obras]: ok
+[360] CLUB > NOTICIAS 3 3 sin leer Resultados y avisos => [Noticias]: ok
+[360] TAB PLANTEL: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=1368 ch=634
+[360] PLANTEL > ARQ (inline): ok
+[360] PLANTEL > DEF (inline): ok
+[360] PLANTEL > MED (inline): ok
+[360] PLANTEL > DEL (inline): ok
+[360] PLANTEL > Alertas 10 (inline): SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > ARQ Z. Booth 27 40 £101 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > ARQ M. Yates 22 35 £50 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > ARQ K. Ashby 17 30 £15 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > DEF R. Hartley 27 40 £101 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > DEF S. Calloway 25 39 £88 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > DEF S. Birch 27 39 £88 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > DEF O. Brook 28 39 £88 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > DEF J. Tate 29 36 £58 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > DEF C. Ainsley 35 36 £58 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > DEF L. Quayle 18 35 £50 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] TAB MERCADO: ok
+[360] MERCADO > PEDIDOS DT Sin pedidos Presupuesto Austeridad => [Pedidos del DT]: ok
+[360] MERCADO > OFERTAS Sin ofertas Por tus jugadores => [Ofertas recibidas]: ok
+[360] MERCADO > SALIDAS 0 en venta 0 cedidos => [En venta y cedidos]: ok
+[360] MERCADO > SUELDOS Tope del DT y récords del club => [Sueldos y récords]: ok
+[360] TAB FINANZAS: ok
+[360] FINANZAS > RESULTADO Ingresos y egresos: › +£19.870 Temporada 1 => [Ingresos y egresos]: ok
+[360] FINANZAS > TAQUILLA Taquilla y abonos: › £7,00 Ocupación 60 % => [Taquilla]: ok
+[360] FINANZAS > SPONSORS Sponsors y préstamos: › Quarry & Finch £17.500 por  => [Sponsors y préstamos]: ok
+[360] FINANZAS > PROYECCIÓN Proyección anual: › +£2.191 Margen operativo => [Ingresos y egresos]: ok
+[360] FINANZAS > Ingresos y egresos > TEMPORADA (inline): ok
+[360] FINANZAS > Ingresos y egresos > SEMANA (inline): ok
+[360] FINANZAS > Ingresos y egresos > PROYECCIÓN (inline): ok
+[360] TAB TABLA: SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL MASA SAL" sh=1659 ch=634
+[360] TABLA > COPA (inline): ok
+[360] TABLA > CONTINENTAL (inline): ok
+[360] TABLA > HISTORIAL (inline): ok
+[360] TABLA > N2 (inline): SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL RÉCORDS " sh=836 ch=634
+[360] TABLA > N3 (inline): ok
+[360] TABLA > N4 (inline): ok
+[360] PLANTEL > ARQ (inline): ok
+[360] PLANTEL > DEF (inline): ok
+[360] PLANTEL > MED (inline): ok
+[360] PLANTEL > DEL (inline): ok
+[360] PLANTEL > Alertas 10 (inline): SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > ARQ Z. Booth 27 40 £101 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+    TRUNC: CLAMP h3"COLE" => "Cole"
+[360] PLANTEL > ARQ M. Yates 22 35 £50 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+    TRUNC: CLAMP h3"SHAW" => "Shaw"
+[360] PLANTEL > ARQ K. Ashby 17 30 £15 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+    TRUNC: CLAMP h3"BIRCH" => "Birch"
+[360] PLANTEL > DEF R. Hartley 27 40 £101 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+    TRUNC: CLAMP h3"CALLOWAY" => "Calloway"
+[360] PLANTEL > DEF S. Calloway 25 39 £88 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+    TRUNC: CLAMP h3"BIRCH" => "Birch"
+[360] PLANTEL > DEF S. Birch 27 39 £88 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+    TRUNC: CLAMP h3"BROOK" => "Brook"
+[360] PLANTEL > DEF O. Brook 28 39 £88 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+    TRUNC: CLAMP h3"PRYCE" => "Pryce"
+[360] PLANTEL > DEF J. Tate 29 36 £58 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+    TRUNC: CLAMP h3"AINSLEY" => "Ainsley"
+[360] PLANTEL > DEF C. Ainsley 35 36 £58 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+    TRUNC: CLAMP h3"RADLEY" => "Radley"
+[360] PLANTEL > DEF L. Quayle 18 35 £50 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+    TRUNC: CLAMP h3"YATES" => "Yates"
+[360] TABLA > COPA (inline): ok
+[360] TABLA > CONTINENTAL (inline): ok
+[360] TABLA > HISTORIAL (inline): ok
+[360] TABLA > N2 (inline): SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL RÉCORDS " sh=836 ch=634
+[360] TABLA > N3 (inline): ok
+[360] TABLA > N4 (inline): ok
+[360] PLANTEL > ARQ (inline): ok
+[360] PLANTEL > DEF (inline): ok
+[360] PLANTEL > MED (inline): ok
+[360] PLANTEL > DEL (inline): ok
+[360] PLANTEL > Alertas 10 (inline): SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > ARQ Z. Booth 27 40 £101 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > ARQ M. Yates 22 35 £50 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > ARQ K. Ashby 17 30 £15 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > DEF R. Hartley 27 40 £101 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > DEF S. Calloway 25 39 £88 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > DEF S. Birch 27 39 £88 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > DEF O. Brook 28 39 £88 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > DEF J. Tate 29 36 £58 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > DEF C. Ainsley 35 36 £58 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] PLANTEL > DEF L. Quayle 18 35 £50 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634
+[360] TABLA > COPA (inline): ok
+[360] TABLA > CONTINENTAL (inline): ok
+[360] TABLA > HISTORIAL (inline): ok
+[360] TABLA > N2 (inline): SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL RÉCORDS " sh=836 ch=634
+[360] TABLA > N3 (inline): ok
+[360] TABLA > N4 (inline): ok
+[360] alertas: SCROLL: main[plantel]"OVR XI 39,5 MORAL Buena SUELDOS/SEM £1.5" sh=732 ch=634

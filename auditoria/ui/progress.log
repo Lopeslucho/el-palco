@@ -1,0 +1,2 @@
+22:23:26 CONFIRMADOS: (none yet). COVERED: portada 360/320 (nombre largo/vacio/colores/swap/otro club/DT pick/volver) clean. scripts: lib.js t1 t2. NEXT: sign DT, Club tab, Pendientes flow. SOSPECHA: App.tsx act() stale closure if called twice per tick.
+22:24:23 CONFIRMED#1 (bajo/medio) season.ts:1232 confirmPricing message uses fmtMoney => toast+Noticias say 'Vendiste 166 abonos: £20 mil en caja.' while button says +£19.870 (rule: exact £ in toasts/news). N6 360x800 sem1. flow.js=walkFlow helper, t4.js ran sponsor/precios/presupuesto OK.
