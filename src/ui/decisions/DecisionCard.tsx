@@ -137,7 +137,15 @@ export function OptionButton({ o, idol, onClick, tone, label }: { o: OptionView;
         </span>
         {o.money && inline && <span className="shrink-0 font-display text-base font-bold leading-tight tabular-nums text-ink">{o.money}</span>}
       </span>
-      {o.money && !inline && <span className="block truncate font-display text-[15px] font-bold leading-tight tabular-nums text-ink">{o.money}</span>}
+      {o.money && !inline && <span className="block font-display text-[15px] font-bold leading-tight tabular-nums text-ink">
+          {/* Cada tramo («Caja −£X», «Sueldos +£Y/sem») queda entero: el corte de línea solo cae en el separador. */}
+          {o.money.split(' · ').map((part, i) => (
+            <span key={i}>
+              {i > 0 && ' · '}
+              <span className="whitespace-nowrap">{part}</span>
+            </span>
+          ))}
+        </span>}
       {o.note && <span className="mt-0.5 line-clamp-2 block text-xs leading-snug text-mute">{o.note}</span>}
       {o.reaction && <span className="mt-0.5 line-clamp-2 block text-xs leading-snug text-info">{o.reaction}</span>}
     </button>

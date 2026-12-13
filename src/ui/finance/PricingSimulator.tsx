@@ -277,7 +277,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
 
   if (!canSell)
     return (
-      <Screen title="Taquilla y abonos" backLabel={backLabel} onBack={onBack}>
+      <Screen title="Taquilla" backLabel={backLabel} onBack={onBack}>
         <div className="stagger space-y-2.5">
           <HoldersHero
             label="Caja de abonos"
@@ -310,7 +310,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
 
   return (
     <Screen
-      title="Taquilla y abonos"
+      title="Taquilla"
       backLabel={backLabel}
       onBack={onBack}
       footer={

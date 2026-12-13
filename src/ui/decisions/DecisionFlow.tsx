@@ -65,7 +65,7 @@ function Panel({
       {(eyebrow || lead || badge) && (
         <div className="mb-2 flex min-h-[22px] min-w-0 items-center justify-between gap-2">
           {lead ? (
-            <p className="line-clamp-2 min-w-0 text-sm font-semibold leading-tight text-ink">{lead}</p>
+            <p className="line-clamp-2 min-w-0 text-balance text-sm font-semibold leading-tight text-ink">{lead}</p>
           ) : eyebrow ? (
             <p className="label min-w-0 truncate">{eyebrow}</p>
           ) : (
@@ -340,7 +340,7 @@ function renderItem(
         <Panel eyebrow="Cuerpo técnico" title={d.title} badge={badge} sub={`Elegí al reemplazo en el mercado o confirmá al interino con su nivel. ${status}`}>
           {it && (
             <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-bg/50 px-2.5 py-1.5 text-xs ring-1 ring-inset ring-line/60">
-              <span className="min-w-0 truncate text-mute">
+              <span className="min-w-0 text-mute">
                 Interino <span className="font-semibold text-ink">{it.name}</span> · nivel {it.level}
               </span>
               {!it.nextSeason && (
@@ -353,7 +353,7 @@ function renderItem(
         </Panel>
       ),
       footer: [
-        <BigButton key="market" label={`Ver los ${n} candidatos del mercado`} onClick={adjust} />,
+        <BigButton key="market" label={`Ver los ${n} candidatos`} onClick={adjust} />,
         <BigButton key="interim" tone="ghost" label={`Confirmar a ${club.manager.name} (interino)`} money="£0" onClick={() => pick('interino')} />,
       ],
     };

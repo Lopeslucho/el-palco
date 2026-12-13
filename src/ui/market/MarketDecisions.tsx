@@ -135,7 +135,7 @@ export function ProposalSummary({ game, club, d }: { game: Game; club: Club; d: 
           </div>
         ))}
         <Figure
-          label="Contrato"
+          label="Plazo"
           value={pr.kind === 'loan' ? 'Cierre' : `${pr.years} ${pr.years === 1 ? 'año' : 'años'}`}
           sub={pr.kind === 'loan' ? 'de temporada' : undefined}
         />
@@ -171,10 +171,10 @@ export function ExitSuggestionSummary({ game, club, d }: { game: Game; club: Clu
         <Pill tone="warn">{exitReasonLabel(d.reason)}</Pill>
         <Pill tone={occ >= PLAYERS.maxSquad ? 'warn' : 'neutral'}>{`Plantel ${occ}/${PLAYERS.maxSquad}`}</Pill>
       </div>
-      <div className="mt-2 grid grid-cols-3 gap-1.5">
+      <div className="mt-2 grid grid-cols-[1.35fr_1fr_0.85fr] gap-1.5">
         <Figure label="Sueldo" value={fmtExactWeekly(p.wage)} />
         <Figure label="Valor" value={fmtMoney(valueOf(p, club))} />
-        <Figure label="Contrato" value={`${p.years} ${p.years === 1 ? 'año' : 'años'}`} />
+        <Figure label="Plazo" value={`${p.years} ${p.years === 1 ? 'año' : 'años'}`} />
       </div>
       <p className="mt-2 line-clamp-3 text-xs leading-snug text-mute">{d.body}</p>
     </div>

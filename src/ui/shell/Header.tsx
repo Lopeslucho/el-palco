@@ -43,8 +43,8 @@ function Cell({
 }) {
   return (
     <div role="group" aria-label={label} className={`flex min-w-0 ${grow} flex-col justify-center ${lead ? '' : 'border-l border-white/[0.07] pl-2'}`}>
-      <div className="truncate font-display text-[17px] font-bold leading-[1.05] tracking-wide tabular-nums">{children}</div>
-      <div className={`truncate text-[9.5px] font-semibold uppercase leading-tight tabular-nums ${tight ? 'tracking-normal' : 'tracking-[0.1em]'} ${subClass}`}>{sub}</div>
+      <div className="truncate font-display text-[17px] font-bold narrow:text-[15px] leading-[1.05] tracking-wide narrow:tracking-normal tabular-nums">{children}</div>
+      <div className={`truncate text-[9.5px] font-semibold uppercase leading-tight tabular-nums ${tight ? 'tracking-normal' : 'tracking-[0.1em] narrow:tracking-[0.04em]'} ${subClass}`}>{sub}</div>
     </div>
   );
 }
@@ -70,11 +70,11 @@ export function Header({ game, onSettings }: { game: Game; onSettings: () => voi
       className="z-30 shrink-0 bg-bg pt-[env(safe-area-inset-top)] text-ink"
       style={{ backgroundImage: `linear-gradient(180deg, ${tint(club.primary, 0.22)}, ${tint(club.primary, 0.08)})` }}
     >
-      <div className="relative flex items-center gap-2 pl-2.5 pr-1" style={{ height: HEADER_H }}>
+      <div className="relative flex items-center gap-2 pl-2.5 pr-1 narrow:gap-1.5 narrow:pl-2" style={{ height: HEADER_H }}>
         <span className="shrink-0 drop-shadow-md">
           <Crest crest={club.crest} size={28} />
         </span>
-        <Cell lead label={`${tier.name}, puesto ${pos}, semana ${game.week} de ${CALENDAR.weeks}`} sub={`Sem ${game.week}/${CALENDAR.weeks}`}>
+        <Cell lead grow="shrink-0" label={`${tier.name}, puesto ${pos}, semana ${game.week} de ${CALENDAR.weeks}`} sub={`Sem ${game.week}/${CALENDAR.weeks}`}>
           {tier.code} · {pos}
         </Cell>
         <Cell
@@ -82,11 +82,11 @@ export function Header({ game, onSettings }: { game: Game; onSettings: () => voi
           sub={admin !== null ? `Alerta ${admin} sem` : 'Caja'}
           subClass={admin !== null ? 'animate-pulse text-bad' : undefined}
           tight={admin !== null}
-          grow="flex-[1.35]"
+          grow="flex-1"
         >
           <span className={cashClass}>{fmtMoney(club.balance)}</span>
         </Cell>
-        <Cell label={`Aprobación ${approval} %, ${band.name}`} sub={band.name} grow="flex-[0.8]">
+        <Cell label={`Aprobación ${approval} %, ${band.name}`} sub={band.name} grow="shrink-0">
           <span className="flex items-center gap-1.5">
             <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${BAND_DOT[band.name]}`} />
             <span className="truncate">{approval}%</span>

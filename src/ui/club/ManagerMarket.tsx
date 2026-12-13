@@ -93,7 +93,7 @@ function HireScreen({ game, act, say, id, onBack, onHired }: { game: Game; act: 
   };
   return (
     <Screen
-      title={`Contratar a ${c.manager.name}`}
+      title="Contratar DT"
       onBack={onBack}
       backLabel="Mercado"
       footer={
