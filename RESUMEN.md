@@ -218,7 +218,8 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 ## 17. Dilemas contextuales (Bloque 3)
 
 - **Antes:** 4,5–5,1 dilemas por temporada y solo ~2 de vestuario, DT o prensa. Casi nada reaccionaba al momento del equipo (solo 2 dilemas con mala racha, ninguno con buena), la regla de no repetir en 5 temporadas obligaba a rotar los institucionales y había 5 semanas entre dos.
-- **Ahora:** 49 plantillas (13 nuevas) con rótulo VESTUARIO, PRENSA, DIRECCIÓN TÉCNICA o INSTITUCIONAL, y pools distintos para buena racha, mala racha y neutral. 7,6 por temporada en promedio (mínimo 6, máximo 10), ~4,8 de vestuario, DT o prensa; separación mínima de 3 semanas (media 4,75) y silencio en semanas cargadas.
+- **Ahora:** 49 plantillas (13 nuevas) con rótulo VESTUARIO, PRENSA, DIRECCIÓN TÉCNICA o INSTITUCIONAL, y pools distintos para buena racha, mala racha y neutral (la tabla manda sobre la racha). Desde la T2, 6–9 por temporada (tope 10); la T1 arranca en la Sem 13 con 4–6 para no comprimirlos (separación media ~5,5 semanas). Separación mínima de 3 semanas y silencio en semanas cargadas.
+- **Auditoría de Gemini:** T1 a 4–6, precedencia de la tabla en el ánimo y costo real en las opciones equilibradas que salían gratis (ultimátum: aprobación −3; referente: confianza del DT −2).
 - **Opciones:** 15+ dilemas con 3 opciones; ninguna gratis.
 - **Tarjeta:** rótulo de contexto y vencimiento en el encabezado, hasta 3 opciones sin scroll a 360 y 320 px.
 - **Tests:** 17 nuevos; 184 de 184, 13 de 13 invariantes, sin cambios en el balance.
