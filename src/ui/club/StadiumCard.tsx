@@ -198,7 +198,13 @@ function VenueSheet({ kind, onClose, game, act, say }: { kind: VenueKind | null;
       <p className="mb-2 text-xs text-mute">{VENUE_TEXT[kind]}</p>
       <div className="mb-2">
         <KV label="Nivel" value={`${v.level}/${v.levels}${busy ? ` · en obra ${busy.weeksLeft} sem.` : ''}`} strong />
-        {v.level > 0 && <KV label="Lo construido, por temporada" value={`${fmtExact(v.builtExtraSeason)} − ${fmtExact(v.builtOpexSeason)}`} />}
+        {v.level > 0 && (
+          <KV
+            label="Lo construido, neto por temporada"
+            value={fmtExact(v.builtExtraSeason - v.builtOpexSeason)}
+            tone={v.builtExtraSeason - v.builtOpexSeason > 0 ? 'good' : 'bad'}
+          />
+        )}
       </div>
       {v.available ? (
         <div className="mb-2">
@@ -339,13 +345,13 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
       <div className="stagger mt-2.5 grid grid-cols-2 gap-2">
         <Tile
           title="Estadio"
-          value={currentValue(club, 'capacity')}
-          status={s.works.some((w) => w.kind === 'capacity') ? 'Tribunas en obra' : `Tribunas · césped ${Math.round(pitchOf(club) * 100)} %`}
+          value={fmtInt(s.capacity)}
+          status={s.works.some((w) => w.kind === 'capacity') ? 'Tribunas en obra' : `Césped ${Math.round(pitchOf(club) * 100)} %`}
           tone={s.works.some((w) => w.kind === 'capacity') ? 'busy' : undefined}
           onClick={() => setMenu('stadium')}
         />
         <Tile
-          title="Comercial y palcos"
+          title="Comercial"
           value={currentValue(club, 'comfort')}
           status={s.works.some((w) => w.kind === 'comfort' || w.kind === 'catering' || w.kind === 'shop') ? 'Obra en curso' : `Gastro ${venueOf(club, 'catering').level} · tienda ${venueOf(club, 'shop').level}`}
           tone={s.works.some((w) => w.kind === 'comfort' || w.kind === 'catering' || w.kind === 'shop') ? 'busy' : undefined}

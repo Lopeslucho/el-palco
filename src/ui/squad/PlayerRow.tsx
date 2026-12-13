@@ -101,7 +101,14 @@ export function PlayerLine({ p, flags, tier, onOpen }: { p: Player; flags: RowFl
         </span>
         {p.isIdol && <StatusIcon kind="idol" />}
         {p.loanFrom && <StatusIcon kind="loan" />}
-        {p.injury > 0 && <StatusIcon kind="injury" />}
+        {p.injury > 0 && (
+          <span className="flex h-4 shrink-0 items-center gap-0.5 self-center rounded bg-bad/15 px-0.5 text-[11px] font-bold tabular-nums leading-none text-bad" title={`Lesionado: ${p.injury} sem`}>
+            <svg width="9" height="9" viewBox="0 0 24 24" aria-hidden fill="currentColor">
+              <path d={STATUS.injury.path} />
+            </svg>
+            {p.injury}
+          </span>
+        )}
       </span>
       <OvrBadge ovr={p.ovr} eff={flags.eff} tier={tier} />
       <MoraleDot morale={p.morale} />
