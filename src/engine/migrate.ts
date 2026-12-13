@@ -6,6 +6,7 @@ import type { Club, ClubRecords, Game, Player, SeasonRecord, SoulState, Trophy }
 import { CALENDAR, SOUL } from './tiers.config';
 import { TIERS } from './tiers.config';
 import { REAL_CLUBS, REAL_RIVALS } from './clubs.catalog';
+import { poachingCompensation, poachingReleaseConsequence, syncManagerSearch } from './managerMarket';
 
 export function emptyRecords(): ClubRecords {
   return { biggestWin: null, recordAttendance: null, recordSale: null, recordSigning: null, allTimeTopScorer: null, allTimeTopApps: null, giantKillings: [] };
@@ -136,6 +137,34 @@ function migratePlayer(p: Player, preSoul: boolean): void {
  * Carga una partida (Fase 1 o actual) e inicializa con valores válidos todo campo nuevo que falte.
  * Idempotente: aplicada a una partida actual no cambia nada.
  */
+/**
+ * Mercado de DTs (partidas guardadas antes): la elección pendiente tras un robo (interino + "DT del mercado")
+ * pasa al circuito nuevo (interino con plazo y mercado real); un robo pendiente recalcula su compensación con la
+ * fórmula acotada. La elección vieja tras un despido (seguir con el actual o el ex-ídolo) conserva su resolución.
+ * Idempotente: migrar dos veces no cambia nada.
+ */
+function migrateManagerMarket(g: Game): void {
+  const u = g.clubs[g.userId];
+  if (!u) return;
+  const legacy = g.decisions.find(
+    (d) => d.kind === 'managerPick' && !d.search && d.candidates.some((c) => c.id === 'interino' && c.manager.name === u.manager.name),
+  );
+  if (legacy) {
+    g.decisions = g.decisions.filter((d) => d !== legacy);
+    u.manager.interim = true;
+    u.manager.years = 1;
+    g.managerSearch ??= g.closing ? { season: g.season + 1, firstWeek: 1 } : { season: g.season, firstWeek: g.week };
+  }
+  if (u.manager.interim && !g.managerSearch) g.managerSearch = { season: g.season, firstWeek: g.week };
+  if (g.managerSearch) syncManagerSearch(g);
+  for (const d of g.decisions) {
+    if (d.kind !== 'poaching') continue;
+    d.clause = Math.min(d.clause, poachingCompensation(g));
+    const release = d.options.find((o) => o.id === 'release');
+    if (release) release.consequence = poachingReleaseConsequence(d.clause);
+  }
+}
+
 export function migrateGame(raw: Game): Game {
   const g = raw as Game & { version: number };
   let missingRival = false;
@@ -201,6 +230,7 @@ export function migrateGame(raw: Game): Game {
     g.closing.awards ??= null;
     g.closing.retiredIdols ??= [];
   }
+  migrateManagerMarket(g);
   g.version = 2;
   return g;
 }

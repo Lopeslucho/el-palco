@@ -427,13 +427,21 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
       case 'poaching':
         if (o.id === 'shield') c.cash = -d.shield;
         if (o.id === 'release') c.cash = d.clause;
-        c.reaction = o.id === 'block' ? 'El DT queda muy dolido y no renueva hasta recomponer la relación.' : o.id === 'shield' ? 'El DT se queda más leal, con una promesa que cumplir.' : 'Se va el DT: elegís el reemplazo ya.';
+        c.reaction = o.id === 'block' ? 'El DT queda muy dolido y no renueva hasta recomponer la relación.' : o.id === 'shield' ? 'El DT se queda más leal, con una promesa que cumplir.' : 'Se va el DT: asume un interino y elegís el reemplazo en el mercado.';
         return c;
       case 'managerPick': {
         const cand = d.candidates.find((x) => x.id === o.id);
         if (cand) {
           c.cash = -cand.fee;
-          c.reaction = cand.kind === 'exIdolo' ? 'Ídolo del club: la hinchada lo recibe con los brazos abiertos.' : cand.kind === 'interino' ? 'Interino de la casa, sin costo.' : 'DT del mercado.';
+          const holder = cand.clubId ? g.clubs[cand.clubId] : undefined;
+          c.reaction =
+            cand.kind === 'exIdolo'
+              ? 'Ídolo del club: la hinchada lo recibe con los brazos abiertos.'
+              : cand.kind === 'interino'
+                ? 'Interino de la casa, sin costo.'
+                : holder
+                  ? `Con contrato en ${holder.name}: se paga la compensación.`
+                  : 'Libre: sin compensación.';
         }
         return c;
       }

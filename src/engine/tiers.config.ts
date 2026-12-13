@@ -593,7 +593,7 @@ export const SOUL = {
     weeklyChance: 0.06,
     promotedChance: 0.5,
     weeks: [14, 36] as const,
-    /** Sueldo anual de referencia del DT, como fracción del ingreso anual de la división. */
+    /** Sueldo anual de referencia del DT para el blindaje, como fracción del ingreso anual de la división. */
     salaryShare: 0.05,
     blockConfidence: -25,
     /** Bloqueado: no renueva hasta volver a esta confianza. */
@@ -606,11 +606,7 @@ export const SOUL = {
     shieldConfidence: 8,
     promiseKeptConfidence: 10,
     promiseBrokenConfidence: -15,
-    /** Cláusula: entre 1.5 y 2.5 veces el sueldo que le queda. */
-    clause: [1.5, 2.5] as const,
-    /** Contratación del reemplazo: fracción del ingreso anual de la división. */
-    hireFee: 0.02,
-    exIdolFeeShare: 0.5,
+    /** La compensación por el DT sale de `MANAGER_MARKET.compensation` (sueldo real y semanas de contrato, con tope). */
     interimConfidence: 70,
   },
 } as const;
@@ -660,3 +656,60 @@ export const PRICE_FAN_EFFECT = {
   decline: { 'Muy barata': 0.8, Justa: 1, Cara: 1.3, Abusiva: 1.6 },
 } as const;
 
+
+/* ------------------------------------------------------------------ */
+/* Mercado de DTs, interino, compensación y capacitación diferida      */
+/* ------------------------------------------------------------------ */
+/**
+ * Solo el club del usuario. Los candidatos del mercado salen de una sub-semilla (partida + temporada + bloque de
+ * semanas): mirar el mercado no consume el RNG de la partida y la lista solo cambia al pasar de bloque.
+ */
+export const MANAGER_MARKET = {
+  /** Nivel estándar del DT de cada división (promedio de C/M/S): base + (6 − división) × paso. */
+  levelBase: 34,
+  levelPerTier: 7,
+  /** Semanas que dura cada lista del mercado (se renueva al empezar el bloque siguiente). */
+  refreshWeeks: 2,
+  /** Candidatos visibles en total (el ex-ídolo, si hay, ocupa uno de los lugares). */
+  candidates: [3, 4] as const,
+  /**
+   * Perfiles del mercado. `level`: escalón respecto del nivel estándar; `wage`: múltiplo del sueldo estándar;
+   * `years`: años de contrato con su club (0 = libre, sin compensación); `patience`: perfiles de paciencia posibles.
+   */
+  profiles: {
+    consagrado: { level: [3, 7], wage: [1.25, 1.7], age: [42, 58], potMargin: [4, 12], years: [1, 3], patience: ['Normal', 'Impaciente'] },
+    enAscenso: { level: [0, 4], wage: [1.0, 1.3], age: [36, 46], potMargin: [8, 18], years: [1, 2], patience: ['Normal', 'Impaciente'] },
+    joven: { level: [-3, 1], wage: [0.8, 1.05], age: [34, 42], potMargin: [12, 25], years: [0, 0], patience: ['Normal', 'Impaciente'] },
+    veterano: { level: [-4, -1], wage: [0.7, 0.95], age: [52, 66], potMargin: [2, 8], years: [0, 0], patience: ['Paciente', 'Normal'] },
+  },
+  /** Paciencia: multiplicador de las caídas de confianza y confianza con la que asume. */
+  patience: {
+    Paciente: { k: 0.75, confidence: 65 },
+    Normal: { k: 1, confidence: 60 },
+    Impaciente: { k: 1.35, confidence: 55 },
+  },
+  /**
+   * Compensación por un DT con contrato (cuando otro club se lleva al del usuario o cuando el usuario contrata a uno
+   * con club): `wageShare` × sueldo semanal real × semanas de contrato que le quedan (hasta `maxWeeks`), con tope de
+   * `revenueCap` × ingreso anual de la división del usuario. Nunca más que lo que cuesta reemplazarlo.
+   */
+  compensation: { wageShare: 0.5, maxWeeks: 52, revenueCap: 0.03 },
+  /** Elección automática (bots, simulaciones y vencimiento del interinato): parte de la caja positiva que puede usar. */
+  autoCashShare: 0.5,
+  interim: {
+    /** Nivel del interino respecto del estándar de la división. */
+    level: [-8, -6] as const,
+    /** Semanas sin castigo; desde la siguiente caen aprobación y moral, cada semana un escalón más. */
+    graceWeeks: 2,
+    approvalStep: 1.5,
+    moraleStep: 1,
+    /** Tope duro: al terminar esta semana con el interino, se resuelve solo (mejor candidato asequible o el interino). */
+    maxWeeks: 5,
+    /** Años de contrato al confirmarlo. */
+    confirmYears: 2,
+    /** Coaching máximo que cuenta para la evolución de los jugadores con el interino (50 = sin bonus de desarrollo). */
+    devCoachCap: 50,
+  },
+  /** Capacitación diferida: se paga al empezar y termina en 1–2 semanas (si el DT se va antes, se pierde). */
+  course: { weeks: [1, 2] as const },
+} as const;
