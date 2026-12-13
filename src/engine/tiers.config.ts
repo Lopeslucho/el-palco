@@ -685,7 +685,7 @@ export const SEASON_TICKET_CURVE = {
   convenienceMidpoint: 0.95,
   convenienceWidth: 0.025,
   loyalty: 0.3,
-
+} as const;
 
 /**
  * Pulido visual (cierre del rediseño "Estadio de noche"): reglas de generación que se ven en pantalla.
