@@ -1,20 +1,22 @@
 /**
- * Fase 3: catálogo de 36 dilemas del presidente.
+ * Fase 3 + Bloque 3: catálogo de dilemas contextuales del presidente.
  *
- * Tono serio y realista. Cada dilema tiene 2 opciones (ninguna gratis): un monto exacto en £
+ * Tono serio y realista. Cada dilema tiene 2 o 3 opciones (ninguna gratis): un monto exacto en £
  * escalado al ingreso anual de la división y 2–3 etiquetas cualitativas. Los efectos humanos
  * (moral, confianza, aprobación) solo se muestran como etiquetas.
  *
- * Ritmo: 4–6 por temporada, separados por 5+ semanas, con disparadores de contexto y un
- * enfriamiento de 5 temporadas por dilema. Todo el azar sale de sub-semillas aisladas
- * (`soulRng`), nunca de `g.rng`.
+ * Contexto: cada plantilla pertenece a un estado de ánimo (`dilemmaMood`: éxito, crisis o neutral).
+ * En racha buena salen pedidos y rumores de la bonanza; en crisis, choques y presión; el resto es
+ * institucional. Ritmo (SOUL.dilemmas): 6–9 por temporada, 3 semanas entre dos, silencio en las
+ * semanas cargadas y ningún dilema se repite dentro de la misma temporada. Todo el azar sale de
+ * sub-semillas aisladas (`soulRng`), nunca de `g.rng`.
  */
-import { chance, int, pick, type RngState } from './rng';
-import { CALENDAR, SOUL, TIERS, type Tier } from './tiers.config';
+import { chance, int, pick, weighted, type RngState } from './rng';
+import { CALENDAR, PITCH, SOUL, TIERS, type Tier } from './tiers.config';
 import type { Club, Decision, Game, LedgerKey, Player } from './types';
-import { INCOME_KEYS, credit, debit } from './economy';
+import { INCOME_KEYS, credit, debit, pitchOf } from './economy';
 import { bestXI } from './players';
-import { addDecision, clamp, club as getClub, fmtExact, fmtExactWeekly, positionOf, userClub } from './util';
+import { addDecision, clamp, club as getClub, fmtExact, fmtExactWeekly, fmtOrdinal, positionOf, standings, userClub } from './util';
 import { soulRng } from './soulRng';
 import { roundMoney } from './valuation';
 
@@ -23,8 +25,14 @@ export type DilemmaBand = 'N6–N5' | 'N4–N3' | 'N2–N1' | 'Transversal';
 /** Rótulo de contexto de la tarjeta (Bloque 3). */
 export type DilemmaCategory = 'VESTUARIO' | 'PRENSA' | 'DIRECCIÓN TÉCNICA' | 'INSTITUCIONAL';
 
+/** Estado de ánimo del club en el momento: de él depende qué dilemas pueden aparecer. */
+export type DilemmaMood = 'exito' | 'crisis' | 'neutral';
+
+/** Id de una opción (2 o 3 por dilema). */
+export type DilemmaOptionId = 'A' | 'B' | 'C';
+
 /** Jugador que protagoniza el dilema. */
-type Needs = 'starter' | 'key' | 'captain' | 'youth' | 'veteran';
+type Needs = 'starter' | 'key' | 'captain' | 'youth' | 'veteran' | 'substitute';
 
 export interface DilemmaEffects {
   approval?: number;
@@ -59,10 +67,12 @@ export interface DilemmaEffects {
   reputation?: number;
   /** Ultimátum: el presidente respalda al DT (penalización si lo despide pronto). */
   backManager?: boolean;
+  /** Mejora del césped (fracción de estado, 0–1; tope de una resiembra). */
+  pitch?: number;
 }
 
 export interface DilemmaOptionDef {
-  id: 'A' | 'B';
+  id: DilemmaOptionId;
   label: string;
   /** Fracción del ingreso anual: positiva = gasto, negativa = ingreso. */
   cost: number;
@@ -79,16 +89,27 @@ export interface DilemmaDef {
   /** Divisiones en las que puede aparecer: de la mejor a la peor (1 = Premier, 6 = Regional). */
   tiers: readonly [Tier, Tier];
   title: string;
-  /** Situación en 1–2 líneas. Interpola {playerName}, {managerName}, {rival} y {winless}. */
+  /**
+   * Estado de ánimo al que pertenece: 'exito' solo con el club arriba o en racha, 'crisis' solo abajo o sin ganar,
+   * 'neutral' (institucional y de vestuario cotidiano) sirve en cualquier momento.
+   */
+  mood: DilemmaMood;
+  /**
+   * Situación en 1–2 líneas. Interpola {playerName}, {managerName}, {rival}, {winless}, {position} ("3.º"),
+   * {streak} (victorias seguidas) e {injured} (lesionados).
+   */
   text: string;
   needs?: Needs;
   /** Disparador de contexto. */
   when?: (ctx: DilemmaContext) => boolean;
   /** Solo aparece con su contexto (no sirve de relleno para completar el ritmo). */
   strict?: boolean;
+  /** Dilema estricto: probabilidad de que dispare cada semana que su contexto está presente (por defecto, 1). */
+  odds?: number;
   /** Opción equilibrada (la que eligen los bots headless y la que se aplica si vence). */
-  balanced: 'A' | 'B';
-  options: readonly [DilemmaOptionDef, DilemmaOptionDef];
+  balanced: DilemmaOptionId;
+  /** 2 o 3 opciones. */
+  options: readonly [DilemmaOptionDef, DilemmaOptionDef, ...DilemmaOptionDef[]];
 }
 
 export interface DilemmaContext {
@@ -98,11 +119,18 @@ export interface DilemmaContext {
   week: number;
   position: number;
   winless: number;
+  /** Victorias seguidas (máx. 5, la memoria de `Club.form`). */
+  streak: number;
+  /** Jugadores del plantel lesionados ahora. */
+  injured: number;
+  /** Estado del césped (0–1). */
+  pitch: number;
+  mood: DilemmaMood;
   player: Player | null;
 }
 
 const opt = (
-  id: 'A' | 'B',
+  id: DilemmaOptionId,
   label: string,
   cost: number,
   ledger: LedgerKey,
@@ -120,6 +148,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'drenaje',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N6–N5',
     tiers: [4, 6],
     title: 'Drenaje colapsado',
@@ -135,6 +164,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'turno-laboral',
     category: 'VESTUARIO',
+    mood: 'neutral',
     band: 'N6–N5',
     tiers: [5, 6],
     title: 'Turno laboral de un titular',
@@ -150,6 +180,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'alquiler-predio',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N6–N5',
     tiers: [4, 6],
     title: 'Aumento en el alquiler del predio',
@@ -163,6 +194,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'micro-averiado',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N6–N5',
     tiers: [4, 6],
     title: 'Micro averiado antes del viaje',
@@ -177,6 +209,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'amistoso-premier',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N6–N5',
     tiers: [5, 6],
     title: 'Amistoso con un club de Premier',
@@ -192,6 +225,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'campana-fabrica',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N6–N5',
     tiers: [4, 6],
     title: 'Una fábrica pide jugadores para publicidad',
@@ -205,6 +239,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'medico-voluntario',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N6–N5',
     tiers: [4, 6],
     title: 'Se retira el médico voluntario',
@@ -219,6 +254,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'escuelita',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N6–N5',
     tiers: [4, 6],
     title: 'El barrio pide la cancha',
@@ -232,6 +268,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'sponsor-mora',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N6–N5',
     tiers: [4, 6],
     title: 'Sponsor local en mora',
@@ -245,6 +282,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'incidentes-tribuna',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N6–N5',
     tiers: [4, 6],
     title: 'Incidentes en la tribuna local',
@@ -260,6 +298,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'palcos-corporativos',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N4–N3',
     tiers: [3, 5],
     title: 'Popular o palcos corporativos',
@@ -276,6 +315,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'filtracion-representante',
     category: 'PRENSA',
+    mood: 'neutral',
     band: 'N4–N3',
     tiers: [1, 5],
     title: 'Filtración del representante',
@@ -290,21 +330,24 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'capitan-cuerpo-tecnico',
     category: 'VESTUARIO',
+    mood: 'crisis',
     band: 'N4–N3',
     tiers: [1, 6],
     title: 'Choque entre capitán y cuerpo técnico',
-    text: '{playerName} discutió con {managerName} en el entrenamiento, delante de todo el plantel.',
+    text: 'En plena mala racha, {playerName} discutió con {managerName} en el entrenamiento, delante de todo el plantel. El vestuario espera tu postura.',
     needs: 'captain',
     when: inLeague,
-    balanced: 'A',
+    balanced: 'C',
     options: [
-      opt('A', 'Multa y una fecha afuera', 0, 'wages', ['Autoridad del DT', 'Capitán sancionado'], { playerOut: 1, playerMorale: -8, confidence: 6 }),
-      opt('B', 'Respaldar al capitán', 0, 'wages', ['Autoridad del DT dañada', 'Vestuario dividido'], { confidence: -12, squadMorale: -2 }),
+      opt('A', 'Respaldar al DT: multa y una fecha afuera', 0, 'wages', ['Autoridad del DT', 'Capitán sancionado'], { playerOut: 1, playerMorale: -8, confidence: 6 }),
+      opt('B', 'Respaldar al capitán', 0, 'wages', ['Autoridad del DT dañada', 'Vestuario dividido'], { confidence: -12, squadMorale: -2, playerMorale: 4 }),
+      opt('C', 'Reunión de los tres para bajar el tono', 0.003, 'infra', ['Conflicto contenido', 'Ninguno queda conforme'], { confidence: -3, playerMorale: -3 }),
     ],
   },
   {
     id: 'ayudante-tentado',
     category: 'DIRECCIÓN TÉCNICA',
+    mood: 'neutral',
     band: 'N4–N3',
     tiers: [1, 6],
     title: 'Tientan al ayudante de campo',
@@ -318,6 +361,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'juvenil-tentado',
     category: 'VESTUARIO',
+    mood: 'neutral',
     band: 'N4–N3',
     tiers: [1, 6],
     title: 'Un grande tienta al juvenil',
@@ -332,6 +376,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'convenio-academia',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N4–N3',
     tiers: [2, 5],
     title: 'Convenio con una academia del exterior',
@@ -345,6 +390,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'demanda-exjugador',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N4–N3',
     tiers: [1, 5],
     title: 'Demanda de un exjugador',
@@ -358,6 +404,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'concentracion',
     category: 'DIRECCIÓN TÉCNICA',
+    mood: 'neutral',
     band: 'N4–N3',
     tiers: [1, 6],
     title: 'Concentración antes del partido clave',
@@ -372,12 +419,14 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'gira-pretemporada',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N4–N3',
     tiers: [2, 4],
     title: 'Gira de pretemporada en el exterior',
     text: 'Un organizador ofrece una gira de amistosos en el exterior durante la pretemporada.',
     when: (c) => c.week <= CALENDAR.preseason[1],
     strict: true,
+    odds: 0.2,
     balanced: 'A',
     options: [
       opt('A', 'Aceptar la gira', -0.015, 'prizes', ['Ingreso extra', 'Plantel cansado al arrancar'], { fatigue: 1 }),
@@ -387,6 +436,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'streaming-horarios',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N4–N3',
     tiers: [1, 5],
     title: 'Una plataforma pide adelantar los horarios',
@@ -403,6 +453,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'figura-semifinal',
     category: 'VESTUARIO',
+    mood: 'neutral',
     band: 'N2–N1',
     tiers: [1, 4],
     title: 'Figura tocada antes de la semifinal',
@@ -419,6 +470,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'sponsor-apuestas',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N2–N1',
     tiers: [1, 3],
     title: 'Sponsor de apuestas cuestionado',
@@ -432,6 +484,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'tv-horario',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N2–N1',
     tiers: [1, 2],
     title: 'Presión de la TV por el horario',
@@ -446,12 +499,13 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'figura-critica',
     category: 'PRENSA',
+    mood: 'crisis',
     band: 'N2–N1',
     tiers: [1, 4],
     title: 'La figura critica a la directiva',
-    text: '{playerName} cuestionó en una entrevista la gestión del club y el armado del plantel.',
+    text: 'Con el equipo {position} en la tabla, {playerName} cuestionó en una entrevista la gestión del club y el armado del plantel.',
     needs: 'key',
-    balanced: 'B',
+    balanced: 'C',
     options: [
       opt('A', 'Multarlo y apartarlo', 0, 'wages', ['Autoridad presidencial', 'Figura enojada', 'Una fecha sin él'], {
         playerOut: 1,
@@ -459,11 +513,13 @@ export const DILEMMAS: readonly DilemmaDef[] = [
         approval: 2,
       }),
       opt('B', 'Dejarlo pasar', 0, 'wages', ['Vestuario tranquilo', 'Autoridad dañada'], { approval: -3, confidence: -4 }),
+      opt('C', 'Charla a solas y disculpa interna', 0, 'wages', ['Conflicto contenido', 'Figura incómoda'], { playerMorale: -5, squadMorale: -1 }),
     ],
   },
   {
     id: 'gira-asiatica',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N2–N1',
     tiers: [1, 2],
     title: 'Gira asiática a mitad de temporada',
@@ -479,6 +535,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'reventa',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N2–N1',
     tiers: [1, 4],
     title: 'Reventa de entradas descontrolada',
@@ -492,6 +549,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'positivo-medicamento',
     category: 'VESTUARIO',
+    mood: 'neutral',
     band: 'N2–N1',
     tiers: [1, 5],
     title: 'Positivo por un medicamento recetado',
@@ -506,6 +564,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'insultos-tribuna',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N2–N1',
     tiers: [1, 6],
     title: 'Insultos discriminatorios desde la tribuna',
@@ -519,6 +578,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'nombre-centro-entrenamiento',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'N2–N1',
     tiers: [1, 3],
     title: 'El nombre del centro de entrenamiento',
@@ -532,6 +592,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'veterano-extension',
     category: 'VESTUARIO',
+    mood: 'neutral',
     band: 'N2–N1',
     tiers: [1, 6],
     title: 'El capitán veterano pide un año más',
@@ -548,6 +609,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'ultimatum-conferencia',
     category: 'DIRECCIÓN TÉCNICA',
+    mood: 'crisis',
     band: 'Transversal',
     tiers: [1, 6],
     title: 'Ultimátum en conferencia',
@@ -558,11 +620,13 @@ export const DILEMMAS: readonly DilemmaDef[] = [
     options: [
       opt('A', 'Respaldar al DT', 0, 'fines', ['Confianza del DT en alza', 'Compromiso público'], { confidence: 15, backManager: true }),
       opt('B', 'Todos bajo evaluación', 0, 'fines', ['Plantel con urgencia', 'Confianza del DT en picada'], { squadMorale: 5, confidence: -20 }),
+      opt('C', 'Plazo de tres fechas, sin respaldo total', 0, 'fines', ['DT en la cuerda floja', 'Plantel atento'], { squadMorale: 2, confidence: -6 }),
     ],
   },
   {
     id: 'bandera-dt',
     category: 'DIRECCIÓN TÉCNICA',
+    mood: 'crisis',
     band: 'Transversal',
     tiers: [1, 6],
     title: 'La hinchada pide la salida del DT',
@@ -573,24 +637,28 @@ export const DILEMMAS: readonly DilemmaDef[] = [
     options: [
       opt('A', 'Respaldarlo en público', 0, 'fines', ['DT fortalecido', 'Hinchada molesta'], { confidence: 10, approval: -4 }),
       opt('B', 'Silencio de la directiva', 0, 'fines', ['DT debilitado', 'Hinchada expectante'], { confidence: -8 }),
+      opt('C', 'Recibir a los hinchas y escucharlos', 0, 'fines', ['Hinchada contenida', 'DT desautorizado'], { approval: 3, confidence: -6 }),
     ],
   },
   {
     id: 'premios-atrasados',
     category: 'VESTUARIO',
+    mood: 'neutral',
     band: 'Transversal',
     tiers: [1, 6],
     title: 'El vestuario reclama premios atrasados',
     text: 'Los referentes del plantel reclaman premios por objetivos que se prometieron la temporada pasada.',
-    balanced: 'A',
+    balanced: 'C',
     options: [
       opt('A', 'Pagar los premios', 0.006, 'bonuses', ['Vestuario unido', 'Gasto extra'], { squadMorale: 5 }),
       opt('B', 'Negarse', 0, 'bonuses', ['Moral del plantel en baja', 'Caja intacta'], { squadMorale: -7 }),
+      opt('C', 'Pagar la mitad y pactar el resto', 0.003, 'bonuses', ['Acuerdo parcial', 'DT incómodo'], { squadMorale: 1, confidence: -2 }),
     ],
   },
   {
     id: 'aniversario',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'Transversal',
     tiers: [1, 6],
     title: 'Aniversario de la fundación',
@@ -604,6 +672,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'robo-sede',
     category: 'INSTITUCIONAL',
+    mood: 'neutral',
     band: 'Transversal',
     tiers: [1, 6],
     title: 'Robo en la sede del club',
@@ -617,14 +686,232 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   {
     id: 'documental',
     category: 'PRENSA',
+    mood: 'exito',
     band: 'Transversal',
     tiers: [1, 6],
     title: 'Documental sobre el vestuario',
-    text: 'Una productora quiere filmar la intimidad del plantel durante toda la temporada.',
+    text: 'Con el equipo {position} en la tabla, una productora quiere filmar la intimidad del plantel durante toda la temporada.',
     balanced: 'B',
     options: [
       opt('A', 'Aceptar la filmación', -0.008, 'sponsor', ['DT incómodo', 'Vestuario expuesto'], { confidence: -6, squadMorale: -3, reputation: 0.01 }),
       opt('B', 'Rechazarla', 0, 'sponsor', ['Vestuario protegido', 'Ingreso que se pierde'], { approval: -1 }),
+      opt('C', 'Tres episodios, sin entrar al vestuario', -0.004, 'sponsor', ['Ingreso menor', 'DT con reservas'], { confidence: -2, reputation: 0.005 }),
+    ],
+  },
+
+  /* ---------------- Bloque 3: éxito (racha buena o pelea arriba) ---------------- */
+  {
+    id: 'referente-pide-aumento',
+    category: 'VESTUARIO',
+    mood: 'exito',
+    band: 'Transversal',
+    tiers: [1, 6],
+    title: 'El referente pide un aumento anticipado',
+    text: 'Con el equipo {position} en la tabla, {playerName} pide mejorar su contrato ya, sin esperar a la renovación. Dice que el club está cosechando lo que él siembra.',
+    needs: 'key',
+    when: inLeague,
+    balanced: 'C',
+    options: [
+      opt('A', 'Subirle el sueldo ahora', 0, 'wages', ['Referente conforme', 'Masa salarial en alza', 'Precedente en el vestuario'], { wageRaise: 0.12, playerMorale: 8, squadMorale: -1 }),
+      opt('B', 'Pedirle que espere a la renovación', 0, 'wages', ['Caja intacta', 'Referente dolido', 'Puede pedir irse'], { playerMorale: -7, wantsOutChance: 0.12 }),
+      opt('C', 'Premio extra por los objetivos', 0.004, 'bonuses', ['Gesto sin comprometer el sueldo', 'Gasto único'], { playerMorale: 3 }),
+    ],
+  },
+  {
+    id: 'suplente-reclama-minutos',
+    category: 'VESTUARIO',
+    mood: 'exito',
+    band: 'Transversal',
+    tiers: [1, 6],
+    title: 'Un suplente reclama minutos',
+    text: 'El equipo suma {streak} victorias seguidas, pero {playerName} no quiere seguir en el banco y pide minutos o una salida.',
+    needs: 'substitute',
+    balanced: 'B',
+    options: [
+      opt('A', 'Pedirle al DT que lo ponga', 0, 'wages', ['Suplente contento', 'DT molesto por la intromisión'], { playerMorale: 8, confidence: -7 }),
+      opt('B', 'Pedirle paciencia', 0, 'wages', ['Equipo que gana no se toca', 'Suplente inconforme'], { playerMorale: -6, wantsOutChance: 0.15 }),
+      opt('C', 'Prometerle un premio por partido jugado', 0.003, 'bonuses', ['Suplente más tranquilo', 'Gasto fijo'], { playerMorale: 3, confidence: -2 }),
+    ],
+  },
+  {
+    id: 'rumor-dt-grande',
+    category: 'PRENSA',
+    mood: 'exito',
+    band: 'Transversal',
+    tiers: [1, 6],
+    title: 'Rumores: un grande quiere al DT',
+    text: 'Con el club {position}, la prensa vincula a {managerName} con un equipo más grande. Él no desmiente nada.',
+    balanced: 'B',
+    options: [
+      opt('A', 'Blindarlo con un aumento', 0.008, 'infra', ['DT leal', 'Costo de staff'], { confidence: 12 }),
+      opt('B', 'Dejar pasar el rumor', 0, 'infra', ['Caja intacta', 'DT con dudas'], { confidence: -3 }),
+      opt('C', 'Recordarle el contrato en público', 0, 'fines', ['Hinchada tranquila', 'DT incómodo'], { approval: 3, confidence: -9 }),
+    ],
+  },
+  {
+    id: 'declarar-objetivo',
+    category: 'PRENSA',
+    mood: 'exito',
+    band: 'Transversal',
+    tiers: [1, 6],
+    title: 'Piden declarar el objetivo',
+    text: 'El equipo es {position} y la prensa te reclama que digas en público si van por el ascenso o el título. La gente ya sueña.',
+    when: inLeague,
+    balanced: 'B',
+    options: [
+      opt('A', 'Declarar que van por todo', 0, 'fines', ['Hinchada ilusionada', 'Plantel presionado'], { approval: 5, squadMorale: -2, confidence: -3 }),
+      opt('B', 'Pedir prudencia', 0, 'fines', ['Cabeza fría', 'Hinchada tibia'], { approval: -1, confidence: 3 }),
+      opt('C', 'Fijar un premio por el objetivo', 0.01, 'bonuses', ['Plantel motivado', 'Gasto alto'], { squadMorale: 5, approval: 2 }),
+    ],
+  },
+  {
+    id: 'oferta-comercial-polemica',
+    category: 'INSTITUCIONAL',
+    mood: 'exito',
+    band: 'N4–N3',
+    tiers: [1, 5],
+    title: 'Oferta comercial polémica',
+    text: 'En el mejor momento, una marca polémica ofrece auspiciar la camiseta. La hinchada se divide.',
+    balanced: 'C',
+    options: [
+      opt('A', 'Firmar toda la temporada', -0.03, 'sponsor', ['Ingreso alto', 'Hinchada molesta'], { approval: -6 }),
+      opt('B', 'Rechazarla', 0, 'sponsor', ['Imagen cuidada', 'Ingreso que se pierde'], { approval: 2 }),
+      opt('C', 'Solo un mes de prueba', -0.01, 'sponsor', ['Ingreso menor', 'Riesgo acotado'], { approval: -2 }),
+    ],
+  },
+
+  /* ---------------- Bloque 3: crisis (zona baja o sin ganar) ---------------- */
+  {
+    id: 'declaraciones-dt',
+    category: 'PRENSA',
+    mood: 'crisis',
+    band: 'Transversal',
+    tiers: [1, 6],
+    title: 'El DT culpa al plantel en conferencia',
+    text: 'Tras la última derrota, {managerName} dijo que "algunos no están a la altura" sin dar nombres. El club es {position} y el vestuario está caliente.',
+    when: inLeague,
+    balanced: 'C',
+    options: [
+      opt('A', 'Pedirle que se retracte', 0, 'fines', ['Plantel aliviado', 'DT desautorizado'], { squadMorale: 4, confidence: -9 }),
+      opt('B', 'Respaldarlo sin matices', 0, 'fines', ['DT fortalecido', 'Vestuario resentido'], { confidence: 8, squadMorale: -5 }),
+      opt('C', 'Dejar que se enfríe', 0, 'fines', ['Sin escándalo extra', 'Tensión que sigue'], { confidence: -2, squadMorale: -1 }),
+    ],
+  },
+  {
+    id: 'critica-tactica',
+    category: 'PRENSA',
+    mood: 'crisis',
+    band: 'Transversal',
+    tiers: [1, 6],
+    title: 'Un jugador critica la táctica',
+    text: '{playerName} dijo en una nota que "así no se puede jugar" y que {managerName} no encuentra el equipo. Con {winless} sin ganar, la frase corre por todos lados.',
+    needs: 'key',
+    when: (c) => c.winless >= 2,
+    balanced: 'B',
+    options: [
+      opt('A', 'Multarlo y dejarlo afuera una fecha', 0, 'wages', ['Autoridad del DT', 'Jugador dolido'], { playerOut: 1, playerMorale: -12, confidence: 6 }),
+      opt('B', 'Que lo aclare con el DT', 0, 'wages', ['Conflicto contenido', 'DT todavía molesto'], { playerMorale: -3, confidence: -3 }),
+      opt('C', 'Darle parte de la razón', 0, 'wages', ['Jugador respaldado', 'DT desautorizado'], { playerMorale: 6, confidence: -10, approval: 1 }),
+    ],
+  },
+  {
+    id: 'filtracion-vestuario',
+    category: 'VESTUARIO',
+    mood: 'crisis',
+    band: 'Transversal',
+    tiers: [1, 6],
+    title: 'Filtración del vestuario',
+    text: 'Tras la derrota se filtraron a la prensa los gritos de una discusión interna. Nadie sabe quién fue.',
+    balanced: 'B',
+    options: [
+      opt('A', 'Abrir una investigación interna', 0.003, 'infra', ['Busca al responsable', 'Clima de sospecha'], { squadMorale: -3, confidence: 3 }),
+      opt('B', 'Reunión de plantel a puertas cerradas', 0, 'infra', ['Vestuario más unido', 'DT incómodo'], { squadMorale: 3, confidence: -3 }),
+      opt('C', 'Negar el conflicto en público', 0, 'fines', ['Imagen protegida', 'Vestuario sin respuesta'], { approval: -2, squadMorale: -2 }),
+    ],
+  },
+  {
+    id: 'hinchas-piden-reaccion',
+    category: 'INSTITUCIONAL',
+    mood: 'crisis',
+    band: 'Transversal',
+    tiers: [1, 6],
+    title: 'La hinchada exige una reacción',
+    text: 'Los hinchas esperan al plantel a la salida del entrenamiento. El equipo es {position} y el clásico con {rival} se acerca.',
+    when: inLeague,
+    balanced: 'C',
+    options: [
+      opt('A', 'Recibir a los referentes de la barra', 0, 'fines', ['Hinchada escuchada', 'DT desautorizado'], { approval: 5, confidence: -6 }),
+      opt('B', 'Entrenar a puertas cerradas y reforzar seguridad', 0.004, 'works', ['Plantel resguardado', 'Hinchada más enojada'], { approval: -3, squadMorale: 3 }),
+      opt('C', 'Salir a dar la cara en público', 0, 'fines', ['Compromiso público', 'Presión sobre el plantel'], { approval: 1, squadMorale: -2, confidence: 2 }),
+    ],
+  },
+
+  /* ---------------- Bloque 3: neutrales (institucional y cotidiano) ---------------- */
+  {
+    id: 'cantera-vs-refuerzos',
+    category: 'DIRECCIÓN TÉCNICA',
+    mood: 'neutral',
+    band: 'Transversal',
+    tiers: [1, 6],
+    title: 'Cantera o refuerzos',
+    text: '{managerName} quiere más refuerzos para el plantel, mientras {playerName}, surgido de la cantera, reclama un lugar en el equipo.',
+    needs: 'youth',
+    balanced: 'C',
+    options: [
+      opt('A', 'Apostar por la cantera', 0, 'wages', ['Juvenil motivado', 'DT molesto'], { playerMorale: 8, confidence: -6, approval: 2 }),
+      opt('B', 'Respaldar al DT y sus refuerzos', 0, 'wages', ['DT conforme', 'Cantera inquieta'], { confidence: 6, playerMorale: -8, wantsOutChance: 0.2 }),
+      opt('C', 'Minutos de copa y un refuerzo puntual', 0.005, 'infra', ['Equilibrio entre ambos', 'Gasto moderado'], { playerMorale: 2, confidence: -1 }),
+    ],
+  },
+  {
+    id: 'disciplina-fuera-cancha',
+    category: 'VESTUARIO',
+    mood: 'neutral',
+    band: 'Transversal',
+    tiers: [1, 6],
+    title: 'Indisciplina fuera de la cancha',
+    text: '{playerName} salió de madrugada dos días antes del partido y las fotos ya circulan.',
+    needs: 'starter',
+    when: inLeague,
+    balanced: 'B',
+    options: [
+      opt('A', 'Multa y una fecha afuera', 0, 'fines', ['Mensaje de disciplina', 'Jugador dolido'], { playerOut: 1, playerMorale: -9, squadMorale: 2, confidence: 4 }),
+      opt('B', 'Charla privada y multa interna', 0, 'fines', ['Tema encaminado', 'Vestuario atento'], { playerMorale: -2, confidence: -3 }),
+      opt('C', 'Dejar que lo resuelva el DT', 0, 'fines', ['DT con autoridad', 'Presidente ausente'], { confidence: 3, approval: -2 }),
+    ],
+  },
+  {
+    id: 'dt-queja-cesped',
+    category: 'DIRECCIÓN TÉCNICA',
+    mood: 'neutral',
+    band: 'Transversal',
+    tiers: [1, 6],
+    title: 'El DT se queja del césped',
+    text: '{managerName} dice que el campo está en pésimo estado y que así no se puede jugar ni entrenar sin lesiones.',
+    when: (c) => c.pitch < SOUL.dilemmas.pitchComplaint,
+    strict: true,
+    balanced: 'B',
+    options: [
+      opt('A', 'Resembrar la cancha ya', 0.012, 'works', ['Cancha en condiciones', 'Caja resentida'], { pitch: PITCH.reseed.gain, confidence: 4 }),
+      opt('B', 'Reparación parcial', 0.005, 'works', ['Mejora a medias', 'Gasto moderado'], { pitch: 0.15 }),
+      opt('C', 'Seguir con el campo como está', 0, 'works', ['Caja intacta', 'DT molesto', 'Más desgaste'], { confidence: -8, fatigue: 0.5 }),
+    ],
+  },
+  {
+    id: 'dt-queja-lesiones',
+    category: 'DIRECCIÓN TÉCNICA',
+    mood: 'neutral',
+    band: 'Transversal',
+    tiers: [1, 6],
+    title: 'Racha de lesiones',
+    text: 'Ya son {injured} los lesionados y {managerName} señala la carga de trabajo y el cuerpo médico.',
+    when: (c) => c.injured >= SOUL.dilemmas.injuryStreak,
+    strict: true,
+    balanced: 'B',
+    options: [
+      opt('A', 'Reforzar el cuerpo médico', 0.008, 'infra', ['Recuperaciones más rápidas', 'Costo fijo nuevo'], { confidence: 6, fatigue: -0.5 }),
+      opt('B', 'Bajar la carga y rotar más', 0, 'infra', ['Plantel más descansado', 'DT con menos variantes'], { fatigue: -0.5, confidence: -3 }),
+      opt('C', 'Pedirle al DT que se arregle', 0, 'infra', ['Caja intacta', 'DT molesto', 'Más desgaste'], { confidence: -8, fatigue: 0.5 }),
     ],
   },
 ];
@@ -678,6 +965,12 @@ function protagonist(rng: RngState, c: Club, needs: Needs | undefined): Player |
       const vs = xi.filter((p) => p.age >= 32).sort((a, b) => b.seasonsAtClub - a.seasonsAtClub);
       return vs[0] ?? null;
     }
+    case 'substitute': {
+      // El mejor del banco (fuera del XI), sano y propio: el que más justifica reclamar minutos.
+      const inXi = new Set(xi.map((p) => p.id));
+      const bench = own.filter((p) => !inXi.has(p.id)).sort((a, b) => b.ovr - a.ovr).slice(0, 3);
+      return bench.length ? pick(rng, bench) : null;
+    }
   }
 }
 
@@ -687,7 +980,56 @@ function fill(text: string, ctx: DilemmaContext): string {
     .replaceAll('{playerName}', ctx.player?.name ?? 'Un titular')
     .replaceAll('{managerName}', ctx.club.manager.name)
     .replaceAll('{rival}', rival.name)
-    .replaceAll('{winless}', String(ctx.winless));
+    .replaceAll('{winless}', String(ctx.winless))
+    .replaceAll('{position}', fmtOrdinal(ctx.position))
+    .replaceAll('{streak}', String(ctx.streak))
+    .replaceAll('{injured}', String(ctx.injured));
+}
+
+/** Victorias seguidas al cierre de `Club.form` (máx. 5). */
+export function winStreak(c: Club): number {
+  let n = 0;
+  for (let i = c.form.length - 1; i >= 0 && c.form[i] === 'G'; i--) n++;
+  return n;
+}
+
+/**
+ * Estado de ánimo del club del usuario (puro, sin azar). Umbrales en `SOUL.dilemmas.mood`.
+ * - crisis: sin ganar `badWinless` partidos seguidos, o en la zona de descenso, con la tabla ya en juego.
+ * - éxito: `goodStreak` victorias seguidas, o en la pelea de arriba (`topZone`), sin estar en crisis.
+ * - neutral: el resto, y toda la pretemporada.
+ */
+export function dilemmaMood(g: Game): DilemmaMood {
+  const c = userClub(g);
+  const M = SOUL.dilemmas.mood;
+  const table = standings(g, c.tier);
+  const row = table.find((r) => r.id === c.id);
+  const played = row?.p ?? 0;
+  const position = table.findIndex((r) => r.id === c.id) + 1;
+  const tableCounts = played >= M.minPlayed;
+  const top = tableCounts && position <= M.topZone;
+  const bottom = tableCounts && position > table.length - M.bottomZone;
+  if (bottom || winlessRun(c) >= M.badWinless) return top ? 'neutral' : 'crisis';
+  if (top || winStreak(c) >= M.goodStreak) return 'exito';
+  return 'neutral';
+}
+
+/** Contexto de la semana para disparadores y textos. */
+function buildContext(g: Game, player: Player | null): DilemmaContext {
+  const u = userClub(g);
+  return {
+    g,
+    club: u,
+    tier: u.tier,
+    week: g.week,
+    position: positionOf(g, u.id),
+    winless: winlessRun(u),
+    streak: winStreak(u),
+    injured: u.squad.filter((p) => !p.loanFrom && p.injury > 0).length,
+    pitch: pitchOf(u),
+    mood: dilemmaMood(g),
+    player,
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -717,9 +1059,9 @@ export function optionConsequence(o: DilemmaOptionDef, tier: Tier, p: Player | n
 /* ------------------------------------------------------------------ */
 /* Ritmo                                                               */
 /* ------------------------------------------------------------------ */
-export function onCooldown(g: Game, id: string): boolean {
-  const seen = g.soul.dilemmaSeen[id];
-  return seen !== undefined && g.season - seen < SOUL.dilemmas.cooldown;
+/** El mismo dilema no se repite dentro de la temporada. */
+export function seenThisSeason(g: Game, id: string): boolean {
+  return g.soul.dilemmaLog.some((l) => l.season === g.season && l.id === id);
 }
 
 /** Dilemas que pueden rellenar el ritmo en una división (sin contexto obligatorio). */
@@ -727,17 +1069,43 @@ export function fillerPool(tier: Tier): DilemmaDef[] {
   return DILEMMAS.filter((d) => inTiers(d, tier) && !d.strict);
 }
 
-/**
- * Objetivo de la temporada: 4–6, recortado para que siempre queden al menos 4 dilemas disponibles
- * para la temporada siguiente sin romper el enfriamiento de 5 temporadas.
- */
-function seasonTarget(g: Game, tier: Tier): number {
+/** Semana en la que no aparece ningún dilema (pretemporada, cierre de ventanas, play-offs). */
+export const isSilentWeek = (week: number): boolean => SOUL.dilemmas.silentWeeks.includes(week);
+
+/** Semana del calendario en la que puede nacer un dilema (sin contar el intervalo mínimo entre dos). */
+function dilemmaWeek(g: Game, week: number): boolean {
   const S = SOUL.dilemmas;
-  const want = int(soulRng(g, 'dilemma-target'), S.perSeason[0], S.perSeason[1]);
-  const pool = new Set(fillerPool(tier).map((d) => d.id));
-  const recent = g.soul.dilemmaLog.filter((l) => g.season - l.season < S.cooldown - 1 && g.season - l.season > 0 && pool.has(l.id)).length;
-  const room = pool.size - S.perSeason[0] - recent;
-  return clamp(Math.min(want, room), S.perSeason[0], S.perSeason[1]);
+  return week >= (isFirstSeason(g) ? S.firstSeasonWeek : S.firstWeek) && week <= S.lastWeek && !isSilentWeek(week);
+}
+
+/** Máximo de dilemas que todavía entran desde `from` respetando el intervalo mínimo (llenado temprano, óptimo). */
+function slotsFrom(g: Game, from: number): number {
+  let n = 0;
+  for (let w = from; w <= SOUL.dilemmas.lastWeek; w++) {
+    if (!dilemmaWeek(g, w)) continue;
+    n++;
+    w += SOUL.dilemmas.gap - 1;
+  }
+  return n;
+}
+
+/**
+ * Chance de que hoy nazca un dilema: la mínima (`weeklyChance`) o la que reparte los que faltan en las semanas que
+ * quedan (intervalo medio = semanas útiles / faltantes), así se esparcen por el año en vez de apretarse al final.
+ */
+function weeklyHazard(g: Game, need: number): number {
+  const S = SOUL.dilemmas;
+  let left = 0;
+  for (let w = g.week; w <= S.lastWeek; w++) if (dilemmaWeek(g, w)) left++;
+  const spacing = left / Math.max(1, need);
+  return clamp(1 / Math.max(1, spacing - S.gap + 1), S.weeklyChance, 1);
+}
+
+/** Objetivo de la temporada, sorteado con una sub-semilla aislada (nunca consume `g.rng`). */
+function seasonTarget(g: Game): number {
+  const S = SOUL.dilemmas;
+  const [lo, hi] = isFirstSeason(g) ? S.firstSeasonPerSeason : S.perSeason;
+  return int(soulRng(g, 'dilemma-target'), lo, hi);
 }
 
 /** Primera temporada de la carrera: arranque protegido. */
@@ -766,61 +1134,87 @@ export function dilemmasThisSeason(g: Game): number {
   return g.soul.dilemmaLog.filter((l) => l.season === g.season).length;
 }
 
+export interface DilemmaCandidate {
+  def: DilemmaDef;
+  player: Player | null;
+  /** Peso en el sorteo: ánimo del momento, neutral y preferencia blanda por los no vistos la temporada pasada. */
+  weight: number;
+}
+
+/**
+ * Dilemas que podrían aparecer hoy para el club del usuario (determinístico con sub-semillas; no consume `g.rng`).
+ * `ignoreWhen` es el recurso de último momento cuando el ritmo obliga y nada con contexto entra.
+ */
+export function dilemmaCandidates(g: Game, ignoreWhen = false): DilemmaCandidate[] {
+  const S = SOUL.dilemmas;
+  const u = userClub(g);
+  const first = isFirstSeason(g);
+  const mood = dilemmaMood(g);
+  const rng = soulRng(g, 'dilemma-week');
+  const out: DilemmaCandidate[] = [];
+  for (const def of DILEMMAS) {
+    if (!inTiers(def, u.tier) || seenThisSeason(g, def.id)) continue;
+    if (ignoreWhen && def.strict) continue;
+    // Éxito y crisis son excluyentes: en racha buena no aparecen los choques y en crisis no los pedidos de la bonanza.
+    if (def.mood !== 'neutral' && def.mood !== mood) continue;
+    // Arranque protegido: en la primera temporada no aparecen dilemas que castiguen caja o vestuario.
+    if (first && !def.strict && harshOnStart(def)) continue;
+    const player = protagonist(rng, u, def.needs);
+    if (def.needs && !player) continue;
+    if (!ignoreWhen && def.when && !def.when(buildContext(g, player))) continue;
+    const seen = g.soul.dilemmaSeen[def.id];
+    let weight = def.mood === mood ? S.moodWeight : 1;
+    if (def.mood === 'neutral' && def.category === 'INSTITUCIONAL') weight *= S.institutionalWeight;
+    if (seen !== undefined && g.season - seen === 1) weight *= S.lastSeasonWeight;
+    out.push({ def, player, weight });
+  }
+  return out;
+}
+
 /**
  * Semana a semana (solo el club del usuario): ¿aparece un dilema? Devuelve la decisión creada o null.
  * Se llama al final de la semana, así el dilema queda en la bandeja para la semana siguiente.
  */
 export function maybeDilemma(g: Game): Decision | null {
   const S = SOUL.dilemmas;
-  const u = userClub(g);
   if (g.soul.dilemmaTargetSeason !== g.season) {
-    g.soul.dilemmaTarget = seasonTarget(g, u.tier);
+    g.soul.dilemmaTarget = seasonTarget(g);
     g.soul.dilemmaTargetSeason = g.season;
   }
   const w = g.week;
-  const first = isFirstSeason(g);
-  if (w < (first ? S.firstSeasonWeek : S.firstWeek) || w > S.lastWeek) return null;
+  if (!dilemmaWeek(g, w)) return null;
   if (g.decisions.some((d) => d.kind === 'dilemma')) return null;
   const done = dilemmasThisSeason(g);
+  if (done >= S.hardCap) return null;
   const need = g.soul.dilemmaTarget - done;
-  if (need <= 0) return null;
   const last = g.soul.dilemmaLog.filter((l) => l.season === g.season).at(-1);
   if (last && w - last.week < S.gap) return null;
-  // Obligatorio cuando ya no entran los que faltan con la separación mínima.
-  const forced = w + S.gap * (need - 1) >= S.lastWeek;
-  const rng = soulRng(g, 'dilemma-week');
-  const ctxBase = { g, club: u, tier: u.tier, week: w, position: positionOf(g, u.id), winless: winlessRun(u) };
-  const candidates = (ignoreWhen: boolean): { def: DilemmaDef; player: Player | null }[] => {
-    const out: { def: DilemmaDef; player: Player | null }[] = [];
-    for (const def of DILEMMAS) {
-      if (!inTiers(def, u.tier) || onCooldown(g, def.id)) continue;
-      if (ignoreWhen && def.strict) continue;
-      // Arranque protegido: en la primera temporada no aparecen dilemas que castiguen caja o vestuario.
-      if (first && !def.strict && harshOnStart(def)) continue;
-      const player = protagonist(rng, u, def.needs);
-      if (def.needs && !player) continue;
-      if (!ignoreWhen && def.when && !def.when({ ...ctxBase, player })) continue;
-      out.push({ def, player });
-    }
-    return out;
-  };
-  let pool = candidates(false);
-  // Los dilemas de contexto estricto (ultimátum, semifinal) tienen prioridad cuando aparece su contexto.
-  const urgent = pool.filter((c) => c.def.strict);
+  const rng = soulRng(g, 'dilemma-pick');
+  // Obligatorio cuando, salteando esta semana, ya no entran los que faltan con el intervalo mínimo.
+  const forced = need > 0 && slotsFrom(g, w + 1) < need;
+  let pool = dilemmaCandidates(g);
+  // Los de contexto estricto (ultimátum, césped, lesiones, semifinal) tienen prioridad cuando aparece su contexto,
+  // también pasado el objetivo (nunca más del tope duro).
+  const ctxRng = soulRng(g, 'dilemma-ctx');
+  const urgent = pool.filter((c) => c.def.strict && chance(ctxRng, c.def.odds ?? 1));
   if (urgent.length > 0) pool = urgent;
-  else if (!forced && !chance(rng, S.weeklyChance)) return null;
-  if (pool.length === 0 && forced) pool = candidates(true);
+  else if (need <= 0) return null;
+  else if (!forced && !chance(rng, weeklyHazard(g, need))) return null;
+  if (pool.length === 0 && forced) pool = dilemmaCandidates(g, true);
   if (pool.length === 0) return null;
-  const { def, player } = pick(rng, pool);
+  const { def, player } = weighted(
+    rng,
+    pool.map((c) => [c, c.weight] as const),
+  );
   return createDilemma(g, def, player);
 }
 
 export function createDilemma(g: Game, def: DilemmaDef, player: Player | null): Decision {
   const u = userClub(g);
-  const ctx: DilemmaContext = { g, club: u, tier: u.tier, week: g.week, position: positionOf(g, u.id), winless: winlessRun(u), player };
+  const ctx = buildContext(g, player);
   g.soul.dilemmaSeen[def.id] = g.season;
   g.soul.dilemmaLog.push({ season: g.season, week: g.week, id: def.id });
-  if (g.soul.dilemmaLog.length > 60) g.soul.dilemmaLog.splice(0, g.soul.dilemmaLog.length - 60);
+  if (g.soul.dilemmaLog.length > SOUL.dilemmas.logMax) g.soul.dilemmaLog.splice(0, g.soul.dilemmaLog.length - SOUL.dilemmas.logMax);
   const amounts: Record<string, number> = {};
   for (const o of def.options) amounts[o.id] = dilemmaAmount(o, u.tier);
   return addDecision(g, {
@@ -868,6 +1262,7 @@ export function resolveDilemma(g: Game, d: Extract<Decision, { kind: 'dilemma' }
   if (e.fatigue) u.fatigue = clamp(u.fatigue + e.fatigue, 0, 2.5);
   if (e.reputation) u.reputation = clamp(u.reputation + e.reputation, 0, 1);
   if (e.consumption) u.consumptionBoost = (u.consumptionBoost ?? 0) + e.consumption;
+  if (e.pitch) u.stadium.pitch = Math.max(pitchOf(u), Math.min(PITCH.reseed.cap, pitchOf(u) + e.pitch));
   if (e.backManager) g.soul.backedManager = { season: g.season, week: g.week, name: u.manager.name };
   if (e.protest && chance(rng, e.protest[0])) {
     u.approval = clamp(u.approval + e.protest[1], 0, 100);
