@@ -513,7 +513,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
         approval: 2,
       }),
       opt('B', 'Dejarlo pasar', 0, 'wages', ['Vestuario tranquilo', 'Autoridad dañada'], { approval: -3, confidence: -4 }),
-      opt('C', 'Charla a solas y disculpa interna', 0, 'wages', ['Conflicto contenido', 'Figura incómoda'], { playerMorale: -5, squadMorale: -1 }),
+      opt('C', 'Charla a solas y disculpa interna', 0, 'wages', ['Conflicto contenido', 'Figura incómoda'], { playerMorale: -5, confidence: -2 }),
     ],
   },
   {
@@ -794,7 +794,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
     options: [
       opt('A', 'Pedirle que se retracte', 0, 'fines', ['Plantel aliviado', 'DT desautorizado'], { squadMorale: 4, confidence: -9 }),
       opt('B', 'Respaldarlo sin matices', 0, 'fines', ['DT fortalecido', 'Vestuario resentido'], { confidence: 8, squadMorale: -5 }),
-      opt('C', 'Dejar que se enfríe', 0, 'fines', ['Sin escándalo extra', 'Tensión que sigue'], { confidence: -2, squadMorale: -1 }),
+      opt('C', 'Dejar que se enfríe', 0, 'fines', ['Sin escándalo extra', 'Tensión que sigue'], { confidence: -2 }),
     ],
   },
   {
@@ -842,7 +842,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
     options: [
       opt('A', 'Recibir a los referentes de la barra', 0, 'fines', ['Hinchada escuchada', 'DT desautorizado'], { approval: 5, confidence: -6 }),
       opt('B', 'Entrenar a puertas cerradas y reforzar seguridad', 0.004, 'works', ['Plantel resguardado', 'Hinchada más enojada'], { approval: -3, squadMorale: 3 }),
-      opt('C', 'Salir a dar la cara en público', 0, 'fines', ['Compromiso público', 'Presión sobre el plantel'], { approval: 1, squadMorale: -2, confidence: 2 }),
+      opt('C', 'Salir a dar la cara en público', 0, 'fines', ['Compromiso público', 'DT incómodo por la exposición'], { approval: 1, confidence: -3 }),
     ],
   },
 
