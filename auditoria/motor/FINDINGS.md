@@ -2,7 +2,9 @@
 Ultima actualizacion: paso 4 (inv1.ts bots 3 semillas x 2 bots x 8 temporadas: sin NaN, sin ids duplicados, divisiones de 20, sin planteles <16, sin decisiones huerfanas)
 
 ## Confirmados
-(ninguno aun; tsc --noEmit: LIMPIO, sin errores)
+tsc --noEmit: LIMPIO, sin errores.
+C1 [bajo-medio] season.ts closingSquad L1050-1057: un cedido ENTRANTE (loanFrom) vuelve a su club origen con origin.squad.push(p) sin pasar por developPlayer/years--/seasonsAtClub si el origen YA fue procesado en el bucle (orden de Object.values(g.clubs)); si el origen va despues, SI envejece/evoluciona/descuenta contrato/puede retirarse. Repro t3.ts: p1 (origen idx 60 < usuario idx 70) antes [21 años,3 años contrato,OVR62] despues [21,3,62]; p2 (origen idx 79 > 70) [23,3,56] -> [24,2,56]. Efecto: contrato/edad de jugadores prestados congelados segun un orden arbitrario de clubes.
+C2 [medio, posible spec-ambiguo] FFP cuenta cuotas de prestamo bancario como gasto sin contar el principal como ingreso: economy.ts weeklyRecurring debita 'loans' (principal+interes) y season.ts takeLoan L1460 hace u.balance += principal SIN ledger; ffp.ts ffpSeasonNet = ingreso - (gasto - works) incluye 'loans'. Ej t3.ts: prestamo £5M en N2 -> cuota £56k/sem = ~£2.9M/temporada contra limite FFP permitido £3.5M/temporada (10 % de £35M). Tambien infla 'net' del resumen anual/seasonNet.
 
 ## Discrepancias con CLAUDE.md
 (ninguna confirmada aun)

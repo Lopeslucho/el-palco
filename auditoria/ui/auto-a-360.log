@@ -1,0 +1,37 @@
+step0 S1 w6 tier6 bal=31691 hdr="BC N6 · 2° SEM 6/52 £32 mil CAJA 58% ESTABLE" closing=false over=false saveKB=1301
+[360] auto wk-club S1w6: ok
+  primary: "Jugar Fecha 2 vs. Dorking Wanderers De visitante"
+step1 S1 w7 tier6 bal=30045 hdr="BC N6 · 2° SEM 7/52 £30 mil CAJA 59% ESTABLE" closing=false over=false saveKB=1306
+step2 S1 w7 tier6 bal=30045 hdr="BC N6 · 2° SEM 7/52 £30 mil CAJA 59% ESTABLE" closing=false over=false saveKB=1306
+
+#0 Pendiente 1/1 :: DIRECCIÓN TÉCNICA / vence en 2 semanas / Concentración antes del partido clave / Rhys Hartley pide concentrar al plantel en un hotel antes del partido más importante del mes. / Pagar el hotel / −£480 / Plantel enfocado · Gasto extra / Cada uno en su casa / £0 / DT molesto · Preparación normal
+   BUTTONS: ["Pagar el hotel −£480 Plantel enfocado · Gasto extra","Cada uno en su casa £0 DT molesto · Preparación normal"]
+  [360] S1w7 Pendiente 1/1 w7: ok
+   CLICK "Pagar el hotel −£480 Plantel enfocado · Gasto extra" -> balance 30045.061934924524 -> 29565.061934924524 (diff -480)
+   TOAST: Concentración antes del partido clave: Pagar el hotel.
+  flow result done 1
+step3 S1 w7 tier6 bal=29565 hdr="BC N6 · 2° SEM 7/52 £30 mil CAJA 59% ESTABLE" closing=false over=false saveKB=1306
+  primary: "Jugar Fecha 3 vs. Southport De local"
+step4 S1 w8 tier6 bal=30762 hdr="BC N6 · 1° SEM 8/52 £31 mil CAJA 61% ESTABLE" closing=false over=false saveKB=1310
+step5 S1 w8 tier6 bal=30762 hdr="BC N6 · 1° SEM 8/52 £31 mil CAJA 61% ESTABLE" closing=false over=false saveKB=1310
+  primary: "Jugar Fecha 4 vs. Scarborough Athletic De visitante"
+step6 S1 w9 tier6 bal=29116 hdr="BC N6 · 1° SEM 9/52 £29 mil CAJA 62% ESTABLE" closing=false over=false saveKB=1311
+step7 S1 w9 tier6 bal=29116 hdr="BC N6 · 1° SEM 9/52 £29 mil CAJA 62% ESTABLE" closing=false over=false saveKB=1311
+  primary: "Jugar Fecha 5 vs. Chester De visitante"
+step8 S1 w10 tier6 bal=27654 hdr="BC N6 · 1° SEM 10/52 £28 mil CAJA 62% ESTABLE" closing=false over=false saveKB=1314
+step9 S1 w10 tier6 bal=27654 hdr="BC N6 · 1° SEM 10/52 £28 mil CAJA 62% ESTABLE" closing=false over=false saveKB=1314
+  primary: "Jugar Fecha 6 vs. Darlington De local · Copa Nacional"
+step10 S1 w11 tier6 bal=28851 hdr="BC N6 · 1° SEM 11/52 £29 mil CAJA 63% ESTABLE" closing=false over=false saveKB=1319
+step11 S1 w11 tier6 bal=28851 hdr="BC N6 · 1° SEM 11/52 £29 mil CAJA 63% ESTABLE" closing=false over=false saveKB=1319
+  primary: "Jugar Fecha 7 vs. Morecambe De visitante"
+step12 S1 w12 tier6 bal=27205 hdr="BC N6 · 1° SEM 12/52 £27 mil CAJA 64% ESTABLE" closing=false over=false saveKB=1321
+step13 S1 w12 tier6 bal=27205 hdr="BC N6 · 1° SEM 12/52 £27 mil CAJA 64% ESTABLE" closing=false over=false saveKB=1321
+
+#0 Pendiente 1/1 :: PREMIO DE CLÁSICO / vence esta semana / Clásico con Maidenhead United / Esta semana jugamos de local ante Maidenhead United. El plantel pregunta si hay premio por ganarlo. / Prometer premio / £767 solo si ganan · Plantel motivado / Se paga solo si ganan. Plantel motivado. / Disciplina presupuestaria / £0 · Sin premio extra · Plantel sin estímulo / Sin premio extra.
+   BUTTONS: ["Prometer premio £767 solo si ganan · Plantel motivado Se paga solo si ganan. Plantel motivado.","Disciplina presupuestaria £0 · Sin premio extra · Plantel sin estímulo Sin premio extra."]
+  [360] S1w12 Pendiente 1/1 w12: ok
+   CLICK "Disciplina presupuestaria £0 · Sin premio extra · Plantel sin estímulo Sin premio extra." -> balance 27204.854424890185 -> 27204.854424890185 (diff 0)
+   TOAST: Sin premio extra para el partido con Maidenhead United.
+  flow result done 1
+step14 S1 w12 tier6 bal=27205 hdr="BC N6 · 1° SEM 12/52 £27 mil CAJA 64% ESTABLE" closing=false over=false saveKB=1320
+  primary: "Jugar Fecha 8 vs. Maidenhead United De local"
