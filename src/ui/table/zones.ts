@@ -26,6 +26,14 @@ export const ZONE_COLOR: Record<Exclude<Zone, null>, string> = {
   continental: COLORS.blue,
 };
 
+/** Clases de token para la barra lateral de zona (HTML); ZONE_COLOR queda para SVG y estilos en línea. */
+export const ZONE_BG: Record<Exclude<Zone, null>, string> = {
+  promo: 'bg-ok',
+  playoff: 'bg-warn',
+  releg: 'bg-bad',
+  continental: 'bg-info',
+};
+
 export function zoneLabel(zone: Zone, tier: Tier): string {
   switch (zone) {
     case 'promo':
