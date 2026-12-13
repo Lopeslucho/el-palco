@@ -56,9 +56,9 @@ export function NextMatch({ game }: { game: Game }) {
   if (cr >= 0 && game.continentalCup?.alive.includes(game.userId)) extras.push(`Continental · ${CONTINENTAL.rounds[cr]}`);
   const when = fx ? (fx.weeksAway === 0 ? 'al continuar' : `en ${fx.weeksAway} sem.`) : '';
   return (
-    <section className="min-w-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-2.5">
+    <section className="min-w-0 rounded-xl border border-line bg-card p-2.5">
       <div className="mb-1.5 flex min-w-0 items-center justify-between gap-2">
-        <h2 className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+        <h2 className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wider text-mute">
           {fx ? `${fx.label} · ${fx.venue}` : 'Próximo partido'}
         </h2>
         {fx && <Pill tone="info">{when}</Pill>}
@@ -67,20 +67,20 @@ export function NextMatch({ game }: { game: Game }) {
         <div className="flex min-w-0 items-center gap-2.5">
           <Crest crest={fx.rival.crest} size={40} />
           <div className="min-w-0 flex-1">
-            <div className="truncate font-display text-lg font-bold leading-tight text-[#F5F5F7]">{clubLabel(fx.rival)}</div>
-            <div className="flex min-w-0 items-center gap-1.5 text-xs tabular-nums text-[#A1A1AA]">
+            <div className="truncate font-display text-lg font-bold leading-tight text-ink">{clubLabel(fx.rival)}</div>
+            <div className="flex min-w-0 items-center gap-1.5 text-xs tabular-nums text-mute">
               <span className="shrink-0">
-                OVR <span className="font-semibold text-[#F5F5F7]">{fmtDec(teamOvr(club))}</span> vs{' '}
-                <span className="font-semibold text-[#F5F5F7]">{fmtDec(teamOvr(fx.rival))}</span>
+                OVR <span className="font-semibold text-ink">{fmtDec(teamOvr(club))}</span> vs{' '}
+                <span className="font-semibold text-ink">{fmtDec(teamOvr(fx.rival))}</span>
               </span>
               <ClassicTag game={game} rivalId={fx.rival.id} />
             </div>
           </div>
         </div>
       ) : (
-        <p className="min-w-0 truncate text-sm text-[#A1A1AA]">{extras.length > 0 ? 'Esta semana no hay liga.' : `Sin liga por ahora (${weekLabel(game.week)}).`}</p>
+        <p className="min-w-0 truncate text-sm text-mute">{extras.length > 0 ? 'Esta semana no hay liga.' : `Sin liga por ahora (${weekLabel(game.week)}).`}</p>
       )}
-      {extras.length > 0 && <p className="mt-1 truncate text-xs text-[#38BDF8]">También esta semana: {extras.join(' · ')} (rival por sorteo)</p>}
+      {extras.length > 0 && <p className="mt-1 truncate text-xs text-info">También esta semana: {extras.join(' · ')} (rival por sorteo)</p>}
     </section>
   );
 }

@@ -13,7 +13,7 @@ function NoticeLine({ notice }: { notice: Notice }) {
     <p
       role={notice.tone === 'error' ? 'alert' : 'status'}
       className={`mt-2 line-clamp-2 rounded-lg border px-2 py-1.5 text-xs tabular-nums ${
-        notice.tone === 'error' ? 'border-[#EF4444]/40 bg-[#EF4444]/10 text-[#EF4444]' : 'border-[#10B981]/40 bg-[#10B981]/10 text-[#10B981]'
+        notice.tone === 'error' ? 'border-bad/40 bg-bad/10 text-bad' : 'border-ok/40 bg-ok/10 text-ok'
       }`}
     >
       {notice.text}
@@ -22,7 +22,7 @@ function NoticeLine({ notice }: { notice: Notice }) {
 }
 
 function Label({ children }: { children: string }) {
-  return <h3 className="mb-1 font-display text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">{children}</h3>;
+  return <h3 className="mb-1 font-display text-xs font-semibold uppercase tracking-wider text-mute">{children}</h3>;
 }
 
 const SPEEDS: { id: MatchSpeed; label: string }[] = [
@@ -64,7 +64,7 @@ export function SettingsScreen({ game, onClose, onImport, onReset }: { game: Gam
   if (sub === 'gist')
     return (
       <Screen title="Respaldo en Gist" backLabel="Ajustes" onBack={() => setSub(null)}>
-        <p className="text-xs text-[#A1A1AA]">Gist privado de GitHub. El token y el ID se guardan solo en este dispositivo, nunca dentro de la partida.</p>
+        <p className="text-xs text-mute">Gist privado de GitHub. El token y el ID se guardan solo en este dispositivo, nunca dentro de la partida.</p>
         <CloudBackup game={game} onReplace={onImport} alwaysOpen />
       </Screen>
     );
@@ -84,9 +84,9 @@ export function SettingsScreen({ game, onClose, onImport, onReset }: { game: Gam
           </div>
         }
       >
-        <div className="rounded-xl border border-[#EF4444]/50 bg-[#EF4444]/10 p-3">
-          <p className="font-display text-xl font-bold text-[#EF4444]">¿Abandonar a {club.name}?</p>
-          <p className="mt-1 text-sm tabular-nums text-[#F5F5F7]">
+        <div className="rounded-xl border border-bad/50 bg-bad/10 p-3">
+          <p className="font-display text-xl font-bold text-bad">¿Abandonar a {club.name}?</p>
+          <p className="mt-1 text-sm tabular-nums text-ink">
             Se borra el guardado automático (temporada {game.season}, semana {game.week}). Si querés conservarla, exportala antes.
           </p>
         </div>
@@ -98,10 +98,10 @@ export function SettingsScreen({ game, onClose, onImport, onReset }: { game: Gam
       <div className="space-y-4">
         <div>
           <Label>Partida</Label>
-          <p className="truncate text-sm tabular-nums text-[#F5F5F7]">
+          <p className="truncate text-sm tabular-nums text-ink">
             {club.name} · {TIERS[club.tier].code}
           </p>
-          <p className="truncate text-xs tabular-nums text-[#A1A1AA]">
+          <p className="truncate text-xs tabular-nums text-mute">
             Temporada {game.season} ({seasonYears(game.year)}) · Sem {game.week}/{CALENDAR.weeks} · semilla {game.seed}
           </p>
           <div className="mt-2">
@@ -122,7 +122,7 @@ export function SettingsScreen({ game, onClose, onImport, onReset }: { game: Gam
 
         <div>
           <Label>Velocidad de partido</Label>
-          <div role="radiogroup" aria-label="Velocidad de partido por defecto" className="grid grid-cols-2 gap-1 rounded-lg border border-[#2C2C2E] bg-[#1C1C1E] p-1">
+          <div role="radiogroup" aria-label="Velocidad de partido por defecto" className="grid grid-cols-2 gap-1 rounded-lg border border-line bg-card p-1">
             {SPEEDS.map((s) => {
               const active = speed === s.id;
               return (
@@ -132,7 +132,7 @@ export function SettingsScreen({ game, onClose, onImport, onReset }: { game: Gam
                   role="radio"
                   aria-checked={active}
                   onClick={() => setSpeed(s.id)}
-                  className={`min-h-[44px] rounded-md text-sm font-semibold tabular-nums ${active ? 'bg-[#10B981] text-[#121212]' : 'text-[#A1A1AA]'}`}
+                  className={`min-h-[44px] rounded-md text-sm font-semibold tabular-nums ${active ? 'bg-ok text-bg' : 'text-mute'}`}
                 >
                   {s.label}
                 </button>
@@ -162,7 +162,7 @@ export function SettingsScreen({ game, onClose, onImport, onReset }: { game: Gam
         </div>
 
         <Btn tone="ghost" full onClick={() => setSub('reset')}>
-          <span className="text-[#EF4444]">Nueva carrera…</span>
+          <span className="text-bad">Nueva carrera…</span>
         </Btn>
       </div>
     </Screen>

@@ -24,12 +24,12 @@ import { fmtExact, fmtExactWeekly, pct, signedExact, signedMoney } from './forma
 
 /** Línea de un desglose: concepto a la izquierda, importe a la derecha. */
 export function Line({ label, value, sub, tone, strong }: { label: ReactNode; value: string; sub?: string; tone?: 'good' | 'bad' | 'muted'; strong?: boolean }) {
-  const color = tone === 'good' ? 'text-[#10B981]' : tone === 'bad' ? 'text-[#EF4444]' : tone === 'muted' ? 'text-[#A1A1AA]' : 'text-[#F5F5F7]';
+  const color = tone === 'good' ? 'text-ok' : tone === 'bad' ? 'text-bad' : tone === 'muted' ? 'text-mute' : 'text-ink';
   return (
-    <div className={`flex items-baseline justify-between gap-3 py-1 ${strong ? 'mt-0.5 border-t border-[#2C2C2E] pt-1.5 font-semibold' : ''}`}>
+    <div className={`flex items-baseline justify-between gap-3 py-1 ${strong ? 'mt-0.5 border-t border-line pt-1.5 font-semibold' : ''}`}>
       <div className="min-w-0">
-        <div className={`truncate text-sm ${strong ? 'text-[#F5F5F7]' : 'text-[#A1A1AA]'}`}>{label}</div>
-        {sub && <div className="truncate text-[11px] tabular-nums text-[#A1A1AA]/80">{sub}</div>}
+        <div className={`truncate text-sm ${strong ? 'text-ink' : 'text-mute'}`}>{label}</div>
+        {sub && <div className="truncate text-[11px] tabular-nums text-mute/80">{sub}</div>}
       </div>
       <div className={`shrink-0 text-sm tabular-nums ${color}`}>{value}</div>
     </div>
@@ -42,15 +42,15 @@ export function AdminAlert({ club, onLoans, onMarket }: { club: Club; onLoans: (
   const shortfall = Math.max(0, -cap - club.balance);
   const weeks = club.adminWeeksLeft;
   return (
-    <section role="alert" aria-label="Alerta de administración" className="shrink-0 rounded-xl border-2 border-[#EF4444] bg-[#EF4444]/15 p-2.5">
+    <section role="alert" aria-label="Alerta de administración" className="shrink-0 rounded-xl border-2 border-bad bg-bad/15 p-2.5">
       <div className="flex items-start gap-3">
-        <div className="shrink-0 rounded-lg bg-[#EF4444] px-3 py-1.5 text-center text-white">
+        <div className="shrink-0 rounded-lg bg-bad px-3 py-1.5 text-center text-white">
           <div className="font-display text-2xl font-bold leading-none tabular-nums">{weeks}</div>
           <div className="text-[10px] font-semibold uppercase tracking-wider">{weeks === 1 ? 'semana' : 'semanas'}</div>
         </div>
         <div className="min-w-0">
-          <h2 className="font-display text-base font-bold uppercase leading-tight text-[#F5F5F7]">Alerta de administración</h2>
-          <p className="mt-0.5 text-xs text-[#F5F5F7]">
+          <h2 className="font-display text-base font-bold uppercase leading-tight text-ink">Alerta de administración</h2>
+          <p className="mt-0.5 text-xs text-ink">
             Faltan <span className="font-semibold tabular-nums">{fmtExact(shortfall)}</span> para volver sobre el tope ({fmtExact(-cap)}). Si no, termina la partida.
           </p>
         </div>
@@ -73,18 +73,18 @@ export function DebtBar({ balance, cap }: { balance: number; cap: number }) {
   const x = (v: number) => ((v - lo) / span) * 100;
   const a = x(Math.min(-cap, balance));
   const b = x(Math.max(-cap, balance));
-  const color = balance < -cap ? 'bg-[#EF4444]' : balance < 0 ? 'bg-[#F59E0B]' : 'bg-[#10B981]';
+  const color = balance < -cap ? 'bg-bad' : balance < 0 ? 'bg-warn' : 'bg-ok';
   const margin = balance + cap;
   return (
     <div className="mt-2" role="img" aria-label={`Caja ${fmtExact(balance)}; tope de deuda ${fmtExact(-cap)}; margen ${fmtExact(margin)}.`}>
-      <div className="relative h-4 overflow-hidden rounded-md bg-[#121212]">
+      <div className="relative h-4 overflow-hidden rounded-md bg-bg">
         <div className={`absolute inset-y-0 ${color}`} style={{ left: `${a}%`, width: `${Math.max(b - a, 0.8)}%` }} />
-        <div className="absolute inset-y-0 w-px bg-[#F5F5F7]/70" style={{ left: `calc(${x(0)}% - 1px)` }} />
-        <div className="absolute inset-y-0 w-1 bg-[#EF4444]" style={{ left: `calc(${x(-cap)}% - ${x(-cap) > 50 ? 4 : 0}px)` }} />
+        <div className="absolute inset-y-0 w-px bg-ink/70" style={{ left: `calc(${x(0)}% - 1px)` }} />
+        <div className="absolute inset-y-0 w-1 bg-bad" style={{ left: `calc(${x(-cap)}% - ${x(-cap) > 50 ? 4 : 0}px)` }} />
       </div>
       <div className="mt-1 flex justify-between gap-2 text-[11px] tabular-nums">
-        <span className="text-[#EF4444]">Tope {fmtExact(-cap)}</span>
-        <span className="text-[#A1A1AA]">Margen {fmtExact(margin)}</span>
+        <span className="text-bad">Tope {fmtExact(-cap)}</span>
+        <span className="text-mute">Margen {fmtExact(margin)}</span>
       </div>
     </div>
   );
@@ -119,7 +119,7 @@ export function WeeklyBreakdown({ game, club }: { game: Game; club: Club }) {
   const w = weeklyProjection(game, club);
   return (
     <div>
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Balance proyectado · semana {game.week}</div>
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-mute">Balance proyectado · semana {game.week}</div>
       <Line label="Sponsor, naming y camisetas" value={`+${fmtExact(w.commercial)}`} tone="good" />
       <Line label="TV (reparto fijo)" sub={w.leagueWeek ? 'Por fecha de liga' : `Solo semanas ${CALENDAR.leagueStart}–${CALENDAR.leagueEnd}`} value={`+${fmtExact(w.tv)}`} tone={w.leagueWeek ? 'good' : 'muted'} />
       {w.home && <Line label="Taquilla y palcos (local)" value={`+${fmtExact(w.matchday)}`} tone="good" />}
@@ -129,7 +129,7 @@ export function WeeklyBreakdown({ game, club }: { game: Game; club: Club }) {
       {w.interest > 0 && <Line label={`Intereses (${pct(ECONOMY.weeklyInterest, 2)} semanal)`} value={`−${fmtExact(w.interest)}`} tone="bad" />}
       <Line label="Balance de la semana" value={signedExact(w.net)} tone={w.net >= 0 ? 'good' : 'bad'} strong />
       <Line label="Caja al cierre de la semana" value={fmtExact(w.after)} tone={w.after < -w.cap ? 'bad' : undefined} />
-      <p className="mt-1 text-xs text-[#A1A1AA]">Sin copas, primas por triunfo ni traspasos.</p>
+      <p className="mt-1 text-xs text-mute">Sin copas, primas por triunfo ni traspasos.</p>
     </div>
   );
 }
@@ -139,25 +139,25 @@ export function SolvencyCompact({ game, club, right }: { game: Game; club: Club;
   const w = weeklyProjection(game, club);
   const cap = w.cap;
   return (
-    <section className="min-w-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-3">
+    <section className="min-w-0 rounded-xl border border-line bg-card p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Caja</div>
-          <div className={`truncate font-display text-2xl min-[360px]:text-3xl font-bold leading-none tabular-nums ${club.balance < -cap ? 'text-[#EF4444]' : club.balance < 0 ? 'text-[#F59E0B]' : ''}`}>
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-mute">Caja</div>
+          <div className={`truncate font-display text-2xl min-[360px]:text-3xl font-bold leading-none tabular-nums ${club.balance < -cap ? 'text-bad' : club.balance < 0 ? 'text-warn' : ''}`}>
             {fmtExact(club.balance)}
           </div>
         </div>
         <div className="shrink-0 text-right">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Balance semanal</div>
-          <div className={`font-display text-lg font-bold leading-tight tabular-nums ${w.net >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>{signedExact(w.net)}</div>
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-mute">Balance semanal</div>
+          <div className={`font-display text-lg font-bold leading-tight tabular-nums ${w.net >= 0 ? 'text-ok' : 'text-bad'}`}>{signedExact(w.net)}</div>
         </div>
       </div>
       <DebtBar balance={club.balance} cap={cap} />
       <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-[11px]">
-        <span className={`rounded-full px-2 py-0.5 font-semibold ${club.parachute ? 'bg-[#F59E0B]/15 text-[#F59E0B]' : 'bg-[#2C2C2E] text-[#A1A1AA]'}`}>
+        <span className={`rounded-full px-2 py-0.5 font-semibold ${club.parachute ? 'bg-warn/15 text-warn' : 'bg-line text-mute'}`}>
           {club.parachute ? `Paracaídas: tope ${pct(ECONOMY.parachuteDebtRatio)}` : `Tope ${pct(ECONOMY.debtCapRatio)} del ingreso`}
         </span>
-        {w.interest > 0 && <span className="rounded-full bg-[#F59E0B]/15 px-2 py-0.5 font-semibold tabular-nums text-[#F59E0B]">Interés −{fmtExactWeekly(w.interest)}</span>}
+        {w.interest > 0 && <span className="rounded-full bg-warn/15 px-2 py-0.5 font-semibold tabular-nums text-warn">Interés −{fmtExactWeekly(w.interest)}</span>}
         {right}
       </div>
     </section>
@@ -182,34 +182,34 @@ export function SolvencyPanel({ game, club }: { game: Game; club: Club }) {
     <Card title="Solvencia">
       <div className="flex items-end justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Caja</div>
-          <div className={`truncate font-display text-2xl min-[360px]:text-3xl font-bold leading-none tabular-nums ${club.balance < -cap ? 'text-[#EF4444]' : club.balance < 0 ? 'text-[#F59E0B]' : ''}`}>
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-mute">Caja</div>
+          <div className={`truncate font-display text-2xl min-[360px]:text-3xl font-bold leading-none tabular-nums ${club.balance < -cap ? 'text-bad' : club.balance < 0 ? 'text-warn' : ''}`}>
             {fmtExact(club.balance)}
           </div>
         </div>
         <div className="shrink-0 text-right">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Tope de deuda</div>
-          <div className="font-display text-lg font-bold tabular-nums text-[#EF4444]">{fmtExact(-cap)}</div>
-          <div className="text-[11px] tabular-nums text-[#A1A1AA]">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-mute">Tope de deuda</div>
+          <div className="font-display text-lg font-bold tabular-nums text-bad">{fmtExact(-cap)}</div>
+          <div className="text-[11px] tabular-nums text-mute">
             {pct(club.parachute ? ECONOMY.parachuteDebtRatio : ECONOMY.debtCapRatio)} del ingreso anual
           </div>
         </div>
       </div>
       <DebtBar balance={club.balance} cap={cap} />
       {club.parachute && (
-        <div className="mt-2 rounded-lg border border-[#F59E0B]/60 bg-[#F59E0B]/10 p-2 text-xs text-[#F5F5F7]">
-          <b className="text-[#F59E0B]">Paracaídas:</b> temporada siguiente al descenso desde la {TIERS[club.parachute].name}. El tope es el {pct(ECONOMY.parachuteDebtRatio)} del ingreso de la{' '}
+        <div className="mt-2 rounded-lg border border-warn/60 bg-warn/10 p-2 text-xs text-ink">
+          <b className="text-warn">Paracaídas:</b> temporada siguiente al descenso desde la {TIERS[club.parachute].name}. El tope es el {pct(ECONOMY.parachuteDebtRatio)} del ingreso de la{' '}
           {TIERS[club.tier].name}; desde la próxima temporada vuelve al {pct(ECONOMY.debtCapRatio)}.
         </div>
       )}
       {club.balance < 0 && (
-        <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-[#F59E0B]/50 bg-[#F59E0B]/10 px-2 py-1.5">
-          <span className="min-w-0 text-sm text-[#F5F5F7]">Interés activo ({pct(ECONOMY.weeklyInterest, 2)} semanal)</span>
-          <span className="shrink-0 text-sm font-semibold tabular-nums text-[#F59E0B]">−{fmtExactWeekly(interest)}</span>
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-warn/50 bg-warn/10 px-2 py-1.5">
+          <span className="min-w-0 text-sm text-ink">Interés activo ({pct(ECONOMY.weeklyInterest, 2)} semanal)</span>
+          <span className="shrink-0 text-sm font-semibold tabular-nums text-warn">−{fmtExactWeekly(interest)}</span>
         </div>
       )}
 
-      <div className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Balance semanal proyectado · semana {game.week}</div>
+      <div className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-mute">Balance semanal proyectado · semana {game.week}</div>
       <Line label="Sponsor, naming y camisetas" value={`+${fmtExact(commercial)}`} tone="good" />
       <Line label="TV (reparto fijo)" sub={leagueWeek ? 'Por fecha de liga' : `Solo semanas ${CALENDAR.leagueStart}–${CALENDAR.leagueEnd}`} value={`+${fmtExact(tv)}`} tone={leagueWeek ? 'good' : 'muted'} />
       {sim && <Line label="Taquilla y palcos (local)" sub="Con los precios aplicados" value={`+${fmtExact(matchday)}`} tone="good" />}
@@ -219,7 +219,7 @@ export function SolvencyPanel({ game, club }: { game: Game; club: Club }) {
       {interest > 0 && <Line label="Intereses del descubierto" value={`−${fmtExact(interest)}`} tone="bad" />}
       <Line label="Balance de la semana" value={signedExact(net)} tone={net >= 0 ? 'good' : 'bad'} strong />
       <Line label="Caja al cierre de la semana" value={fmtExact(after)} tone={after < -cap ? 'bad' : undefined} />
-      <p className="mt-1 text-xs text-[#A1A1AA]">Sin copas, primas por triunfo ni traspasos. Si la caja cae bajo el tope, se activa la alerta de administración ({ECONOMY.adminAlertWeeks} semanas).</p>
+      <p className="mt-1 text-xs text-mute">Sin copas, primas por triunfo ni traspasos. Si la caja cae bajo el tope, se activa la alerta de administración ({ECONOMY.adminAlertWeeks} semanas).</p>
     </Card>
   );
 }

@@ -29,9 +29,9 @@ export type ActionId = 'list' | 'loan' | 'release';
 /** Línea "antes → después" de una consecuencia. */
 export function Change({ label, from, to }: { label: string; from: string; to: string }) {
   return (
-    <li className="flex min-w-0 items-baseline justify-between gap-2 border-b border-[#2C2C2E]/60 py-1.5 last:border-b-0">
-      <span className="shrink-0 text-[#A1A1AA]">{label}</span>
-      <span className="min-w-0 truncate text-right font-semibold tabular-nums text-[#F5F5F7]">
+    <li className="flex min-w-0 items-baseline justify-between gap-2 border-b border-line/60 py-1.5 last:border-b-0">
+      <span className="shrink-0 text-mute">{label}</span>
+      <span className="min-w-0 truncate text-right font-semibold tabular-nums text-ink">
         {from} → {to}
       </span>
     </li>
@@ -63,9 +63,9 @@ const PROFILE_LABEL: Record<LoanProfile, string> = { juvenil: 'lo quiere para fo
 /** Fila etiqueta → valor (sin "antes → después"). */
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <li className="flex min-w-0 items-baseline justify-between gap-2 border-b border-[#2C2C2E]/60 py-1.5 last:border-b-0">
-      <span className="min-w-0 truncate text-[#A1A1AA]">{label}</span>
-      <span className="shrink-0 text-right font-semibold tabular-nums text-[#F5F5F7]">{value}</span>
+    <li className="flex min-w-0 items-baseline justify-between gap-2 border-b border-line/60 py-1.5 last:border-b-0">
+      <span className="min-w-0 truncate text-mute">{label}</span>
+      <span className="shrink-0 text-right font-semibold tabular-nums text-ink">{value}</span>
     </li>
   );
 }
@@ -95,7 +95,7 @@ export function ActionScreen({
   const listed = Boolean(p.transferListed);
   const liq = liquidationHint(game, club, p);
   const idolWarn = getIdolExitWarning(game, p.id);
-  const idolBox = idolWarn ? <div className={`mb-2 rounded-md px-2 py-1.5 text-xs font-semibold text-[#F59E0B] ${toneBox.warn}`}>{idolWarn}</div> : null;
+  const idolBox = idolWarn ? <div className={`mb-2 rounded-md px-2 py-1.5 text-xs font-semibold text-warn ${toneBox.warn}`}>{idolWarn}</div> : null;
 
   const run = (fn: () => { ok: boolean; message: string } | undefined, gone: boolean) => {
     const r = fn();
@@ -115,21 +115,21 @@ export function ActionScreen({
     confirm = listed ? 'Quitar' : 'Poner en venta';
     onConfirm = () => run(() => act((g) => setTransferListed(g, p.id, !listed)), false);
     body = listed ? (
-      <p className="text-sm text-[#F5F5F7]">
+      <p className="text-sm text-ink">
         Sale de la lista de transferibles: deja de ser candidato preferido para las ofertas.
         {liq?.possible ? ' Tampoco recibe la oferta garantizada de liquidación.' : ''}
       </p>
     ) : (
       <>
         {idolBox}
-        <p className="text-sm text-[#F5F5F7]">{listingEffect(game, club, p)}</p>
+        <p className="text-sm text-ink">{listingEffect(game, club, p)}</p>
         {liq?.possible && (
-          <div className={`mt-2 rounded-md px-2 py-1.5 text-xs text-[#F5F5F7] ${toneBox.info}`}>
+          <div className={`mt-2 rounded-md px-2 py-1.5 text-xs text-ink ${toneBox.info}`}>
             Liquidación rápida{liq.now ? '' : ' (en verano)'}: comprador de la <b>{liq.buyerDivision}</b>, entre <b className="tabular-nums">{fmtMoney(liq.min)}</b> y{' '}
             <b className="tabular-nums">{fmtMoney(liq.max)}</b>. Vos decidís si aceptás.
           </div>
         )}
-        <p className="mt-2 text-xs text-[#A1A1AA]">Poner en venta no lo vende: cada oferta llega como decisión al Mercado.</p>
+        <p className="mt-2 text-xs text-mute">Poner en venta no lo vende: cada oferta llega como decisión al Mercado.</p>
       </>
     );
   } else if (kind === 'loan') {
@@ -150,8 +150,8 @@ export function ActionScreen({
       body = (
         <>
           <div className={`rounded-md px-2 py-1.5 ${toneBox.info}`}>
-            <div className="truncate text-sm font-semibold text-[#F5F5F7]">{dest?.name ?? '—'}</div>
-            <div className="truncate text-xs text-[#A1A1AA]">
+            <div className="truncate text-sm font-semibold text-ink">{dest?.name ?? '—'}</div>
+            <div className="truncate text-xs text-mute">
               {TIERS[offer.destTier].name} · {PROFILE_LABEL[offer.profile]}
             </div>
           </div>
@@ -162,17 +162,17 @@ export function ActionScreen({
             <Change label="Cedidos" from={`${outCount}/${PLAYERS.maxLoansOut}`} to={`${outCount + 1}/${PLAYERS.maxLoansOut}`} />
           </ul>
           {warns.length > 0 && (
-            <ul className={`mt-2 space-y-0.5 rounded-md px-2 py-1.5 text-xs font-semibold text-[#F59E0B] ${toneBox.warn}`}>
+            <ul className={`mt-2 space-y-0.5 rounded-md px-2 py-1.5 text-xs font-semibold text-warn ${toneBox.warn}`}>
               {warns.map((w) => (
                 <li key={w}>{w}</li>
               ))}
             </ul>
           )}
-          <p className="mt-2 text-xs text-[#A1A1AA]">Su contrato sigue corriendo afuera. No se puede repatriar antes del cierre de la temporada.</p>
+          <p className="mt-2 text-xs text-mute">Su contrato sigue corriendo afuera. No se puede repatriar antes del cierre de la temporada.</p>
         </>
       );
     } else {
-      body = <p className="text-sm text-[#F5F5F7]">Ya no se puede ceder en esta ventana.</p>;
+      body = <p className="text-sm text-ink">Ya no se puede ceder en esta ventana.</p>;
     }
   } else {
     const sev = severanceCost(p, game.week);
@@ -189,7 +189,7 @@ export function ActionScreen({
           <Change label="Sueldos/sem" from={fmtMoney(wages)} to={fmtMoney(wagesWithout(club, p))} />
           <Change label="Plantel" from={`${n}/${PLAYERS.maxSquad}`} to={`${n - 1}/${PLAYERS.maxSquad}`} />
         </ul>
-        <p className="mt-2 text-xs text-[#A1A1AA]">
+        <p className="mt-2 text-xs text-mute">
           Indemnización del {Math.round(ECONOMY.severanceShare * 100)} % de lo que resta: le quedan <span className="tabular-nums">{plural(weeksLeft, 'semana', 'semanas')}</span> a{' '}
           <span className="tabular-nums">{fmtWeekly(p.wage)}</span>. Pago único; se va libre y no vuelve.
         </p>
@@ -213,7 +213,7 @@ export function ActionScreen({
         </div>
       }
     >
-      <div className="mb-2 truncate font-display text-xl font-bold leading-tight text-[#F5F5F7]">{p.name}</div>
+      <div className="mb-2 truncate font-display text-xl font-bold leading-tight text-ink">{p.name}</div>
       {body}
     </Screen>
   );

@@ -67,12 +67,12 @@ export function ContractsStep({ game, cl, act, say }: { game: Game; cl: ClosingS
   return (
     <>
       <StepBody>
-        <section className="shrink-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-2">
+        <section className="shrink-0 rounded-xl border border-line bg-card px-3 py-2">
           <div className="flex min-w-0 items-center justify-between gap-2">
-            <h2 className="truncate font-display text-sm font-semibold uppercase tracking-wider text-[#A1A1AA]">Contratos vencidos ({n})</h2>
+            <h2 className="truncate font-display text-sm font-semibold uppercase tracking-wider text-mute">Contratos vencidos ({n})</h2>
             <SquadCount n={u.squad.length} />
           </div>
-          <p className="mt-0.5 line-clamp-2 text-xs text-[#F5F5F7]">
+          <p className="mt-0.5 line-clamp-2 text-xs text-ink">
             {n + (cl.managerExpired ? 1 : 0) === 0
               ? 'No quedan contratos por decidir.'
               : full && n > 0
@@ -130,20 +130,20 @@ function ExpiredRow({ game, p, onOpen }: { game: Game; p: Player; onOpen: () => 
       type="button"
       onClick={onOpen}
       aria-label={`Decidir el contrato de ${p.name}`}
-      className="flex min-h-[56px] w-full min-w-0 items-center gap-2 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] px-2.5 text-left active:bg-[#2C2C2E]"
+      className="flex min-h-[56px] w-full min-w-0 items-center gap-2 rounded-xl border border-line bg-card px-2.5 text-left active:bg-line"
     >
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate text-sm font-semibold">{p.name}</span>
           {p.isIdol && <IdolTag />}
         </span>
-        <span className="block truncate text-[11px] tabular-nums text-[#A1A1AA]">
+        <span className="block truncate text-[11px] tabular-nums text-mute">
           {p.pos} · {p.age} años · OVR {p.ovr}
           {prev ? ` · pide ${fmtExactWeekly(prev.ask)}` : ''}
         </span>
       </span>
       {best && <Pill tone={RESPONSE_TONE[best.response]}>{prev?.starter ? 'Titular' : best.response}</Pill>}
-      <span aria-hidden className="shrink-0 text-lg text-[#A1A1AA]">›</span>
+      <span aria-hidden className="shrink-0 text-lg text-mute">›</span>
     </button>
   );
 }
@@ -151,12 +151,12 @@ function ExpiredRow({ game, p, onOpen }: { game: Game; p: Player; onOpen: () => 
 function TributeRow({ game, r, act, say }: { game: Game; r: RetiredIdol; act: Act; say: Say }) {
   const amount = tributeIncome(userClub(game));
   return (
-    <div className="mb-2 rounded-lg border border-[#2C2C2E] bg-[#121212]/60 p-2 last:mb-0">
+    <div className="mb-2 rounded-lg border border-line bg-bg/60 p-2 last:mb-0">
       <div className="flex min-w-0 items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{r.name}</span>
         <IdolTag />
       </div>
-      <div className="mb-2 text-xs tabular-nums text-[#A1A1AA]">
+      <div className="mb-2 text-xs tabular-nums text-mute">
         {r.age} años · {r.personality}
       </div>
       {r.tribute ? (
@@ -166,8 +166,8 @@ function TributeRow({ game, r, act, say }: { game: Game; r: RetiredIdol; act: Ac
           <Btn tone="primary" full onClick={() => say(act((g) => organizeTribute(g, r.playerId))?.message)}>
             Organizar Partido Homenaje
           </Btn>
-          <p className="mt-1 text-[11px] leading-snug text-[#A1A1AA]">
-            Estadio lleno: <span className="tabular-nums text-[#F5F5F7]">{fmtExact(amount)}</span> de taquilla y hospitalidad. La hinchada lo agradece.
+          <p className="mt-1 text-[11px] leading-snug text-mute">
+            Estadio lleno: <span className="tabular-nums text-ink">{fmtExact(amount)}</span> de taquilla y hospitalidad. La hinchada lo agradece.
             {r.personality === 'Profesional' || r.personality === 'Leal' ? ' Queda como candidato a DT en el futuro.' : ''}
           </p>
         </>
@@ -180,15 +180,15 @@ function ManagerCard({ game, act, say }: { game: Game; act: Act; say: Say }) {
   const m = userClub(game).manager;
   const blocked = game.soul.managerRenewBlocked;
   return (
-    <section className="shrink-0 min-w-0 rounded-xl border border-[#F59E0B]/50 bg-[#1C1C1E] px-3 py-2">
+    <section className="shrink-0 min-w-0 rounded-xl border border-warn/50 bg-card px-3 py-2">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <h2 className="truncate font-display text-sm font-semibold uppercase tracking-wider text-[#A1A1AA]">Contrato del DT</h2>
+        <h2 className="truncate font-display text-sm font-semibold uppercase tracking-wider text-mute">Contrato del DT</h2>
         <Pill tone="warn">Vencido</Pill>
       </div>
       <p className="text-sm">
         <span className="font-semibold">{m.name}</span> · <span className="tabular-nums">{m.age}</span> años · {m.style}
       </p>
-      <p className="mb-1.5 text-xs tabular-nums text-[#A1A1AA]">
+      <p className="mb-1.5 text-xs tabular-nums text-mute">
         C {m.C} · M {m.M} · S {m.S} · potencial {m.pot}
       </p>
       <div className="grid grid-cols-2 gap-2">
@@ -197,9 +197,9 @@ function ManagerCard({ game, act, say }: { game: Game; act: Act; say: Say }) {
             Renovar
           </Btn>
           {blocked ? (
-            <p className="mt-1 text-[11px] leading-snug text-[#F59E0B]">No quiere renovar: le negaste el permiso para irse y la relación sigue rota.</p>
+            <p className="mt-1 text-[11px] leading-snug text-warn">No quiere renovar: le negaste el permiso para irse y la relación sigue rota.</p>
           ) : (
-            <p className="mt-1 text-[11px] leading-snug text-[#A1A1AA]">
+            <p className="mt-1 text-[11px] leading-snug text-mute">
               Sigue <span className="tabular-nums">{MANAGER.renewYears}</span> años, mismos atributos.
             </p>
           )}
@@ -208,7 +208,7 @@ function ManagerCard({ game, act, say }: { game: Game; act: Act; say: Say }) {
           <Btn tone="ghost" full onClick={() => say(act((g) => releaseManager(g))?.message)}>
             Cambiar DT
           </Btn>
-          <p className="mt-1 text-[11px] leading-snug text-[#A1A1AA]">
+          <p className="mt-1 text-[11px] leading-snug text-mute">
             Sin costo. Llega uno nuevo por <span className="tabular-nums">{MANAGER.contractYears}</span> años.
           </p>
         </div>
@@ -225,7 +225,7 @@ function ExpiredPlayer({ game, p, full, act, say }: { game: Game; p: Player; ful
       <div className="flex min-w-0 items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold">{p.name}</div>
-          <div className="text-xs tabular-nums text-[#A1A1AA]">
+          <div className="text-xs tabular-nums text-mute">
             {p.pos} · {p.age} años · OVR {p.ovr} · pot. {p.pot} · {p.personality}
           </div>
         </div>
@@ -240,7 +240,7 @@ function ExpiredPlayer({ game, p, full, act, say }: { game: Game; p: Player; ful
       {prev ? (
         <ul className="space-y-1.5">
           {prev.options.map((o) => (
-            <li key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-[#1C1C1E] p-2">
+            <li key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-card p-2">
               <div className="min-w-0">
                 <div className="truncate text-sm font-semibold">{o.label}</div>
                 <OfferMoney game={game} playerId={p.id} wage={o.wage} weeklyDelta={o.weeklyDelta} />
@@ -248,8 +248,8 @@ function ExpiredPlayer({ game, p, full, act, say }: { game: Game; p: Player; ful
                   <Pill tone={RESPONSE_TONE[o.response]}>{RESPONSE_HINT[o.response]}</Pill>
                   <Pill tone={MOOD_TONE[o.mood]}>{o.mood}</Pill>
                 </div>
-                {o.id === 'renewCut' && <div className="mt-1 text-[11px] tabular-nums leading-snug text-[#F59E0B]">{cutLine(o.wage)}</div>}
-                {o.note && !(o.id === 'renewCut' && o.note.startsWith('Cobra')) && <div className="mt-1 text-[11px] leading-snug text-[#F59E0B]">{o.note}</div>}
+                {o.id === 'renewCut' && <div className="mt-1 text-[11px] tabular-nums leading-snug text-warn">{cutLine(o.wage)}</div>}
+                {o.note && !(o.id === 'renewCut' && o.note.startsWith('Cobra')) && <div className="mt-1 text-[11px] leading-snug text-warn">{o.note}</div>}
               </div>
               <Btn
                 tone={o.response === 'Acepta' ? 'primary' : 'neutral'}
@@ -266,7 +266,7 @@ function ExpiredPlayer({ game, p, full, act, say }: { game: Game; p: Player; ful
         <Empty>Sin vista previa de renovación.</Empty>
       )}
       <div className="mt-2">
-        {idolWarn && <p className="mb-1 text-[11px] font-semibold leading-snug text-[#F59E0B]">{idolWarn}</p>}
+        {idolWarn && <p className="mb-1 text-[11px] font-semibold leading-snug text-warn">{idolWarn}</p>}
         <Btn tone="ghost" full onClick={() => say(act((g) => releaseExpired(g, p.id))?.message)}>
           Dejar libre · libera su sueldo
         </Btn>

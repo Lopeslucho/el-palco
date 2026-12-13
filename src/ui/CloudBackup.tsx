@@ -10,9 +10,9 @@ type Busy = 'subir' | 'bajar' | null;
 type Status = { tone: 'ok' | 'error' | 'info'; text: string } | null;
 
 const TONES: Record<NonNullable<Status>['tone'], string> = {
-  ok: 'border-[#10B981]/40 bg-[#10B981]/10 text-[#10B981]',
-  error: 'border-[#EF4444]/40 bg-[#EF4444]/10 text-[#EF4444]',
-  info: 'border-[#38BDF8]/40 bg-[#38BDF8]/10 text-[#38BDF8]',
+  ok: 'border-ok/40 bg-ok/10 text-ok',
+  error: 'border-bad/40 bg-bad/10 text-bad',
+  info: 'border-info/40 bg-info/10 text-info',
 };
 
 function describe(g: Game): string {
@@ -37,9 +37,9 @@ function ActionButton({
   disabled?: boolean;
 }) {
   const tones = {
-    neutral: 'bg-[#2C2C2E] text-[#F5F5F7]',
-    primary: 'bg-[#10B981] text-[#121212]',
-    danger: 'bg-[#EF4444] text-white',
+    neutral: 'bg-line text-ink',
+    primary: 'bg-ok text-bg',
+    danger: 'bg-bad text-white',
   };
   return (
     <button
@@ -54,7 +54,7 @@ function ActionButton({
 }
 
 const INPUT =
-  'mt-1 min-h-[44px] w-full min-w-0 rounded-lg border border-[#2C2C2E] bg-[#121212] px-3 text-base text-[#F5F5F7] tabular-nums placeholder:text-[#A1A1AA]/60 focus:border-[#38BDF8] focus:outline-none';
+  'mt-1 min-h-[44px] w-full min-w-0 rounded-lg border border-line bg-bg px-3 text-base text-ink tabular-nums placeholder:text-mute/60 focus:border-info focus:outline-none';
 
 export function CloudBackup({ game, onReplace, alwaysOpen = false }: { game: Game; onReplace: (g: Game) => void; alwaysOpen?: boolean }) {
   const ids = useId();
@@ -124,7 +124,7 @@ export function CloudBackup({ game, onReplace, alwaysOpen = false }: { game: Gam
   const locked = busy !== null;
 
   return (
-    <div className={alwaysOpen ? 'min-w-0 pt-1' : 'mt-3 rounded-lg border border-[#2C2C2E] bg-[#121212]/60'} aria-busy={locked}>
+    <div className={alwaysOpen ? 'min-w-0 pt-1' : 'mt-3 rounded-lg border border-line bg-bg/60'} aria-busy={locked}>
       {!alwaysOpen && (
       <button
         type="button"
@@ -133,9 +133,9 @@ export function CloudBackup({ game, onReplace, alwaysOpen = false }: { game: Gam
         onClick={() => setOpen((v) => !v)}
         className="flex min-h-[44px] w-full items-center gap-2 px-3 py-2 text-left"
       >
-        <span className="min-w-0 flex-1 text-sm font-semibold text-[#F5F5F7]">Respaldo GitHub Gist privado</span>
-        {linked && <span className="shrink-0 rounded bg-[#10B981]/15 px-1.5 py-0.5 text-[11px] font-semibold text-[#10B981]">Vinculado</span>}
-        <span aria-hidden className="shrink-0 text-[#A1A1AA]">
+        <span className="min-w-0 flex-1 text-sm font-semibold text-ink">Respaldo GitHub Gist privado</span>
+        {linked && <span className="shrink-0 rounded bg-ok/15 px-1.5 py-0.5 text-[11px] font-semibold text-ok">Vinculado</span>}
+        <span aria-hidden className="shrink-0 text-mute">
           {open ? '▾' : '▸'}
         </span>
       </button>
@@ -144,7 +144,7 @@ export function CloudBackup({ game, onReplace, alwaysOpen = false }: { game: Gam
       {open && (
         <div id={bodyId} className={alwaysOpen ? 'space-y-2.5' : 'space-y-3 px-3 pb-3'}>
           <div>
-            <label htmlFor={tokenId} className="block text-sm font-semibold text-[#F5F5F7]">
+            <label htmlFor={tokenId} className="block text-sm font-semibold text-ink">
               Token
             </label>
             <input
@@ -159,15 +159,15 @@ export function CloudBackup({ game, onReplace, alwaysOpen = false }: { game: Gam
               onChange={(e) => setToken(e.target.value)}
               className={INPUT}
             />
-            <p className="mt-1 text-xs text-[#A1A1AA]">
-              Personal Access Token con permiso <code className="text-[#F5F5F7]">gist</code> (clásico) o con el permiso de cuenta Gists en lectura y escritura
+            <p className="mt-1 text-xs text-mute">
+              Personal Access Token con permiso <code className="text-ink">gist</code> (clásico) o con el permiso de cuenta Gists en lectura y escritura
               (fine-grained). Se guarda solo en este dispositivo, nunca dentro de la partida ni del JSON exportado.
             </p>
           </div>
 
           <div>
-            <label htmlFor={gistFieldId} className="block text-sm font-semibold text-[#F5F5F7]">
-              Gist ID <span className="font-normal text-[#A1A1AA]">(opcional)</span>
+            <label htmlFor={gistFieldId} className="block text-sm font-semibold text-ink">
+              Gist ID <span className="font-normal text-mute">(opcional)</span>
             </label>
             <input
               id={gistFieldId}
@@ -182,21 +182,21 @@ export function CloudBackup({ game, onReplace, alwaysOpen = false }: { game: Gam
               onChange={(e) => setGistId(e.target.value)}
               className={INPUT}
             />
-            <p className="mt-1 text-xs text-[#A1A1AA]">Para recuperar la partida en otro dispositivo, pegá el ID (o la dirección) del gist.</p>
+            <p className="mt-1 text-xs text-mute">Para recuperar la partida en otro dispositivo, pegá el ID (o la dirección) del gist.</p>
           </div>
 
           {pending ? (
-            <div className="space-y-2 rounded-lg border border-[#F59E0B]/50 bg-[#F59E0B]/10 p-2 text-sm tabular-nums">
-              <p className="font-semibold text-[#F59E0B]">¿Reemplazar la partida actual por la del gist?</p>
-              <p className="text-[#F5F5F7]">
-                <span className="text-[#A1A1AA]">Actual: </span>
+            <div className="space-y-2 rounded-lg border border-warn/50 bg-warn/10 p-2 text-sm tabular-nums">
+              <p className="font-semibold text-warn">¿Reemplazar la partida actual por la del gist?</p>
+              <p className="text-ink">
+                <span className="text-mute">Actual: </span>
                 {describe(game)}
               </p>
-              <p className="text-[#F5F5F7]">
-                <span className="text-[#A1A1AA]">Del gist: </span>
+              <p className="text-ink">
+                <span className="text-mute">Del gist: </span>
                 {describe(pending)}
               </p>
-              <p className="text-xs text-[#A1A1AA]">La partida actual se pierde si no la exportaste o subiste antes.</p>
+              <p className="text-xs text-mute">La partida actual se pierde si no la exportaste o subiste antes.</p>
               <ActionButton tone="danger" onClick={confirmReplace}>
                 Confirmar: reemplazar partida
               </ActionButton>
@@ -222,7 +222,7 @@ export function CloudBackup({ game, onReplace, alwaysOpen = false }: { game: Gam
               {status.text}
             </p>
           )}
-          <p className="text-xs text-[#A1A1AA]">
+          <p className="text-xs text-mute">
             La subida reemplaza el archivo {GIST_FILENAME} del gist; GitHub guarda las versiones anteriores en el historial del gist.
           </p>
         </div>

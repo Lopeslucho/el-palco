@@ -44,8 +44,8 @@ export function SummaryStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
         />
         <Card title={`Temporada ${cl.season + 1}`} right={<SquadCount n={u.squad.length} />} className="mb-0!">
           <p className="text-sm">{nextLine}</p>
-          {continental && <p className="text-sm text-[#10B981]">Clasificamos a la Copa Continental.</p>}
-          {u.sponsor === null && <p className="text-xs text-[#A1A1AA]">Sin sponsor principal: lo elegís en la pretemporada.</p>}
+          {continental && <p className="text-sm text-ok">Clasificamos a la Copa Continental.</p>}
+          {u.sponsor === null && <p className="text-xs text-mute">Sin sponsor principal: lo elegís en la pretemporada.</p>}
         </Card>
         {(short || noKeeper) && (
           <Banner
@@ -68,20 +68,20 @@ export function SummaryStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
       />
       {open && (
         <Screen title="Trofeos y logros" onBack={() => setOpen(false)} backLabel="Resumen" scroll>
-          <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Trofeos</h3>
+          <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-mute">Trofeos</h3>
           {trophies.length === 0 ? (
             <Empty>Esta temporada no hubo títulos.</Empty>
           ) : (
             <ul className="mb-3 space-y-1.5">
               {trophies.map((t) => (
-                <li key={`${t.kind}-${t.name}`} className="flex min-w-0 items-center gap-2 text-sm font-semibold text-[#F59E0B]">
+                <li key={`${t.kind}-${t.name}`} className="flex min-w-0 items-center gap-2 text-sm font-semibold text-warn">
                   <span aria-hidden="true">🏆</span>
                   <span className="truncate">{t.name}</span>
                 </li>
               ))}
             </ul>
           )}
-          <h3 className="mb-1 mt-2 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Logros desbloqueados</h3>
+          <h3 className="mb-1 mt-2 text-[11px] font-semibold uppercase tracking-wider text-mute">Logros desbloqueados</h3>
           {unlocked.length === 0 ? (
             <Empty>Ninguno nuevo esta temporada.</Empty>
           ) : (
@@ -89,7 +89,7 @@ export function SummaryStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
               {unlocked.map((a) => (
                 <li key={a.id} className="min-w-0">
                   <div className="text-sm font-semibold">🎖 {a.name}</div>
-                  <div className="text-xs text-[#A1A1AA]">{a.description}</div>
+                  <div className="text-xs text-mute">{a.description}</div>
                 </li>
               ))}
             </ul>

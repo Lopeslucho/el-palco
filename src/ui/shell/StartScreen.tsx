@@ -40,7 +40,7 @@ function ColorButton({ slot, color, onOpen }: { slot: Slot; color: string; onOpe
       type="button"
       onClick={() => onOpen(slot)}
       aria-label={`Color ${label.toLowerCase()}: ${paletteName(color)}. Cambiar`}
-      className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-lg border border-white/15 bg-black/25 px-2 text-xs font-semibold text-[#F5F5F7] active:bg-white/10"
+      className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-lg border border-white/15 bg-black/25 px-2 text-xs font-semibold text-ink active:bg-white/10"
     >
       <span aria-hidden className="h-6 w-6 shrink-0 rounded-full border-2 border-white/40" style={{ backgroundColor: color }} />
       <span className="truncate">{label}</span>
@@ -62,11 +62,11 @@ function ColorSheet({ slot, current, other, onPick, onClose }: { slot: Slot; cur
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[480px] rounded-t-2xl border-t border-[#2C2C2E] bg-[#1C1C1E] px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3"
+        className="w-full max-w-[480px] rounded-t-2xl border-t border-line bg-card px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3"
       >
         <div className="mb-2">
           <h2 className="font-display text-lg font-bold uppercase leading-tight">{title}</h2>
-          <p className="text-xs text-[#A1A1AA]">Si elegís el color del otro lado, se intercambian.</p>
+          <p className="text-xs text-mute">Si elegís el color del otro lado, se intercambian.</p>
         </div>
         <div className="grid grid-cols-7 gap-1.5">
           {CLUB_PALETTE.map((c) => {
@@ -80,12 +80,12 @@ function ColorSheet({ slot, current, other, onPick, onClose }: { slot: Slot; cur
                 aria-label={isOther ? `${c.name} (intercambia con el otro color)` : c.name}
                 title={c.name}
                 onClick={() => onPick(c.hex)}
-                className={`flex aspect-square min-h-[44px] min-w-0 items-center justify-center rounded-lg border-2 ${active ? 'border-[#10B981]' : 'border-[#2C2C2E]'}`}
+                className={`flex aspect-square min-h-[44px] min-w-0 items-center justify-center rounded-lg border-2 ${active ? 'border-ok' : 'border-line'}`}
               >
                 <span
                   aria-hidden
                   className="flex h-7 w-7 items-center justify-center rounded-full border border-white/40 text-[11px] font-bold"
-                  style={{ backgroundColor: c.hex, color: c.hex === '#FFFFFF' || c.hex === '#FFD200' || c.hex === '#6CC24A' || c.hex === '#6CABDD' ? '#121212' : '#F5F5F7' }}
+                  style={{ backgroundColor: c.hex, color: c.hex === '#FFFFFF' || c.hex === '#FFD200' || c.hex === '#6CC24A' || c.hex === '#6CABDD' ? '#0A0E14' : '#F3F6FA' }}
                 >
                   {active ? '✓' : isOther ? '⇄' : ''}
                 </span>
@@ -151,22 +151,22 @@ export function StartScreen({ onStart, toast }: { onStart: (g: Game) => void; to
 
   return (
     <main
-      className="mx-auto flex min-h-[100vh] supports-[height:100dvh]:min-h-dvh w-full max-w-[480px] flex-col justify-center gap-3 overflow-x-hidden bg-[#121212] px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(16px,env(safe-area-inset-top))] text-[#F5F5F7] tabular-nums"
+      className="mx-auto flex min-h-[100vh] supports-[height:100dvh]:min-h-dvh w-full max-w-[480px] flex-col justify-center gap-3 overflow-x-hidden bg-bg px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(16px,env(safe-area-inset-top))] text-ink tabular-nums"
       style={{ backgroundImage: `linear-gradient(180deg, ${tint(primary, 0.18)}, transparent 320px)` }}
     >
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#10B981]">Simulador de presidencia</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ok">Simulador de presidencia</p>
         <h1 className="whitespace-nowrap font-display text-[clamp(2.25rem,12vw,3rem)] font-bold uppercase leading-none tracking-tight">Chairman XI</h1>
       </div>
 
-      <section aria-label="Tu club" className="overflow-hidden rounded-xl border border-[#2C2C2E] bg-[#1C1C1E]">
+      <section aria-label="Tu club" className="overflow-hidden rounded-xl border border-line bg-card">
         <div className="p-3" style={{ background: `linear-gradient(135deg, ${tint(primary, 0.2)}, ${tint(secondary, 0.06)})` }}>
           <div className="flex items-start gap-3">
             <div className="shrink-0">
               <Crest crest={crest} size={72} />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 items-baseline gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+              <div className="flex min-w-0 items-baseline gap-1 text-[11px] font-semibold uppercase tracking-wider text-mute">
                 <label htmlFor="club-name" className="shrink-0">
                   Tu club
                 </label>
@@ -192,9 +192,9 @@ export function StartScreen({ onStart, toast }: { onStart: (g: Game) => void; to
                       e.currentTarget.blur();
                     }
                   }}
-                  className={`block min-h-[44px] w-full min-w-0 resize-none overflow-hidden border-b border-dashed border-white/30 bg-transparent py-1 pr-7 font-display font-bold uppercase leading-tight text-[#F5F5F7] outline-none [overflow-wrap:anywhere] placeholder:text-[#A1A1AA] focus:border-solid focus:border-[#10B981] ${nameSize}`}
+                  className={`block min-h-[44px] w-full min-w-0 resize-none overflow-hidden border-b border-dashed border-white/30 bg-transparent py-1 pr-7 font-display font-bold uppercase leading-tight text-ink outline-none [overflow-wrap:anywhere] placeholder:text-mute focus:border-solid focus:border-ok ${nameSize}`}
                 />
-                <svg aria-hidden viewBox="0 0 20 20" className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 fill-[#A1A1AA]">
+                <svg aria-hidden viewBox="0 0 20 20" className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 fill-mute">
                   <path d="M13.6 2.6a2 2 0 0 1 2.8 0l1 1a2 2 0 0 1 0 2.8l-9.7 9.7-4.2 1.1 1.1-4.2 9-9.4Zm-8 10.6-.5 1.7 1.7-.5 8.6-8.6-1.2-1.2-8.6 8.6Z" />
                 </svg>
               </div>
@@ -218,7 +218,7 @@ export function StartScreen({ onStart, toast }: { onStart: (g: Game) => void; to
       </Btn>
 
       <fieldset className="min-w-0">
-        <legend className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">División inicial</legend>
+        <legend className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-mute">División inicial</legend>
         <div className="grid grid-cols-6 gap-1">
           {TIER_CHOICES.map((t) => {
             const active = tier === t;
@@ -230,7 +230,7 @@ export function StartScreen({ onStart, toast }: { onStart: (g: Game) => void; to
                 aria-label={TIERS[t].name}
                 onClick={() => setTier(t)}
                 className={`min-h-[44px] min-w-0 rounded-lg border font-display text-sm font-bold tabular-nums ${
-                  active ? 'border-[#10B981] bg-[#10B981]/15 text-[#F5F5F7]' : 'border-[#2C2C2E] bg-[#1C1C1E] text-[#A1A1AA]'
+                  active ? 'border-ok bg-ok/15 text-ink' : 'border-line bg-card text-mute'
                 }`}
               >
                 {TIERS[t].code}
@@ -244,7 +244,7 @@ export function StartScreen({ onStart, toast }: { onStart: (g: Game) => void; to
         <span className="block truncate">Empezar con {name}</span>
       </Btn>
 
-      <p className="text-center text-[11px] text-[#A1A1AA] tabular-nums">Semilla {seed}</p>
+      <p className="text-center text-[11px] text-mute tabular-nums">Semilla {seed}</p>
 
       {sheet && (
         <ColorSheet
@@ -257,7 +257,7 @@ export function StartScreen({ onStart, toast }: { onStart: (g: Game) => void; to
       )}
 
       {toast && (
-        <div role="status" className="fixed inset-x-0 top-3 z-50 mx-auto w-[calc(100%-24px)] max-w-[456px] rounded-lg border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-2 text-sm text-[#F59E0B] shadow-lg">
+        <div role="status" className="fixed inset-x-0 top-3 z-50 mx-auto w-[calc(100%-24px)] max-w-[456px] rounded-lg border border-line bg-card px-3 py-2 text-sm text-warn shadow-lg">
           {toast}
         </div>
       )}

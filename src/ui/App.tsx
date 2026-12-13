@@ -102,7 +102,7 @@ export default function App() {
 
   return (
     <div
-      className="mx-auto flex h-[100vh] w-full supports-[height:100dvh]:h-dvh max-w-[480px] flex-col overflow-hidden bg-[#121212] text-[#F5F5F7]"
+      className="mx-auto flex h-[100vh] w-full supports-[height:100dvh]:h-dvh max-w-[480px] flex-col overflow-hidden bg-bg text-ink"
       style={{ backgroundImage: `linear-gradient(180deg, ${tint(club.primary, 0.08)}, transparent 240px)` }}
     >
       <Header game={game} onSettings={() => setOverlay('settings')} />
@@ -145,7 +145,7 @@ export default function App() {
       )}
       {live && <MatchTicker game={game} report={live} onClose={() => setLive(null)} />}
       {toast && (
-        <div role="status" className="fixed inset-x-0 top-3 z-[60] mx-auto w-[calc(100%-24px)] max-w-[456px] rounded-lg border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-2 text-sm shadow-lg">
+        <div role="status" className="fixed inset-x-0 top-3 z-[60] mx-auto w-[calc(100%-24px)] max-w-[456px] rounded-lg border border-line bg-card px-3 py-2 text-sm shadow-lg">
           {toast}
         </div>
       )}

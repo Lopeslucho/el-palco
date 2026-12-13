@@ -66,7 +66,7 @@ function WorksSheet({ kind, onClose, game, act, say }: { kind: WorkKind | null; 
       <div className="mb-3 flex flex-wrap gap-1.5">
         {fansLike ? <Badge tone="good">A la hinchada le gusta ver obras</Badge> : <Badge tone="info">La hinchada ya celebró las obras de esta temporada</Badge>}
       </div>
-      {dry && !dry.ok && <p className="mb-3 text-sm text-[#F59E0B]">{dry.message}</p>}
+      {dry && !dry.ok && <p className="mb-3 text-sm text-warn">{dry.message}</p>}
       <div className="grid grid-cols-2 gap-2">
         <Btn tone="ghost" onClick={onClose}>
           Cancelar
@@ -92,11 +92,11 @@ function Tile({ title, value, status, tone, onClick, disabled }: { title: string
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex min-h-[88px] min-w-0 flex-col justify-between rounded-lg border border-[#2C2C2E] bg-[#121212] p-2 text-left disabled:opacity-60"
+      className="flex min-h-[88px] min-w-0 flex-col justify-between rounded-lg border border-line bg-bg p-2 text-left disabled:opacity-60"
     >
-      <span className="block truncate text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">{title}</span>
-      <span className="block truncate font-display text-lg font-bold leading-tight tabular-nums text-[#F5F5F7]">{value}</span>
-      <span className={`block truncate text-xs font-semibold tabular-nums ${tone === 'busy' ? 'text-[#38BDF8]' : tone === 'max' ? 'text-[#A1A1AA]' : 'text-[#10B981]'}`}>{status}</span>
+      <span className="block truncate text-[11px] font-semibold uppercase tracking-wider text-mute">{title}</span>
+      <span className="block truncate font-display text-lg font-bold leading-tight tabular-nums text-ink">{value}</span>
+      <span className={`block truncate text-xs font-semibold tabular-nums ${tone === 'busy' ? 'text-info' : tone === 'max' ? 'text-mute' : 'text-ok'}`}>{status}</span>
     </button>
   );
 }
@@ -140,11 +140,11 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
     );
   };
   return (
-    <Screen title="Estadio y obras" onBack={onBack} backLabel="Club" right={<span className="shrink-0 text-xs font-semibold tabular-nums text-[#A1A1AA]">Nivel {level}/6</span>}>
+    <Screen title="Estadio y obras" onBack={onBack} backLabel="Club" right={<span className="shrink-0 text-xs font-semibold tabular-nums text-mute">Nivel {level}/6</span>}>
       <div className="overflow-hidden rounded-lg">
         <StadiumVisual level={level} primary={club.primary} className="h-[110px]" />
       </div>
-      <div className="mt-1 flex min-w-0 items-baseline justify-between gap-2 text-xs text-[#A1A1AA]">
+      <div className="mt-1 flex min-w-0 items-baseline justify-between gap-2 text-xs text-mute">
         <span className="min-w-0 truncate">{STADIUM_LEVEL_LABELS[level]}</span>
         <span className="shrink-0 tabular-nums">estándar {fmtInt(std)}</span>
       </div>
@@ -161,9 +161,9 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
           onClick={() => setSheet('training')}
         />
       </div>
-      <div className="mt-2 flex min-w-0 items-baseline justify-between gap-2 text-xs text-[#A1A1AA]">
+      <div className="mt-2 flex min-w-0 items-baseline justify-between gap-2 text-xs text-mute">
         <span>Infraestructura y staff</span>
-        <span className="tabular-nums text-[#F5F5F7]">{fmtWeekly(infraWeekly(club))}</span>
+        <span className="tabular-nums text-ink">{fmtWeekly(infraWeekly(club))}</span>
       </div>
       <WorksSheet kind={sheet === 'training' ? null : sheet} onClose={() => setSheet(null)} game={game} act={act} say={say} />
       <CourseSheet open={sheet === 'training'} onClose={() => setSheet(null)} game={game} act={act} say={say} />

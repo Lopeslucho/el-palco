@@ -8,7 +8,7 @@ import { Crest } from '../Crest';
 import { Card, Pill, tint } from '../kit';
 import { ZONE_COLOR, matchdaysPlayed, zoneLabel, zoneOf, type Zone } from './zones';
 
-const FORM_COLOR: Record<Result, string> = { G: '#10B981', E: '#A1A1AA', P: '#EF4444' };
+const FORM_COLOR: Record<Result, string> = { G: '#34D399', E: '#95A3B5', P: '#F87171' };
 const FORM_WORD: Record<Result, string> = { G: 'ganó', E: 'empató', P: 'perdió' };
 
 export function SalaryBanner({ game }: { game: Game }) {
@@ -24,12 +24,12 @@ export function SalaryBanner({ game }: { game: Game }) {
         ? { label: 'Por debajo', tone: 'bad' as const }
         : { label: 'En línea', tone: 'info' as const };
   return (
-    <section aria-label="Ranking salarial vs. posición actual" className="mb-2 flex min-w-0 items-center gap-2 rounded-xl border border-[#2C2C2E] px-3 py-2" style={{ background: tint(u.primary, 0.16) }}>
+    <section aria-label="Ranking salarial vs. posición actual" className="mb-2 flex min-w-0 items-center gap-2 rounded-xl border border-line px-3 py-2" style={{ background: tint(u.primary, 0.16) }}>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Masa salarial vs. posición</div>
+        <div className="truncate text-[10px] font-semibold uppercase tracking-wider text-mute">Masa salarial vs. posición</div>
         <div className="truncate text-sm tabular-nums">
           Se espera <span className="font-display text-lg font-bold">{u.expectedRank}°</span> · hoy <span className="font-display text-lg font-bold">{pos}°</span>
-          <span className="text-[11px] text-[#A1A1AA]">{started ? ` · ${matchdaysPlayed(game)}/${CALENDAR.matchdays} fechas` : ' · arranca en la sem. 5'}</span>
+          <span className="text-[11px] text-mute">{started ? ` · ${matchdaysPlayed(game)}/${CALENDAR.matchdays} fechas` : ' · arranca en la sem. 5'}</span>
         </div>
       </div>
       <Pill tone={verdict.tone}>{verdict.label}</Pill>
@@ -64,7 +64,7 @@ export function StandingsTable({ game, tier }: { game: Game; tier: Tier }) {
           <col className="w-9" />
         </colgroup>
         <thead>
-          <tr className="border-b border-[#2C2C2E] text-[11px] uppercase tracking-wider text-[#A1A1AA]">
+          <tr className="border-b border-line text-[11px] uppercase tracking-wider text-mute">
             <th scope="col" className="py-1 pl-2 text-left font-semibold">
               #
             </th>
@@ -96,7 +96,7 @@ export function StandingsTable({ game, tier }: { game: Game; tier: Tier }) {
             const mine = r.id === u.id;
             const dg = r.gf - r.ga;
             return (
-              <tr key={r.id} aria-current={mine ? 'true' : undefined} className={`border-b border-[#2C2C2E]/50 ${mine ? 'font-semibold' : ''}`} style={mine ? { background: tint(u.primary, 0.2) } : undefined}>
+              <tr key={r.id} aria-current={mine ? 'true' : undefined} className={`border-b border-line/50 ${mine ? 'font-semibold' : ''}`} style={mine ? { background: tint(u.primary, 0.2) } : undefined}>
                 <td className="h-9 pl-2 text-left" style={{ boxShadow: `inset 3px 0 0 ${zone ? ZONE_COLOR[zone] : 'transparent'}` }}>
                   {pos}
                   {zone && <span className="sr-only"> ({zoneLabel(zone, tier)})</span>}
@@ -113,14 +113,14 @@ export function StandingsTable({ game, tier }: { game: Game; tier: Tier }) {
                   </div>
                 </td>
                 <td className="text-right">{r.p}</td>
-                <td className={`text-right ${dg > 0 ? 'text-[#10B981]' : dg < 0 ? 'text-[#EF4444]' : 'text-[#A1A1AA]'}`}>{dg > 0 ? `+${dg}` : dg < 0 ? `−${-dg}` : '0'}</td>
+                <td className={`text-right ${dg > 0 ? 'text-ok' : dg < 0 ? 'text-bad' : 'text-mute'}`}>{dg > 0 ? `+${dg}` : dg < 0 ? `−${-dg}` : '0'}</td>
                 <td className="pr-1 text-right font-bold">{r.pts}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
-      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[#A1A1AA]">
+      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-mute">
         {zones.map((z) => (
           <li key={z} className="flex items-center gap-1.5">
             <span aria-hidden="true" className="inline-block h-3 w-1 rounded-sm" style={{ background: ZONE_COLOR[z] }} />
@@ -128,8 +128,8 @@ export function StandingsTable({ game, tier }: { game: Game; tier: Tier }) {
           </li>
         ))}
       </ul>
-      {tier === 1 && <p className="mt-1 text-[11px] text-[#A1A1AA]">A la Copa Continental también va el campeón de la Copa Nacional (si ya está en el Top 4, entra el 5°). En la Premier League no hay ascenso.</p>}
-      {tier === 6 && <p className="mt-1 text-[11px] text-[#A1A1AA]">Si tu club termina 18°–20° en la {TIERS[6].name}, queda desafiliado (fin de la partida). Los clubes de la IA quedan re-elegidos.</p>}
+      {tier === 1 && <p className="mt-1 text-[11px] text-mute">A la Copa Continental también va el campeón de la Copa Nacional (si ya está en el Top 4, entra el 5°). En la Premier League no hay ascenso.</p>}
+      {tier === 6 && <p className="mt-1 text-[11px] text-mute">Si tu club termina 18°–20° en la {TIERS[6].name}, queda desafiliado (fin de la partida). Los clubes de la IA quedan re-elegidos.</p>}
     </Card>
   );
 }
@@ -137,14 +137,14 @@ export function StandingsTable({ game, tier }: { game: Game; tier: Tier }) {
 function ClubLine({ game, id, note, strong }: { game: Game; id: string | undefined; note?: string; strong?: boolean }) {
   const c = id ? game.clubs[id] : undefined;
   return (
-    <div className={`flex min-h-[32px] min-w-0 items-center gap-1.5 ${strong ? 'font-semibold' : ''} ${id === game.userId ? 'text-[#38BDF8]' : ''}`}>
+    <div className={`flex min-h-[32px] min-w-0 items-center gap-1.5 ${strong ? 'font-semibold' : ''} ${id === game.userId ? 'text-info' : ''}`}>
       {c ? (
         <span className="shrink-0" aria-hidden="true">
           <Crest crest={c.crest} size={18} />
         </span>
       ) : null}
       <span className="min-w-0 truncate text-sm">{clubLabel(c, 'A definir')}</span>
-      {note && <span className="ml-auto shrink-0 text-[11px] tabular-nums text-[#A1A1AA]">{note}</span>}
+      {note && <span className="ml-auto shrink-0 text-[11px] tabular-nums text-mute">{note}</span>}
     </div>
   );
 }
@@ -161,8 +161,8 @@ export function PlayoffsCard({ game, tier }: { game: Game; tier: Tier }) {
       {semis.map(([hi, lo], k) => {
         const winner = po.finalists[k];
         return (
-          <div key={k} className="mb-2 rounded-lg bg-[#121212]/60 px-2 py-1">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+          <div key={k} className="mb-2 rounded-lg bg-bg/60 px-2 py-1">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-mute">
               Semifinal {k + 1} · semana {CALENDAR.playoffSemis} · en casa del {hi + 3}°
             </div>
             <ClubLine game={game} id={po.seeds[hi]} note={`${hi + 3}°${winner === po.seeds[hi] ? ' · pasa' : ''}`} strong={winner === po.seeds[hi]} />
@@ -170,8 +170,8 @@ export function PlayoffsCard({ game, tier }: { game: Game; tier: Tier }) {
           </div>
         );
       })}
-      <div className="rounded-lg bg-[#121212]/60 px-2 py-1">
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Final · semana {CALENDAR.playoffFinal} · cancha neutral</div>
+      <div className="rounded-lg bg-bg/60 px-2 py-1">
+        <div className="text-[10px] font-semibold uppercase tracking-wider text-mute">Final · semana {CALENDAR.playoffFinal} · cancha neutral</div>
         <ClubLine game={game} id={po.finalists[0]} note={po.winner === po.finalists[0] ? 'asciende' : undefined} strong={po.winner === po.finalists[0]} />
         <ClubLine game={game} id={po.finalists[1]} note={po.winner === po.finalists[1] ? 'asciende' : undefined} strong={po.winner === po.finalists[1]} />
       </div>

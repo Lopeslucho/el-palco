@@ -60,32 +60,32 @@ export function PlayerRow({ p, flags, onOpen }: { p: Player; flags: RowFlags; on
     <button
       type="button"
       onClick={onOpen}
-      className="block min-h-[58px] w-full min-w-0 border-b border-[#2C2C2E]/60 py-2 text-left last:border-b-0"
+      className="block min-h-[58px] w-full min-w-0 border-b border-line/60 py-2 text-left last:border-b-0"
       aria-label={`Ficha de ${p.name}`}
     >
       <div className="flex min-w-0 items-center gap-2">
         <span
-          className={`w-9 shrink-0 rounded px-1 py-0.5 text-center text-[11px] font-bold ${flags.starter ? 'bg-[#10B981]/15 text-[#10B981]' : 'bg-[#2C2C2E] text-[#A1A1AA]'}`}
+          className={`w-9 shrink-0 rounded px-1 py-0.5 text-center text-[11px] font-bold ${flags.starter ? 'bg-ok/15 text-ok' : 'bg-line text-mute'}`}
           title={flags.starter ? 'Titular' : 'Suplente'}
         >
           {POS_LABEL[p.pos]}
         </span>
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[#F5F5F7]">
-          {p.name} <span className="font-normal tabular-nums text-[#A1A1AA]">{p.age}</span>
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">
+          {p.name} <span className="font-normal tabular-nums text-mute">{p.age}</span>
         </span>
-        <span className="hidden shrink-0 text-[11px] text-[#A1A1AA] min-[350px]:inline">{p.personality}</span>
+        <span className="hidden shrink-0 text-[11px] text-mute min-[350px]:inline">{p.personality}</span>
         <OvrEff ovr={p.ovr} eff={flags.eff} />
         <MoraleDot morale={p.morale} />
       </div>
-      <div className="mt-1 flex min-w-0 items-center gap-x-2 pl-11 text-xs tabular-nums text-[#A1A1AA]">
+      <div className="mt-1 flex min-w-0 items-center gap-x-2 pl-11 text-xs tabular-nums text-mute">
         {p.underpaid ? (
-          <span className="shrink-0 rounded bg-[#EF4444]/15 px-1 font-semibold text-[#EF4444]" title="Mal pago">
+          <span className="shrink-0 rounded bg-bad/15 px-1 font-semibold text-bad" title="Mal pago">
             {fmtWeekly(p.wage)}
           </span>
         ) : (
-          <span className="shrink-0 text-[#F5F5F7]">{fmtWeekly(p.wage)}</span>
+          <span className="shrink-0 text-ink">{fmtWeekly(p.wage)}</span>
         )}
-        <span className={`shrink-0 ${lastYear ? 'text-[#F59E0B]' : ''}`}>{p.loanFrom ? 'cedido' : contractLabel(p.years)}</span>
+        <span className={`shrink-0 ${lastYear ? 'text-warn' : ''}`}>{p.loanFrom ? 'cedido' : contractLabel(p.years)}</span>
         <span className="min-w-0 truncate">{fmtMoney(flags.value)}</span>
         <span className="ml-auto shrink-0">{flags.appsPct === null ? '— PJ' : `${flags.appsPct} % PJ`}</span>
       </div>
@@ -115,26 +115,26 @@ export function PlayerLine({ p, flags, onOpen }: { p: Player; flags: RowFlags; o
       type="button"
       onClick={onOpen}
       aria-label={`Ficha de ${p.name}`}
-      className="flex min-h-[48px] w-full min-w-0 items-center gap-2 border-b border-[#2C2C2E]/60 px-1 text-left last:border-b-0 active:bg-[#2C2C2E]"
+      className="flex min-h-[48px] w-full min-w-0 items-center gap-2 border-b border-line/60 px-1 text-left last:border-b-0 active:bg-line"
     >
       <span
-        className={`w-9 shrink-0 rounded px-1 py-0.5 text-center text-[11px] font-bold ${flags.starter ? 'bg-[#10B981]/15 text-[#10B981]' : 'bg-[#2C2C2E] text-[#A1A1AA]'}`}
+        className={`w-9 shrink-0 rounded px-1 py-0.5 text-center text-[11px] font-bold ${flags.starter ? 'bg-ok/15 text-ok' : 'bg-line text-mute'}`}
         title={flags.starter ? 'Titular' : 'Suplente'}
       >
         {POS_LABEL[p.pos]}
       </span>
       <span className="flex min-w-0 flex-1 items-center gap-1">
-        <span className="min-w-0 truncate text-sm font-semibold text-[#F5F5F7]">{shortName(p.name)}</span>
-        <span className={`shrink-0 text-xs tabular-nums ${lastYear ? 'text-[#F59E0B]' : 'text-[#A1A1AA]'}`}>{p.age}</span>
-        {p.isIdol && <span className="shrink-0 rounded bg-[#F59E0B]/15 px-1 text-[9px] font-bold uppercase leading-4 text-[#F59E0B]">Ídolo</span>}
-        {p.loanFrom && <span className="shrink-0 rounded bg-[#38BDF8]/15 px-1 text-[9px] font-bold uppercase leading-4 text-[#38BDF8]">Cedido</span>}
-        {p.injury > 0 && <span className="shrink-0 rounded bg-[#EF4444]/15 px-1 text-[9px] font-bold uppercase leading-4 text-[#EF4444]">Lesión</span>}
+        <span className="min-w-0 truncate text-sm font-semibold text-ink">{shortName(p.name)}</span>
+        <span className={`shrink-0 text-xs tabular-nums ${lastYear ? 'text-warn' : 'text-mute'}`}>{p.age}</span>
+        {p.isIdol && <span className="shrink-0 rounded bg-warn/15 px-1 text-[9px] font-bold uppercase leading-4 text-warn">Ídolo</span>}
+        {p.loanFrom && <span className="shrink-0 rounded bg-info/15 px-1 text-[9px] font-bold uppercase leading-4 text-info">Cedido</span>}
+        {p.injury > 0 && <span className="shrink-0 rounded bg-bad/15 px-1 text-[9px] font-bold uppercase leading-4 text-bad">Lesión</span>}
       </span>
       <span className="w-10 shrink-0 text-right">
         <OvrEff ovr={p.ovr} eff={flags.eff} />
       </span>
       <MoraleDot morale={p.morale} />
-      <span className={`w-[60px] shrink-0 text-right text-xs tabular-nums ${p.underpaid ? 'font-semibold text-[#EF4444]' : 'text-[#F5F5F7]'}`}>{fmtMoney(p.wage)}</span>
+      <span className={`w-[60px] shrink-0 text-right text-xs tabular-nums ${p.underpaid ? 'font-semibold text-bad' : 'text-ink'}`}>{fmtMoney(p.wage)}</span>
     </button>
   );
 }

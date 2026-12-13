@@ -14,7 +14,7 @@ export const CUP_ROUNDS = ['Primera ronda', 'Segunda ronda', 'Tercera ronda', 'O
 type Mark = 'won' | 'lost' | 'next' | 'none';
 const MARK_TEXT: Record<Mark, string> = { won: 'Superada', lost: 'Eliminado', next: 'En juego', none: '' };
 const MARK_ICON: Record<Mark, string> = { won: '✓', lost: '✕', next: '●', none: '' };
-const MARK_COLOR: Record<Mark, string> = { won: 'text-[#10B981]', lost: 'text-[#EF4444]', next: 'text-[#38BDF8]', none: 'text-[#A1A1AA]' };
+const MARK_COLOR: Record<Mark, string> = { won: 'text-ok', lost: 'text-bad', next: 'text-info', none: 'text-mute' };
 
 function Ladder({ caption, rows }: { caption: string; rows: { label: string; week: string; prize: number; mark: Mark }[] }) {
   return (
@@ -26,7 +26,7 @@ function Ladder({ caption, rows }: { caption: string; rows: { label: string; wee
         <col className="w-20" />
       </colgroup>
       <thead>
-        <tr className="border-b border-[#2C2C2E] text-[11px] uppercase tracking-wider text-[#A1A1AA]">
+        <tr className="border-b border-line text-[11px] uppercase tracking-wider text-mute">
           <th scope="col" className="py-1 text-left font-semibold">
             Ronda
           </th>
@@ -40,7 +40,7 @@ function Ladder({ caption, rows }: { caption: string; rows: { label: string; wee
       </thead>
       <tbody>
         {rows.map((r) => (
-          <tr key={r.label} className={`border-b border-[#2C2C2E]/50 ${r.mark === 'next' ? 'bg-[#38BDF8]/10' : ''}`}>
+          <tr key={r.label} className={`border-b border-line/50 ${r.mark === 'next' ? 'bg-info/10' : ''}`}>
             <th scope="row" className="h-8 text-left font-normal">
               <span className="flex min-w-0 items-center gap-1.5">
                 <span aria-hidden="true" className={`w-3 shrink-0 text-center text-xs ${MARK_COLOR[r.mark]}`}>
@@ -50,7 +50,7 @@ function Ladder({ caption, rows }: { caption: string; rows: { label: string; wee
                 {r.mark !== 'none' && <span className="sr-only"> ({MARK_TEXT[r.mark]})</span>}
               </span>
             </th>
-            <td className="text-right text-[#A1A1AA]">{r.week}</td>
+            <td className="text-right text-mute">{r.week}</td>
             <td className="text-right">{fmtMoney(r.prize)}</td>
           </tr>
         ))}
@@ -106,13 +106,13 @@ export function NationalCupCard({ game }: { game: Game }) {
     <>
       <Card title="Copa Nacional" right={<Pill tone={status.tone}>{status.label}</Pill>}>
         <div className="grid grid-cols-2 gap-1.5">
-          <div className="min-w-0 rounded-lg bg-[#121212]/60 px-2 py-1.5">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Ronda actual</div>
+          <div className="min-w-0 rounded-lg bg-bg/60 px-2 py-1.5">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-mute">Ronda actual</div>
             <div className="truncate font-display text-lg font-bold leading-tight">{roundLabel}</div>
-            {!cup.winner && <div className="text-[11px] tabular-nums text-[#A1A1AA]">semana {roundWeek}</div>}
+            {!cup.winner && <div className="text-[11px] tabular-nums text-mute">semana {roundWeek}</div>}
           </div>
-          <div className="min-w-0 rounded-lg bg-[#121212]/60 px-2 py-1.5">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">{cup.winner ? 'Campeón' : 'Siguen en carrera'}</div>
+          <div className="min-w-0 rounded-lg bg-bg/60 px-2 py-1.5">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-mute">{cup.winner ? 'Campeón' : 'Siguen en carrera'}</div>
             {cup.winner ? (
               <div className="text-sm font-semibold">
                 <ClubChip game={game} id={cup.winner} />
@@ -125,10 +125,10 @@ export function NationalCupCard({ game }: { game: Game }) {
         {last.map((m, i) => {
           const v = userView(m, u.id);
           return (
-            <div key={i} className="mt-2 flex min-h-[44px] items-center gap-2 rounded-lg bg-[#121212]/60 px-2">
+            <div key={i} className="mt-2 flex min-h-[44px] items-center gap-2 rounded-lg bg-bg/60 px-2">
               <div className="min-w-0 flex-1 text-sm">
                 <ClubChip game={game} id={v.rival} />
-                <div className="text-[11px] tabular-nums text-[#A1A1AA]">
+                <div className="text-[11px] tabular-nums text-mute">
                   Último cruce · {m.round} · {VENUE_LABEL[v.venue]}
                   {v.pens}
                 </div>
@@ -140,7 +140,7 @@ export function NationalCupCard({ game }: { game: Game }) {
           );
         })}
         <Ladder caption="Premios de la Copa Nacional por ronda ganada" rows={rows} />
-        <p className="mt-1 text-[11px] text-[#A1A1AA]">Premio por ronda ganada. Rival por sorteo; empates por penales.</p>
+        <p className="mt-1 text-[11px] text-mute">Premio por ronda ganada. Rival por sorteo; empates por penales.</p>
       </Card>
     </>
   );
@@ -156,8 +156,8 @@ export function ContinentalCard({ game }: { game: Game }) {
     return (
       <>
         <Card title="Copa Continental" right={<Pill>No clasificado</Pill>}>
-          <p className="text-sm text-[#F5F5F7]">{requirement}</p>
-          <p className="mt-1 text-xs tabular-nums text-[#A1A1AA]">
+          <p className="text-sm text-ink">{requirement}</p>
+          <p className="mt-1 text-xs tabular-nums text-mute">
             {pos !== null
               ? `Hoy tu club está ${pos}° en la ${TIERS[1].name}: ${pos <= CONTINENTAL.leagueSlots ? 'dentro' : 'fuera'} de la zona de clasificación para la próxima temporada.`
               : `Tu club juega en la ${TIERS[u.tier].name}: primero hay que llegar a la ${TIERS[1].name}, o ganar la Copa Nacional.`}
@@ -178,18 +178,18 @@ export function ContinentalCard({ game }: { game: Game }) {
     <>
       <Card title={`Copa Continental · temporada ${cc.season}`} right={<Pill tone={cc.winner === u.id ? 'good' : alive ? 'info' : 'bad'}>{cc.winner === u.id ? '¡Campeones!' : alive ? 'En carrera' : 'Eliminado'}</Pill>}>
         <div className="grid grid-cols-2 gap-1.5">
-          <div className="min-w-0 rounded-lg bg-[#121212]/60 px-2 py-1.5">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">{alive ? 'Próxima ronda' : 'Llegó hasta'}</div>
+          <div className="min-w-0 rounded-lg bg-bg/60 px-2 py-1.5">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-mute">{alive ? 'Próxima ronda' : 'Llegó hasta'}</div>
             <div className="truncate font-display text-lg font-bold leading-tight">{alive ? (CONTINENTAL.rounds[cc.round] ?? reached) : reached}</div>
             {alive && nextWeek !== undefined && (
-              <div className="text-[11px] tabular-nums text-[#A1A1AA]">
+              <div className="text-[11px] tabular-nums text-mute">
                 semana {nextWeek}
                 {cc.round === CONTINENTAL.rounds.length - 1 ? ' · neutral' : ''}
               </div>
             )}
           </div>
-          <div className="min-w-0 rounded-lg bg-[#121212]/60 px-2 py-1.5">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">{cc.winner ? 'Campeón' : 'Siguen en carrera'}</div>
+          <div className="min-w-0 rounded-lg bg-bg/60 px-2 py-1.5">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-mute">{cc.winner ? 'Campeón' : 'Siguen en carrera'}</div>
             {cc.winner ? (
               <div className="text-sm font-semibold">
                 <ClubChip game={game} id={cc.winner} />
@@ -199,16 +199,16 @@ export function ContinentalCard({ game }: { game: Game }) {
             )}
           </div>
         </div>
-        <div className="mt-2 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Tus cruces</div>
+        <div className="mt-2 text-[11px] font-semibold uppercase tracking-wider text-mute">Tus cruces</div>
         {ties.length === 0 ? (
-          <p className="py-1 text-xs text-[#A1A1AA]">Primer cruce en la semana {CONTINENTAL.weeks[0]}: el rival se genera al jugarse.</p>
+          <p className="py-1 text-xs text-mute">Primer cruce en la semana {CONTINENTAL.weeks[0]}: el rival se genera al jugarse.</p>
         ) : (
-          <ul className="divide-y divide-[#2C2C2E]/60">
+          <ul className="divide-y divide-line/60">
             {ties.map((t, i) => (
               <li key={i} className="flex min-h-[36px] items-center gap-2 py-0.5">
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm">{t.rival}</div>
-                  <div className="truncate text-[11px] tabular-nums text-[#A1A1AA]">
+                  <div className="truncate text-[11px] tabular-nums text-mute">
                     {CONTINENTAL.rounds[i]} · OVR {t.rivalOvr.toFixed(1)} · {t.neutral ? 'Neutral' : t.home ? 'Local' : 'Visitante'}
                   </div>
                 </div>
@@ -216,14 +216,14 @@ export function ContinentalCard({ game }: { game: Game }) {
                   <div className="font-display text-lg font-bold leading-tight tabular-nums">
                     {t.gf}–{t.ga}
                   </div>
-                  {t.pens && <div className="text-[11px] tabular-nums text-[#A1A1AA]">pen. {t.pens.for}–{t.pens.against}</div>}
+                  {t.pens && <div className="text-[11px] tabular-nums text-mute">pen. {t.pens.for}–{t.pens.against}</div>}
                 </div>
                 <Pill tone={t.won ? 'good' : 'bad'}>{t.won ? 'Pasa' : 'Afuera'}</Pill>
               </li>
             ))}
           </ul>
         )}
-        <p className="mt-1 text-[11px] text-[#A1A1AA]">Cada partido resta físico en la fecha de liga de esa semana.</p>
+        <p className="mt-1 text-[11px] text-mute">Cada partido resta físico en la fecha de liga de esa semana.</p>
       </Card>
       <div className="space-y-2">
         <PrizesJump game={game} />
@@ -252,7 +252,7 @@ function PrizeLadder({ game }: { game: Game }) {
     <>
       <Ladder caption="Premios de la Copa Continental" rows={rows} />
       <div className="mt-1 flex items-baseline justify-between gap-2 text-sm">
-        <span className="text-[#A1A1AA]">Campeón (total)</span>
+        <span className="text-mute">Campeón (total)</span>
         <span className="font-semibold tabular-nums">{fmtMoney(champion)}</span>
       </div>
     </>
@@ -297,7 +297,7 @@ function Entrants({ game }: { game: Game }) {
   if (!cc) return null;
   return (
     <Card title={`Clubes de la liga en la copa (${cc.entrants.length})`}>
-      <ul className="divide-y divide-[#2C2C2E]/60">
+      <ul className="divide-y divide-line/60">
         {cc.entrants.map((id) => {
           const r = continentalReached(game, id);
           const alive = cc.alive.includes(id);

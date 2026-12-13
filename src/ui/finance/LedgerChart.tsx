@@ -61,12 +61,12 @@ function BarColumn({ title, rows, total, max, color }: { title: string; rows: Ro
   const summary = `${title}: ${rows.map((r) => `${r.label} ${fmtMoney(r.value)}`).join(', ')}. Total ${fmtMoney(total)}.`;
   return (
     <div ref={ref} className="min-w-0">
-      <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+      <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-mute">
         <span aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: color }} />
         <span className="truncate">{title}</span>
       </div>
       {rows.length === 0 ? (
-        <p className="text-xs text-[#A1A1AA]">Sin movimientos.</p>
+        <p className="text-xs text-mute">Sin movimientos.</p>
       ) : (
         width > 0 && (
           <svg width={width} height={height} role="img" aria-label={summary} className="block">
@@ -106,14 +106,14 @@ export function LedgerChart({ ledger, season }: { ledger: Ledger; season: number
   const empty = income.length === 0 && expense.length === 0;
   const [table, setTable] = useState(false);
   return (
-    <section className="min-w-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-3" aria-label={`Ingresos y egresos de la temporada ${season}`}>
+    <section className="min-w-0 rounded-xl border border-line bg-card p-3" aria-label={`Ingresos y egresos de la temporada ${season}`}>
       <div className="grid grid-cols-2 gap-1.5">
         <Stat label="Ingresos" value={fmtExact(totalIn)} />
         <Stat label="Egresos" value={fmtExact(totalOut)} />
       </div>
-      <div className="mt-1.5 flex items-baseline justify-between gap-2 rounded-lg bg-[#121212]/60 px-2 py-1">
-        <span className="text-xs text-[#A1A1AA]">Resultado</span>
-        <span className={`font-display text-lg font-bold tabular-nums ${net >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>{signedExact(net)}</span>
+      <div className="mt-1.5 flex items-baseline justify-between gap-2 rounded-lg bg-bg/60 px-2 py-1">
+        <span className="text-xs text-mute">Resultado</span>
+        <span className={`font-display text-lg font-bold tabular-nums ${net >= 0 ? 'text-ok' : 'text-bad'}`}>{signedExact(net)}</span>
       </div>
       {empty ? (
         <Empty>Todavía no hay movimientos en esta temporada.</Empty>
@@ -124,7 +124,7 @@ export function LedgerChart({ ledger, season }: { ledger: Ledger; season: number
         </div>
       )}
       {!empty && (
-        <button type="button" onClick={() => setTable(true)} className="mt-1 flex min-h-[44px] w-full items-center text-sm font-semibold text-[#38BDF8]">
+        <button type="button" onClick={() => setTable(true)} className="mt-1 flex min-h-[44px] w-full items-center text-sm font-semibold text-info">
           Ver como tabla
         </button>
       )}
@@ -133,7 +133,7 @@ export function LedgerChart({ ledger, season }: { ledger: Ledger; season: number
           <table className="w-full table-fixed text-sm tabular-nums">
             <caption className="sr-only">Libro mayor de la temporada {season}</caption>
             <thead>
-              <tr className="text-[11px] uppercase tracking-wider text-[#A1A1AA]">
+              <tr className="text-[11px] uppercase tracking-wider text-mute">
                 <th scope="col" className="w-[45%] py-1 text-left font-semibold">
                   Cuenta
                 </th>
@@ -148,11 +148,11 @@ export function LedgerChart({ ledger, season }: { ledger: Ledger; season: number
             <tbody>
               <GroupRows title="Ingresos" rows={income} total={totalIn} />
               <GroupRows title="Egresos" rows={expense} total={totalOut} />
-              <tr className="border-t border-[#2C2C2E] font-semibold">
+              <tr className="border-t border-line font-semibold">
                 <th scope="row" className="py-1 text-left">
                   Resultado
                 </th>
-                <td className={`py-1 text-right ${net >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>{signedExact(net)}</td>
+                <td className={`py-1 text-right ${net >= 0 ? 'text-ok' : 'text-bad'}`}>{signedExact(net)}</td>
                 <td />
               </tr>
             </tbody>
@@ -167,18 +167,18 @@ function GroupRows({ title, rows, total }: { title: string; rows: Row[]; total: 
   if (rows.length === 0) return null;
   return (
     <>
-      <tr className="border-t border-[#2C2C2E]">
-        <th scope="rowgroup" colSpan={3} className="pt-2 text-left text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">
+      <tr className="border-t border-line">
+        <th scope="rowgroup" colSpan={3} className="pt-2 text-left text-xs font-semibold uppercase tracking-wider text-mute">
           {title}
         </th>
       </tr>
       {rows.map((r) => (
         <tr key={r.key}>
-          <th scope="row" className="truncate py-0.5 text-left font-normal text-[#A1A1AA]">
+          <th scope="row" className="truncate py-0.5 text-left font-normal text-mute">
             {r.label}
           </th>
           <td className="py-0.5 text-right">{fmtExact(r.value)}</td>
-          <td className="py-0.5 text-right text-[#A1A1AA]">{pct(total > 0 ? r.value / total : 0)}</td>
+          <td className="py-0.5 text-right text-mute">{pct(total > 0 ? r.value / total : 0)}</td>
         </tr>
       ))}
     </>

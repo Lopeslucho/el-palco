@@ -33,7 +33,7 @@ export function ContractCard({ title, c, empty }: { title: string; c: Contract |
       {c ? (
         <>
           <div className="truncate font-display text-xl font-bold leading-tight">{c.name}</div>
-          <div className="mb-2 text-xs text-[#A1A1AA]">{KIND_LABEL[c.kind]}</div>
+          <div className="mb-2 text-xs text-mute">{KIND_LABEL[c.kind]}</div>
           <div className="grid grid-cols-2 gap-1.5">
             <Stat label="Por año" value={fmtMoney(c.annual)} sub={fmtExact(c.annual)} />
             <Stat label="Le quedan" value={yearsText(c.yearsLeft)} sub="incluida la actual" />
@@ -41,7 +41,7 @@ export function ContractCard({ title, c, empty }: { title: string; c: Contract |
           {c.kind === 'objective' && c.target !== null && (
             <Line label={`Premio si terminás ${c.target}° o mejor`} value={`+${fmtExact(c.bonus)}`} tone="good" />
           )}
-          <p className="mt-1 text-xs text-[#A1A1AA]">{KIND_NOTE[c.kind]} Conserva plazo y monto si el club cambia de división.</p>
+          <p className="mt-1 text-xs text-mute">{KIND_NOTE[c.kind]} Conserva plazo y monto si el club cambia de división.</p>
         </>
       ) : (
         <Empty>{empty}</Empty>
@@ -75,15 +75,15 @@ export function LoansCard({ game, act, say }: { game: Game; act: Act; say: Say }
       <Card title="Préstamo bancario" right={<Pill tone="info">{pct(ECONOMY.loanAnnualRate)} anual</Pill>}>
         {club.loans.length > 0 ? (
           <>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Préstamos vigentes</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-mute">Préstamos vigentes</div>
             <ul className="mt-1 space-y-1">
               {club.loans.map((l, i) => (
-                <li key={i} className="rounded-lg bg-[#121212]/60 px-2 py-1.5">
+                <li key={i} className="rounded-lg bg-bg/60 px-2 py-1.5">
                   <div className="flex items-baseline justify-between gap-2 text-sm">
-                    <span className="text-[#A1A1AA]">Capital {fmtExact(l.principal)}</span>
+                    <span className="text-mute">Capital {fmtExact(l.principal)}</span>
                     <span className="shrink-0 font-semibold tabular-nums">−{fmtExactWeekly(l.weekly)}</span>
                   </div>
-                  <div className="text-[11px] tabular-nums text-[#A1A1AA]">
+                  <div className="text-[11px] tabular-nums text-mute">
                     Quedan {num(l.weeksLeft)} semanas · resta pagar {fmtExact(l.weekly * l.weeksLeft)}
                   </div>
                 </li>
@@ -93,15 +93,15 @@ export function LoansCard({ game, act, say }: { game: Game; act: Act; say: Say }
             <Line label="Deuda bancaria pendiente" value={fmtExact(owed)} />
           </>
         ) : (
-          <p className="text-sm text-[#A1A1AA]">Sin préstamos vigentes.</p>
+          <p className="text-sm text-mute">Sin préstamos vigentes.</p>
         )}
 
-        <div className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Pedir un préstamo</div>
+        <div className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-mute">Pedir un préstamo</div>
         {max <= 0 ? (
           <Empty>El banco no presta más: ya está usado todo el cupo ({pct(ECONOMY.loanMaxRatio)} del ingreso anual de la división, contando lo que falta devolver).</Empty>
         ) : (
           <>
-            <p className="text-xs tabular-nums text-[#A1A1AA]">
+            <p className="text-xs tabular-nums text-mute">
               Cupo disponible: {fmtExact(max)}. Plazo {ECONOMY.loanWeeks} semanas, cuota fija.
             </p>
             <div role="group" aria-label="Monto del préstamo" className="mt-2 grid grid-cols-4 gap-1">
@@ -111,14 +111,14 @@ export function LoansCard({ game, act, say }: { game: Game; act: Act; say: Say }
                   type="button"
                   aria-pressed={share === s}
                   onClick={() => setShare(s)}
-                  className={`min-h-[44px] min-w-0 rounded-lg px-1 text-xs font-semibold tabular-nums ${share === s ? 'bg-[#38BDF8] text-[#121212]' : 'bg-[#2C2C2E] text-[#F5F5F7]'}`}
+                  className={`min-h-[44px] min-w-0 rounded-lg px-1 text-xs font-semibold tabular-nums ${share === s ? 'bg-info text-bg' : 'bg-line text-ink'}`}
                 >
                   {s === 1 ? 'Máximo' : pct(s)}
                 </button>
               ))}
             </div>
             {quote && (
-              <div className="mt-2 rounded-lg bg-[#121212]/60 px-2 py-1">
+              <div className="mt-2 rounded-lg bg-bg/60 px-2 py-1">
                 <Line label="Entra en caja" value={`+${fmtExact(quote.principal)}`} tone="good" />
                 <Line label={`Cuota durante ${num(quote.weeksLeft)} semanas`} value={`−${fmtExactWeekly(quote.weekly)}`} tone="bad" />
                 <Line label="Total a devolver" value={fmtExact(quote.weekly * quote.weeksLeft)} strong />
@@ -142,7 +142,7 @@ export function LoansCard({ game, act, say }: { game: Game; act: Act; say: Say }
               <Stat label="Total a devolver" value={fmtExact(quote.weekly * quote.weeksLeft)} />
               <Stat label="Caja después" value={fmtExact(club.balance + quote.principal)} />
             </div>
-            <p className="mt-2 text-xs text-[#A1A1AA]">
+            <p className="mt-2 text-xs text-mute">
               La cuota se descuenta cada semana durante {Math.round(quote.weeksLeft / CALENDAR.weeks)} temporadas, también en el receso.
             </p>
             <div className="mt-3 grid grid-cols-2 gap-2">

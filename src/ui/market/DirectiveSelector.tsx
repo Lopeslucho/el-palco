@@ -28,18 +28,18 @@ export function DirectiveSelector({ game, club, act, say }: { game: Game; club: 
       }),
     );
   return (
-    <section className="min-w-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-2" aria-label="Directiva de mercado">
+    <section className="min-w-0 rounded-xl border border-line bg-card p-2" aria-label="Directiva de mercado">
       <div className="mb-1.5 flex min-w-0 items-center justify-between gap-2 px-1">
-        <h2 className="truncate text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Directiva de mercado</h2>
+        <h2 className="truncate text-[11px] font-semibold uppercase tracking-wider text-mute">Directiva de mercado</h2>
         {pending ? (
           <Pill tone="warn">Sin confirmar</Pill>
         ) : (
-          <span className="shrink-0 text-[11px] text-[#A1A1AA]">
+          <span className="shrink-0 text-[11px] text-mute">
             Confianza <b className={toneText[conf.tone ?? 'none']}>{conf.label.toLowerCase()}</b>
           </span>
         )}
       </div>
-      <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#121212] p-1" role="radiogroup" aria-label="Directiva de mercado">
+      <div className="grid grid-cols-3 gap-1 rounded-lg bg-bg p-1" role="radiogroup" aria-label="Directiva de mercado">
         {DIRECTIVES.map((d) => {
           const on = club.directive === d;
           const dis = d === 'Ganar Ya' && locked && !on;
@@ -52,14 +52,14 @@ export function DirectiveSelector({ game, club, act, say }: { game: Game; club: 
               aria-label={dis ? `${d} (bloqueada: falta confianza del DT)` : d}
               disabled={dis}
               onClick={() => (pending && on ? say(act((g) => confirmDirective(g).message)) : !on && choose(d))}
-              className={`min-h-[44px] rounded-md px-1 text-xs font-semibold leading-tight disabled:opacity-50 ${on ? 'bg-[#F5F5F7] text-[#121212]' : 'text-[#A1A1AA]'}`}
+              className={`min-h-[44px] rounded-md px-1 text-xs font-semibold leading-tight disabled:opacity-50 ${on ? 'bg-ink text-bg' : 'text-mute'}`}
             >
               {dis ? `${d} (bloq.)` : d}
             </button>
           );
         })}
       </div>
-      <p className="mt-1.5 line-clamp-2 px-1 text-xs text-[#A1A1AA]">{DIRECTIVE_TEXT[club.directive]}</p>
+      <p className="mt-1.5 line-clamp-2 px-1 text-xs text-mute">{DIRECTIVE_TEXT[club.directive]}</p>
     </section>
   );
 }

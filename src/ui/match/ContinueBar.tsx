@@ -27,7 +27,7 @@ function Primary({ onClick, children, sub, ariaLabel }: { onClick: () => void; c
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
-      className="flex min-h-[48px] w-full min-w-0 flex-col items-center justify-center rounded-lg bg-[#10B981] px-3 text-[#121212]"
+      className="flex min-h-[48px] w-full min-w-0 flex-col items-center justify-center rounded-lg bg-ok px-3 text-bg"
     >
       <span className="block max-w-full truncate text-sm font-bold">{children}</span>
       {sub && <span className="block max-w-full truncate text-[11px] font-medium tabular-nums">{sub}</span>}
@@ -99,7 +99,7 @@ export function ContinueBar({ game, act, say, onReport, openFlow }: { game: Game
   }
 
   return (
-    <div className="z-20 shrink-0 border-t border-[#2C2C2E] bg-[#121212] px-3 py-1.5">
+    <div className="z-20 shrink-0 border-t border-line bg-bg px-3 py-1.5">
       <div className="flex min-w-0 items-center gap-2">
         <div className="min-w-0 flex-1">{primary}</div>
         {secondary && <div className="shrink-0">{secondary}</div>}

@@ -55,7 +55,7 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
         )}
         <JumpRow title="Cómo queda el club" sub={`Aprobación: ${band.name} · DT: confianza ${conf.label.toLowerCase()}`} onClick={() => setSub('club')} />
         {cut > 0 && (
-          <p className="text-xs text-[#F59E0B]">
+          <p className="text-xs text-warn">
             Cláusula de descenso: {cut} {cut === 1 ? 'jugador cobra' : 'jugadores cobran'} {Math.round(PLAYERS.relegationCut * 100)} % menos desde ahora.
           </p>
         )}
@@ -64,7 +64,7 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
 
       {sub === 'ffp' && ffp && (
         <Screen title="Fair Play Financiero" onBack={back} backLabel="Veredicto" right={<Pill tone={ffp.level === 'ok' ? 'good' : 'bad'}>{ffpLabel}</Pill>}>
-          <p className="text-sm tabular-nums text-[#F5F5F7]">
+          <p className="text-sm tabular-nums text-ink">
             Déficit de 3 temporadas: {fmtExact(ffp.accumulatedDeficit)} sobre un límite de {fmtExact(ffp.allowedLimit)}.
           </p>
           {ffp.level !== 'ok' && (
@@ -73,7 +73,7 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
               <Stat label="Quita de puntos" value={`−${ffp.points}`} sub="Para la temporada que viene" tone="bad" />
             </div>
           )}
-          {ffp.level === 'grave' && <p className="mt-2 text-xs text-[#F59E0B]">Temporada que viene: el gasto neto en traspasos y primas no puede pasar de £0.</p>}
+          {ffp.level === 'grave' && <p className="mt-2 text-xs text-warn">Temporada que viene: el gasto neto en traspasos y primas no puede pasar de £0.</p>}
         </Screen>
       )}
       {sub === 'awards' && cl.awards && (
@@ -81,7 +81,7 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
           <AwardLine game={game} label="Goleador" w={cl.awards.topScorer} stat={(w) => `${w.goals} goles`} />
           <AwardLine game={game} label="Mejor jugador" w={cl.awards.best} stat={(w) => `${w.apps} PJ · ${w.goals} goles`} />
           <AwardLine game={game} label="Jugador de la hinchada" w={cl.awards.fans} stat={(w) => `${w.apps} PJ`} />
-          <p className="mt-2 text-[11px] text-[#A1A1AA]">Goleador y Mejor jugador suben un 15 % su valor de mercado la temporada que viene.</p>
+          <p className="mt-2 text-[11px] text-mute">Goleador y Mejor jugador suben un 15 % su valor de mercado la temporada que viene.</p>
         </Screen>
       )}
       {sub === 'club' && (
@@ -101,11 +101,11 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
 function AwardLine({ game, label, w, stat }: { game: Game; label: string; w: AwardWinner | null; stat: (w: AwardWinner) => string }) {
   const mine = w?.clubId === game.userId;
   return (
-    <div className="flex min-h-[44px] min-w-0 items-center gap-2 border-b border-[#2C2C2E]/60 py-1 last:border-b-0">
+    <div className="flex min-h-[44px] min-w-0 items-center gap-2 border-b border-line/60 py-1 last:border-b-0">
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[11px] uppercase tracking-wider text-[#A1A1AA]">{label}</div>
-        <div className="truncate text-sm font-semibold text-[#F5F5F7]">{w ? w.name : 'Sin ganador'}</div>
-        {w && <div className="truncate text-[11px] tabular-nums text-[#A1A1AA]">{game.clubs[w.clubId]?.name ?? ''} · {stat(w)}</div>}
+        <div className="truncate text-[11px] uppercase tracking-wider text-mute">{label}</div>
+        <div className="truncate text-sm font-semibold text-ink">{w ? w.name : 'Sin ganador'}</div>
+        {w && <div className="truncate text-[11px] tabular-nums text-mute">{game.clubs[w.clubId]?.name ?? ''} · {stat(w)}</div>}
       </div>
       {mine && <Pill tone="good">Nuestro</Pill>}
     </div>

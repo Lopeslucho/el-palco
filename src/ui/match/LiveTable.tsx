@@ -7,10 +7,10 @@ import { Crest } from '../Crest';
 const AROUND = 2;
 
 function zoneOf(tier: number, pos: number): string {
-  if (pos >= 18) return 'border-l-[#EF4444]';
-  if (tier === 1) return pos <= 4 ? 'border-l-[#38BDF8]' : 'border-l-transparent';
-  if (pos <= 2) return 'border-l-[#10B981]';
-  if (pos <= 6) return 'border-l-[#38BDF8]';
+  if (pos >= 18) return 'border-l-bad';
+  if (tier === 1) return pos <= 4 ? 'border-l-info' : 'border-l-transparent';
+  if (pos <= 2) return 'border-l-ok';
+  if (pos <= 6) return 'border-l-info';
   return 'border-l-transparent';
 }
 
@@ -42,14 +42,14 @@ export function LiveTable({ game, live, minute }: { game: Game; live: LiveMatchd
   const legend = live.tier === 1 ? 'Azul: Copa Continental · Rojo: descenso' : 'Verde: ascenso · Azul: play-off · Rojo: descenso';
 
   return (
-    <section className="mb-3 min-w-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-3" aria-label="Tabla en vivo">
+    <section className="mb-3 min-w-0 rounded-xl border border-line bg-card p-3" aria-label="Tabla en vivo">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 className="truncate font-display text-sm font-semibold uppercase tracking-wider text-[#A1A1AA]">
+        <h2 className="truncate font-display text-sm font-semibold uppercase tracking-wider text-mute">
           Tabla en vivo · {TIERS[live.tier].name}
         </h2>
-        <span className="shrink-0 text-[11px] tabular-nums text-[#A1A1AA]">Fecha {live.matchday}</span>
+        <span className="shrink-0 text-[11px] tabular-nums text-mute">Fecha {live.matchday}</span>
       </div>
-      <div className="grid grid-cols-[24px_30px_minmax(0,1fr)_34px_34px] gap-x-1 border-b border-[#2C2C2E] pb-1 text-[10px] uppercase tracking-wider text-[#A1A1AA]">
+      <div className="grid grid-cols-[24px_30px_minmax(0,1fr)_34px_34px] gap-x-1 border-b border-line pb-1 text-[10px] uppercase tracking-wider text-mute">
         <span>#</span>
         <span />
         <span>Club</span>
@@ -68,20 +68,20 @@ export function LiveTable({ game, live, minute }: { game: Game; live: LiveMatchd
             className={`grid min-h-[34px] grid-cols-[24px_30px_minmax(0,1fr)_34px_34px] items-center gap-x-1 border-l-2 pl-1 text-sm tabular-nums ${zoneOf(live.tier, pos)} ${me ? 'bg-white/10 font-semibold' : ''}`}
           >
             <span>{pos}</span>
-            <span className={`text-[11px] font-semibold ${moved > 0 ? 'text-[#10B981]' : moved < 0 ? 'text-[#EF4444]' : 'text-[#A1A1AA]/50'}`}>
+            <span className={`text-[11px] font-semibold ${moved > 0 ? 'text-ok' : moved < 0 ? 'text-bad' : 'text-mute/50'}`}>
               {moved > 0 ? `▲${moved}` : moved < 0 ? `▼${-moved}` : '·'}
             </span>
             <span className="flex min-w-0 items-center gap-1.5">
               {c && <Crest crest={c.crest} size={18} />}
               <span className="truncate">{clubLabel(c, r.id)}</span>
-              {scoreOf.has(r.id) && <span className="shrink-0 text-[11px] font-normal tabular-nums text-[#A1A1AA]">{scoreOf.get(r.id)}</span>}
+              {scoreOf.has(r.id) && <span className="shrink-0 text-[11px] font-normal tabular-nums text-mute">{scoreOf.get(r.id)}</span>}
             </span>
             <span className="text-right">{dg > 0 ? `+${dg}` : dg}</span>
             <span className="text-right font-semibold">{r.pts}</span>
           </div>
         );
       })}
-      <p className="mt-2 text-[11px] text-[#A1A1AA]">{legend}</p>
+      <p className="mt-2 text-[11px] text-mute">{legend}</p>
     </section>
   );
 }

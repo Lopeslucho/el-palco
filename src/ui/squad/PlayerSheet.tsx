@@ -44,7 +44,7 @@ export function PlayerSheet({
       footer={
         <div className="space-y-1">
           {p.loanFrom && (
-            <p className="truncate text-[11px] text-[#A1A1AA]">
+            <p className="truncate text-[11px] text-mute">
               Cedido por {game.clubs[p.loanFrom]?.name ?? 'otro club'}: pagás el {Math.round(p.loanShare * 100)} % y vuelve al cierre.
             </p>
           )}
@@ -58,7 +58,7 @@ export function PlayerSheet({
               <div key={a.id} className={`min-w-0 ${i === actions.length - 1 && (actions.length + (p.loanFrom ? 0 : 1)) % 2 === 1 ? 'col-span-2' : ''}`}>
                 <Btn full tone={a.id === 'release' ? 'ghost' : 'neutral'} disabled={a.block !== null} onClick={() => setSub(a.id)}>
                   {a.id === 'release' ? (
-                    <span className={`flex flex-col items-center leading-tight ${a.block ? '' : 'text-[#EF4444]'}`}>
+                    <span className={`flex flex-col items-center leading-tight ${a.block ? '' : 'text-bad'}`}>
                       <span>{a.label}</span>
                       <span className="text-[11px] font-normal tabular-nums">{a.detail}</span>
                     </span>
@@ -74,12 +74,12 @@ export function PlayerSheet({
               </div>
             ))}
           </div>
-          {blocked && <p className="truncate text-[11px] text-[#F59E0B]">{blocked}</p>}
+          {blocked && <p className="truncate text-[11px] text-warn">{blocked}</p>}
         </div>
       }
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[#A1A1AA]">
-        <span className="font-semibold text-[#F5F5F7]">{POS_LABEL[p.pos]}</span>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-mute">
+        <span className="font-semibold text-ink">{POS_LABEL[p.pos]}</span>
         <span className="tabular-nums">{p.age} años</span>
         <span>{p.personality}</span>
         {flags.starter ? <Pill tone="good">Titular</Pill> : <Pill>Suplente</Pill>}
@@ -90,15 +90,15 @@ export function PlayerSheet({
       </div>
 
       <div className="mt-2 grid grid-cols-2 gap-1.5">
-        <div className="min-w-0 rounded-lg bg-[#121212]/60 px-2 py-1.5">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">OVR efectivo</div>
+        <div className="min-w-0 rounded-lg bg-bg/60 px-2 py-1.5">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-mute">OVR efectivo</div>
           <div className="flex items-baseline gap-2">
             <OvrEff ovr={p.ovr} eff={flags.eff} big />
-            <span className="text-sm tabular-nums text-[#A1A1AA]">pot {p.pot}</span>
+            <span className="text-sm tabular-nums text-mute">pot {p.pot}</span>
           </div>
         </div>
-        <div className="min-w-0 rounded-lg bg-[#121212]/60 px-2 py-1.5">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Moral</div>
+        <div className="min-w-0 rounded-lg bg-bg/60 px-2 py-1.5">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-mute">Moral</div>
           <div className="flex items-center gap-2">
             <MoraleDot morale={p.morale} />
             <span className={`truncate font-display text-lg font-bold ${toneText[moral.tone ?? 'none']}`}>{moral.label}</span>
@@ -120,25 +120,25 @@ export function PlayerSheet({
       </div>
 
       {!p.loanFrom && (
-        <p className="mt-2 truncate text-xs tabular-nums text-[#A1A1AA]">
-          Contrato: {p.years <= 1 ? <span className="text-[#F59E0B]">vence al cierre</span> : contractLabel(p.years)} · cláusula {p.clause !== null ? fmtMoney(p.clause) : 'no'} · bonos{' '}
+        <p className="mt-2 truncate text-xs tabular-nums text-mute">
+          Contrato: {p.years <= 1 ? <span className="text-warn">vence al cierre</span> : contractLabel(p.years)} · cláusula {p.clause !== null ? fmtMoney(p.clause) : 'no'} · bonos{' '}
           {p.bonuses ? 'sí' : 'no'} · rebaja por descenso {p.relegationCut ? `−${Math.round(PLAYERS.relegationCut * 100)} %` : 'no'}
         </p>
       )}
       {awards.length > 0 && (
-        <p className="mt-1 truncate text-xs text-[#F59E0B]">
+        <p className="mt-1 truncate text-xs text-warn">
           Premios: {awards.map((a) => `${a.kind} (T${a.season})`).join(' · ')}
         </p>
       )}
 
       {sub === 'renew' && (
         <Screen title="Renovar contrato" onBack={back} backLabel="Ficha" right={renewal ? <Pill tone="warn">Pendiente</Pill> : undefined}>
-          <div className="mb-1 truncate font-display text-xl font-bold leading-tight text-[#F5F5F7]">{p.name}</div>
+          <div className="mb-1 truncate font-display text-xl font-bold leading-tight text-ink">{p.name}</div>
           <RenewalAsk game={game} playerId={p.id} />
           <div className="mt-2">
             <RenewalOptions game={game} playerId={p.id} renewal={renewal} act={act} say={say} onDone={back} />
           </div>
-          {!renewal && <p className="mt-2 text-xs text-[#A1A1AA]">{renewalNote(p.years)}</p>}
+          {!renewal && <p className="mt-2 text-xs text-mute">{renewalNote(p.years)}</p>}
         </Screen>
       )}
       {sub && sub !== 'renew' && <ActionScreen kind={sub} game={game} club={club} p={p} act={act} say={say} onBack={back} onGone={onClose} />}

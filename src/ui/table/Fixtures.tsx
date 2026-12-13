@@ -87,17 +87,17 @@ export function UserFixtures({ game }: { game: Game }) {
         {next.length === 0 ? (
           <Empty>No quedan partidos programados esta temporada.</Empty>
         ) : (
-          <ul className="divide-y divide-[#2C2C2E]/60">
+          <ul className="divide-y divide-line/60">
             {next.map((n, i) => (
               <li key={i} className="flex min-h-[44px] items-center gap-2 py-1">
-                <div className="w-12 shrink-0 text-[11px] leading-tight tabular-nums text-[#A1A1AA]">
+                <div className="w-12 shrink-0 text-[11px] leading-tight tabular-nums text-mute">
                   Sem {n.week}
-                  {n.venue && <div className="font-semibold text-[#F5F5F7]">{VENUE_LABEL[n.venue]}</div>}
+                  {n.venue && <div className="font-semibold text-ink">{VENUE_LABEL[n.venue]}</div>}
                 </div>
                 <div className="min-w-0 flex-1">
                   <RivalName game={game} id={n.rival} fallback="Rival por sortear" />
                   <div className="flex min-w-0 items-center gap-1.5">
-                    <span className="truncate text-[11px] text-[#A1A1AA]">
+                    <span className="truncate text-[11px] text-mute">
                       {n.comp} · {n.round}
                     </span>
                     <ClassicTag game={game} rivalId={n.rival} />
@@ -113,13 +113,13 @@ export function UserFixtures({ game }: { game: Game }) {
         {recent.length === 0 && others.length === 0 && !report?.continental ? (
           <Empty>Todavía no se jugó ningún partido oficial.</Empty>
         ) : (
-          <ul className="divide-y divide-[#2C2C2E]/60">
+          <ul className="divide-y divide-line/60">
             {report?.continental && (
               <li className="flex min-h-[44px] items-center gap-2 py-1">
-                <div className="w-12 shrink-0 text-[11px] tabular-nums text-[#A1A1AA]">Sem {report.week}</div>
+                <div className="w-12 shrink-0 text-[11px] tabular-nums text-mute">Sem {report.week}</div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm">{report.continental.rival}</div>
-                  <div className="truncate text-[11px] tabular-nums text-[#A1A1AA]">Copa Continental · OVR {report.continental.rivalOvr.toFixed(1)}</div>
+                  <div className="truncate text-[11px] tabular-nums text-mute">Copa Continental · OVR {report.continental.rivalOvr.toFixed(1)}</div>
                 </div>
                 <span className="shrink-0 font-display text-lg font-bold tabular-nums">
                   {report.continental.gf}–{report.continental.ga}
@@ -131,10 +131,10 @@ export function UserFixtures({ game }: { game: Game }) {
               const v = userView(m, u.id);
               return (
                 <li key={`o${i}`} className="flex min-h-[44px] items-center gap-2 py-1">
-                  <div className="w-12 shrink-0 text-[11px] tabular-nums text-[#A1A1AA]">Sem {report?.week}</div>
+                  <div className="w-12 shrink-0 text-[11px] tabular-nums text-mute">Sem {report?.week}</div>
                   <div className="min-w-0 flex-1">
                     <RivalName game={game} id={v.rival} fallback={v.rival} />
-                    <div className="truncate text-[11px] tabular-nums text-[#A1A1AA]">
+                    <div className="truncate text-[11px] tabular-nums text-mute">
                       {m.comp === 'Copa' ? 'Copa Nacional' : m.comp} · {m.round}
                       {v.pens}
                     </div>
@@ -148,9 +148,9 @@ export function UserFixtures({ game }: { game: Game }) {
             })}
             {recent.map((r) => (
               <li key={r.md} className="flex min-h-[44px] items-center gap-2 py-1">
-                <div className="w-12 shrink-0 text-[11px] leading-tight tabular-nums text-[#A1A1AA]">
+                <div className="w-12 shrink-0 text-[11px] leading-tight tabular-nums text-mute">
                   F{r.md + 1}
-                  {r.venue && <div className="font-semibold text-[#F5F5F7]">{r.venue === 'L' ? 'Local' : 'Visit.'}</div>}
+                  {r.venue && <div className="font-semibold text-ink">{r.venue === 'L' ? 'Local' : 'Visit.'}</div>}
                 </div>
                 <div className="min-w-0 flex-1">
                   <RivalName game={game} id={r.rival} fallback="—" />

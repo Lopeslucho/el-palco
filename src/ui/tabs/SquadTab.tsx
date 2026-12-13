@@ -76,23 +76,23 @@ export function SquadTab({ game, act, say }: TabProps) {
 
   return (
     <div data-scroll="allowed" className="min-w-0 tabular-nums">
-      <div className="mb-2 flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-2 text-xs min-[360px]:text-sm" aria-label="Resumen del plantel">
+      <div className="mb-2 flex min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2 text-xs min-[360px]:text-sm" aria-label="Resumen del plantel">
         <span className="shrink-0">
-          <span className="text-[#A1A1AA]">XI </span>
+          <span className="text-mute">XI </span>
           <b>{teamOvr(club).toFixed(1)}</b>
         </span>
         <span className="min-w-0 truncate">
-          <span className="text-[#A1A1AA]">Moral </span>
-          <b className={risk ? 'text-[#EF4444]' : toneText[moral.tone ?? 'none']}>{risk ? 'contagio' : moral.label.toLowerCase()}</b>
+          <span className="text-mute">Moral </span>
+          <b className={risk ? 'text-bad' : toneText[moral.tone ?? 'none']}>{risk ? 'contagio' : moral.label.toLowerCase()}</b>
         </span>
         <span className="shrink-0">
-          <span className="text-[#A1A1AA]">Sueldos </span>
-          <b className={wages > club.wageBudget ? 'text-[#EF4444]' : ''}>{fmtMoney(wages)}</b>
-          <span className="text-[#A1A1AA]">/sem</span>
+          <span className="text-mute">Sueldos </span>
+          <b className={wages > club.wageBudget ? 'text-bad' : ''}>{fmtMoney(wages)}</b>
+          <span className="text-mute">/sem</span>
         </span>
       </div>
       {(n < PLAYERS.minSquad || !gk) && (
-        <p className="mb-2 rounded-lg bg-[#EF4444]/15 px-3 py-1.5 text-xs text-[#EF4444]">
+        <p className="mb-2 rounded-lg bg-bad/15 px-3 py-1.5 text-xs text-bad">
           Plantel incompleto: {n}/{PLAYERS.minSquad}
           {gk ? '' : ' y sin arquero propio'}. Al cierre de la ventana se completa de emergencia.
         </p>
@@ -103,7 +103,7 @@ export function SquadTab({ game, act, say }: TabProps) {
         </div>
       )}
 
-      <div className="sticky -top-3 z-10 -mx-3 mb-1 grid grid-cols-6 gap-1 bg-[#121212] px-3 py-1.5" role="group" aria-label="Filtrar plantel">
+      <div className="sticky -top-3 z-10 -mx-3 mb-1 grid grid-cols-6 gap-1 bg-bg px-3 py-1.5" role="group" aria-label="Filtrar plantel">
         {FILTERS.map((f) => {
           const on = f.id === filter;
           const count = f.id === 'alerts' ? club.squad.filter(alert).length : 0;
@@ -113,10 +113,10 @@ export function SquadTab({ game, act, say }: TabProps) {
               type="button"
               aria-pressed={on}
               onClick={() => setFilter(f.id)}
-              className={`relative min-h-[44px] min-w-0 rounded-full px-1 text-[11px] font-semibold ${on ? 'bg-[#F5F5F7] text-[#121212]' : 'border border-[#2C2C2E] bg-[#1C1C1E] text-[#A1A1AA]'}`}
+              className={`relative min-h-[44px] min-w-0 rounded-full px-1 text-[11px] font-semibold ${on ? 'bg-ink text-bg' : 'border border-line bg-card text-mute'}`}
             >
               <span className="block truncate">{f.label}</span>
-              {count > 0 && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#F59E0B]" aria-label={`${count} con alerta`} />}
+              {count > 0 && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-warn" aria-label={`${count} con alerta`} />}
             </button>
           );
         })}
@@ -130,7 +130,7 @@ export function SquadTab({ game, act, say }: TabProps) {
         <span className="w-[18px] shrink-0" aria-hidden />
         <SortHead label="Sueldo" k="wage" sort={sort} onTap={tapSort} className="w-[68px] justify-end" />
       </div>
-      <div className="mb-3 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] px-2">
+      <div className="mb-3 rounded-xl border border-line bg-card px-2">
         {visible.length === 0 ? (
           <Empty>{filter === 'alerts' ? 'Nadie con contrato por vencer ni mal pago.' : 'Sin jugadores en el puesto.'}</Empty>
         ) : (
@@ -182,7 +182,7 @@ function SortHead({
       aria-pressed={on}
       aria-label={`Ordenar por ${lead ?? ''}${label}${on ? (sort.asc ? ', ascendente' : ', descendente') : ''}`}
       onClick={() => onTap(k)}
-      className={`flex min-h-[44px] shrink-0 items-center gap-0.5 whitespace-nowrap uppercase active:bg-white/10 ${on ? 'text-[#F5F5F7]' : 'text-[#A1A1AA]'} ${className}`}
+      className={`flex min-h-[44px] shrink-0 items-center gap-0.5 whitespace-nowrap uppercase active:bg-white/10 ${on ? 'text-ink' : 'text-mute'} ${className}`}
     >
       <span className="min-w-0 truncate">
         {lead && <span className="max-[359px]:hidden">{lead}</span>}

@@ -43,9 +43,9 @@ const TITLE: Partial<Record<Decision['kind'], string>> = {
 
 function Panel({ title, sub, children }: { title?: string; sub?: ReactNode; children: ReactNode }) {
   return (
-    <section className="min-w-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-3">
-      {title && <h3 className="font-display text-xl font-bold leading-tight text-[#F5F5F7]">{title}</h3>}
-      {sub && <div className="mt-1 line-clamp-6 text-sm leading-snug text-[#A1A1AA]">{sub}</div>}
+    <section className="min-w-0 rounded-xl border border-line bg-card p-3">
+      {title && <h3 className="font-display text-xl font-bold leading-tight text-ink">{title}</h3>}
+      {sub && <div className="mt-1 line-clamp-6 text-sm leading-snug text-mute">{sub}</div>}
       <div className={title || sub ? 'mt-2' : ''}>{children}</div>
     </section>
   );
@@ -58,7 +58,7 @@ function BigButton({ label, money, onClick, tone = 'primary' }: { label: string;
       type="button"
       onClick={onClick}
       className={`flex min-h-[48px] w-full min-w-0 items-center justify-between gap-2 rounded-lg px-3 text-sm font-bold ${
-        tone === 'primary' ? 'bg-[#10B981] text-[#121212]' : 'border border-[#2C2C2E] bg-[#1C1C1E] text-[#F5F5F7]'
+        tone === 'primary' ? 'bg-ok text-bg' : 'border border-line bg-card text-ink'
       }`}
     >
       <span className="truncate">{label}</span>
@@ -133,9 +133,9 @@ function renderItem(game: Game, item: FlowItem, act: Act, say: Say, next: () => 
             <Figure label="Abonados" value={num(sim.seasonTicketHolders)} />
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="text-xs text-[#A1A1AA]">Demanda</span>
+            <span className="text-xs text-mute">Demanda</span>
             <Pill tone={demand.tone}>{demand.label}</Pill>
-            <span className="ml-1 text-xs text-[#A1A1AA]">Hinchada</span>
+            <span className="ml-1 text-xs text-mute">Hinchada</span>
             <Pill tone={MOOD_TONE[sim.fanMood]}>{sim.fanMood}</Pill>
           </div>
         </Panel>
@@ -168,7 +168,7 @@ function renderItem(game: Game, item: FlowItem, act: Act, say: Say, next: () => 
     return {
       body: (
         <Panel title="Directiva de mercado" sub={`Guía los pedidos del DT en la ventana (semanas ${CALENDAR.windows[0][0]}–${CALENDAR.windows[0][1]}).`}>
-          <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#121212] p-1" role="radiogroup" aria-label="Directiva de mercado">
+          <div className="grid grid-cols-3 gap-1 rounded-lg bg-bg p-1" role="radiogroup" aria-label="Directiva de mercado">
             {DIRECTIVES.map((d) => {
               const on = club.directive === d;
               const dis = d === 'Ganar Ya' && locked && !on;
@@ -180,7 +180,7 @@ function renderItem(game: Game, item: FlowItem, act: Act, say: Say, next: () => 
                   aria-checked={on}
                   disabled={dis}
                   onClick={() => !on && say(act((g) => setDirective(g, d).message))}
-                  className={`min-h-[44px] min-w-0 rounded-md px-1 text-xs font-semibold leading-tight disabled:opacity-50 ${on ? 'bg-[#F5F5F7] text-[#121212]' : 'text-[#A1A1AA]'}`}
+                  className={`min-h-[44px] min-w-0 rounded-md px-1 text-xs font-semibold leading-tight disabled:opacity-50 ${on ? 'bg-ink text-bg' : 'text-mute'}`}
                 >
                   {dis && <span aria-hidden="true">🔒 </span>}
                   {d}
@@ -188,8 +188,8 @@ function renderItem(game: Game, item: FlowItem, act: Act, say: Say, next: () => 
               );
             })}
           </div>
-          <p className="mt-2 text-sm text-[#F5F5F7]">{DIRECTIVE_TEXT[club.directive]}</p>
-          <p className="mt-1 text-xs text-[#A1A1AA]">
+          <p className="mt-2 text-sm text-ink">{DIRECTIVE_TEXT[club.directive]}</p>
+          <p className="mt-1 text-xs text-mute">
             Confianza del DT: <b className={toneText[conf.tone ?? 'none']}>{conf.label}</b>
             {locked ? ' · «Ganar Ya» bloqueada.' : ''}
           </p>
@@ -255,7 +255,7 @@ function renderItem(game: Game, item: FlowItem, act: Act, say: Say, next: () => 
           <div className="mt-2">
             <RenewalAsk game={game} playerId={d.playerId} />
           </div>
-          <p className="mt-1 text-[11px] text-[#A1A1AA]">«Lo duda» depende del azar. Los años se definen al firmar.</p>
+          <p className="mt-1 text-[11px] text-mute">«Lo duda» depende del azar. Los años se definen al firmar.</p>
         </Panel>
       ),
       footer: <RenewalOptions game={game} playerId={d.playerId} renewal={d} act={act} say={say} onDone={next} />,

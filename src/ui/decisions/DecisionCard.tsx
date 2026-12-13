@@ -106,7 +106,7 @@ export function DecisionCard({ game, d, act, say }: { game: Game; d: Decision; a
   return (
     <Card title={CARD_TITLE[d.kind] ?? 'Decisión'} right={<Pill tone={left === 0 ? 'bad' : left <= 2 ? 'warn' : 'neutral'}>{left === 0 ? 'vence esta semana' : `vence en ${left} sem.`}</Pill>}>
       <div className="font-display text-lg font-bold leading-tight">{d.title}</div>
-      <p className="mb-2 mt-1 text-sm text-[#A1A1AA]">{d.body}</p>
+      <p className="mb-2 mt-1 text-sm text-mute">{d.body}</p>
       <div className="space-y-2">
         {optionViews(game, d).map((o) => (
           <OptionButton key={o.id} o={o} idol={idolIds.has(o.id)} onClick={() => resolveWith(act, say, d.id, o.id)} />
@@ -123,18 +123,18 @@ export function OptionButton({ o, idol, onClick, tone, label }: { o: OptionView;
     <button
       type="button"
       onClick={onClick}
-      className={`block min-h-[48px] w-full min-w-0 rounded-lg border bg-[#1C1C1E] px-3 py-1.5 text-left active:bg-[#2C2C2E] ${tone ?? 'border-[#2C2C2E]'}`}
+      className={`block min-h-[48px] w-full min-w-0 rounded-lg border bg-card px-3 py-1.5 text-left active:bg-line ${tone ?? 'border-line'}`}
     >
       <span className="flex min-w-0 items-baseline justify-between gap-2">
-        <span className="min-w-0 truncate text-sm font-semibold text-[#F5F5F7]">
+        <span className="min-w-0 truncate text-sm font-semibold text-ink">
           {label ?? o.label}
-          {idol && <span className="ml-2 rounded bg-[#F59E0B]/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#F59E0B]">Ídolo del club</span>}
+          {idol && <span className="ml-2 rounded bg-warn/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-warn">Ídolo del club</span>}
         </span>
-        {o.money && inline && <span className="shrink-0 text-xs font-bold tabular-nums text-[#F5F5F7]">{o.money}</span>}
+        {o.money && inline && <span className="shrink-0 text-xs font-bold tabular-nums text-ink">{o.money}</span>}
       </span>
-      {o.money && !inline && <span className="block truncate text-xs font-bold tabular-nums text-[#F5F5F7]">{o.money}</span>}
-      {o.note && <span className="line-clamp-2 block text-xs leading-snug text-[#A1A1AA]">{o.note}</span>}
-      {o.reaction && <span className="block truncate text-xs text-[#38BDF8]">{o.reaction}</span>}
+      {o.money && !inline && <span className="block truncate text-xs font-bold tabular-nums text-ink">{o.money}</span>}
+      {o.note && <span className="line-clamp-2 block text-xs leading-snug text-mute">{o.note}</span>}
+      {o.reaction && <span className="block truncate text-xs text-info">{o.reaction}</span>}
     </button>
   );
 }

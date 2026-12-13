@@ -67,7 +67,7 @@ function SponsorsScreen({ game, act, say, onBack }: { game: Game; act: Act; say:
         {t.namingEnabled ? (
           <JumpRow title="Naming del estadio" sub={club.naming ? `${club.naming.name} · ${fmtExact(club.naming.annual)} por año` : 'Sin contrato'} onClick={() => setSub('naming')} />
         ) : (
-          <div className="rounded-xl border border-[#2C2C2E] px-3 py-2.5 text-xs text-[#A1A1AA]">Naming del estadio: desde la {TIERS[namingFrom].name} ({TIERS[namingFrom].code}).</div>
+          <div className="rounded-xl border border-line px-3 py-2.5 text-xs text-mute">Naming del estadio: desde la {TIERS[namingFrom].name} ({TIERS[namingFrom].code}).</div>
         )}
         {t.bankLoans ? (
           <JumpRow
@@ -76,7 +76,7 @@ function SponsorsScreen({ game, act, say, onBack }: { game: Game; act: Act; say:
             onClick={() => setSub('loans')}
           />
         ) : (
-          <div className="rounded-xl border border-[#2C2C2E] px-3 py-2.5 text-xs text-[#A1A1AA]">Préstamos: los bancos prestan desde la {TIERS[loansFrom].name} ({TIERS[loansFrom].code}).</div>
+          <div className="rounded-xl border border-line px-3 py-2.5 text-xs text-mute">Préstamos: los bancos prestan desde la {TIERS[loansFrom].name} ({TIERS[loansFrom].code}).</div>
         )}
       </div>
       {sub === 'flow' && <DecisionFlow game={game} act={act} say={say} onClose={back} kinds={new Set(['sponsor', 'naming'])} label="Oferta" backLabel="Sponsors" />}

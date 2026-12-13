@@ -22,19 +22,19 @@ function ConfidenceBar({ value }: { value: number }) {
   return (
     <div className="mt-3">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">Confianza</span>
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-mute">Confianza</span>
         <Badge tone={st.tone}>{st.label}</Badge>
       </div>
-      <div className="relative h-2 rounded bg-[#2C2C2E]" role="img" aria-label={`Confianza del DT: ${st.label}`}>
+      <div className="relative h-2 rounded bg-line" role="img" aria-label={`Confianza del DT: ${st.label}`}>
         <div className={`h-2 rounded ${st.bar}`} style={{ width: `${Math.max(2, Math.min(100, value))}%` }} />
-        <span aria-hidden className="absolute -top-1 h-4 w-0.5 bg-[#EF4444]" style={{ left: `${alert}%` }} />
+        <span aria-hidden className="absolute -top-1 h-4 w-0.5 bg-bad" style={{ left: `${alert}%` }} />
       </div>
       {value < alert ? (
-        <p className="mt-1.5 rounded-lg bg-[#EF4444]/15 px-2 py-1.5 text-xs text-[#EF4444]">
+        <p className="mt-1.5 rounded-lg bg-bad/15 px-2 py-1.5 text-xs text-bad">
           Confianza en alerta: su aporte táctico queda anulado y el equipo rinde menos. Si sigue cayendo, renuncia.
         </p>
       ) : (
-        <p className="mt-1 text-[11px] text-[#A1A1AA]">Debajo de la marca roja, el DT pierde el aporte táctico.</p>
+        <p className="mt-1 text-[11px] text-mute">Debajo de la marca roja, el DT pierde el aporte táctico.</p>
       )}
     </div>
   );
@@ -50,8 +50,8 @@ function StyleSheet({ open, onClose, game, act, say }: { open: boolean; onClose:
   const next = m.confidence + MANAGER.styleChangeConfidence;
   return (
     <Sheet open={open} onClose={close} title="Cambiar estilo">
-      <p className="mb-2 text-sm text-[#A1A1AA]">
-        Hoy juega <span className="font-semibold text-[#F5F5F7]">{m.style}</span>. Elegí el nuevo estilo:
+      <p className="mb-2 text-sm text-mute">
+        Hoy juega <span className="font-semibold text-ink">{m.style}</span>. Elegí el nuevo estilo:
       </p>
       <div className="mb-3 grid grid-cols-2 gap-2">
         {STYLES.filter((s) => s !== m.style).map((s) => (
@@ -132,7 +132,7 @@ function FireSheet({ open, onClose, game, act, say }: { open: boolean; onClose: 
           </Btn>
         </div>
       )}
-      {armed && <p className="mt-2 text-xs text-[#F59E0B]">Segundo paso: confirmá el despido. No se puede deshacer.</p>}
+      {armed && <p className="mt-2 text-xs text-warn">Segundo paso: confirmá el despido. No se puede deshacer.</p>}
     </Sheet>
   );
 }
@@ -168,7 +168,7 @@ export function ManagerScreen({ game, act, say, onBack }: { game: Game; act: Act
               Cambiar estilo
             </Btn>
             <Btn full tone="ghost" onClick={() => setSheet('fire')}>
-              <span className="text-[#EF4444]">
+              <span className="text-bad">
                 Despedir · <span className="whitespace-nowrap">{fmtMoney(fireCost)}</span>
               </span>
             </Btn>
@@ -177,14 +177,14 @@ export function ManagerScreen({ game, act, say, onBack }: { game: Game; act: Act
       }
     >
       <div className="flex min-w-0 items-baseline justify-between gap-2">
-        <div className="min-w-0 truncate font-display text-2xl font-bold leading-tight text-[#F5F5F7]">{m.name}</div>
-        <div className="shrink-0 text-xs tabular-nums text-[#A1A1AA]">{m.age} años</div>
+        <div className="min-w-0 truncate font-display text-2xl font-bold leading-tight text-ink">{m.name}</div>
+        <div className="shrink-0 text-xs tabular-nums text-mute">{m.age} años</div>
       </div>
-      <div className="mb-3 mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#A1A1AA]">
+      <div className="mb-3 mt-1 flex flex-wrap items-center gap-1.5 text-xs text-mute">
         {m.exIdol && <Pill tone="warn">Ídolo del club</Pill>}
         <Pill tone={m.years <= 1 ? 'warn' : 'neutral'}>Contrato: {contract}</Pill>
         <span>
-          Estilo <span className="font-semibold text-[#F5F5F7]">{m.style}</span>
+          Estilo <span className="font-semibold text-ink">{m.style}</span>
         </span>
       </div>
       <div className="grid grid-cols-3 gap-1.5">
@@ -192,17 +192,17 @@ export function ManagerScreen({ game, act, say, onBack }: { game: Game; act: Act
         <Stat label="Grupo" value={`${m.M}`} />
         <Stat label="Scouting" value={`${m.S}`} />
       </div>
-      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-[#A1A1AA]">
+      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-mute">
         <span>Potencial</span>
         <Badge tone={pot.tone}>{pot.label}</Badge>
       </div>
       <ConfidenceBar value={m.confidence} />
       {m.styleAdaptLeft > 0 && (
-        <p className="mt-2 rounded-lg bg-[#F59E0B]/15 px-2 py-1.5 text-xs text-[#F59E0B]">
+        <p className="mt-2 rounded-lg bg-warn/15 px-2 py-1.5 text-xs text-warn">
           Adaptándose al estilo {m.style}: {m.styleAdaptLeft === 1 ? 'un partido más' : `${m.styleAdaptLeft} partidos más`}.
         </p>
       )}
-      <p className="mt-2 text-xs text-[#A1A1AA]">La renovación se decide en el cierre de temporada, cuando vence el contrato.</p>
+      <p className="mt-2 text-xs text-mute">La renovación se decide en el cierre de temporada, cuando vence el contrato.</p>
 
       <CourseSheet open={sheet === 'course'} onClose={() => setSheet(null)} game={game} act={act} say={say} />
       <StyleSheet open={sheet === 'style'} onClose={() => setSheet(null)} game={game} act={act} say={say} />

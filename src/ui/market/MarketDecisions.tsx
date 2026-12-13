@@ -29,10 +29,10 @@ export const KIND_LABEL = { transfer: 'Pase', free: 'Agente libre + prima', loan
 
 export function Figure({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="min-w-0 rounded-lg bg-[#121212] px-2 py-1.5">
-      <div className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">{label}</div>
-      <div className="truncate font-display text-base font-bold leading-tight tabular-nums text-[#F5F5F7]">{value}</div>
-      {sub && <div className="truncate text-[11px] leading-tight tabular-nums text-[#A1A1AA]">{sub}</div>}
+    <div className="min-w-0 rounded-lg bg-bg px-2 py-1.5">
+      <div className="truncate text-[10px] font-semibold uppercase tracking-wider text-mute">{label}</div>
+      <div className="truncate font-display text-base font-bold leading-tight tabular-nums text-ink">{value}</div>
+      {sub && <div className="truncate text-[11px] leading-tight tabular-nums text-mute">{sub}</div>}
     </div>
   );
 }
@@ -41,20 +41,20 @@ export function Figure({ label, value, sub }: { label: string; value: string; su
 export function PlayerHead({ ovr, pot, name, line }: { ovr: number; pot?: number; name: string; line: ReactNode }) {
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <span className="flex w-12 shrink-0 flex-col items-center rounded-md bg-[#121212] py-1">
+      <span className="flex w-12 shrink-0 flex-col items-center rounded-md bg-bg py-1">
         <span className="font-display text-2xl font-bold leading-none tabular-nums">{ovr}</span>
-        {pot !== undefined && <span className="mt-0.5 text-[10px] leading-none tabular-nums text-[#A1A1AA]">pot {pot}</span>}
+        {pot !== undefined && <span className="mt-0.5 text-[10px] leading-none tabular-nums text-mute">pot {pot}</span>}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="truncate font-display text-xl font-bold leading-tight text-[#F5F5F7]">{name}</div>
-        <div className="truncate text-xs text-[#A1A1AA]">{line}</div>
+        <div className="truncate font-display text-xl font-bold leading-tight text-ink">{name}</div>
+        <div className="truncate text-xs text-mute">{line}</div>
       </div>
     </div>
   );
 }
 
 export function Warn({ tone = 'warn', children }: { tone?: 'warn' | 'info' | 'bad'; children: ReactNode }) {
-  return <p className={`mt-2 line-clamp-3 rounded-lg px-2 py-1.5 text-xs leading-snug text-[#F5F5F7] ${toneBox[tone]}`}>{children}</p>;
+  return <p className={`mt-2 line-clamp-3 rounded-lg px-2 py-1.5 text-xs leading-snug text-ink ${toneBox[tone]}`}>{children}</p>;
 }
 
 /** Motivo por el que aprobar hoy no se concretaría (mismas condiciones que executeSigning). */
@@ -68,8 +68,8 @@ export function approvalBlock(game: Game, club: Club, d: ProposalDecision): stri
   return null;
 }
 
-export const PROPOSAL_TONE: Record<string, string> = { approve: 'border-[#10B981]/50', counter: 'border-[#2C2C2E]', veto: 'border-[#EF4444]/40' };
-export const BID_TONE: Record<string, string> = { accept: 'border-[#10B981]/50', reject: 'border-[#2C2C2E]' };
+export const PROPOSAL_TONE: Record<string, string> = { approve: 'border-ok/50', counter: 'border-line', veto: 'border-bad/40' };
+export const BID_TONE: Record<string, string> = { accept: 'border-ok/50', reject: 'border-line' };
 
 export function proposalLabel(d: ProposalDecision, id: string, label: string): string {
   return id === 'counter' ? `${label} · ronda ${d.proposal.round + 1}/${TRANSFERS.maxCounterRounds}` : label;

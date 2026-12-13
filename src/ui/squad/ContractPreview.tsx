@@ -35,12 +35,12 @@ export function RenewalAsk({ game, playerId, past = false }: { game: Game; playe
   const o = prev.options[0];
   return (
     <div className="min-w-0">
-      <p className="truncate text-xs tabular-nums text-[#A1A1AA]">
-        {past ? 'Cobraba' : 'Cobra hoy'} <b className="text-[#F5F5F7]">{fmtExactWeekly(prev.currentWage)}</b> · margen{' '}
-        <b className={room < 0 ? 'text-[#EF4444]' : 'text-[#F5F5F7]'}>{fmtExactWeekly(room)}</b>
+      <p className="truncate text-xs tabular-nums text-mute">
+        {past ? 'Cobraba' : 'Cobra hoy'} <b className="text-ink">{fmtExactWeekly(prev.currentWage)}</b> · margen{' '}
+        <b className={room < 0 ? 'text-bad' : 'text-ink'}>{fmtExactWeekly(room)}</b>
       </p>
-      <p className="truncate text-xs tabular-nums text-[#A1A1AA]">
-        <b className="text-[#F5F5F7]">{want}</b>
+      <p className="truncate text-xs tabular-nums text-mute">
+        <b className="text-ink">{want}</b>
         {prev.starter ? ' · titular' : ''}
         {o ? ` · ${o.yearsMin === o.yearsMax ? o.yearsMin : `${o.yearsMin}–${o.yearsMax}`} años` : ''}
         {o?.clause != null ? ` · cláusula ${fmtExact(o.clause)}` : ''}
@@ -56,11 +56,11 @@ export function OfferMoney({ game, playerId, wage, weeklyDelta }: { game: Game; 
   const same = weeklyDelta === 0 && !!club?.squad.some((x) => x.id === playerId);
   if (same) {
     // Mismo sueldo que hoy: no se repiten las cifras de la cabecera.
-    return <span className="block truncate text-xs tabular-nums text-[#A1A1AA]">→ mismo sueldo · £0 · margen sin cambios</span>;
+    return <span className="block truncate text-xs tabular-nums text-mute">→ mismo sueldo · £0 · margen sin cambios</span>;
   }
   return (
-    <span className="block truncate text-xs tabular-nums text-[#A1A1AA]">
-      → <b className="text-[#F5F5F7]">{fmtExactWeekly(wage)}</b> · {delta(weeklyDelta)} · margen <span className={left < 0 ? 'text-[#EF4444]' : 'text-[#F5F5F7]'}>{fmtExact(left)}</span>
+    <span className="block truncate text-xs tabular-nums text-mute">
+      → <b className="text-ink">{fmtExactWeekly(wage)}</b> · {delta(weeklyDelta)} · margen <span className={left < 0 ? 'text-bad' : 'text-ink'}>{fmtExact(left)}</span>
     </span>
   );
 }
@@ -92,14 +92,14 @@ export function RenewalOptions({ game, playerId, renewal, act, say, onDone }: { 
         const body = (
           <>
             <span className="flex min-w-0 items-center justify-between gap-2">
-              <span className="min-w-0 truncate text-sm font-semibold text-[#F5F5F7]">{o.label}</span>
+              <span className="min-w-0 truncate text-sm font-semibold text-ink">{o.label}</span>
               <span className="flex shrink-0 gap-1">
                 <Pill tone={RESPONSE_TONE[o.response]}>{o.response}</Pill>
                 <Pill tone={MOOD_TONE[o.mood]}>{o.mood}</Pill>
               </span>
             </span>
             <OfferMoney game={game} playerId={playerId} wage={o.wage} weeklyDelta={o.weeklyDelta} />
-            {o.id === 'renewCut' && <span className="block truncate text-[11px] tabular-nums text-[#F59E0B]">{cutLine(o.wage)}</span>}
+            {o.id === 'renewCut' && <span className="block truncate text-[11px] tabular-nums text-warn">{cutLine(o.wage)}</span>}
           </>
         );
         return can ? (
@@ -107,12 +107,12 @@ export function RenewalOptions({ game, playerId, renewal, act, say, onDone }: { 
             key={o.id}
             type="button"
             onClick={() => resolve(o.id)}
-            className="block min-h-[48px] w-full min-w-0 rounded-lg border border-[#10B981]/40 bg-[#1C1C1E] px-3 py-1.5 text-left active:bg-[#2C2C2E]"
+            className="block min-h-[48px] w-full min-w-0 rounded-lg border border-ok/40 bg-card px-3 py-1.5 text-left active:bg-line"
           >
             {body}
           </button>
         ) : (
-          <div key={o.id} className="min-h-[48px] rounded-lg border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-1.5">
+          <div key={o.id} className="min-h-[48px] rounded-lg border border-line bg-card px-3 py-1.5">
             {body}
           </div>
         );
@@ -121,13 +121,13 @@ export function RenewalOptions({ game, playerId, renewal, act, say, onDone }: { 
         <button
           type="button"
           onClick={() => resolve('release')}
-          className="block min-h-[48px] w-full min-w-0 rounded-lg border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-1.5 text-left active:bg-[#2C2C2E]"
+          className="block min-h-[48px] w-full min-w-0 rounded-lg border border-line bg-card px-3 py-1.5 text-left active:bg-line"
         >
           <span className="flex min-w-0 items-baseline justify-between gap-2">
-            <span className="truncate text-sm font-semibold text-[#F5F5F7]">{release.label}</span>
-            {player && <span className="shrink-0 text-xs text-[#A1A1AA]">libera su sueldo</span>}
+            <span className="truncate text-sm font-semibold text-ink">{release.label}</span>
+            {player && <span className="shrink-0 text-xs text-mute">libera su sueldo</span>}
           </span>
-          <span className="block truncate text-xs text-[#A1A1AA]">{qualitative(release.consequence)}</span>
+          <span className="block truncate text-xs text-mute">{qualitative(release.consequence)}</span>
         </button>
       )}
     </div>

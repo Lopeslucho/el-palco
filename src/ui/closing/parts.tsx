@@ -7,19 +7,19 @@ export { fmtExact, fmtExactWeekly } from '../match/money';
 export const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
 const BANNER = {
-  good: 'border-[#10B981]/50 bg-[#10B981]/15',
-  bad: 'border-[#EF4444]/50 bg-[#EF4444]/15',
-  warn: 'border-[#F59E0B]/50 bg-[#F59E0B]/15',
-  neutral: 'border-[#2C2C2E] bg-[#1C1C1E]',
+  good: 'border-ok/50 bg-ok/15',
+  bad: 'border-bad/50 bg-bad/15',
+  warn: 'border-warn/50 bg-warn/15',
+  neutral: 'border-line bg-card',
 } as const;
-const BANNER_TITLE = { good: 'text-[#10B981]', bad: 'text-[#EF4444]', warn: 'text-[#F59E0B]', neutral: 'text-[#F5F5F7]' } as const;
+const BANNER_TITLE = { good: 'text-ok', bad: 'text-bad', warn: 'text-warn', neutral: 'text-ink' } as const;
 
 /** Franja destacada (ascenso, descenso, título, avisos). */
 export function Banner({ tone, title, body }: { tone: keyof typeof BANNER; title: string; body?: ReactNode }) {
   return (
     <div className={`rounded-xl border px-3 py-2 ${BANNER[tone]}`} role={tone === 'bad' || tone === 'warn' ? 'alert' : undefined}>
       <div className={`font-display text-lg font-bold uppercase leading-tight ${BANNER_TITLE[tone]}`}>{title}</div>
-      {body && <div className="line-clamp-2 text-xs tabular-nums text-[#F5F5F7]">{body}</div>}
+      {body && <div className="line-clamp-2 text-xs tabular-nums text-ink">{body}</div>}
     </div>
   );
 }
@@ -73,9 +73,9 @@ export function Footer({
 }) {
   const [blocked, setBlocked] = useState<string | null>(null);
   return (
-    <div className="shrink-0 border-t border-[#2C2C2E] bg-[#121212] pb-[max(8px,env(safe-area-inset-bottom))] pt-2">
+    <div className="shrink-0 border-t border-line bg-bg pb-[max(8px,env(safe-area-inset-bottom))] pt-2">
       {blocked && (
-        <p className="mb-1.5 text-xs text-[#F59E0B]" role="alert">
+        <p className="mb-1.5 text-xs text-warn" role="alert">
           {blocked}
         </p>
       )}
@@ -89,7 +89,7 @@ export function Footer({
             say(r.message);
           } else setBlocked(null);
         }}
-        className="flex min-h-[48px] w-full min-w-0 flex-col items-center justify-center rounded-lg bg-[#10B981] px-3 text-[#121212] disabled:bg-[#2C2C2E] disabled:text-[#A1A1AA]"
+        className="flex min-h-[48px] w-full min-w-0 flex-col items-center justify-center rounded-lg bg-ok px-3 text-bg disabled:bg-line disabled:text-mute"
       >
         <span className="block max-w-full truncate text-sm font-bold">{label}</span>
         {sub && <span className="block max-w-full truncate text-[11px] font-medium tabular-nums">{sub}</span>}

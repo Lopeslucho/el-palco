@@ -48,13 +48,13 @@ const GRASS = { x: 110, y: 28, w: 100, h: 64 };
 const LINES = { x: 115, y: 33, w: 90, h: 54 };
 
 const C = {
-  line: '#F5F5F7',
-  muted: '#A1A1AA',
+  line: '#F3F6FA',
+  muted: '#95A3B5',
   stand: '#3A3A3C',
   standLight: '#48484A',
   edge: '#636366',
-  dark: '#121212',
-  wall: '#2C2C2E',
+  dark: '#0A0E14',
+  wall: '#253040',
   tree: '#1E3A2A',
   treeHi: '#285038',
   lot: '#222225',
@@ -188,7 +188,7 @@ function Stand({ box, side, tint, base = C.stand }: { box: Box; side: 'top' | 'b
           horizontal ? <line key={v} x1={box.x + 1} y1={v} x2={box.x + box.w - 1} y2={v} /> : <line key={v} x1={v} y1={box.y + 1} x2={v} y2={box.y + box.h - 1} />,
         )}
       </g>
-      <g stroke="#1C1C1E" strokeWidth={1.4}>
+      <g stroke="#121821" strokeWidth={1.4}>
         {aisles.map((v) =>
           horizontal ? <line key={v} x1={v} y1={box.y} x2={v} y2={box.y + box.h} /> : <line key={v} x1={box.x} y1={v} x2={box.x + box.w} y2={v} />,
         )}
@@ -212,7 +212,7 @@ function LightTower({ x, y, glow }: { x: number; y: number; glow: string }) {
 function Parking({ box, cars }: { box: Box; cars: boolean }) {
   const depth = box.w * 0.32;
   const stalls = range(box.y + 2, box.y + box.h - 6, 6);
-  const palette = ['#52525B', '#A1A1AA', '#71717A', '#38BDF8', '#3F3F46', '#A1A1AA'];
+  const palette = ['#52525B', '#95A3B5', '#71717A', '#60A5FA', '#3F3F46', '#95A3B5'];
   return (
     <g>
       <rect x={box.x} y={box.y} width={box.w} height={box.h} rx={2} fill={C.lot} />
@@ -346,7 +346,7 @@ function Arena({ tint, roofClip }: { tint: string; roofClip: string }) {
         ))}
       </g>
       {/* Pasillo entre bandejas y bandeja inferior */}
-      <path d={rrPath(mid, radius(0.5))} fill={C.standLight} stroke="#1C1C1E" strokeWidth={1.6} />
+      <path d={rrPath(mid, radius(0.5))} fill={C.standLight} stroke="#121821" strokeWidth={1.6} />
       <path d={rrPath(mid, radius(0.5))} fill={tint} fillOpacity={0.25} />
       <g fill="none" stroke={C.dark} strokeOpacity={0.4} strokeWidth={0.6}>
         {[0.3, 0.6].map((t) => (
@@ -378,7 +378,7 @@ export function StadiumVisual({ level, primary, className }: { level: StadiumLev
   const clip = `${uid}-clip`;
   const glow = `${uid}-glow`;
   const roofClip = `${uid}-roof`;
-  const tint = HEX.test(primary) ? primary : '#38BDF8';
+  const tint = HEX.test(primary) ? primary : '#60A5FA';
   const ground = level <= 3 ? '#16201A' : '#18181B';
 
   let structure: ReactNode = null;
@@ -446,7 +446,7 @@ export function StadiumVisual({ level, primary, className }: { level: StadiumLev
         <Surroundings level={level} tint={tint} />
         {structure}
       </g>
-      <rect x={0.5} y={0.5} width={VB_W - 1} height={VB_H - 1} rx={10} fill="none" stroke="#2C2C2E" />
+      <rect x={0.5} y={0.5} width={VB_W - 1} height={VB_H - 1} rx={10} fill="none" stroke="#253040" />
     </svg>
   );
 }

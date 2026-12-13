@@ -21,7 +21,7 @@ export function MarketStrip({ game, club }: { game: Game; club: Club }) {
   const paid = TIERS[club.tier].paidTransfers;
   const paidFrom = ([6, 5, 4, 3, 2, 1] as const).find((t) => TIERS[t].paidTransfers) ?? 4;
   return (
-    <section className="min-w-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-2" aria-label="Resumen del mercado">
+    <section className="min-w-0 rounded-xl border border-line bg-card p-2" aria-label="Resumen del mercado">
       <div className="grid grid-cols-2 gap-1.5">
         <Stat
           label="Presupuesto fichajes"
@@ -34,20 +34,20 @@ export function MarketStrip({ game, club }: { game: Game; club: Club }) {
       <div className="mt-1.5 flex min-w-0 items-center justify-between gap-2 px-1 text-xs">
         <span className="flex min-w-0 items-center gap-1.5">
           <Pill tone={w.open ? 'good' : 'neutral'}>{w.open ? 'Abierta' : 'Cerrada'}</Pill>
-          <span className="min-w-0 truncate text-[#A1A1AA]">ventana · {status}</span>
+          <span className="min-w-0 truncate text-mute">ventana · {status}</span>
         </span>
-        <span className="shrink-0 tabular-nums text-[#A1A1AA]">
+        <span className="shrink-0 tabular-nums text-mute">
           Ent.{' '}
-          <b className={loansIn >= PLAYERS.maxLoansIn ? 'text-[#F59E0B]' : 'text-[#F5F5F7]'}>
+          <b className={loansIn >= PLAYERS.maxLoansIn ? 'text-warn' : 'text-ink'}>
             {loansIn}/{PLAYERS.maxLoansIn}
           </b>
           {pendingIn > 0 ? `+${pendingIn}` : ''} · Sal.{' '}
-          <b className={loanOutCount(club) >= PLAYERS.maxLoansOut ? 'text-[#F59E0B]' : 'text-[#F5F5F7]'}>
+          <b className={loanOutCount(club) >= PLAYERS.maxLoansOut ? 'text-warn' : 'text-ink'}>
             {loanOutCount(club)}/{PLAYERS.maxLoansOut}
           </b>
         </span>
       </div>
-      {!paid && <p className="mt-1 truncate px-1 text-xs text-[#38BDF8]">Sin traspasos pagos: libres, cantera y cesiones. Se pagan desde {TIERS[paidFrom].code}.</p>}
+      {!paid && <p className="mt-1 truncate px-1 text-xs text-info">Sin traspasos pagos: libres, cantera y cesiones. Se pagan desde {TIERS[paidFrom].code}.</p>}
     </section>
   );
 }

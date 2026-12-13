@@ -23,11 +23,11 @@ export function ClubTab({ game, act, say, openFlow, openNews, unread }: TabProps
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 tabular-nums">
       <div className="relative shrink-0 overflow-hidden rounded-xl">
         <StadiumVisual level={stadiumLevel(club)} primary={club.primary} className="h-[104px]" />
-        <div className="absolute inset-x-0 bottom-0 flex min-w-0 items-center gap-2 bg-gradient-to-t from-[#121212]/95 to-transparent px-2.5 pb-1.5 pt-5">
+        <div className="absolute inset-x-0 bottom-0 flex min-w-0 items-center gap-2 bg-gradient-to-t from-bg/95 to-transparent px-2.5 pb-1.5 pt-5">
           <Crest crest={club.crest} size={28} />
           <div className="min-w-0">
-            <div className="truncate font-display text-lg font-bold leading-tight text-[#F5F5F7]">{club.name}</div>
-            <div className="truncate text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+            <div className="truncate font-display text-lg font-bold leading-tight text-ink">{club.name}</div>
+            <div className="truncate text-[11px] font-semibold uppercase tracking-wider text-mute">
               N{club.tier} · {TIERS[club.tier].name}
             </div>
           </div>

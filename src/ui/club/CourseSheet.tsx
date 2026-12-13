@@ -20,8 +20,8 @@ export function CourseSheet({ open, onClose, game, act, say }: { open: boolean; 
         <KV label="Tope" value="su potencial" />
         <KV label="Límite" value="1 por temporada" />
       </div>
-      {done && <p className="mb-3 text-sm text-[#F59E0B]">{m.name} ya hizo el curso esta temporada.</p>}
-      {!done && capped && <p className="mb-3 text-sm text-[#F59E0B]">{m.name} ya está en su techo: el curso no le suma nada.</p>}
+      {done && <p className="mb-3 text-sm text-warn">{m.name} ya hizo el curso esta temporada.</p>}
+      {!done && capped && <p className="mb-3 text-sm text-warn">{m.name} ya está en su techo: el curso no le suma nada.</p>}
       <div className="grid grid-cols-2 gap-2">
         <Btn tone="ghost" onClick={onClose}>
           Cancelar

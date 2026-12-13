@@ -27,8 +27,9 @@ export interface TabProps {
 }
 
 /**
- * Paleta Broadcast Deportivo. Semáforos exclusivos: verde, ámbar, rojo y azul.
- * Texto principal #F5F5F7 y secundario #A1A1AA. Usar clases arbitrarias de Tailwind (p. ej. text-[#A1A1AA]).
+ * Paleta "Estadio de noche" (tokens en src/index.css). Usar las clases de token de Tailwind:
+ * bg-bg, bg-card, bg-raised, border-line, text-ink, text-mute, text-dim, accent (acción principal)
+ * y los estados ok / warn / bad / info. COLORS solo es para SVG y estilos en línea.
  */
 /** Pestaña donde se resuelve cada pendiente de getUrgentDecisions (insignias, bandeja y botón principal). */
 export function tabForUrgent(g: Game, item: UrgentItem): Tab {
@@ -46,15 +47,17 @@ export function tabForUrgent(g: Game, item: UrgentItem): Tab {
 }
 
 export const COLORS = {
-  bg: '#121212',
-  card: '#1C1C1E',
-  border: '#2C2C2E',
-  text: '#F5F5F7',
-  muted: '#A1A1AA',
-  green: '#10B981',
-  amber: '#F59E0B',
-  red: '#EF4444',
-  blue: '#38BDF8',
+  bg: '#0A0E14',
+  card: '#121821',
+  border: '#253040',
+  text: '#F3F6FA',
+  muted: '#95A3B5',
+  raised: '#1A222D',
+  accent: '#C8F031',
+  green: '#34D399',
+  amber: '#FBBF24',
+  red: '#F87171',
+  blue: '#60A5FA',
 } as const;
 
 /** Velocidad del partido en vivo: preferencia del dispositivo (localStorage), compartida por Ajustes, Club y el ticker. */
@@ -107,10 +110,10 @@ export function weekLabel(week: number): string {
 
 export function Card({ title, children, right, className = '' }: { title?: string; children: ReactNode; right?: ReactNode; className?: string }) {
   return (
-    <section className={`mb-3 min-w-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-3 ${className}`}>
+    <section className={`surface mb-3 min-w-0 animate-enter-up rounded-2xl p-3.5 ${className}`}>
       {title && (
         <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="truncate font-display text-sm font-semibold uppercase tracking-wider text-[#A1A1AA]">{title}</h2>
+          <h2 className="label truncate">{title}</h2>
           {right}
         </div>
       )}
@@ -137,10 +140,10 @@ export function Btn({
   ariaLabel?: string;
 }) {
   const tones: Record<BtnTone, string> = {
-    neutral: 'bg-[#2C2C2E] text-[#F5F5F7]',
-    primary: 'bg-[#10B981] text-[#121212]',
-    danger: 'bg-[#EF4444] text-[#F5F5F7]',
-    ghost: 'border border-[#2C2C2E] bg-transparent text-[#F5F5F7]',
+    neutral: 'bg-raised text-ink border border-line active:bg-line',
+    primary: 'bg-accent text-on-accent shadow-[0_6px_20px_-8px_rgb(200_240_49/0.55)] active:brightness-95',
+    danger: 'bg-bad text-bg',
+    ghost: 'border border-line bg-transparent text-ink active:bg-raised',
   };
   return (
     <button
@@ -148,7 +151,7 @@ export function Btn({
       aria-label={ariaLabel}
       disabled={disabled}
       onClick={onClick}
-      className={`min-h-[44px] min-w-[44px] rounded-lg px-3 text-sm font-semibold disabled:opacity-40 ${full ? 'w-full' : ''} ${tones[tone]}`}
+      className={`min-h-[44px] min-w-[44px] rounded-xl px-4 text-sm font-bold tracking-wide disabled:opacity-40 disabled:shadow-none ${full ? 'w-full' : ''} ${tones[tone]}`}
     >
       {children}
     </button>
@@ -156,23 +159,23 @@ export function Btn({
 }
 
 export function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: 'good' | 'bad' | 'warn' }) {
-  const color = tone === 'good' ? 'text-[#10B981]' : tone === 'bad' ? 'text-[#EF4444]' : tone === 'warn' ? 'text-[#F59E0B]' : '';
+  const color = tone === 'good' ? 'text-ok' : tone === 'bad' ? 'text-bad' : tone === 'warn' ? 'text-warn' : '';
   return (
-    <div className="min-w-0 rounded-lg bg-[#121212]/60 px-2 py-1.5">
-      <div className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">{label}</div>
-      <div className={`truncate font-display text-lg font-bold leading-tight tabular-nums ${color}`}>{value}</div>
-      {sub && <div className="truncate text-[11px] tabular-nums text-[#A1A1AA]">{sub}</div>}
+    <div className="min-w-0 rounded-xl border border-line/60 bg-bg/50 px-2.5 py-2">
+      <div className="truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-mute">{label}</div>
+      <div className={`truncate font-display text-xl font-bold leading-tight tabular-nums ${color}`}>{value}</div>
+      {sub && <div className="truncate text-[11px] tabular-nums text-mute">{sub}</div>}
     </div>
   );
 }
 
 export function Pill({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'good' | 'bad' | 'warn' | 'info' }) {
   const tones = {
-    neutral: 'bg-[#2C2C2E] text-[#A1A1AA]',
-    good: 'bg-[#10B981]/15 text-[#10B981]',
-    bad: 'bg-[#EF4444]/15 text-[#EF4444]',
-    warn: 'bg-[#F59E0B]/15 text-[#F59E0B]',
-    info: 'bg-[#38BDF8]/15 text-[#38BDF8]',
+    neutral: 'bg-raised text-mute ring-1 ring-inset ring-line',
+    good: 'bg-ok/15 text-ok',
+    bad: 'bg-bad/15 text-bad',
+    warn: 'bg-warn/15 text-warn',
+    info: 'bg-info/15 text-info',
   };
   return <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${tones[tone]}`}>{children}</span>;
 }
@@ -213,25 +216,25 @@ export function Screen({
       aria-modal="true"
       aria-label={title}
       data-screen={title}
-      className="fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-[480px] flex-col bg-[#121212] text-[#F5F5F7]"
+      className="fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-[480px] animate-screen flex-col bg-bg text-ink"
       style={{ top: `calc(${HEADER_H}px + env(safe-area-inset-top))` }}
     >
-      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-[#2C2C2E] bg-[#121212] pr-2">
+      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-line bg-bg/95 pr-2 backdrop-blur">
         <button
           type="button"
           onClick={onBack}
-          className="flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-[#38BDF8] active:bg-white/10"
+          className="flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-1 rounded-xl px-2 text-sm font-semibold text-accent active:bg-white/10"
         >
           <span aria-hidden>←</span>
           <span>{backLabel}</span>
         </button>
-        <h2 className="min-w-0 flex-1 truncate font-display text-lg font-bold uppercase leading-none">{title}</h2>
+        <h2 className="min-w-0 flex-1 truncate font-display text-xl font-bold uppercase leading-none tracking-wide">{title}</h2>
         {right}
       </div>
       <div data-scroll-body={scroll ? 'allowed' : 'fixed'} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 tabular-nums">
         {children}
       </div>
-      {footer && <div className="shrink-0 border-t border-[#2C2C2E] bg-[#121212] px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2">{footer}</div>}
+      {footer && <div className="shrink-0 border-t border-line bg-bg px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2">{footer}</div>}
     </div>
   );
 }
@@ -264,23 +267,25 @@ export function JumpTile({
   onClick: () => void;
   disabled?: boolean;
 }) {
-  const color = tone === 'good' ? 'text-[#10B981]' : tone === 'bad' ? 'text-[#EF4444]' : tone === 'warn' ? 'text-[#F59E0B]' : tone === 'info' ? 'text-[#38BDF8]' : 'text-[#A1A1AA]';
+  const color = tone === 'good' ? 'text-ok' : tone === 'bad' ? 'text-bad' : tone === 'warn' ? 'text-warn' : tone === 'info' ? 'text-info' : 'text-mute';
+  const bar = tone === 'good' ? 'bg-ok' : tone === 'bad' ? 'bg-bad' : tone === 'warn' ? 'bg-warn' : tone === 'info' ? 'bg-info' : 'bg-line';
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="relative flex min-h-[76px] min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-2.5 text-left active:bg-[#2C2C2E] disabled:opacity-50"
+      className="surface relative flex min-h-[80px] min-w-0 flex-col justify-between overflow-hidden rounded-2xl p-3 text-left active:bg-raised disabled:opacity-50"
     >
+      <span aria-hidden className={`absolute inset-y-3 left-0 w-[3px] rounded-r-full ${bar}`} />
       <span className="flex w-full min-w-0 items-center justify-between gap-1">
-        <span className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">{title}</span>
+        <span className="label min-w-0 truncate">{title}</span>
         {badge !== undefined && badge > 0 && (
-          <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#EF4444] px-1.5 text-[11px] font-bold leading-none text-[#F5F5F7] tabular-nums">
+          <span className="flex h-5 min-w-5 shrink-0 animate-pop items-center justify-center rounded-full bg-bad px-1.5 text-[11px] font-bold leading-none text-bg tabular-nums">
             {badge > 99 ? '99+' : badge}
           </span>
         )}
       </span>
-      <span className="block w-full truncate font-display text-lg font-bold leading-tight text-[#F5F5F7] tabular-nums">{value}</span>
+      <span className="block w-full truncate font-display text-xl font-bold leading-tight text-ink tabular-nums">{value}</span>
       {sub && <span className={`block w-full truncate text-xs font-semibold tabular-nums ${color}`}>{sub}</span>}
     </button>
   );
@@ -292,20 +297,20 @@ export function JumpRow({ title, sub, count, onClick, tone }: { title: string; s
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-[52px] w-full min-w-0 items-center gap-2 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] px-3 text-left active:bg-[#2C2C2E]"
+      className="surface flex min-h-[56px] w-full min-w-0 items-center gap-2 rounded-2xl px-3.5 text-left active:bg-raised"
     >
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-[#F5F5F7]">{title}</span>
-        {sub && <span className={`block truncate text-xs tabular-nums ${tone === 'bad' ? 'text-[#EF4444]' : tone === 'warn' ? 'text-[#F59E0B]' : 'text-[#A1A1AA]'}`}>{sub}</span>}
+        <span className="block truncate text-sm font-semibold text-ink">{title}</span>
+        {sub && <span className={`block truncate text-xs tabular-nums ${tone === 'bad' ? 'text-bad' : tone === 'warn' ? 'text-warn' : 'text-mute'}`}>{sub}</span>}
       </span>
       {count !== undefined && (
         <span
-          className={`flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-2 text-xs font-bold tabular-nums ${count > 0 ? 'bg-[#EF4444] text-[#F5F5F7]' : 'bg-[#2C2C2E] text-[#A1A1AA]'}`}
+          className={`flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-2 text-xs font-bold tabular-nums ${count > 0 ? 'bg-bad text-bg' : 'bg-raised text-mute'}`}
         >
           {count}
         </span>
       )}
-      <span aria-hidden className="shrink-0 text-lg text-[#A1A1AA]">
+      <span aria-hidden className="shrink-0 text-xl text-dim">
         ›
       </span>
     </button>
@@ -314,5 +319,5 @@ export function JumpRow({ title, sub, count, onClick, tone }: { title: string; s
 
 /** Lista vacía / estado sin datos. */
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="py-2 text-sm text-[#A1A1AA]">{children}</p>;
+  return <p className="py-2 text-sm text-mute">{children}</p>;
 }

@@ -19,21 +19,21 @@ export function TransferListCard({ game, club, act, say, goTo }: { game: Game; c
           {list.map((p) => {
             const liq = liquidationHint(game, club, p);
             return (
-              <li key={p.id} className="flex min-h-[52px] min-w-0 items-center gap-2 border-b border-[#2C2C2E]/60 py-1.5 last:border-b-0">
-                <span className="flex w-10 shrink-0 flex-col items-center rounded-md bg-[#121212] py-1">
-                  <span className="font-display text-lg font-bold leading-none tabular-nums text-[#F5F5F7]">{p.ovr}</span>
-                  <span className="mt-0.5 text-[10px] leading-none tabular-nums text-[#A1A1AA]">pot {p.pot}</span>
+              <li key={p.id} className="flex min-h-[52px] min-w-0 items-center gap-2 border-b border-line/60 py-1.5 last:border-b-0">
+                <span className="flex w-10 shrink-0 flex-col items-center rounded-md bg-bg py-1">
+                  <span className="font-display text-lg font-bold leading-none tabular-nums text-ink">{p.ovr}</span>
+                  <span className="mt-0.5 text-[10px] leading-none tabular-nums text-mute">pot {p.pot}</span>
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold text-[#F5F5F7]">{p.name}</div>
-                  <div className="truncate text-xs tabular-nums text-[#A1A1AA]">
+                  <div className="truncate text-sm font-semibold text-ink">{p.name}</div>
+                  <div className="truncate text-xs tabular-nums text-mute">
                     {POS_LABEL[p.pos]} · {p.age} años · valor {fmtMoney(valueOf(p, club))} · {p.apps} PJ · {p.goals} G
                   </div>
                   {liq && (
                     <div className="mt-0.5 flex flex-wrap items-center gap-1">
                       <Pill tone="info">Sobre el nivel</Pill>
                       {liq.possible && (
-                        <span className="text-[11px] tabular-nums text-[#38BDF8]">
+                        <span className="text-[11px] tabular-nums text-info">
                           Liquidación {liq.buyerDivision}: {fmtRange(liq)}
                           {liq.now ? '' : ' (en verano)'}
                         </span>

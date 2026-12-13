@@ -61,7 +61,7 @@ function Emblem({ kind, color }: { kind: CrestData['emblem']; color: string }) {
       return (
         <g>
           <circle cx={50} cy={28} r={11} fill={color} />
-          <polygon points="50,22 55,26 53,32 47,32 45,26" fill={color === "#121212" ? "#F5F5F5" : "#121212"} />
+          <polygon points="50,22 55,26 53,32 47,32 45,26" fill={color === "#0A0E14" ? "#F5F5F5" : "#0A0E14"} />
         </g>
       );
     case 'corona':
@@ -89,10 +89,10 @@ export function Crest({ crest, size = 48 }: { crest: CrestData; size?: number })
   const path = SHAPES[crest.shape];
   const hasEmblem = crest.emblem !== 'ninguno';
   // Escudos claros (blanco, amarillo, celeste, lima, naranja): iniciales y emblema oscuros con borde fino interior, para que se lean
-  // sobre el fondo del escudo; el contorno claro exterior los separa de #121212 / #1C1C1E.
+  // sobre el fondo del escudo; el contorno claro exterior los separa de #0A0E14 / #121821.
   const light = luminance(crest.primary) > 0.3;
-  const ink = light ? '#121212' : '#F5F5F5';
-  const halo = light ? '#F5F5F5' : '#121212';
+  const ink = light ? '#0A0E14' : '#F5F5F5';
+  const halo = light ? '#F5F5F5' : '#0A0E14';
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={`Escudo ${crest.initials}`}>
       <defs>
@@ -105,7 +105,7 @@ export function Crest({ crest, size = 48 }: { crest: CrestData; size?: number })
         <Pattern kind={crest.pattern} color={crest.secondary} />
       </g>
       <path d={path} fill="none" stroke="#F5F5F5" strokeOpacity={0.85} strokeWidth={4} />
-      {light && <path d={path} fill="none" stroke="#121212" strokeOpacity={0.55} strokeWidth={1.5} transform="translate(50 50) scale(0.94) translate(-50 -50)" />}
+      {light && <path d={path} fill="none" stroke="#0A0E14" strokeOpacity={0.55} strokeWidth={1.5} transform="translate(50 50) scale(0.94) translate(-50 -50)" />}
       {hasEmblem && <Emblem kind={crest.emblem} color={ink} />}
       <text
         x={50}

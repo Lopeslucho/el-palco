@@ -4,10 +4,10 @@ import { HEADER_H, tint } from '../kit';
 
 /** Color del punto de aprobación por banda (semáforos de la paleta). */
 const BAND_DOT: Record<ApprovalBandName, string> = {
-  Euforia: 'bg-[#10B981]',
-  Estable: 'bg-[#38BDF8]',
-  Crisis: 'bg-[#F59E0B]',
-  Boicot: 'bg-[#EF4444]',
+  Euforia: 'bg-ok',
+  Estable: 'bg-info',
+  Crisis: 'bg-warn',
+  Boicot: 'bg-bad',
 };
 
 function GearIcon() {
@@ -19,10 +19,10 @@ function GearIcon() {
   );
 }
 
-const ICON_BTN = 'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#A1A1AA] active:bg-white/10';
+const ICON_BTN = 'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-mute active:bg-white/10';
 
 /** Una celda de la barra: valor arriba, rótulo abajo. */
-function Cell({ children, sub, subClass = 'text-[#A1A1AA]', label, tight }: { children: ReactNode; sub: string; subClass?: string; label: string; tight?: boolean }) {
+function Cell({ children, sub, subClass = 'text-mute', label, tight }: { children: ReactNode; sub: string; subClass?: string; label: string; tight?: boolean }) {
   return (
     <div role="group" aria-label={label} className="flex min-w-0 flex-1 flex-col justify-center">
       <div className="truncate font-display text-[15px] font-bold leading-tight tabular-nums">{children}</div>
@@ -43,12 +43,12 @@ export function Header({ game, onSettings }: { game: Game; onSettings: () => voi
   const band = approvalBand(club.approval);
   const admin = game.gameOver ? null : club.adminWeeksLeft;
   const approval = Math.round(club.approval);
-  const cashClass = admin !== null ? 'animate-pulse text-[#EF4444]' : club.balance < 0 ? 'text-[#F59E0B]' : 'text-[#F5F5F7]';
+  const cashClass = admin !== null ? 'animate-pulse text-bad' : club.balance < 0 ? 'text-warn' : 'text-ink';
 
   return (
     <header
-      className="z-30 shrink-0 pt-[env(safe-area-inset-top)] text-[#F5F5F7] shadow-[0_1px_0_#2C2C2E]"
-      style={{ backgroundColor: '#121212', backgroundImage: `linear-gradient(180deg, ${tint(club.primary, 0.2)}, ${tint(club.primary, 0.15)})` }}
+      className="z-30 shrink-0 pt-[env(safe-area-inset-top)] text-ink shadow-[0_1px_0_#253040]"
+      style={{ backgroundColor: '#0A0E14', backgroundImage: `linear-gradient(180deg, ${tint(club.primary, 0.2)}, ${tint(club.primary, 0.15)})` }}
     >
       <div className="flex items-center gap-1.5 pl-3 pr-1" style={{ height: HEADER_H }}>
         <Cell label={`${tier.name}, puesto ${pos}, semana ${game.week} de ${CALENDAR.weeks}`} sub={`Sem ${game.week}/${CALENDAR.weeks}`}>
@@ -57,7 +57,7 @@ export function Header({ game, onSettings }: { game: Game; onSettings: () => voi
         <Cell
           label={admin !== null ? `Caja ${fmtMoney(club.balance)}, alerta de administración: ${admin} semanas` : `Caja ${fmtMoney(club.balance)}`}
           sub={admin !== null ? `Alerta ${admin} sem` : 'Caja'}
-          subClass={admin !== null ? 'animate-pulse text-[#EF4444]' : undefined}
+          subClass={admin !== null ? 'animate-pulse text-bad' : undefined}
           tight={admin !== null}
         >
           <span className={cashClass}>{fmtMoney(club.balance)}</span>

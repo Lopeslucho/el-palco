@@ -8,14 +8,14 @@ export function ClassicTag({ game, rivalId }: { game: Game; rivalId: string | nu
   if (!rivalId) return null;
   const k = classicKind(game, game.userId, rivalId);
   if (!k) return null;
-  const tone = k === 'historico' ? 'bg-[#EF4444]/15 text-[#EF4444]' : 'bg-[#F59E0B]/15 text-[#F59E0B]';
+  const tone = k === 'historico' ? 'bg-bad/15 text-bad' : 'bg-warn/15 text-warn';
   return <span className={`${TAG} ${tone}`}>{CLASSIC_LABEL[k]}</span>;
 }
 
 export function IdolTag() {
-  return <span className={`${TAG} bg-[#F59E0B]/15 text-[#F59E0B]`}>Ídolo</span>;
+  return <span className={`${TAG} bg-warn/15 text-warn`}>Ídolo</span>;
 }
 
 export function GiantKillingTag() {
-  return <span className={`${TAG} bg-[#10B981]/15 text-[#10B981]`}>Hazaña de copa</span>;
+  return <span className={`${TAG} bg-ok/15 text-ok`}>Hazaña de copa</span>;
 }

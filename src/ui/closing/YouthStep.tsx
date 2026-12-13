@@ -6,7 +6,7 @@ import { Footer, SquadCount, StepBody, StepList, fmtExactWeekly } from './parts'
 type Choice = 'promote' | 'dismiss';
 
 function Toggle({ active, tone, disabled, onClick, children, label }: { active: boolean; tone: 'good' | 'neutral'; disabled?: boolean; onClick: () => void; children: string; label: string }) {
-  const on = tone === 'good' ? 'border-[#10B981] bg-[#10B981]/15 text-[#10B981]' : 'border-[#A1A1AA] bg-[#2C2C2E] text-[#F5F5F7]';
+  const on = tone === 'good' ? 'border-ok bg-ok/15 text-ok' : 'border-mute bg-line text-ink';
   return (
     <button
       type="button"
@@ -14,7 +14,7 @@ function Toggle({ active, tone, disabled, onClick, children, label }: { active: 
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className={`min-h-[44px] min-w-[56px] rounded-lg border px-2 text-xs font-semibold disabled:opacity-40 ${active ? on : 'border-[#2C2C2E] bg-transparent text-[#A1A1AA]'}`}
+      className={`min-h-[44px] min-w-[56px] rounded-lg border px-2 text-xs font-semibold disabled:opacity-40 ${active ? on : 'border-line bg-transparent text-mute'}`}
     >
       {active ? `✓ ${children}` : children}
     </button>
@@ -45,12 +45,12 @@ export function YouthStep({ game, cl, act, say }: { game: Game; cl: ClosingState
   return (
     <>
       <StepBody>
-        <section className="shrink-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-2">
+        <section className="shrink-0 rounded-xl border border-line bg-card px-3 py-2">
           <div className="flex min-w-0 items-center justify-between gap-2">
-            <h2 className="truncate font-display text-sm font-semibold uppercase tracking-wider text-[#A1A1AA]">Camada juvenil ({cl.youth.length})</h2>
+            <h2 className="truncate font-display text-sm font-semibold uppercase tracking-wider text-mute">Camada juvenil ({cl.youth.length})</h2>
             <SquadCount n={total} />
           </div>
-          <p className="mt-0.5 line-clamp-2 text-xs text-[#F5F5F7]">
+          <p className="mt-0.5 line-clamp-2 text-xs text-ink">
             {cl.youth.length === 0
               ? 'Esta temporada no hay juveniles para decidir.'
               : full
@@ -66,14 +66,14 @@ export function YouthStep({ game, cl, act, say }: { game: Game; cl: ClosingState
               const c = choice[p.id];
               const blocked = full && c !== 'promote';
               return (
-                <li key={p.id} className={`flex min-w-0 items-center gap-2 rounded-xl border bg-[#1C1C1E] px-2.5 py-1.5 ${c === 'promote' ? 'border-[#10B981]/60' : 'border-[#2C2C2E]'}`}>
+                <li key={p.id} className={`flex min-w-0 items-center gap-2 rounded-xl border bg-card px-2.5 py-1.5 ${c === 'promote' ? 'border-ok/60' : 'border-line'}`}>
                   <div className="min-w-0 flex-1">
                     <div className="flex min-w-0 items-center gap-1.5">
                       <Pill tone="info">{p.pos}</Pill>
                       <span className="truncate text-sm font-semibold">{p.name}</span>
                     </div>
-                    <div className="truncate text-[11px] tabular-nums text-[#A1A1AA]">
-                      OVR <span className="font-semibold text-[#F5F5F7]">{p.ovr}</span> · pot. <span className="font-semibold text-[#10B981]">{p.pot}</span> · {fmtExactWeekly(p.wage)} · {p.age} años
+                    <div className="truncate text-[11px] tabular-nums text-mute">
+                      OVR <span className="font-semibold text-ink">{p.ovr}</span> · pot. <span className="font-semibold text-ok">{p.pot}</span> · {fmtExactWeekly(p.wage)} · {p.age} años
                     </div>
                   </div>
                   <Toggle active={c === 'promote'} tone="good" disabled={blocked} onClick={() => pick(p.id, 'promote')} label={`Subir a ${p.name} al plantel`}>
