@@ -5,8 +5,9 @@
  *   Salen de una sub-semilla (partida + temporada + bloque de semanas + división): mirarlos no consume `g.rng`
  *   y la lista no cambia hasta que empieza el bloque siguiente (entrar y salir no la renueva).
  * - Interino: si el club se queda sin DT (despido, renuncia, robo o fin de contrato) asume un interino de nivel
- *   bajo. Dos semanas de gracia; después caen la aprobación y la moral, cada semana un escalón más, y al tope
- *   (5 semanas) se resuelve solo: el mejor candidato asequible o, si no hay, el interino queda confirmado.
+ *   bajo. Dos semanas de gracia; después caen la aprobación y la moral, cada semana un escalón más. En la 5ª semana
+ *   la elección es obligatoria: el presidente no puede jugarla sin contratar del mercado o confirmar al interino
+ *   (`managerSearchBlocker`). Solo bots y simulaciones (`advanceWeek(g, { auto: true })`) la resuelven solos.
  * - Compensación por un DT con contrato: parte de su sueldo semanal real por las semanas que le quedan, con tope
  *   por división (la misma fórmula cuando otro club se lleva al DT del usuario y cuando el usuario contrata a uno).
  */
@@ -262,7 +263,7 @@ export interface InterimStatus {
   penalized: boolean;
   /** El interinato arranca la temporada que viene (se elige DT en la pretemporada). */
   nextSeason: boolean;
-  /** Semana en la que se resuelve solo si no se elige. */
+  /** Semana en la que la elección es obligatoria (no se juega sin elegir DT). */
   deadline: number;
 }
 
@@ -303,7 +304,7 @@ export function interimWeeks(g: Game): number {
   return g.week - s.firstWeek + 1;
 }
 
-/** Última semana del interinato: al cerrarla se resuelve solo. */
+/** Semana del interinato en la que la elección es obligatoria (no se juega sin elegir). */
 export const searchDeadline = (s: ManagerSearch): number => Math.min(CALENDAR.playoffFinal, s.firstWeek + I.maxWeeks - 1);
 
 export function getInterimStatus(g: Game): InterimStatus | null {
@@ -459,7 +460,10 @@ export function syncManagerSearch(g: Game): void {
   const fields = {
     candidates: [...cands, interim],
     title: 'Elegí al nuevo DT',
-    body: `Asumió como interino ${u.manager.name}. Elegí al reemplazo en el mercado o confirmalo con su nivel; después de ${I.graceWeeks} semanas sin DT, la hinchada y el plantel se impacientan.`,
+    body:
+      g.week >= searchDeadline(s)
+        ? `Sin DT confirmado no se juega la semana ${g.week}. Contratá al reemplazo en el mercado o confirmá a ${u.manager.name} con su nivel.`
+        : `Asumió como interino ${u.manager.name}. Elegí al reemplazo en el mercado o confirmalo con su nivel; después de ${I.graceWeeks} semanas sin DT, la hinchada y el plantel se impacientan. En la semana ${searchDeadline(s)} la elección es obligatoria.`,
     options: [
       ...cands.map((c) => ({ id: c.id, label: c.manager.name, consequence: candidateLine(g, u, c) })),
       { id: 'interino', label: `Confirmar a ${u.manager.name}`, consequence: `£0 · Interino de la casa · Nivel ${managerLevel(u.manager)}` },
@@ -479,6 +483,18 @@ function endSearch(g: Game): void {
 }
 
 export type MarketResult = { ok: true; message: string } | { ok: false; message: string };
+
+/**
+ * Elección obligatoria del DT: en la 5ª semana del interinato (o la final, si llega antes) el presidente no puede
+ * avanzar sin contratar del mercado o confirmar al interino. Devuelve el motivo o null. Bots y simulaciones
+ * (`auto`) no se frenan: resuelven con el mejor asequible.
+ */
+export function managerSearchBlocker(g: Game): string | null {
+  const s = g.managerSearch;
+  if (!s || g.closing || s.season !== g.season || g.week < searchDeadline(s)) return null;
+  if (!userClub(g).manager.interim || !g.decisions.some(isManagerSearch)) return null;
+  return `Elegí al nuevo DT: sin DT confirmado no se juega la semana ${g.week}.`;
+}
 
 /** Confirma al interino como DT con su nivel real. */
 export function confirmInterim(g: Game): MarketResult {
@@ -574,7 +590,8 @@ export function interimWeekEnd(g: Game): void {
     if (over === 1) addNews(g, `${n} semanas sin DT: la hinchada y el plantel se impacientan con el interino.`);
   }
   const s = g.managerSearch as ManagerSearch;
-  if (g.week === searchDeadline(s) - 1) addNews(g, 'Última semana del interinato: si no elegís DT, se resuelve solo con el mejor candidato asequible.');
+  if (g.week === searchDeadline(s) - 1)
+    addNews(g, 'Última semana del interinato: la semana que viene no se juega sin elegir DT (del mercado o confirmar al interino).');
 }
 
 /** Fin de semana del usuario (antes de resolver lo que vence): capacitación e interino. */

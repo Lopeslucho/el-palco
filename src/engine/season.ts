@@ -96,6 +96,7 @@ import {
   developmentCoach,
   getHirePreview,
   managerFireCost,
+  managerSearchBlocker,
   managerWeekEnd,
   signFromMarket,
   syncManagerSearch,
@@ -749,6 +750,12 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
     g.lastReport = report;
     return report;
   }
+  // Decisión obligatoria (elegir DT al tope del interinato): el humano no avanza sin resolverla.
+  const mustDecide = opts.auto ? null : managerSearchBlocker(g);
+  if (mustDecide) {
+    report.blocked = mustDecide;
+    return report;
+  }
   autoResolve(g, (d) => d.expires <= g.week && (d.kind === 'sponsor' || d.kind === 'classicBonus'));
   const w = g.week;
 
@@ -1204,11 +1211,11 @@ export function confirmDirective(g: Game): ActionResult {
   return { ok: true, message: `Directiva confirmada: ${userClub(g).directive}.` };
 }
 
-export type SkipStop = 'budget' | 'proposal' | 'bid' | 'admin' | 'closing' | 'gameOver' | null;
+export type SkipStop = 'budget' | 'proposal' | 'bid' | 'admin' | 'manager' | 'closing' | 'gameOver' | null;
 
 /**
  * Avanza la pretemporada hasta la fecha 1. Se detiene (sin avanzar más) si hay pedidos del DT,
- * ofertas entrantes o una alerta de administración.
+ * ofertas entrantes, una alerta de administración o la elección obligatoria del DT.
  */
 export function skipToMatchday1(g: Game): { reports: WeekReport[]; stoppedBy: SkipStop } {
   const reports: WeekReport[] = [];
@@ -1226,7 +1233,9 @@ export function skipToMatchday1(g: Game): { reports: WeekReport[]; stoppedBy: Sk
             ? 'bid'
             : u.adminWeeksLeft !== null
               ? 'admin'
-              : null;
+              : managerSearchBlocker(g)
+                ? 'manager'
+                : null;
   let stop = blocker();
   while (stop === null && g.week < CALENDAR.leagueStart) {
     reports.push(advanceWeek(g));

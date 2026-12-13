@@ -593,6 +593,8 @@ export interface WeekReport {
   live?: LiveMatchday | null;
   /** Partido continental del usuario en la semana. */
   continental?: ContinentalTie | null;
+  /** La semana no se jugó: falta una decisión obligatoria del presidente (motivo). */
+  blocked?: string;
 }
 
 /* ------------------------------------------------------------------ */

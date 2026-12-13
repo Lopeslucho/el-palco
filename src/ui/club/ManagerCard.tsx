@@ -148,7 +148,7 @@ function FireSheet({ open, onClose, onFired, game, act, say }: { open: boolean; 
       <div className="mb-3 flex flex-wrap gap-1.5">
         <Badge tone="warn">Asume un interino de nivel más bajo</Badge>
         <Badge tone="info">Elegís al reemplazo en el mercado de DTs</Badge>
-        <Badge tone="warn">Hasta {MANAGER_MARKET.interim.maxWeeks} semanas: después se elige solo</Badge>
+        <Badge tone="warn">En la {MANAGER_MARKET.interim.maxWeeks}ª semana elegís sí o sí</Badge>
         {club.manager.course && <Badge tone="bad">Se pierde la capacitación en curso</Badge>}
       </div>
       {armed ? (
@@ -201,8 +201,8 @@ function InterimNotice({ game }: { game: Game }) {
   const text = it.nextSeason
     ? 'Interino hasta la pretemporada: ahí elegís DT en el mercado.'
     : it.penalized
-      ? `Club sin DT: la hinchada y el plantel se impacientan cada semana. Se resuelve solo al cerrar la Sem ${it.deadline}.`
-      : `Sin castigo hasta la semana ${it.graceWeeks}; después caen la aprobación y la moral. Se resuelve solo al cerrar la Sem ${it.deadline}.`;
+      ? `Club sin DT: la hinchada y el plantel se impacientan cada semana. La Sem ${it.deadline} no se juega sin elegir DT.`
+      : `Sin castigo hasta la semana ${it.graceWeeks}; después caen la aprobación y la moral. La Sem ${it.deadline} no se juega sin elegir DT.`;
   return <p className={`rounded-xl px-2.5 py-2 text-xs leading-snug ${it.penalized ? 'bg-bad/15 text-bad' : 'bg-warn/15 text-warn'}`}>{text}</p>;
 }
 

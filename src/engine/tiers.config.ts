@@ -790,7 +790,7 @@ export const MANAGER_MARKET = {
     graceWeeks: 2,
     approvalStep: 1.5,
     moraleStep: 1,
-    /** Tope duro: al terminar esta semana con el interino, se resuelve solo (mejor candidato asequible o el interino). */
+    /** Tope duro: en esta semana del interinato la elección es obligatoria (no se juega sin elegir; bots: mejor asequible). */
     maxWeeks: 5,
     /** Años de contrato al confirmarlo. */
     confirmYears: 2,

@@ -33,6 +33,7 @@ import {
   migrateGame,
   poachingCompensation,
   releaseManager,
+  managerSearchBlocker,
   resolveDecision,
   resolvePoaching,
   sendManagerToCourse,
@@ -190,21 +191,45 @@ describe('Mercado de DTs — interino (sin interinato eterno)', () => {
     expect(moraleDrops).toEqual([0, 0, I.moraleStep, 2 * I.moraleStep, 3 * I.moraleStep]);
   });
 
-  it('tope duro: si nadie elige, al cerrar la semana 5 se resuelve solo (mejor asequible o interino confirmado)', () => {
+  it('tope duro: en la 5ª semana del interino la elección es obligatoria (el humano no avanza sin elegir)', () => {
     for (const seed of [36, 37, 38]) {
       const g = careerAt(seed, 3, 12);
       fireManager(g);
-      const deadline = g.managerSearch ? g.week + MANAGER_MARKET.interim.maxWeeks - 1 : 0;
-      const expected = autoCandidateId(g);
-      while (g.week <= deadline && !g.gameOver) {
-        expect(userClub(g).manager.interim).toBe(true);
+      const deadline = g.week + MANAGER_MARKET.interim.maxWeeks - 1;
+      while (g.week < deadline && !g.gameOver) {
+        expect(managerSearchBlocker(g)).toBeNull();
         advanceWeek(g);
       }
-      const m = userClub(g).manager;
-      expect(m.interim).toBeUndefined();
+      expect(g.week).toBe(deadline);
+      // Semana 5: no se juega. Ni avanzar ni saltar mueven la semana, y la decisión sigue ahí.
+      const r = advanceWeek(g);
+      expect(r.blocked).toBe(managerSearchBlocker(g));
+      expect(r.matches).toHaveLength(0);
+      expect(g.week).toBe(deadline);
+      expect(userClub(g).manager.interim).toBe(true);
+      expect(searchDecision(g)).toBeDefined();
+      // El presidente elige: confirmar al interino con su nivel real (o contratar del mercado) destraba la semana.
+      const lvl = managerLevel(userClub(g).manager);
+      resolveDecision(g, (searchDecision(g) as Pick).id, 'interino');
+      expect(managerSearchBlocker(g)).toBeNull();
+      expect(managerLevel(userClub(g).manager)).toBe(lvl);
+      advanceWeek(g);
+      expect(g.week).toBe(deadline + 1);
+      log(`Interino seed ${seed}: semana ${deadline} frenada hasta elegir; confirmado ${userClub(g).manager.name} (nivel ${lvl})`);
+    }
+  });
+
+  it('solo bots y simulaciones (auto) resuelven solos al tope: mejor candidato asequible o el interino', () => {
+    for (const seed of [36, 37, 38]) {
+      const g = careerAt(seed, 3, 12);
+      fireManager(g);
+      const deadline = g.week + MANAGER_MARKET.interim.maxWeeks - 1;
+      const expected = autoCandidateId(g);
+      while (g.week <= deadline && !g.gameOver) advanceWeek(g, { auto: true });
+      expect(userClub(g).manager.interim).toBeUndefined();
       expect(g.managerSearch).toBeUndefined();
       expect(searchDecision(g)).toBeUndefined();
-      log(`Interino seed ${seed}: elección automática ${expected} → ${m.name} (nivel ${managerLevel(m)})`);
+      log(`Interino seed ${seed} (auto): ${expected} → ${userClub(g).manager.name}`);
     }
   });
 

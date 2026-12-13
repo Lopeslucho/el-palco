@@ -192,16 +192,16 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Ajustes de la revisión:** la Sem 1 pide sponsor y precios antes del presupuesto; Alto bajó de 35 % a 22 % del ingreso anual; el margen de sueldos de cada escalón se ancla en la masa de referencia (no se compone y Austeridad no sube sueldos); el precio de la entrada frena o empuja el crecimiento de la hinchada; en N6–N5 la lista muestra pedidos y masa salarial en vez de £0.
 - **Tests:** 102 de 102 (15 nuevos), 13 de 13 invariantes. Invariante 7: caída de puntos 39,1 % (umbral 12 %).
 
-## 15. Mercado de DTs, pedido del DT y pulido (Bloque 1) — en revisión
+## 15. Mercado de DTs, pedido del DT y pulido (Bloque 1) — publicado
 
 - **Mercado de DTs:** 3–4 candidatos visibles que se renuevan cada 2 semanas; adiós al "DT del mercado" a ciegas. Búsqueda manual desde la ficha del DT.
-- **Interino:** asume si te quedás sin DT; 2 semanas de gracia, después castigo progresivo y tope de 5 semanas.
+- **Interino:** asume si te quedás sin DT; 2 semanas de gracia, después castigo progresivo. En la 5.ª semana elegir DT es obligatorio: no se juega hasta contratar del mercado o confirmar al interino con su nivel real.
 - **Robo de DT:** compensación atada al sueldo real y a las semanas restantes, con tope del 3 % del ingreso de la división (antes llegaba a un tercio del ingreso).
 - **Capacitación diferida:** se paga al empezar y termina en 1–2 semanas; se pierde si el DT se va.
 - **Pedido del DT:** cabecera clara, rótulos de costo coherentes y como máximo 1 sugerencia de salida por ventana.
 - **Abonos:** cada descuento tiene su caso. El 20 % deja más caja hoy (N6: £21.386 contra £19.631 del 10 %); en la temporada gana el 0 % si el club pelea arriba, el 10 % a mitad de tabla y el 20 % en una mala campaña. El 10 % quedó igual que antes.
 - **Pulido:** coma decimal, montos exactos, nombres largos sin recortes, sin nombres repetidos, 2–3 arqueros iniciales.
-- **Tests:** 150 de 150 (49 nuevos; saqué un test de borrador viejo), 13 de 13 invariantes.
+- **Tests:** 151 de 151 (50 nuevos; saqué un borrador de medición que solo imprimía datos, sin verificar nada), 13 de 13 invariantes.
 
 ## 16. Próximos pasos
 
