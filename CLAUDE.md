@@ -25,6 +25,10 @@ Simulador móvil de presidencia de un club en el fútbol inglés. Moneda en libr
 - **Sin fortuna personal del presidente.** Ni sueldo propio ni inyecciones de capital privado.
 - **Sin APIs de Claude Artifacts** ni código acoplado al DOM dentro del motor.
 
+## Agentes (subagentes)
+
+- Todo agente que se lance para escribir o revisar código usa **Sonnet** (en la herramienta Agent: `model: "sonnet"`), salvo que el usuario pida otro modelo.
+
 ## Verificación obligatoria antes de cerrar cualquier tarea
 
 ```
