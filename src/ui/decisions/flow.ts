@@ -32,7 +32,8 @@ export function flowItems(g: Game, kinds?: ReadonlySet<Decision['kind']>): FlowI
   const out: FlowItem[] = [];
   for (const it of getUrgentDecisions(g)) {
     if (it.kind === 'preseason') {
-      if (kinds || !it.title.startsWith('Precios')) continue;
+      // Los abonos van antes del presupuesto del DT también en Mercado → Pedidos del DT.
+      if (!it.title.startsWith('Precios') || (kinds && !kinds.has('proposal'))) continue;
       out.push({ key: 'pricing', kind: 'pricing', category: 'Pretemporada', weeksLeft: it.weeksLeft });
     } else if (it.kind === 'budget') {
       if (kinds && !kinds.has('proposal')) continue;
@@ -42,6 +43,12 @@ export function flowItems(g: Game, kinds?: ReadonlySet<Decision['kind']>): FlowI
       if (!d || (kinds && !kinds.has(d.kind))) continue;
       out.push({ key: `d${d.id}`, kind: 'decision', decisionId: d.id, category: CATEGORY[d.kind], weeksLeft: it.weeksLeft });
     }
+  }
+  // Sem 1: sponsor y abonos se resuelven antes que el presupuesto del DT (así la caja ya refleja lo cobrado).
+  const b = out.findIndex((x) => x.kind === 'budget');
+  if (b >= 0) {
+    const last = out.reduce((acc, x, i) => (x.kind === 'pricing' || x.category === 'Comercial' ? i : acc), -1);
+    if (last > b) out.splice(last, 0, ...out.splice(b, 1));
   }
   return out;
 }

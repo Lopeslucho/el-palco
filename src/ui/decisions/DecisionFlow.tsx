@@ -5,6 +5,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import {
+  TIERS,
   addNews,
   confirmPricing,
   getOccupancyScenarios,
@@ -160,7 +161,7 @@ function renderItem(
   if (item.kind === 'budget') {
     return {
       body: (
-        <Panel title="Presupuesto de la ventana" badge={badge} sub={`${windowName(game.week)}. Con este techo el DT arma sus pedidos ahora.`} />
+        <Panel title="Presupuesto de la ventana" badge={badge} sub={`${windowName(game.week)}. ${TIERS[club.tier].paidTransfers ? 'Con este techo el DT arma sus pedidos ahora.' : 'Sin traspasos pagos: el escalón fija cuántos refuerzos pide el DT y hasta qué masa salarial.'}`} />
       ),
       footer: <BudgetTierList game={game} act={act} say={say} onPicked={next} />,
     };

@@ -67,12 +67,15 @@ export function getUrgentDecisions(g: Game): UrgentItem[] {
     const left = Math.max(0, d.expires - g.week);
     out.push({ kind: 'decision', title: d.title, detail: d.body, weeksLeft: left, urgency: left === 0 ? 'alta' : left <= 2 ? 'media' : 'baja', decisionId: d.id });
   }
-  if (windowBudgetPending(g))
-    out.push({ kind: 'budget', title: 'Presupuesto de la ventana', detail: 'Elegí cuánto puede gastar el DT: con eso arma sus pedidos.', weeksLeft: 0, urgency: 'alta' });
   if (!cl && g.week <= CALENDAR.windows[0][1]) {
     const p = g.preseason;
     if (!p.pricingDone && g.week === 1)
       out.push({ kind: 'preseason', title: 'Precios y abonos', detail: 'Confirmá precios y descuento: los abonos se venden esta semana.', weeksLeft: 0, urgency: 'alta' });
+  }
+  // Después del sponsor y de los abonos, para que la caja ya tenga lo cobrado al elegir el presupuesto del DT.
+  if (windowBudgetPending(g))
+    out.push({ kind: 'budget', title: 'Presupuesto de la ventana', detail: 'Elegí cuánto puede gastar el DT: con eso arma sus pedidos.', weeksLeft: 0, urgency: 'alta' });
+  if (!cl && g.week <= CALENDAR.windows[0][1]) {
     const gk = u.squad.some((x) => x.pos === 'POR' && !x.loanFrom);
     if (u.squad.length < PLAYERS.minSquad || !gk)
       out.push({
@@ -92,7 +95,20 @@ export function getUrgentDecisions(g: Game): UrgentItem[] {
       weeksLeft: Math.max(0, CALENDAR.playoffFinal - g.week),
       urgency: ffp.status === 'breach' ? 'alta' : 'media',
     });
-  return out.sort((a, b) => URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || (a.weeksLeft ?? 99) - (b.weeksLeft ?? 99));
+  const sorted = out.sort((a, b) => URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || (a.weeksLeft ?? 99) - (b.weeksLeft ?? 99));
+  // Orden de la Sem 1: sponsor y naming, después precios y abonos, y recién ahí el presupuesto del DT.
+  const bi = sorted.findIndex((x) => x.kind === 'budget');
+  if (bi < 0) return sorted;
+  const commercial = (x: UrgentItem): boolean =>
+    x.kind === 'preseason' || (x.kind === 'decision' && ['sponsor', 'naming'].includes(g.decisions.find((d) => d.id === x.decisionId)?.kind ?? ''));
+  let last = -1;
+  sorted.forEach((x, i) => {
+    if (commercial(x)) last = i;
+  });
+  if (last <= bi) return sorted;
+  const [budget] = sorted.splice(bi, 1);
+  sorted.splice(last, 0, budget as UrgentItem);
+  return sorted;
 }
 
 /* ------------------------------------------------------------------ */
@@ -128,7 +144,7 @@ export function getFanCapBreakdown(g: Game): FanCapBreakdown {
     fanbase: u.fanbase,
     gap: Math.round(ceiling - u.fanbase),
     convergence: { stay: ECONOMY.fanConvergence, promoted: ECONOMY.fanConvergencePromoted, relegated: ECONOMY.fanConvergenceRelegated },
-    projectedIfStay: convergeFanbase(u.fanbase, ceiling, u.tier, u.tier),
+    projectedIfStay: convergeFanbase(u.fanbase, ceiling, u.tier, u.tier, u.pricing.p),
   };
 }
 

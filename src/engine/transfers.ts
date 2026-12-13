@@ -677,9 +677,16 @@ export function windowBudgetAmount(tier: Tier, b: BudgetTier): number {
   return TIERS[tier].paidTransfers ? roundMoney(TIERS[tier].annualRevenue * WINDOW_BUDGET.share[b]) : 0;
 }
 
-/** Tope de masa salarial semanal que habilita un escalón. */
+/**
+ * Tope de masa salarial semanal que habilita un escalón: tope vigente (como mucho la masa de referencia de la
+ * división) + margen × masa de referencia. Así elegir escalones altos ventana tras ventana no infla los sueldos sin freno (un
+ * club que ya gasta por encima de la referencia no suma más que el margen) y Austeridad nunca sube el tope.
+ */
 export function windowWageCap(club: Club, b: BudgetTier): number {
-  return Math.round(weeklyWages(club) * (1 + WINDOW_BUDGET.wageRoom[b]));
+  const ref = TIERS[club.tier].weeklyWageBill;
+  // Margen sobre el tope de sueldos vigente, con la referencia como base máxima: no se compone ventana tras ventana,
+  // Austeridad nunca sube el tope y un recién ascendido no hereda de golpe la masa de su nueva división.
+  return Math.round(Math.min(ref, club.wageBudget) + ref * WINDOW_BUDGET.wageRoom[b]);
 }
 
 /** Presupuesto vigente del usuario si corresponde a la ventana en curso. */
@@ -701,6 +708,11 @@ export interface BudgetTierOption {
   standard: boolean;
 }
 
+/** En la Sem 1 el presupuesto del DT va después de vender los abonos, para que la caja ya los refleje. */
+function pricingFirst(g: Game): boolean {
+  return g.week === CALENDAR.windows[0][0] && !g.preseason.pricingDone;
+}
+
 /** Los 4 escalones con su monto exacto y si la caja (y la confianza del DT o el FFP) los permite. */
 export function getWindowBudgetOptions(g: Game): BudgetTierOption[] {
   const club = getClub(g, g.userId);
@@ -709,7 +721,8 @@ export function getWindowBudgetOptions(g: Game): BudgetTierOption[] {
   const opts = WINDOW_BUDGET.tiers.map((b) => {
     const amount = windowBudgetAmount(club.tier, b);
     let reason: string | null = null;
-    if (amount > cash) reason = 'No alcanza la caja';
+    if (pricingFirst(g)) reason = 'Primero fijá los precios';
+    else if (amount > cash) reason = 'No alcanza la caja';
     else if (amount > ffp) reason = 'Sanción FFP: gasto neto £0';
     else if (b === 'Alto' && club.manager.confidence < MANAGER.ganarYaMin) reason = 'Falta confianza del DT';
     const wageCap = Math.max(club.wageBudget, windowWageCap(club, b));
@@ -751,6 +764,7 @@ export function applyWindowBudget(g: Game, club: Club, b: BudgetTier, chosen: bo
 export function setWindowBudget(g: Game, b: BudgetTier): { ok: boolean; message: string } {
   const club = getClub(g, g.userId);
   if (!windowBudgetPending(g)) return { ok: false, message: 'El presupuesto se fija al abrir la ventana (semanas 1 y 24).' };
+  if (pricingFirst(g)) return { ok: false, message: 'Primero fijá los precios y vendé los abonos: así la caja ya tiene lo cobrado.' };
   const opt = getWindowBudgetOptions(g).find((o) => o.tier === b);
   if (!opt || !opt.available) return { ok: false, message: `${b}: ${opt?.reason ?? 'no disponible'}.` };
   const n = applyWindowBudget(g, club, b, true);

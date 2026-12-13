@@ -13,6 +13,8 @@ import {
   LOWEST_TIER,
   tierMid,
   type Tier,
+  PRICE_FAN_EFFECT,
+  PRICE_PERCEPTION,
 } from './tiers.config';
 import {
   CLUBS,
@@ -836,9 +838,14 @@ export function applyFfp(g: Game, c: Club): FfpVerdict | null {
 /**
  * Convergencia anual de la hinchada hacia el techo de la división de la temporada próxima:
  * 25 % si se queda, 45 % de golpe al ascender (euforia) y 50 % al descender (fuga del público casual).
+ * El precio de la entrada de la temporada (p) modula la tasa (PRICE_FAN_EFFECT): caro frena el crecimiento y acelera
+ * la caída; barato acompaña el crecimiento y amortigua la caída. Con precio justo no cambia nada.
  */
-export function convergeFanbase(fanbase: number, ceiling: number, nextTier: Tier, tier: Tier): number {
-  const rate = nextTier < tier ? ECONOMY.fanConvergencePromoted : nextTier > tier ? ECONOMY.fanConvergenceRelegated : ECONOMY.fanConvergence;
+export function convergeFanbase(fanbase: number, ceiling: number, nextTier: Tier, tier: Tier, p = 1): number {
+  const base = nextTier < tier ? ECONOMY.fanConvergencePromoted : nextTier > tier ? ECONOMY.fanConvergenceRelegated : ECONOMY.fanConvergence;
+  const view = (PRICE_PERCEPTION.find((x) => p <= x.max) ?? PRICE_PERCEPTION[PRICE_PERCEPTION.length - 1]).label;
+  const k = ceiling >= fanbase ? PRICE_FAN_EFFECT.growth[view] : PRICE_FAN_EFFECT.decline[view];
+  const rate = Math.min(1, base * k);
   return Math.round(fanbase + rate * (ceiling - fanbase));
 }
 
@@ -900,7 +907,7 @@ function beginClosing(g: Game, auto: boolean): void {
       1,
     );
     c.reputation = clamp(c.reputation + R.speed * (repTarget - c.reputation), 0, 1);
-    c.fanbase = convergeFanbase(c.fanbase, fanCeiling(m.next, c.reputation, c.stadium.comfort), m.next, c.tier);
+    c.fanbase = convergeFanbase(c.fanbase, fanCeiling(m.next, c.reputation, c.stadium.comfort), m.next, c.tier, c.pricing.p);
     const dt = c.manager;
     dt.confidence = clamp(dt.confidence + (c.expectedRank - m.position) * MANAGER.seasonConfidenceK + (m.promoted ? MANAGER.promotionConfidence : 0) - (m.relegated ? MANAGER.relegationConfidence : 0), 0, 100);
     if (m.promoted || m.position < c.expectedRank) {

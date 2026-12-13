@@ -7,9 +7,11 @@ import {
   advanceSeason,
   advanceWeek,
   confirmPricing,
+  convergeFanbase,
   createCareer,
   fanCeiling,
   getOccupancyScenarios,
+  getUrgentDecisions,
   getWindowBudgetOptions,
   leagueAttendance,
   matchIncome,
@@ -26,6 +28,7 @@ import {
   type Game,
   type Tier,
 } from '../engine';
+import { botSeason, fairWithPricing } from './bots';
 
 const log = (s: string): void => console.log(s);
 const proposals = (g: Game) => g.decisions.flatMap((d) => (d.kind === 'proposal' ? [d] : []));
@@ -117,6 +120,8 @@ describe('Presupuesto de ventana del DT en 4 escalones', () => {
   it('montos proporcionales a la división (N6–N5 £0) y escalón deshabilitado si la caja no alcanza', () => {
     for (const tier of [6, 5, 4, 3, 2, 1] as Tier[]) {
       const g = createCareer({ seed: 1, tier });
+      // Orden de la Sem 1: primero los precios y la venta de abonos, después el presupuesto.
+      expect(confirmPricing(g).ok).toBe(true);
       const opts = getWindowBudgetOptions(g);
       expect(opts.map((o) => o.tier)).toEqual(['Austeridad', 'Bajo', 'Medio', 'Alto']);
       for (const o of opts) {
@@ -129,6 +134,7 @@ describe('Presupuesto de ventana del DT en 4 escalones', () => {
     }
     // Sin caja solo queda Austeridad, y elegir un escalón bloqueado no hace nada.
     const g = createCareer({ seed: 2, tier: 3 });
+    confirmPricing(g);
     userClub(g).balance = TIERS[3].annualRevenue * 0.02;
     const opts = getWindowBudgetOptions(g);
     expect(opts.find((o) => o.tier === 'Medio')?.available).toBe(false);
@@ -146,6 +152,7 @@ describe('Presupuesto de ventana del DT en 4 escalones', () => {
         for (let seed = 1; seed <= 12; seed++) {
           const g = createCareer({ seed, tier: div });
           const u = userClub(g);
+          confirmPricing(g);
           // Caja de sobra para que ningún escalón quede bloqueado por plata.
           u.balance = TIERS[div].annualRevenue;
           const r = setWindowBudget(g, b);
@@ -171,6 +178,7 @@ describe('Presupuesto de ventana del DT en 4 escalones', () => {
   it('Austeridad pide 1 solo si hay necesidad, y sin costo de traspaso ni prima', () => {
     const g = createCareer({ seed: 4, tier: 4 });
     const u = userClub(g);
+    confirmPricing(g);
     u.squad = u.squad.slice(0, 14);
     expect(setWindowBudget(g, 'Austeridad').ok).toBe(true);
     const props = proposals(g);
@@ -184,6 +192,7 @@ describe('Presupuesto de ventana del DT en 4 escalones', () => {
   it('el techo es real: no se aprueba un fichaje que supera lo que queda del presupuesto', () => {
     const g = createCareer({ seed: 7, tier: 2 });
     const u = userClub(g);
+    confirmPricing(g);
     u.balance = TIERS[2].annualRevenue;
     expect(setWindowBudget(g, 'Alto').ok).toBe(true);
     const paid = proposals(g).find((d) => d.proposal.fee + d.proposal.signingBonus > 0);
@@ -199,7 +208,10 @@ describe('Presupuesto de ventana del DT en 4 escalones', () => {
   it('sin decisión manual rige el escalón estándar y queda como pendiente al abrir cada ventana', () => {
     const g = createCareer({ seed: 9, tier: 3 });
     expect(windowBudgetPending(g)).toBe(true);
-    const std = standardBudgetTier(g);
+    // Sin precios fijados la Sem 1 vende los abonos sola y recién después aplica el estándar con esa caja.
+    const twin = createCareer({ seed: 9, tier: 3 });
+    confirmPricing(twin);
+    const std = standardBudgetTier(twin);
     advanceWeek(g);
     const u = userClub(g);
     expect(u.windowBudget?.tier).toBe(std);
@@ -223,5 +235,81 @@ describe('Presupuesto de ventana del DT en 4 escalones', () => {
     expect(windowBudgetPending(old)).toBe(true);
     advanceWeek(old, { auto: true });
     expect(userClub(old).windowBudget?.chosen).toBe(false);
+  });
+});
+
+describe('Fase B2 — orden de la Sem 1, techo Alto y efecto del precio en la hinchada', () => {
+  it('la Sem 1 pide sponsor y precios antes que el presupuesto, y el presupuesto no se fija sin abonos vendidos', () => {
+    for (const tier of [6, 4, 2] as Tier[]) {
+      const g = createCareer({ seed: 21, tier });
+      const items = getUrgentDecisions(g);
+      const kindOf = (i: number): string => {
+        const it = items[i];
+        if (!it) return '';
+        return it.kind === 'decision' ? (g.decisions.find((d) => d.id === it.decisionId)?.kind ?? 'decision') : it.kind;
+      };
+      const order = items.map((_, i) => kindOf(i));
+      const b = order.indexOf('budget');
+      expect(b).toBeGreaterThan(order.indexOf('preseason'));
+      if (order.includes('sponsor')) expect(b).toBeGreaterThan(order.lastIndexOf('sponsor'));
+      // Antes de vender los abonos el presupuesto está bloqueado.
+      expect(setWindowBudget(g, 'Austeridad').ok).toBe(false);
+      expect(getWindowBudgetOptions(g).every((o) => !o.available)).toBe(true);
+      const before = userClub(g).balance;
+      expect(confirmPricing(g).ok).toBe(true);
+      expect(userClub(g).balance).toBeGreaterThan(before);
+      expect(setWindowBudget(g, 'Austeridad').ok).toBe(true);
+      log(`(B2 orden) N${tier}: ${order.join(' → ')}`);
+    }
+  });
+
+  it('Alto vale 22 % del ingreso anual (N4–N1) y siempre limitado por la caja', () => {
+    expect(WINDOW_BUDGET.share.Alto).toBeGreaterThanOrEqual(0.2);
+    expect(WINDOW_BUDGET.share.Alto).toBeLessThanOrEqual(0.25);
+    for (const tier of [4, 3, 2, 1] as Tier[]) {
+      const g = createCareer({ seed: 22, tier });
+      confirmPricing(g);
+      const u = userClub(g);
+      const alto = getWindowBudgetOptions(g).find((o) => o.tier === 'Alto');
+      expect(alto?.amount).toBe(Math.round(TIERS[tier].annualRevenue * WINDOW_BUDGET.share.Alto));
+      expect(alto?.available).toBe((alto?.amount ?? 0) <= u.balance && u.manager.confidence >= 40);
+      // El techo de sueldos de cada escalón se ancla en la masa de referencia de la división (no se compone).
+      expect(alto?.wageCap).toBe(Math.max(u.wageBudget, Math.round(Math.min(TIERS[tier].weeklyWageBill, u.wageBudget) + TIERS[tier].weeklyWageBill * WINDOW_BUDGET.wageRoom.Alto)));
+      log(`(B2 Alto) N${tier}: £${alto?.amount} · caja £${Math.round(u.balance)} · ${alto?.available ? 'disponible' : alto?.reason}`);
+    }
+  });
+
+  it('el precio de la entrada frena o empuja la hinchada: cara frena el crecimiento y acelera la caída', () => {
+    const fb = 10000;
+    const up = 12000;
+    const down = 8000;
+    const grow = (p: number) => convergeFanbase(fb, up, 4, 4, p) - fb;
+    const fall = (p: number) => fb - convergeFanbase(fb, down, 4, 4, p);
+    // Precio justo: exactamente la convergencia de siempre.
+    expect(convergeFanbase(fb, up, 4, 4, 1)).toBe(convergeFanbase(fb, up, 4, 4));
+    expect(grow(0.7)).toBeGreaterThan(grow(1));
+    expect(grow(1.2)).toBeLessThan(grow(1));
+    expect(grow(1.5)).toBeLessThan(grow(1.2));
+    expect(grow(1.5)).toBeGreaterThan(0);
+    expect(fall(1.2)).toBeGreaterThan(fall(1));
+    expect(fall(1.5)).toBeGreaterThan(fall(1.2));
+    expect(fall(0.7)).toBeLessThan(fall(1));
+    // Moderado: nunca más de 1,6 veces la convergencia base en una temporada.
+    expect(fall(1.5)).toBeLessThanOrEqual(Math.ceil(fall(1) * 1.6));
+    log(`(B2 hinchada) crece +${grow(0.7)}/+${grow(1)}/+${grow(1.2)}/+${grow(1.5)} · cae −${fall(0.7)}/−${fall(1)}/−${fall(1.2)}/−${fall(1.5)}`);
+  });
+
+  it('una temporada completa con entrada abusiva deja menos hinchada que a precio justo', () => {
+    for (const seed of [1, 2, 3]) {
+      const run = (p: number) => {
+        const g = createCareer({ seed, tier: 4 });
+        botSeason(g, fairWithPricing(p, 0.1));
+        return userClub(g).fanbase;
+      };
+      const fair = run(1);
+      const abusive = run(1.5);
+      log(`(B2 hinchada) seed ${seed}: justa ${fair} vs abusiva ${abusive}`);
+      expect(abusive).toBeLessThan(fair);
+    }
   });
 });

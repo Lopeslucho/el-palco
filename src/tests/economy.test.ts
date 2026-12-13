@@ -16,7 +16,6 @@ import {
   merchAnnual,
   namingBase,
   projectAnnual,
-  setPricing,
   sponsorBase,
   standardSquad,
   stdCapacity,
@@ -28,7 +27,7 @@ import {
   type Game,
   type Tier,
 } from '../engine';
-import { BOTS, botSeason, botWeek, solvent, type BotPolicy } from './bots';
+import { BOTS, botSeason, botWeek, fairWithPricing, solvent, type BotPolicy } from './bots';
 
 const report: string[] = [];
 const log = (s: string): void => {
@@ -38,15 +37,8 @@ const log = (s: string): void => {
 
 /** Bot pasivo con precios fijos: mismas decisiones que el bot justo. */
 function pricingBot(p: number, d: number): BotPolicy {
-  return {
-    name: 'justo',
-    week(g) {
-      BOTS.fair.week(g);
-      if (g.week === 1) setPricing(g, p, d);
-      else setPricing(g, p);
-    },
-    decide: BOTS.fair.decide,
-  };
+  // Fija precio y descuento antes de vender los abonos: desde la Fase B el precio queda fijo toda la temporada.
+  return fairWithPricing(p, d);
 }
 
 /** Club estándar: hinchada = BaseDiv, reputación y comodidad 0.5, contratos comerciales base. */

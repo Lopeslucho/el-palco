@@ -189,7 +189,8 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Precio congelado:** entrada y descuento se eligen una vez en la Sem 1 ("Fijar precios y vender abonos") y quedan fijos hasta la próxima pretemporada.
 - **Taquilla:** caja de abonos de hoy, demanda, percepción de la hinchada y 3 escenarios de ocupación (Mala campaña / Mitad de tabla / Pelea arriba), con "100 % · Llena" si la demanda supera la capacidad.
 - **Presupuesto de la ventana:** Austeridad, Bajo, Medio o Alto al abrir cada ventana; el DT arma sus pedidos al instante y el techo es real. Reemplaza a la Directiva en la UI.
-- **Tests:** 98 de 98 (11 nuevos), 13 de 13 invariantes.
+- **Ajustes de la revisión:** la Sem 1 pide sponsor y precios antes del presupuesto; Alto bajó de 35 % a 22 % del ingreso anual; el margen de sueldos de cada escalón se ancla en la masa de referencia (no se compone y Austeridad no sube sueldos); el precio de la entrada frena o empuja el crecimiento de la hinchada; en N6–N5 la lista muestra pedidos y masa salarial en vez de £0.
+- **Tests:** 102 de 102 (15 nuevos), 13 de 13 invariantes. Invariante 7: caída de puntos 39,1 % (umbral 12 %).
 
 ## 15. Próximos pasos
 

@@ -358,7 +358,11 @@ describe('Invariante 12 (g) — pretemporada', () => {
     while (res.stoppedBy !== null && stops++ < 10) {
       expect(['budget', 'proposal', 'bid', 'admin']).toContain(res.stoppedBy);
       // Presupuesto de la ventana: el presidente fija el escalón estándar y el DT arma sus pedidos.
-      if (res.stoppedBy === 'budget') expect(setWindowBudget(g, standardBudgetTier(g)).ok).toBe(true);
+      if (res.stoppedBy === 'budget') {
+        // El flujo de la UI pide primero precios y abonos, después el escalón.
+        if (!g.preseason.pricingDone) expect(confirmPricing(g).ok).toBe(true);
+        expect(setWindowBudget(g, standardBudgetTier(g)).ok).toBe(true);
+      }
       expect(g.week).toBeLessThanOrEqual(CALENDAR.leagueStart);
       decideAll(g);
       if (res.stoppedBy === 'admin') break;

@@ -27,6 +27,8 @@ export function BudgetTierList({ game, act, say, onPicked }: { game: Game; act: 
         // La masa salarial se muestra solo cuando cambia respecto del escalón anterior (sin montos repetidos).
         const cap = o.wageCap !== lastCap ? `masa hasta ${fmtExactWeekly(o.wageCap)}` : 'misma masa';
         lastCap = o.wageCap;
+        // Sin traspasos pagos (N6–N5) el techo es £0 en todos: lo que cambia es la cantidad de pedidos y la masa salarial.
+        const detail = paid ? `${lo}–${hi} pedidos · ${cap}` : `${o.tier === 'Austeridad' ? 'Solo un puesto flojo, sin costo' : 'Libres y cesiones'} · ${cap}`;
         return (
           <button
             key={o.tier}
@@ -47,11 +49,18 @@ export function BudgetTierList({ game, act, say, onPicked }: { game: Game; act: 
                 <span className="truncate text-sm font-bold text-[#F5F5F7]">{o.tier}</span>
                 {o.standard && <Pill tone="good">Estándar</Pill>}
               </span>
-              <span className={`block text-xs leading-snug tabular-nums ${o.available ? 'text-[#A1A1AA]' : 'text-[#F59E0B]'}`}>
-                {o.available ? `${lo}–${hi} pedidos · ${cap}` : o.reason}
-              </span>
+              <span className={`block text-xs leading-snug tabular-nums ${o.available ? 'text-[#A1A1AA]' : 'text-[#F59E0B]'}`}>{o.available ? detail : o.reason}</span>
             </span>
-            {paid && <span className="shrink-0 font-display text-base font-bold tabular-nums text-[#F5F5F7]">{fmtExact(o.amount)}</span>}
+            {paid ? (
+              <span className="shrink-0 font-display text-base font-bold tabular-nums text-[#F5F5F7]">{fmtExact(o.amount)}</span>
+            ) : (
+              <span className="shrink-0 text-right leading-tight">
+                <span className="block font-display text-base font-bold tabular-nums text-[#F5F5F7]">
+                  {lo}–{hi}
+                </span>
+                <span className="block text-[11px] text-[#A1A1AA]">pedidos</span>
+              </span>
+            )}
           </button>
         );
       })}
