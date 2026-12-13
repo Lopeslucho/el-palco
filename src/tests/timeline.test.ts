@@ -60,45 +60,52 @@ const rowKey = (r: TableRow): string => `${r.id}:${r.p}:${r.w}:${r.d}:${r.l}:${r
 
 describe('Invariante 12 (a) — eventos del partido del usuario', () => {
   it('en 100+ partidos: goles por lado === marcador, minutos en rango y ordenados', () => {
-    const g = newBotCareer({ seed: 1201 });
+    // Se encadenan carreras con semillas consecutivas (máx. CHAIN) hasta auditar 100 partidos: un descenso temprano de
+    // N6 (game over) no deja el test corto, y el tope evita bucles o falsos verdes si hubiera descensos masivos.
+    const CHAIN = 5;
     let matches = 0;
     let ownGoals = 0;
     let injuries = 0;
     let late = 0;
-    playWeeks(
-      g,
-      () => matches >= 100,
-      (r) => {
-        for (const m of r.matches) {
-          matches++;
-          const ev = m.events;
-          expect(ev, `${m.comp} ${m.round} sin eventos`).toBeDefined();
-          if (!ev) continue;
-          expect(goalsOf(ev, 'home')).toBe(m.hg);
-          expect(goalsOf(ev, 'away')).toBe(m.ag);
-          for (let i = 0; i < ev.length; i++) {
-            const e = ev[i] as MatchEvent;
-            expect(Number.isInteger(e.minute)).toBe(true);
-            expect(e.minute).toBeGreaterThanOrEqual(1);
-            expect(e.minute).toBeLessThanOrEqual(e.type === 'injury' ? TIMELINE.regularMinutes : TIMELINE.maxMinute);
-            if (i > 0) expect(e.minute).toBeGreaterThanOrEqual((ev[i - 1] as MatchEvent).minute);
-            expect(e.playerName.length).toBeGreaterThan(0);
-            const scoring = g.clubs[e.side === 'home' ? m.home : m.away] as Club;
-            const conceding = g.clubs[e.side === 'home' ? m.away : m.home] as Club;
-            // Gol: de un jugador del lado que suma. Gol en contra: de un jugador del rival. Lesión: del propio lado.
-            if (e.type === 'goal' || e.type === 'injury') expect(inClub(scoring, e.playerId)).toBe(true);
-            if (e.type === 'own_goal') {
-              ownGoals++;
-              expect(inClub(conceding, e.playerId)).toBe(true);
-              expect(inClub(scoring, e.playerId)).toBe(false);
+    let careers = 0;
+    for (let seed = 1201; seed < 1201 + CHAIN && matches < 100; seed++) {
+      careers++;
+      const g = newBotCareer({ seed });
+      playWeeks(
+        g,
+        () => matches >= 100,
+        (r) => {
+          for (const m of r.matches) {
+            matches++;
+            const ev = m.events;
+            expect(ev, `${m.comp} ${m.round} sin eventos`).toBeDefined();
+            if (!ev) continue;
+            expect(goalsOf(ev, 'home')).toBe(m.hg);
+            expect(goalsOf(ev, 'away')).toBe(m.ag);
+            for (let i = 0; i < ev.length; i++) {
+              const e = ev[i] as MatchEvent;
+              expect(Number.isInteger(e.minute)).toBe(true);
+              expect(e.minute).toBeGreaterThanOrEqual(1);
+              expect(e.minute).toBeLessThanOrEqual(e.type === 'injury' ? TIMELINE.regularMinutes : TIMELINE.maxMinute);
+              if (i > 0) expect(e.minute).toBeGreaterThanOrEqual((ev[i - 1] as MatchEvent).minute);
+              expect(e.playerName.length).toBeGreaterThan(0);
+              const scoring = g.clubs[e.side === 'home' ? m.home : m.away] as Club;
+              const conceding = g.clubs[e.side === 'home' ? m.away : m.home] as Club;
+              // Gol: de un jugador del lado que suma. Gol en contra: de un jugador del rival. Lesión: del propio lado.
+              if (e.type === 'goal' || e.type === 'injury') expect(inClub(scoring, e.playerId)).toBe(true);
+              if (e.type === 'own_goal') {
+                ownGoals++;
+                expect(inClub(conceding, e.playerId)).toBe(true);
+                expect(inClub(scoring, e.playerId)).toBe(false);
+              }
+              if (e.type === 'injury') injuries++;
+              if (e.minute > TIMELINE.regularMinutes) late++;
             }
-            if (e.type === 'injury') injuries++;
-            if (e.minute > TIMELINE.regularMinutes) late++;
           }
-        }
-      },
-    );
-    log(`(a) ${matches} partidos del usuario: ${ownGoals} goles en contra, ${injuries} lesiones, ${late} goles en el descuento`);
+        },
+      );
+    }
+    log(`(a) ${matches} partidos del usuario en ${careers} carrera(s): ${ownGoals} goles en contra, ${injuries} lesiones, ${late} goles en el descuento`);
     expect(matches).toBeGreaterThanOrEqual(100);
     expect(ownGoals).toBeGreaterThan(0);
     expect(injuries).toBeGreaterThan(0);
