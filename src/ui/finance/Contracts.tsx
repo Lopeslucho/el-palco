@@ -1,11 +1,10 @@
 /**
- * Contratos: decisiones pendientes de sponsor y naming (DecisionCard), contratos activos y préstamos bancarios.
+ * Contratos: sponsor principal y naming vigentes, y préstamos bancarios.
  * La cuota de un préstamo se cotiza ejecutando takeLoan sobre una copia del club: la cifra es exactamente la del motor.
  */
 import { useState } from 'react';
-import { CALENDAR, ECONOMY, TIERS, fmtMoney, roundMoney, takeLoan, userClub, type Contract, type Game, type Loan, type SponsorKind } from '../../engine';
-import { DecisionCard } from '../decisions/DecisionCard';
-import { Btn, Card, Empty, Pill, Sheet, Stat, type Act, type Say } from '../kit';
+import { CALENDAR, ECONOMY, fmtMoney, roundMoney, takeLoan, userClub, type Contract, type Game, type Loan, type SponsorKind } from '../../engine';
+import { Btn, Card, Empty, Pill, Screen, Stat, type Act, type Say } from '../kit';
 import { Line } from './Solvency';
 import { fmtExact, fmtExactWeekly, num, pct } from './format';
 
@@ -32,8 +31,8 @@ export function ContractCard({ title, c, empty }: { title: string; c: Contract |
     <Card title={title} right={c ? <Pill tone={c.yearsLeft <= 1 ? 'warn' : 'good'}>{c.yearsLeft <= 1 ? 'Última temporada' : 'Vigente'}</Pill> : <Pill>Sin contrato</Pill>}>
       {c ? (
         <>
-          <div className="truncate font-display text-xl font-bold leading-tight">{c.name}</div>
-          <div className="mb-2 text-xs text-mute">{KIND_LABEL[c.kind]}</div>
+          <div className="truncate font-display text-[28px] font-bold leading-none">{c.name}</div>
+          <div className="mb-2.5 mt-1 text-xs text-mute">{KIND_LABEL[c.kind]}</div>
           <div className="grid grid-cols-2 gap-1.5">
             <Stat label="Por año" value={fmtMoney(c.annual)} sub={fmtExact(c.annual)} />
             <Stat label="Le quedan" value={yearsText(c.yearsLeft)} sub="incluida la actual" />
@@ -60,7 +59,11 @@ function quoteLoan(game: Game, amount: number): Loan | null {
 
 const SHARES = [0.25, 0.5, 0.75, 1] as const;
 
-export function LoansCard({ game, act, say }: { game: Game; act: Act; say: Say }) {
+/**
+ * Subpantalla «Préstamo bancario»: préstamos vigentes, cupo y cotización exacta. La confirmación reemplaza a la
+ * subpantalla (no se apila encima) y muestra el impacto en caja antes de firmar.
+ */
+export function LoansScreen({ game, act, say, onBack, backLabel }: { game: Game; act: Act; say: Say; onBack: () => void; backLabel: string }) {
   const club = userClub(game);
   const [share, setShare] = useState<(typeof SHARES)[number]>(0.5);
   const [confirm, setConfirm] = useState(false);
@@ -70,39 +73,78 @@ export function LoansCard({ game, act, say }: { game: Game; act: Act; say: Say }
   const owed = club.loans.reduce((s, l) => s + l.weekly * l.weeksLeft, 0);
   const weekly = club.loans.reduce((s, l) => s + l.weekly, 0);
 
-  return (
-    <>
-      <Card title="Préstamo bancario" right={<Pill tone="info">{pct(ECONOMY.loanAnnualRate)} anual</Pill>}>
-        {club.loans.length > 0 ? (
-          <>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-mute">Préstamos vigentes</div>
-            <ul className="mt-1 space-y-1">
-              {club.loans.map((l, i) => (
-                <li key={i} className="rounded-lg bg-bg/60 px-2 py-1.5">
-                  <div className="flex items-baseline justify-between gap-2 text-sm">
-                    <span className="text-mute">Capital {fmtExact(l.principal)}</span>
-                    <span className="shrink-0 font-semibold tabular-nums">−{fmtExactWeekly(l.weekly)}</span>
-                  </div>
-                  <div className="text-[11px] tabular-nums text-mute">
-                    Quedan {num(l.weeksLeft)} semanas · resta pagar {fmtExact(l.weekly * l.weeksLeft)}
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <Line label="Cuota semanal total" value={`−${fmtExactWeekly(weekly)}`} tone="bad" strong />
-            <Line label="Deuda bancaria pendiente" value={fmtExact(owed)} />
-          </>
-        ) : (
-          <p className="text-sm text-mute">Sin préstamos vigentes.</p>
-        )}
+  if (confirm && quote)
+    return (
+      <Screen
+        title="Confirmar préstamo"
+        backLabel="Préstamo"
+        onBack={() => setConfirm(false)}
+        footer={
+          <div className="grid grid-cols-2 gap-2">
+            <Btn tone="ghost" onClick={() => setConfirm(false)}>
+              Cancelar
+            </Btn>
+            <Btn
+              tone="primary"
+              onClick={() => {
+                setConfirm(false);
+                say(act((g) => takeLoan(g, amount).message));
+              }}
+            >
+              Confirmar
+            </Btn>
+          </div>
+        }
+      >
+        <div className="stagger grid grid-cols-2 gap-1.5">
+          <Stat label="Entra en caja" value={fmtExact(quote.principal)} tone="good" />
+          <Stat label="Cuota semanal" value={fmtExact(quote.weekly)} tone="bad" sub={`${num(quote.weeksLeft)} semanas`} />
+          <Stat label="Total a devolver" value={fmtExact(quote.weekly * quote.weeksLeft)} />
+          <Stat label="Caja después" value={fmtExact(club.balance + quote.principal)} />
+        </div>
+        <p className="mt-2 text-xs text-mute">La cuota se descuenta cada semana durante {Math.round(quote.weeksLeft / CALENDAR.weeks)} temporadas, también en el receso.</p>
+      </Screen>
+    );
 
-        <div className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-mute">Pedir un préstamo</div>
+  return (
+    <Screen
+      title="Préstamo bancario"
+      onBack={onBack}
+      backLabel={backLabel}
+      footer={
+        max > 0 ? (
+          <Btn tone="primary" full disabled={!quote} onClick={() => setConfirm(true)}>
+            Pedir préstamo
+          </Btn>
+        ) : undefined
+      }
+    >
+      {club.loans.length > 0 && (
+        <Card title="Préstamos vigentes">
+          <ul className="space-y-1">
+            {club.loans.map((l, i) => (
+              <li key={i} className="rounded-xl border border-line/60 bg-bg/50 px-2.5 py-1.5">
+                <div className="flex items-baseline justify-between gap-2 text-sm">
+                  <span className="text-mute">Capital {fmtExact(l.principal)}</span>
+                  <span className="shrink-0 font-semibold tabular-nums">−{fmtExactWeekly(l.weekly)}</span>
+                </div>
+                <div className="text-[11px] tabular-nums text-mute">
+                  Quedan {num(l.weeksLeft)} semanas · resta pagar {fmtExact(l.weekly * l.weeksLeft)}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {club.loans.length > 1 && <Line label="Cuota semanal total" value={`−${fmtExactWeekly(weekly)}`} tone="bad" strong />}
+          {club.loans.length > 1 && <Line label="Deuda bancaria pendiente" value={fmtExact(owed)} />}
+        </Card>
+      )}
+      <Card title={club.loans.length > 0 ? 'Pedir otro préstamo' : 'Pedir un préstamo'} right={<Pill tone="info">{pct(ECONOMY.loanAnnualRate)} anual</Pill>}>
         {max <= 0 ? (
           <Empty>El banco no presta más: ya está usado todo el cupo ({pct(ECONOMY.loanMaxRatio)} del ingreso anual de la división, contando lo que falta devolver).</Empty>
         ) : (
           <>
             <p className="text-xs tabular-nums text-mute">
-              Cupo disponible: {fmtExact(max)}. Plazo {ECONOMY.loanWeeks} semanas, cuota fija.
+              {share === 1 ? 'Todo el cupo disponible' : `Cupo disponible: ${fmtExact(max)}`}. Plazo {ECONOMY.loanWeeks} semanas, cuota fija.
             </p>
             <div role="group" aria-label="Monto del préstamo" className="mt-2 grid grid-cols-4 gap-1">
               {SHARES.map((s) => (
@@ -111,87 +153,22 @@ export function LoansCard({ game, act, say }: { game: Game; act: Act; say: Say }
                   type="button"
                   aria-pressed={share === s}
                   onClick={() => setShare(s)}
-                  className={`min-h-[44px] min-w-0 rounded-lg px-1 text-xs font-semibold tabular-nums ${share === s ? 'bg-info text-bg' : 'bg-line text-ink'}`}
+                  className={`min-h-[44px] min-w-0 rounded-xl px-1 text-xs font-semibold tabular-nums ${share === s ? 'bg-raised text-ink shadow-[inset_0_0_0_1.5px_var(--color-accent)]' : 'border border-line bg-bg/60 text-mute active:bg-raised'}`}
                 >
                   {s === 1 ? 'Máximo' : pct(s)}
                 </button>
               ))}
             </div>
             {quote && (
-              <div className="mt-2 rounded-lg bg-bg/60 px-2 py-1">
+              <div className="mt-2 rounded-xl border border-line/60 bg-bg/50 px-2.5 py-1">
                 <Line label="Entra en caja" value={`+${fmtExact(quote.principal)}`} tone="good" />
-                <Line label={`Cuota durante ${num(quote.weeksLeft)} semanas`} value={`−${fmtExactWeekly(quote.weekly)}`} tone="bad" />
+                <Line label={`Cuota (${num(quote.weeksLeft)} sem.)`} value={`−${fmtExactWeekly(quote.weekly)}`} tone="bad" />
                 <Line label="Total a devolver" value={fmtExact(quote.weekly * quote.weeksLeft)} strong />
               </div>
             )}
-            <div className="mt-2">
-              <Btn tone="primary" full disabled={!quote} onClick={() => setConfirm(true)}>
-                Pedir {quote ? fmtExact(quote.principal) : ''}
-              </Btn>
-            </div>
           </>
         )}
       </Card>
-
-      <Sheet open={confirm && quote !== null} onClose={() => setConfirm(false)} title="Préstamo bancario">
-        {quote && (
-          <>
-            <div className="grid grid-cols-2 gap-1.5">
-              <Stat label="Entra en caja" value={fmtExact(quote.principal)} tone="good" />
-              <Stat label="Cuota semanal" value={fmtExact(quote.weekly)} tone="bad" sub={`${num(quote.weeksLeft)} semanas`} />
-              <Stat label="Total a devolver" value={fmtExact(quote.weekly * quote.weeksLeft)} />
-              <Stat label="Caja después" value={fmtExact(club.balance + quote.principal)} />
-            </div>
-            <p className="mt-2 text-xs text-mute">
-              La cuota se descuenta cada semana durante {Math.round(quote.weeksLeft / CALENDAR.weeks)} temporadas, también en el receso.
-            </p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <Btn tone="ghost" onClick={() => setConfirm(false)}>
-                Cancelar
-              </Btn>
-              <Btn
-                tone="primary"
-                onClick={() => {
-                  setConfirm(false);
-                  say(act((g) => takeLoan(g, amount).message));
-                }}
-              >
-                Confirmar
-              </Btn>
-            </div>
-          </>
-        )}
-      </Sheet>
-    </>
-  );
-}
-
-export function ContractsSection({ game, act, say }: { game: Game; act: Act; say: Say }) {
-  const club = userClub(game);
-  const pending = game.decisions.filter((d) => d.kind === 'sponsor' || d.kind === 'naming');
-  const t = TIERS[club.tier];
-  const namingFrom = ([6, 5, 4, 3, 2, 1] as const).find((x) => TIERS[x].namingEnabled) ?? 4;
-  const loansFrom = ([6, 5, 4, 3, 2, 1] as const).find((x) => TIERS[x].bankLoans) ?? 4;
-  return (
-    <>
-      {pending.map((d) => (
-        <DecisionCard key={d.id} game={game} d={d} act={act} say={say} />
-      ))}
-      <ContractCard title="Sponsor principal" c={club.sponsor} empty="Sin sponsor principal: la oferta llega en la pretemporada." />
-      {t.namingEnabled ? (
-        <ContractCard title="Naming del estadio" c={club.naming} empty="Sin naming: las ofertas llegan en la pretemporada." />
-      ) : (
-        <Card title="Naming del estadio">
-          <Empty>Se habilita desde la {TIERS[namingFrom].name} ({TIERS[namingFrom].code}).</Empty>
-        </Card>
-      )}
-      {t.bankLoans ? (
-        <LoansCard game={game} act={act} say={say} />
-      ) : (
-        <Card title="Préstamo bancario">
-          <Empty>Los bancos prestan desde la {TIERS[loansFrom].name} ({TIERS[loansFrom].code}).</Empty>
-        </Card>
-      )}
-    </>
+    </Screen>
   );
 }

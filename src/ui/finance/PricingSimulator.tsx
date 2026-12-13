@@ -6,6 +6,7 @@
 import { useId, useState } from 'react';
 import { CALENDAR, ECONOMY, TIERS, confirmPricing, getFanCapBreakdown, getPricingSimulation, setPricing, userClub, type FanMood, type Game } from '../../engine';
 import { Btn, Pill, Screen, Stat, type Act, type Say } from '../kit';
+import { HeroFigure, useEntered } from './Bars';
 import { fmtExact, fmtPrice, num, pct, signedMoney } from './format';
 
 const P_STEP = 0.05;
@@ -56,18 +57,18 @@ function Slider({
   return (
     <div className="min-w-0">
       <div className="flex items-baseline justify-between gap-2">
-        <label htmlFor={id} className="truncate text-sm text-mute">
+        <label htmlFor={id} className="label truncate">
           {label}
         </label>
-        <span className="shrink-0 font-display text-lg font-bold tabular-nums">{display}</span>
+        <span className={`shrink-0 font-display text-xl font-bold leading-none tabular-nums ${disabled ? 'text-mute' : 'text-ink'}`}>{display}</span>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="mt-0.5 flex items-center gap-2">
         <button
           type="button"
           aria-label={`Bajar ${label.toLowerCase()}`}
           disabled={disabled || value <= min + 1e-9}
           onClick={() => set(value - step)}
-          className="min-h-[44px] min-w-[44px] rounded-lg bg-line text-lg font-bold disabled:opacity-40"
+          className="min-h-[44px] min-w-[44px] rounded-xl border border-line bg-raised text-lg font-bold text-ink active:bg-line disabled:opacity-35"
         >
           −
         </button>
@@ -81,14 +82,14 @@ function Slider({
           disabled={disabled}
           aria-valuetext={valueText}
           onChange={(e) => set(Number(e.target.value))}
-          className="h-11 min-w-0 flex-1 cursor-pointer accent-ok disabled:cursor-not-allowed disabled:opacity-40"
+          className="h-11 min-w-0 flex-1 cursor-pointer accent-accent disabled:cursor-not-allowed disabled:opacity-35"
         />
         <button
           type="button"
           aria-label={`Subir ${label.toLowerCase()}`}
           disabled={disabled || value >= max - 1e-9}
           onClick={() => set(value + step)}
-          className="min-h-[44px] min-w-[44px] rounded-lg bg-line text-lg font-bold disabled:opacity-40"
+          className="min-h-[44px] min-w-[44px] rounded-xl border border-line bg-raised text-lg font-bold text-ink active:bg-line disabled:opacity-35"
         >
           +
         </button>
@@ -98,13 +99,14 @@ function Slider({
   );
 }
 
-/** Barra compacta de la hinchada contra su techo (getFanCapBreakdown). */
+/** Barra compacta de la hinchada contra su techo (getFanCapBreakdown); crece al entrar. */
 export function FanCeilingBar({ game }: { game: Game }) {
   const b = getFanCapBreakdown(game);
+  const on = useEntered();
   const top = Math.max(b.ceiling, b.fanbase, 1);
   return (
     <div
-      className="min-w-0 rounded-lg bg-card px-2.5 py-2"
+      className="surface min-w-0 rounded-2xl px-3 py-2.5"
       role="meter"
       aria-label="Hinchada sobre el techo"
       aria-valuemin={0}
@@ -112,17 +114,23 @@ export function FanCeilingBar({ game }: { game: Game }) {
       aria-valuenow={Math.round(b.fanbase)}
       aria-valuetext={`${num(b.fanbase)} hinchas de un techo de ${num(b.ceiling)}`}
     >
-      <div className="flex items-baseline justify-between gap-2 text-xs">
-        <span className="font-semibold uppercase tracking-wider text-mute">Techo de hinchada</span>
+      <div className="flex items-center justify-between gap-2">
+        <span className="label truncate">Techo de hinchada</span>
         <Pill tone={b.gap > 0 ? 'good' : b.gap < 0 ? 'warn' : 'neutral'}>{b.gap > 0 ? 'Puede crecer' : b.gap < 0 ? 'Sobre el techo' : 'En el techo'}</Pill>
       </div>
-      <div className="relative mt-1.5 h-2.5 overflow-hidden rounded-md bg-bg">
-        <div className="absolute inset-y-0 left-0 rounded-r bg-info" style={{ width: `${(b.fanbase / top) * 100}%` }} />
-        <div className="absolute inset-y-0 w-0.5 bg-ink" style={{ left: `calc(${(b.ceiling / top) * 100}% - 2px)` }} />
+      <div className="relative mt-2 h-2.5">
+        <div className="absolute inset-0 overflow-hidden rounded-full bg-bg">
+          <div className="absolute inset-y-0 left-0 rounded-full bg-info transition-[width] duration-300 ease-out-soft" style={{ width: on ? `${(b.fanbase / top) * 100}%` : 0 }} />
+        </div>
+        <div className="absolute -inset-y-1 w-0.5 rounded-full bg-ink" style={{ left: `calc(${(b.ceiling / top) * 100}% - 2px)` }} />
       </div>
-      <div className="mt-1 flex justify-between text-[11px] tabular-nums text-mute">
-        <span>Hinchada {num(b.fanbase)}</span>
-        <span>Techo {num(b.ceiling)}</span>
+      <div className="mt-1.5 flex justify-between text-[11px] tabular-nums text-mute">
+        <span>
+          Hinchada <span className="font-semibold text-ink">{num(b.fanbase)}</span>
+        </span>
+        <span>
+          Techo <span className="font-semibold text-ink">{num(b.ceiling)}</span>
+        </span>
       </div>
     </div>
   );
@@ -204,7 +212,21 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
         </div>
       }
     >
-      <div className="space-y-2.5">
+      <div className="space-y-2">
+        <section className="surface animate-enter-up rounded-2xl p-3.5">
+          <HeroFigure
+            label="Recaudación prevista"
+            value={fmtExact(sim.seasonProjection)}
+            sub={
+              <>
+                <span className="font-semibold text-ink">{fmtExact(sim.gatePerMatch + sim.hospitalityPerMatch)}</span> por partido de local (entradas y palcos)
+              </>
+            }
+          />
+          {changed && (
+            <div className={`mt-1 animate-enter text-xs font-semibold tabular-nums ${delta >= 0 ? 'text-ok' : 'text-bad'}`}>{`${signedMoney(delta)} frente a los precios actuales`}</div>
+          )}
+        </section>
         <Slider
           label="Entrada"
           value={p}
@@ -234,22 +256,15 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
                 : 'Se define solo en la semana 1, antes de vender.'
           }
         />
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs text-mute">Demanda</span>
-          <Pill tone={demand.tone}>{demand.label}</Pill>
-          <span className="ml-1 text-xs text-mute">Hinchada</span>
-          <Pill tone={MOOD_TONE[sim.fanMood]}>{sim.fanMood}</Pill>
-        </div>
         <div className="grid grid-cols-2 gap-1.5">
           <Stat label={sold ? 'Abonados' : 'Abonados previstos'} value={num(sim.seasonTicketHolders)} sub={sold ? 'ya vendidos' : `caja ${fmtExact(sim.seasonTicketCash)}`} />
           <Stat label="Asistencia" value={num(sim.attendance)} sub={`${pct(sim.occupancy)} de ${num(club.stadium.capacity)}`} />
-          <Stat label="Taquilla/partido" value={fmtExact(sim.gatePerMatch + sim.hospitalityPerMatch)} sub="entradas + palcos" />
-          <Stat
-            label="Temporada"
-            value={fmtExact(sim.seasonProjection)}
-            sub={changed ? `${signedMoney(delta)} vs. actual` : 'abonos + local'}
-            tone={changed ? (delta >= 0 ? 'good' : 'bad') : undefined}
-          />
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="label">Demanda</span>
+          <Pill tone={demand.tone}>{demand.label}</Pill>
+          <span className="label ml-2">Hinchada</span>
+          <Pill tone={MOOD_TONE[sim.fanMood]}>{sim.fanMood}</Pill>
         </div>
         <FanCeilingBar game={game} />
       </div>
