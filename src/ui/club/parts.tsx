@@ -28,7 +28,7 @@ export function KV({ label, value, tone, strong }: { label: ReactNode; value: Re
 export function SubTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div className="mb-1 mt-3 flex min-h-[20px] items-center justify-between gap-2">
-      <h3 className="truncate text-[11px] font-semibold uppercase tracking-wider text-mute">{children}</h3>
+      <h3 className="label truncate">{children}</h3>
       {right}
     </div>
   );
@@ -37,7 +37,7 @@ export function SubTitle({ children, right }: { children: ReactNode; right?: Rea
 /** Insignia cualitativa de impacto humano (DT, hinchas, plantel): sin números. */
 export function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
   const bg: Record<Tone, string> = { good: 'bg-ok/15', bad: 'bg-bad/15', warn: 'bg-warn/15', info: 'bg-info/15' };
-  return <span className={`inline-flex items-center rounded-md px-2 py-1 text-xs font-semibold ${bg[tone]} ${TONE_TEXT[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${bg[tone]} ${TONE_TEXT[tone]}`}>{children}</span>;
 }
 
 /** Caja antes → después de un gasto, con aviso si queda debajo del tope de deuda (alerta de administración). */

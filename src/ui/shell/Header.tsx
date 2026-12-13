@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { CALENDAR, TIERS, approvalBand, fmtMoney, positionOf, standings, userClub, type ApprovalBandName, type Game } from '../../engine';
 import { HEADER_H, tint } from '../kit';
+import { Crest } from '../Crest';
 
 /** Color del punto de aprobación por banda (semáforos de la paleta). */
 const BAND_DOT: Record<ApprovalBandName, string> = {
@@ -19,14 +20,14 @@ function GearIcon() {
   );
 }
 
-const ICON_BTN = 'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-mute active:bg-white/10';
+const ICON_BTN = 'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-mute active:bg-white/10 active:text-ink';
 
-/** Una celda de la barra: valor arriba, rótulo abajo. */
-function Cell({ children, sub, subClass = 'text-mute', label, tight }: { children: ReactNode; sub: string; subClass?: string; label: string; tight?: boolean }) {
+/** Una celda de la barra: valor arriba (protagonista), rótulo abajo en tono bajo. */
+function Cell({ children, sub, subClass = 'text-mute', label, tight, lead }: { children: ReactNode; sub: string; subClass?: string; label: string; tight?: boolean; lead?: boolean }) {
   return (
-    <div role="group" aria-label={label} className="flex min-w-0 flex-1 flex-col justify-center">
-      <div className="truncate font-display text-[15px] font-bold leading-tight tabular-nums">{children}</div>
-      <div className={`truncate text-[10px] font-semibold uppercase leading-tight tabular-nums ${tight ? 'tracking-normal' : 'tracking-wide'} ${subClass}`}>{sub}</div>
+    <div role="group" aria-label={label} className={`flex min-w-0 flex-1 flex-col justify-center ${lead ? '' : 'border-l border-white/[0.07] pl-2'}`}>
+      <div className="truncate font-display text-[17px] font-bold leading-[1.05] tracking-wide tabular-nums">{children}</div>
+      <div className={`truncate text-[9.5px] font-semibold uppercase leading-tight tabular-nums ${tight ? 'tracking-normal' : 'tracking-[0.1em]'} ${subClass}`}>{sub}</div>
     </div>
   );
 }
@@ -47,11 +48,14 @@ export function Header({ game, onSettings }: { game: Game; onSettings: () => voi
 
   return (
     <header
-      className="z-30 shrink-0 pt-[env(safe-area-inset-top)] text-ink shadow-[0_1px_0_#253040]"
-      style={{ backgroundColor: '#0A0E14', backgroundImage: `linear-gradient(180deg, ${tint(club.primary, 0.2)}, ${tint(club.primary, 0.15)})` }}
+      className="z-30 shrink-0 bg-bg pt-[env(safe-area-inset-top)] text-ink"
+      style={{ backgroundImage: `linear-gradient(180deg, ${tint(club.primary, 0.22)}, ${tint(club.primary, 0.08)})` }}
     >
-      <div className="flex items-center gap-1.5 pl-3 pr-1" style={{ height: HEADER_H }}>
-        <Cell label={`${tier.name}, puesto ${pos}, semana ${game.week} de ${CALENDAR.weeks}`} sub={`Sem ${game.week}/${CALENDAR.weeks}`}>
+      <div className="relative flex items-center gap-2 pl-2.5 pr-1" style={{ height: HEADER_H }}>
+        <span className="shrink-0 drop-shadow-md">
+          <Crest crest={club.crest} size={28} />
+        </span>
+        <Cell lead label={`${tier.name}, puesto ${pos}, semana ${game.week} de ${CALENDAR.weeks}`} sub={`Sem ${game.week}/${CALENDAR.weeks}`}>
           {tier.code} · {pos}
         </Cell>
         <Cell
@@ -71,6 +75,12 @@ export function Header({ game, onSettings }: { game: Game; onSettings: () => voi
         <button type="button" className={ICON_BTN} onClick={onSettings} aria-label="Ajustes">
           <GearIcon />
         </button>
+        {/* Filete con los colores del club: firma de transmisión deportiva. */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-px"
+          style={{ backgroundImage: `linear-gradient(90deg, ${tint(club.primary, 0.9)}, ${tint(club.secondary, 0.5)} 45%, var(--color-line) 80%)` }}
+        />
       </div>
     </header>
   );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { TIERS, userClub } from '../../engine';
-import { JumpTile, type TabProps } from '../kit';
+import { JumpTile, tint, type TabProps } from '../kit';
 import { NextMatch } from '../club/NextMatch';
 import { ManagerScreen, managerSummary } from '../club/ManagerCard';
 import { WorksScreen, stadiumLevel, worksSummary } from '../club/StadiumCard';
@@ -9,8 +9,9 @@ import { flowItems } from '../decisions/flow';
 import { Crest } from '../Crest';
 
 /**
- * Pestaña Club (centro de mando, 0 scroll): escenario del estadio con nombre y división, próximo partido compacto y
- * grilla 2×2 de saltos (DT, Estadio y obras, Pendientes, Noticias).
+ * Pestaña Club (centro de mando, 0 scroll): escenario del estadio de noche con el nombre del club, próximo partido
+ * como cartel de transmisión y grilla 2×2 de saltos (DT, Estadio y obras, Pendientes, Noticias). El escenario
+ * absorbe el alto que sobra, así la pantalla queda llena en cualquier celular sin desplazarse.
  */
 export function ClubTab({ game, act, say, openFlow, openNews, unread }: TabProps) {
   const club = userClub(game);
@@ -21,38 +22,63 @@ export function ClubTab({ game, act, say, openFlow, openNews, unread }: TabProps
   const urgent = pending.filter((p) => p.weeksLeft !== null && p.weeksLeft <= 1).length;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 tabular-nums">
-      <div className="relative shrink-0 overflow-hidden rounded-xl">
-        <StadiumVisual level={stadiumLevel(club)} primary={club.primary} className="h-[104px]" />
-        <div className="absolute inset-x-0 bottom-0 flex min-w-0 items-center gap-2 bg-gradient-to-t from-bg/95 to-transparent px-2.5 pb-1.5 pt-5">
-          <Crest crest={club.crest} size={28} />
-          <div className="min-w-0">
-            <div className="truncate font-display text-lg font-bold leading-tight text-ink">{club.name}</div>
-            <div className="truncate text-[11px] font-semibold uppercase tracking-wider text-mute">
+      <section aria-label={`${club.name}, estadio`} className="surface relative min-h-[120px] max-h-[240px] flex-1 animate-enter overflow-hidden rounded-2xl">
+        <StadiumVisual level={stadiumLevel(club)} primary={club.primary} fit="slice" framed={false} pad={28} className="absolute inset-0 h-full" />
+        {/* Viñeta: oscurece los bordes y deja el césped iluminado en el centro. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-70"
+          style={{ backgroundImage: 'radial-gradient(120% 90% at 50% 35%, transparent 45%, var(--color-bg) 100%)' }}
+        />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-bg/95 via-bg/60 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 flex min-w-0 items-end gap-3 px-3.5 pb-3">
+          <span className="shrink-0 animate-pop drop-shadow-lg">
+            <Crest crest={club.crest} size={44} />
+          </span>
+          <div className="min-w-0 pb-0.5">
+            <div className="truncate font-display text-[26px] font-bold uppercase leading-none tracking-wide text-ink">{club.name}</div>
+            <div className="mt-1 truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-mute">
               N{club.tier} · {TIERS[club.tier].name}
             </div>
           </div>
         </div>
-      </div>
+        {/* Filete con los colores del club al pie del escenario. */}
+        <span
+          aria-hidden
+          className="absolute inset-x-0 bottom-0 h-[3px]"
+          style={{ backgroundImage: `linear-gradient(90deg, ${club.primary}, ${tint(club.secondary, 0.85)} 50%, transparent)` }}
+        />
+      </section>
       <NextMatch game={game} />
-      <div className="grid shrink-0 grid-cols-2 gap-2">
-        <JumpTile title="Director técnico" value={dt.name} sub={dt.sub} tone={dt.tone} onClick={() => setScreen('dt')} />
-        <JumpTile title="Estadio y obras" value={works.value} sub={works.sub} tone={works.tone} onClick={() => setScreen('works')} />
-        <JumpTile
-          title="Pendientes"
-          value={pending.length > 0 ? `${pending.length} por resolver` : 'Al día'}
-          sub={pending.length > 0 ? (urgent > 0 ? `${urgent} vence${urgent === 1 ? '' : 'n'} esta semana` : 'Resolver uno por uno') : 'Nada que decidir'}
-          tone={pending.length > 0 ? (urgent > 0 ? 'bad' : 'warn') : 'good'}
-          badge={pending.length}
-          onClick={openFlow}
-          disabled={pending.length === 0}
-        />
-        <JumpTile
-          title="Noticias"
-          value={unread > 0 ? `${unread} sin leer` : 'Al día'}
-          sub={game.news.length > 0 ? 'Último resultado y avisos' : 'Sin noticias'}
-          badge={unread}
-          onClick={openNews}
-        />
+      {/* Cada salto va envuelto: la animación escalonada no pisa la opacidad del botón deshabilitado. */}
+      <div className="stagger grid shrink-0 grid-cols-2 gap-2 [&>div]:grid">
+        <div>
+          <JumpTile title="Director técnico" value={dt.name} sub={dt.sub} tone={dt.tone} onClick={() => setScreen('dt')} />
+        </div>
+        <div>
+          <JumpTile title="Estadio y obras" value={works.value} sub={works.sub} tone={works.tone} onClick={() => setScreen('works')} />
+        </div>
+        <div>
+          <JumpTile
+            title="Pendientes"
+            value={pending.length > 0 ? `${pending.length} por resolver` : 'Al día'}
+            sub={pending.length > 0 ? (urgent > 0 ? `${urgent} vence${urgent === 1 ? '' : 'n'} esta semana` : 'Resolver uno por uno') : 'Nada que decidir'}
+            tone={pending.length > 0 ? (urgent > 0 ? 'bad' : 'warn') : 'good'}
+            badge={pending.length}
+            onClick={openFlow}
+            disabled={pending.length === 0}
+          />
+        </div>
+        <div>
+          <JumpTile
+            title="Noticias"
+            value={unread > 0 ? `${unread} sin leer` : 'Al día'}
+            sub={game.news.length > 0 ? 'Resultados y avisos' : 'Sin noticias'}
+            tone={unread > 0 ? 'info' : undefined}
+            badge={unread}
+            onClick={openNews}
+          />
+        </div>
       </div>
       {screen === 'dt' && <ManagerScreen game={game} act={act} say={say} onBack={() => setScreen(null)} />}
       {screen === 'works' && <WorksScreen game={game} act={act} say={say} onBack={() => setScreen(null)} />}

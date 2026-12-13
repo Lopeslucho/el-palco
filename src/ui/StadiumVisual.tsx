@@ -47,17 +47,26 @@ const CY = 60;
 const GRASS = { x: 110, y: 28, w: 100, h: 64 };
 const LINES = { x: 115, y: 33, w: 90, h: 54 };
 
+/** Paleta "Estadio de noche": cemento azul pizarra, entorno azul noche y focos de luz fría. */
 const C = {
   line: '#F3F6FA',
   muted: '#95A3B5',
-  stand: '#3A3A3C',
-  standLight: '#48484A',
-  edge: '#636366',
+  stand: '#253246',
+  standLight: '#324159',
+  edge: '#5D6B7E',
   dark: '#0A0E14',
-  wall: '#253040',
-  tree: '#1E3A2A',
-  treeHi: '#285038',
-  lot: '#222225',
+  wall: '#2E3B50',
+  tree: '#10292A',
+  treeHi: '#173A37',
+  lot: '#121A25',
+  lotLine: '#26324A',
+  corner: '#1D2738',
+  ring: '#111925',
+  plaza: '#0F1622',
+  path: '#2A3340',
+  flood: '#E6F0FF',
+  groundGrass: '#0C1619',
+  groundCity: '#0B111A',
 };
 
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -83,15 +92,15 @@ function range(from: number, to: number, step: number): number[] {
 /* ------------------------------------------------------------------ */
 function Pitch({ worn }: { worn: boolean }) {
   const stripes = range(0, 9, 1);
-  const a = worn ? '#2D6A3E' : '#1F6E45';
-  const b = worn ? '#33703F' : '#237A4D';
+  const a = worn ? '#2A5E3E' : '#1A6644';
+  const b = worn ? '#2F6542' : '#1F7550';
   return (
     <g>
       {stripes.map((i) => (
         <rect key={i} x={GRASS.x + i * 10} y={GRASS.y} width={10} height={GRASS.h} fill={i % 2 === 0 ? a : b} />
       ))}
       {worn && (
-        <g fill="#8A7650" fillOpacity={0.4}>
+        <g fill="#7D6E52" fillOpacity={0.35}>
           <ellipse cx={121} cy={CY} rx={5} ry={7} />
           <ellipse cx={199} cy={CY} rx={5} ry={7} />
           <ellipse cx={CX} cy={CY} rx={6} ry={4} />
@@ -188,7 +197,7 @@ function Stand({ box, side, tint, base = C.stand }: { box: Box; side: 'top' | 'b
           horizontal ? <line key={v} x1={box.x + 1} y1={v} x2={box.x + box.w - 1} y2={v} /> : <line key={v} x1={v} y1={box.y + 1} x2={v} y2={box.y + box.h - 1} />,
         )}
       </g>
-      <g stroke="#121821" strokeWidth={1.4}>
+      <g stroke={C.ring} strokeWidth={1.4}>
         {aisles.map((v) =>
           horizontal ? <line key={v} x1={v} y1={box.y} x2={v} y2={box.y + box.h} /> : <line key={v} x1={box.x} y1={v} x2={box.x + box.w} y2={v} />,
         )}
@@ -202,9 +211,9 @@ function Stand({ box, side, tint, base = C.stand }: { box: Box; side: 'top' | 'b
 function LightTower({ x, y, glow }: { x: number; y: number; glow: string }) {
   return (
     <g>
-      <circle cx={x} cy={y} r={18} fill={`url(#${glow})`} />
+      <circle cx={x} cy={y} r={20} fill={`url(#${glow})`} />
       <rect x={x - 1.6} y={y - 1.6} width={3.2} height={3.2} fill={C.muted} />
-      <rect x={x - 1} y={y - 1} width={2} height={2} fill="#FFF7D6" />
+      <rect x={x - 1} y={y - 1} width={2} height={2} fill={C.flood} />
     </g>
   );
 }
@@ -212,11 +221,11 @@ function LightTower({ x, y, glow }: { x: number; y: number; glow: string }) {
 function Parking({ box, cars }: { box: Box; cars: boolean }) {
   const depth = box.w * 0.32;
   const stalls = range(box.y + 2, box.y + box.h - 6, 6);
-  const palette = ['#52525B', '#95A3B5', '#71717A', '#60A5FA', '#3F3F46', '#95A3B5'];
+  const palette = ['#3B475B', '#95A3B5', '#56637A', '#60A5FA', '#2E3949', '#C9D3E0'];
   return (
     <g>
       <rect x={box.x} y={box.y} width={box.w} height={box.h} rx={2} fill={C.lot} />
-      <g stroke={C.stand} strokeWidth={0.6}>
+      <g stroke={C.lotLine} strokeWidth={0.6}>
         {stalls.map((y) => (
           <g key={y}>
             <line x1={box.x} y1={y} x2={box.x + depth} y2={y} />
@@ -245,7 +254,7 @@ function Surroundings({ level, tint }: { level: StadiumLevel; tint: string }) {
   if (level === 1) {
     return (
       <g>
-        <line x1={90} y1={CY} x2={104} y2={CY} stroke="#5C5140" strokeWidth={2} />
+        <line x1={90} y1={CY} x2={104} y2={CY} stroke={C.path} strokeWidth={2} />
         <Clubhouse x={66} y={CY - 8} tint={tint} />
         <Tree x={24} y={24} r={7} />
         <Tree x={44} y={96} r={8} />
@@ -282,7 +291,7 @@ function Surroundings({ level, tint }: { level: StadiumLevel; tint: string }) {
   if (level === 6) {
     return (
       <g>
-        <rect x={68} y={0} width={184} height={VB_H} fill="#232326" />
+        <rect x={68} y={0} width={184} height={VB_H} fill={C.plaza} />
         <Parking box={{ x: 10, y: 8, w: 50, h: 104 }} cars />
         <Parking box={{ x: 260, y: 8, w: 50, h: 104 }} cars />
       </g>
@@ -307,7 +316,7 @@ function ClosedBowl({ tint }: { tint: string }) {
   return (
     <g>
       {corners.map((b) => (
-        <rect key={`${b.x}-${b.y}`} x={b.x} y={b.y} width={b.w} height={b.h} fill="#2F2F32" />
+        <rect key={`${b.x}-${b.y}`} x={b.x} y={b.y} width={b.w} height={b.h} fill={C.corner} />
       ))}
       <Stand box={{ x: 106, y: 4, w: 108, h: 20 }} side="top" tint={tint} />
       <Stand box={{ x: 106, y: 96, w: 108, h: 20 }} side="bottom" tint={tint} />
@@ -346,7 +355,7 @@ function Arena({ tint, roofClip }: { tint: string; roofClip: string }) {
         ))}
       </g>
       {/* Pasillo entre bandejas y bandeja inferior */}
-      <path d={rrPath(mid, radius(0.5))} fill={C.standLight} stroke="#121821" strokeWidth={1.6} />
+      <path d={rrPath(mid, radius(0.5))} fill={C.standLight} stroke={C.ring} strokeWidth={1.6} />
       <path d={rrPath(mid, radius(0.5))} fill={tint} fillOpacity={0.25} />
       <g fill="none" stroke={C.dark} strokeOpacity={0.4} strokeWidth={0.6}>
         {[0.3, 0.6].map((t) => (
@@ -354,7 +363,7 @@ function Arena({ tint, roofClip }: { tint: string; roofClip: string }) {
         ))}
       </g>
       {/* Anillo de servicio alrededor del césped */}
-      <path d={rrPath(inner, radius(0))} fill="#1E1E21" />
+      <path d={rrPath(inner, radius(0))} fill={C.ring} />
       <Pitch worn={false} />
       {/* Techo */}
       <path d={roofRing} fillRule="evenodd" fill={tint} fillOpacity={0.16} />
@@ -364,7 +373,7 @@ function Arena({ tint, roofClip }: { tint: string; roofClip: string }) {
           <line key={r.deg} x1={CX} y1={CY} x2={r.x} y2={r.y} />
         ))}
       </g>
-      <path d={rrPath(roofInner, 13)} fill="none" stroke="#FFF7D6" strokeOpacity={0.65} strokeWidth={1} />
+      <path d={rrPath(roofInner, 13)} fill="none" stroke={C.flood} strokeOpacity={0.7} strokeWidth={1} />
       <path d={rrPath(outer, radius(1))} fill="none" stroke={C.edge} strokeWidth={1} />
     </g>
   );
@@ -373,13 +382,33 @@ function Arena({ tint, roofClip }: { tint: string; roofClip: string }) {
 /* ------------------------------------------------------------------ */
 /* Componente                                                          */
 /* ------------------------------------------------------------------ */
-export function StadiumVisual({ level, primary, className }: { level: StadiumLevel; primary: string; className?: string }) {
+export function StadiumVisual({
+  level,
+  primary,
+  className,
+  fit = 'meet',
+  framed = true,
+  pad = 0,
+}: {
+  level: StadiumLevel;
+  primary: string;
+  className?: string;
+  /** 'slice' llena el contenedor recortando los bordes (escenario de Club); 'meet' muestra el dibujo entero. */
+  fit?: 'meet' | 'slice';
+  /** Marco redondeado con borde propio; sin marco, el contenedor pone las esquinas. */
+  framed?: boolean;
+  /** Terreno extra arriba y abajo (unidades del viewBox) para escenarios más altos que el dibujo. */
+  pad?: number;
+}) {
   const uid = `st${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const clip = `${uid}-clip`;
   const glow = `${uid}-glow`;
+  const lit = `${uid}-lit`;
   const roofClip = `${uid}-roof`;
   const tint = HEX.test(primary) ? primary : '#60A5FA';
-  const ground = level <= 3 ? '#16201A' : '#18181B';
+  const ground = level <= 3 ? C.groundGrass : C.groundCity;
+  /** Cuanto más grande el estadio, más potentes los focos sobre el césped. */
+  const litOpacity = [0.05, 0.08, 0.1, 0.16, 0.18, 0.14][level - 1] ?? 0.1;
 
   let structure: ReactNode = null;
   if (level === 1) {
@@ -426,27 +455,34 @@ export function StadiumVisual({ level, primary, className }: { level: StadiumLev
 
   return (
     <svg
-      viewBox={`0 0 ${VB_W} ${VB_H}`}
-      preserveAspectRatio="xMidYMid meet"
+      viewBox={`0 ${-pad} ${VB_W} ${VB_H + 2 * pad}`}
+      preserveAspectRatio={fit === 'slice' ? 'xMidYMid slice' : 'xMidYMid meet'}
       role="img"
       aria-label={`Estadio nivel ${level} de 6: ${STADIUM_LEVEL_LABELS[level]}`}
       className={`block w-full ${className ?? 'h-[120px]'}`}
     >
       <defs>
         <clipPath id={clip}>
-          <rect width={VB_W} height={VB_H} rx={10} />
+          <rect y={-pad} width={VB_W} height={VB_H + 2 * pad} rx={framed ? 10 : 0} />
         </clipPath>
         <radialGradient id={glow}>
-          <stop offset="0%" stopColor="#FFF7D6" stopOpacity={0.5} />
-          <stop offset="100%" stopColor="#FFF7D6" stopOpacity={0} />
+          <stop offset="0%" stopColor={C.flood} stopOpacity={0.45} />
+          <stop offset="100%" stopColor={C.flood} stopOpacity={0} />
+        </radialGradient>
+        <radialGradient id={lit}>
+          <stop offset="0%" stopColor={C.flood} stopOpacity={litOpacity} />
+          <stop offset="70%" stopColor={C.flood} stopOpacity={litOpacity * 0.35} />
+          <stop offset="100%" stopColor={C.flood} stopOpacity={0} />
         </radialGradient>
       </defs>
       <g clipPath={`url(#${clip})`}>
-        <rect width={VB_W} height={VB_H} fill={ground} />
+        <rect x={-VB_W} y={-VB_H} width={VB_W * 3} height={VB_H * 3} fill={ground} />
         <Surroundings level={level} tint={tint} />
         {structure}
+        {/* Luz de los focos sobre el césped: la cancha es lo más brillante de la escena nocturna. */}
+        <ellipse cx={CX} cy={CY} rx={92} ry={58} fill={`url(#${lit})`} />
       </g>
-      <rect x={0.5} y={0.5} width={VB_W - 1} height={VB_H - 1} rx={10} fill="none" stroke="#253040" />
+      {framed && <rect x={0.5} y={0.5} width={VB_W - 1} height={VB_H - 1} rx={10} fill="none" stroke={C.wall} />}
     </svg>
   );
 }

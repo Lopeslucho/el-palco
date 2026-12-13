@@ -37,16 +37,16 @@ function ActionButton({
   disabled?: boolean;
 }) {
   const tones = {
-    neutral: 'bg-line text-ink',
-    primary: 'bg-ok text-bg',
-    danger: 'bg-bad text-white',
+    neutral: 'border border-line bg-raised text-ink active:bg-line',
+    primary: 'bg-accent font-bold text-on-accent shadow-lg shadow-accent/20 active:brightness-95',
+    danger: 'bg-bad font-bold text-bg',
   };
   return (
     <button
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`min-h-[44px] w-full rounded-lg px-3 py-1.5 text-sm font-semibold disabled:opacity-40 ${tones[tone]}`}
+      className={`min-h-[44px] w-full rounded-xl px-3 py-1.5 text-sm font-semibold disabled:opacity-40 disabled:shadow-none ${tones[tone]}`}
     >
       {children}
     </button>
@@ -54,7 +54,7 @@ function ActionButton({
 }
 
 const INPUT =
-  'mt-1 min-h-[44px] w-full min-w-0 rounded-lg border border-line bg-bg px-3 text-base text-ink tabular-nums placeholder:text-mute/60 focus:border-info focus:outline-none';
+  'mt-1 min-h-[44px] w-full min-w-0 rounded-xl border border-line bg-bg/70 px-3 text-base text-ink tabular-nums transition-colors placeholder:text-dim focus:border-accent/70 focus:bg-bg focus:outline-none';
 
 export function CloudBackup({ game, onReplace, alwaysOpen = false }: { game: Game; onReplace: (g: Game) => void; alwaysOpen?: boolean }) {
   const ids = useId();
@@ -124,7 +124,7 @@ export function CloudBackup({ game, onReplace, alwaysOpen = false }: { game: Gam
   const locked = busy !== null;
 
   return (
-    <div className={alwaysOpen ? 'min-w-0 pt-1' : 'mt-3 rounded-lg border border-line bg-bg/60'} aria-busy={locked}>
+    <div className={alwaysOpen ? 'min-w-0 pt-1' : 'mt-3 rounded-xl border border-line bg-bg/60'} aria-busy={locked}>
       {!alwaysOpen && (
       <button
         type="button"
@@ -186,7 +186,7 @@ export function CloudBackup({ game, onReplace, alwaysOpen = false }: { game: Gam
           </div>
 
           {pending ? (
-            <div className="space-y-2 rounded-lg border border-warn/50 bg-warn/10 p-2 text-sm tabular-nums">
+            <div className="animate-enter-up space-y-2 rounded-xl border border-warn/40 bg-warn/10 p-2.5 text-sm tabular-nums">
               <p className="font-semibold text-warn">¿Reemplazar la partida actual por la del gist?</p>
               <p className="text-ink">
                 <span className="text-mute">Actual: </span>
@@ -218,7 +218,7 @@ export function CloudBackup({ game, onReplace, alwaysOpen = false }: { game: Gam
           </ActionButton>
 
           {status && (
-            <p role={status.tone === 'error' ? 'alert' : 'status'} className={`rounded-lg border px-2 py-1.5 text-sm tabular-nums ${TONES[status.tone]}`}>
+            <p role={status.tone === 'error' ? 'alert' : 'status'} className={`animate-enter-up rounded-xl border px-2.5 py-2 text-sm tabular-nums ${TONES[status.tone]}`}>
               {status.text}
             </p>
           )}

@@ -61,7 +61,7 @@ function Emblem({ kind, color }: { kind: CrestData['emblem']; color: string }) {
       return (
         <g>
           <circle cx={50} cy={28} r={11} fill={color} />
-          <polygon points="50,22 55,26 53,32 47,32 45,26" fill={color === "#0A0E14" ? "#F5F5F5" : "#0A0E14"} />
+          <polygon points="50,22 55,26 53,32 47,32 45,26" fill={color === '#0A0E14' ? '#F5F5F5' : '#0A0E14'} />
         </g>
       );
     case 'corona':
@@ -111,7 +111,7 @@ export function Crest({ crest, size = 48 }: { crest: CrestData; size?: number })
         x={50}
         y={hasEmblem ? 72 : 62}
         textAnchor="middle"
-        fontFamily="'Barlow Condensed', system-ui, sans-serif"
+        fontFamily="'Saira Condensed', 'Barlow Condensed', system-ui, sans-serif"
         fontWeight={700}
         fontSize={crest.initials.length > 2 ? 24 : 30}
         fill={ink}

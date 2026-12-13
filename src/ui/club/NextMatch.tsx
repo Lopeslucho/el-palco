@@ -2,7 +2,7 @@ import { CALENDAR, CONTINENTAL, continentalRoundAt, standings, teamOvr, userClub
 import { clubLabel } from '../clubLabel';
 import { ClassicTag } from '../soulTags';
 import { Crest } from '../Crest';
-import { Pill, weekLabel } from '../kit';
+import { Pill, tint, weekLabel } from '../kit';
 import { fmtDec } from './parts';
 
 interface Fixture {
@@ -45,7 +45,24 @@ function nextFixture(game: Game): Fixture | null {
   return null;
 }
 
-/** Próximo partido compacto: escudo, condición, OVR contra OVR y etiqueta de clásico (la velocidad del vivo está en Ajustes). */
+/** Un lado del cartel: escudo, nombre corto y OVR (el más alto de los dos resalta). */
+function Side({ club, ovr, ahead, mine }: { club: Club; ovr: number; ahead: boolean; mine: boolean }) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
+      <span className="drop-shadow-md">
+        <Crest crest={club.crest} size={38} />
+      </span>
+      <span className={`line-clamp-2 max-w-full font-display text-[16px] font-bold uppercase leading-[0.95] tracking-wide [overflow-wrap:anywhere] ${mine ? 'text-ink' : 'text-ink/90'}`}>
+        {clubLabel(club)}
+      </span>
+      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-mute tabular-nums">
+        OVR <span className={ahead ? 'text-ink' : 'text-mute'}>{fmtDec(ovr)}</span>
+      </span>
+    </div>
+  );
+}
+
+/** Próximo partido como cartel de transmisión: local a la izquierda, OVR contra OVR, CLÁSICO y cuándo se juega. */
 export function NextMatch({ game }: { game: Game }) {
   const club = userClub(game);
   const fx = nextFixture(game);
@@ -55,32 +72,41 @@ export function NextMatch({ game }: { game: Game }) {
   const cr = continentalRoundAt(game.week);
   if (cr >= 0 && game.continentalCup?.alive.includes(game.userId)) extras.push(`Continental · ${CONTINENTAL.rounds[cr]}`);
   const when = fx ? (fx.weeksAway === 0 ? 'al continuar' : `en ${fx.weeksAway} sem.`) : '';
+  const home = fx ? (fx.venue === 'Visitante' ? fx.rival : club) : null;
+  const away = fx ? (fx.venue === 'Visitante' ? club : fx.rival) : null;
+  const ovrMe = teamOvr(club);
+  const ovrRival = fx ? teamOvr(fx.rival) : 0;
+  const ovrOf = (c: Club) => (c.id === club.id ? ovrMe : ovrRival);
   return (
-    <section className="min-w-0 rounded-xl border border-line bg-card p-2.5">
+    <section
+      aria-label="Próximo partido"
+      className="surface min-w-0 shrink-0 animate-enter-up rounded-2xl px-3 pb-2.5 pt-2.5"
+      style={
+        home && away
+          ? { backgroundImage: `linear-gradient(90deg, ${tint(home.primary, 0.16)}, transparent 38%, transparent 62%, ${tint(away.primary, 0.16)})` }
+          : undefined
+      }
+    >
       <div className="mb-1.5 flex min-w-0 items-center justify-between gap-2">
-        <h2 className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wider text-mute">
-          {fx ? `${fx.label} · ${fx.venue}` : 'Próximo partido'}
-        </h2>
-        {fx && <Pill tone="info">{when}</Pill>}
+        <h2 className="label min-w-0 truncate">{fx ? `${fx.label} · ${fx.venue}` : 'Próximo partido'}</h2>
+        {fx && <Pill tone={fx.weeksAway === 0 ? 'info' : 'neutral'}>{when}</Pill>}
       </div>
-      {fx ? (
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Crest crest={fx.rival.crest} size={40} />
-          <div className="min-w-0 flex-1">
-            <div className="truncate font-display text-lg font-bold leading-tight text-ink">{clubLabel(fx.rival)}</div>
-            <div className="flex min-w-0 items-center gap-1.5 text-xs tabular-nums text-mute">
-              <span className="shrink-0">
-                OVR <span className="font-semibold text-ink">{fmtDec(teamOvr(club))}</span> vs{' '}
-                <span className="font-semibold text-ink">{fmtDec(teamOvr(fx.rival))}</span>
-              </span>
+      {fx && home && away ? (
+        <div className="flex min-w-0 items-center gap-1">
+          <Side club={home} ovr={ovrOf(home)} ahead={ovrOf(home) >= ovrOf(away)} mine={home.id === club.id} />
+          <div className="flex w-[76px] shrink-0 flex-col items-center gap-1.5">
+            <span className="font-display text-[22px] font-extrabold italic leading-none tracking-wider text-dim">VS</span>
+            {/* CLÁSICO HISTÓRICO entra en dos renglones bajo el VS. */}
+            <div className="max-w-full text-center empty:hidden [&>span]:py-1 [&>span]:leading-tight">
               <ClassicTag game={game} rivalId={fx.rival.id} />
             </div>
           </div>
+          <Side club={away} ovr={ovrOf(away)} ahead={ovrOf(away) >= ovrOf(home)} mine={away.id === club.id} />
         </div>
       ) : (
         <p className="min-w-0 truncate text-sm text-mute">{extras.length > 0 ? 'Esta semana no hay liga.' : `Sin liga por ahora (${weekLabel(game.week)}).`}</p>
       )}
-      {extras.length > 0 && <p className="mt-1 truncate text-xs text-info">También esta semana: {extras.join(' · ')} (rival por sorteo)</p>}
+      {extras.length > 0 && <p className="mt-1.5 truncate text-center text-xs font-semibold text-info">También esta semana: {extras.join(' · ')} (rival por sorteo)</p>}
     </section>
   );
 }

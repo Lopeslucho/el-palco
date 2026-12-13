@@ -18,6 +18,7 @@ import {
   type Game,
 } from '../../engine';
 import { Pill, Screen, type Act, type Say } from '../kit';
+import { NextIcon, PrimaryAction } from '../shell/PrimaryAction';
 import { fmtExact, fmtPrice, num, pct } from '../finance/format';
 import { MOOD_TONE, TaquillaScreen, demandLabel, mult } from '../finance/PricingSimulator';
 import { BID_TONE, BidSummary, Figure, PROPOSAL_TONE, PlayerHead, ProposalSummary, proposalLabel } from '../market/MarketDecisions';
@@ -41,29 +42,51 @@ const TITLE: Partial<Record<Decision['kind'], string>> = {
   managerPick: 'Elegí al nuevo DT',
 };
 
-function Panel({ title, sub, children }: { title?: string; sub?: ReactNode; children: ReactNode }) {
+/** Tarjeta central del flujo: rótulo chico, título grande, contexto en tono bajo y el detalle. */
+function Panel({ eyebrow, title, sub, children }: { eyebrow?: string; title?: string; sub?: ReactNode; children?: ReactNode }) {
   return (
-    <section className="min-w-0 rounded-xl border border-line bg-card p-3">
-      {title && <h3 className="font-display text-xl font-bold leading-tight text-ink">{title}</h3>}
-      {sub && <div className="mt-1 line-clamp-6 text-sm leading-snug text-mute">{sub}</div>}
-      <div className={title || sub ? 'mt-2' : ''}>{children}</div>
+    <section className="surface min-w-0 rounded-2xl p-4">
+      {eyebrow && <p className="label mb-1.5">{eyebrow}</p>}
+      {title && <h3 className="font-display text-[26px] font-bold leading-[1.05] text-ink">{title}</h3>}
+      {sub && <div className="mt-1.5 line-clamp-6 text-sm leading-snug text-mute">{sub}</div>}
+      {children && <div className={title || sub ? 'mt-3' : ''}>{children}</div>}
     </section>
   );
 }
 
-/** Botón principal grande del flujo (≥48 px) con su monto a la derecha. */
+/** Botón grande del flujo (≥48 px): el principal es lima con su monto a la derecha; el secundario, una superficie neutra. */
 function BigButton({ label, money, onClick, tone = 'primary' }: { label: string; money?: string; onClick: () => void; tone?: 'primary' | 'ghost' }) {
+  if (tone === 'primary') return <PrimaryAction onClick={onClick} money={money} icon={money ? undefined : <NextIcon />}>{label}</PrimaryAction>;
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-h-[48px] w-full min-w-0 items-center justify-between gap-2 rounded-lg px-3 text-sm font-bold ${
-        tone === 'primary' ? 'bg-ok text-bg' : 'border border-line bg-card text-ink'
-      }`}
+      className="flex min-h-[48px] w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-raised px-3.5 text-sm font-bold text-ink active:bg-line"
     >
       <span className="truncate">{label}</span>
       {money && <span className="shrink-0 tabular-nums">{money}</span>}
     </button>
+  );
+}
+
+/** Avance del flujo: un segmento por pendiente (los resueltos en lima tenue, el actual en lima). */
+function Progress({ done, total }: { done: number; total: number }) {
+  if (total <= 1) return <span className="flex-1" />;
+  if (total > 12)
+    return (
+      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" aria-hidden>
+        <span className="block h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${((done + 1) / total) * 100}%` }} />
+      </span>
+    );
+  return (
+    <span className="flex flex-1 gap-1" aria-hidden>
+      {Array.from({ length: total }, (_, i) => (
+        <span
+          key={i}
+          className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i < done ? 'bg-accent/45' : i === done ? 'bg-accent shadow-[0_0_8px_var(--color-accent)]' : 'bg-line'}`}
+        />
+      ))}
+    </span>
   );
 }
 
@@ -99,20 +122,25 @@ export function DecisionFlow({
 
   const { body, footer } = renderItem(game, item, act, say, next, () => setAdjust(true));
   const weeks = weeksText(item.weeksLeft);
+  const total = done + items.length;
   return (
     <Screen
-      title={`${label} ${done + 1}/${done + items.length}`}
+      title={`${label} ${done + 1}/${total}`}
       backLabel={backLabel}
       onBack={onClose}
       right={<Pill tone="info">{item.category}</Pill>}
-      footer={<div className="space-y-1.5">{footer}</div>}
+      footer={
+        // La clave reinicia la entrada escalonada de las opciones con cada pendiente nuevo.
+        <div key={item.key} className="stagger space-y-1.5">
+          {footer}
+        </div>
+      }
     >
-      <div data-flow-item={item.key} className="min-w-0">
-        {weeks && (
-          <div className="mb-2 flex justify-end">
-            <Pill tone={item.weeksLeft === 0 ? 'bad' : (item.weeksLeft ?? 9) <= 2 ? 'warn' : 'neutral'}>{weeks}</Pill>
-          </div>
-        )}
+      <div className="mb-3 flex min-h-[22px] items-center gap-3">
+        <Progress done={done} total={total} />
+        {weeks && <Pill tone={item.weeksLeft === 0 ? 'bad' : (item.weeksLeft ?? 9) <= 2 ? 'warn' : 'neutral'}>{weeks}</Pill>}
+      </div>
+      <div key={item.key} data-flow-item={item.key} className="min-w-0 animate-enter-up">
         {body}
       </div>
     </Screen>
@@ -168,7 +196,7 @@ function renderItem(game: Game, item: FlowItem, act: Act, say: Say, next: () => 
     return {
       body: (
         <Panel title="Directiva de mercado" sub={`Guía los pedidos del DT en la ventana (semanas ${CALENDAR.windows[0][0]}–${CALENDAR.windows[0][1]}).`}>
-          <div className="grid grid-cols-3 gap-1 rounded-lg bg-bg p-1" role="radiogroup" aria-label="Directiva de mercado">
+          <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-bg/60 p-1" role="radiogroup" aria-label="Directiva de mercado">
             {DIRECTIVES.map((d) => {
               const on = club.directive === d;
               const dis = d === 'Ganar Ya' && locked && !on;
@@ -180,7 +208,7 @@ function renderItem(game: Game, item: FlowItem, act: Act, say: Say, next: () => 
                   aria-checked={on}
                   disabled={dis}
                   onClick={() => !on && say(act((g) => setDirective(g, d).message))}
-                  className={`min-h-[44px] min-w-0 rounded-md px-1 text-xs font-semibold leading-tight disabled:opacity-50 ${on ? 'bg-ink text-bg' : 'text-mute'}`}
+                  className={`min-h-[44px] min-w-0 rounded-lg px-1 text-xs font-semibold leading-tight disabled:opacity-50 ${on ? 'bg-accent/15 text-accent ring-1 ring-inset ring-accent/50' : 'text-mute active:bg-raised'}`}
                 >
                   {dis && <span aria-hidden="true">🔒 </span>}
                   {d}
@@ -264,7 +292,7 @@ function renderItem(game: Game, item: FlowItem, act: Act, say: Say, next: () => 
 
   const idolIds = new Set(d.kind === 'managerPick' ? d.candidates.filter((c) => c.kind === 'exIdolo').map((c) => c.id) : []);
   return {
-    body: <Panel title={d.title} sub={d.body}>{TITLE[d.kind] ? <Pill>{TITLE[d.kind]}</Pill> : null}</Panel>,
+    body: <Panel eyebrow={TITLE[d.kind]} title={d.title} sub={d.body} />,
     footer: views.map((o) => <OptionButton key={o.id} o={o} idol={idolIds.has(o.id)} onClick={() => pick(o.id)} />),
   };
 }

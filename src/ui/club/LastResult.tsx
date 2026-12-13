@@ -79,23 +79,27 @@ export function lastUserResults(game: Game): UserResult[] {
 export function ResultLine({ r }: { r: UserResult }) {
   return (
     <div className="min-w-0">
-    {r.giantKilling && (
-      <div className="mb-1 rounded-md bg-ok/15 px-2 py-1 font-display text-sm font-bold uppercase tracking-wider text-ok">Hazaña de copa</div>
-    )}
-    <div className="flex min-w-0 items-center gap-2 text-sm">
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[11px] uppercase tracking-wider text-mute">{r.label}</span>
-        <span className="block truncate font-semibold text-ink">
-          {r.homeName} <span className="font-display text-base tabular-nums">{r.hg}–{r.ag}</span> {r.awayName}
-          {r.pens && (
-            <span className="ml-1 text-xs font-normal tabular-nums text-warn">
-              ({r.pens.home}–{r.pens.away} pen.)
-            </span>
-          )}
+      {r.giantKilling && (
+        <div className="mb-1.5 animate-pop rounded-lg bg-ok/15 px-2 py-1 font-display text-sm font-bold uppercase tracking-wider text-ok">Hazaña de copa</div>
+      )}
+      <div className="flex min-w-0 items-center gap-2 text-sm">
+        <span className="min-w-0 flex-1">
+          <span className="label block truncate">{r.label}</span>
+          <span className="block truncate font-semibold text-ink">
+            {r.homeName}{' '}
+            <span className="mx-0.5 inline-block rounded-md bg-bg/70 px-1.5 font-display text-lg font-bold leading-snug tabular-nums ring-1 ring-inset ring-line">
+              {r.hg}–{r.ag}
+            </span>{' '}
+            {r.awayName}
+            {r.pens && (
+              <span className="ml-1 text-xs font-normal tabular-nums text-warn">
+                ({r.pens.home}–{r.pens.away} pen.)
+              </span>
+            )}
+          </span>
         </span>
-      </span>
-      <Pill tone={r.outcome.tone}>{r.outcome.label}</Pill>
-    </div>
+        <Pill tone={r.outcome.tone}>{r.outcome.label}</Pill>
+      </div>
     </div>
   );
 }
