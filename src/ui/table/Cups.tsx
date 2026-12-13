@@ -6,7 +6,7 @@ import { clubLabel } from '../clubLabel';
 import { CALENDAR, CONTINENTAL, ECONOMY, TIERS, continentalReached, fmtMoney, positionOf, userClub, type Game } from '../../engine';
 import { Crest } from '../Crest';
 import { useState, type ReactNode } from 'react';
-import { Card, JumpRow, Pill, Screen } from '../kit';
+import { Card, JumpRow, JumpTile, Pill, Screen } from '../kit';
 import { VENUE_LABEL, userView } from './zones';
 
 /** Rondas de la Copa Nacional (mismos nombres que el motor usa en los resultados). */
@@ -48,12 +48,12 @@ function Node({ mark }: { mark: Mark }) {
  * Camino de una copa: una fila por ronda con nodo, nombre, semana y premio. La línea que une los nodos se pinta
  * en verde mientras el club sigue avanzando.
  */
-function RoundPath({ caption, rows }: { caption: string; rows: PathRow[] }) {
+function RoundPath({ caption, rows, head = 'Ronda' }: { caption: string; rows: PathRow[]; head?: string }) {
   return (
     <div className="mt-2">
-      <div className="flex items-center gap-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-mute" aria-hidden="true">
+      <div className="flex items-center gap-2.5 pb-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-mute" aria-hidden="true">
         <span className="w-5 shrink-0" />
-        <span className="min-w-0 flex-1">Ronda</span>
+        <span className="min-w-0 flex-1">{head}</span>
         <span className="w-11 shrink-0 text-right">Sem.</span>
         <span className="w-[68px] shrink-0 text-right">Premio</span>
       </div>
@@ -61,7 +61,7 @@ function RoundPath({ caption, rows }: { caption: string; rows: PathRow[] }) {
         {rows.map((r, i) => {
           const last = i === rows.length - 1;
           return (
-            <li key={r.label} className={`relative flex h-[34px] items-center gap-2.5 rounded-lg pr-1.5 ${r.mark === 'next' ? 'bg-accent/10' : ''}`}>
+            <li key={r.label} className={`relative flex h-[31px] items-center gap-2.5 rounded-lg pr-1.5 ${r.mark === 'next' ? 'bg-accent/10' : ''}`}>
               <span className="relative flex h-full w-5 shrink-0 items-center justify-center">
                 {!last && <span aria-hidden="true" className={`absolute left-1/2 top-1/2 h-full w-0.5 -translate-x-1/2 ${r.mark === 'won' ? 'bg-ok/60' : 'bg-line'}`} />}
                 <Node mark={r.mark} />
@@ -96,19 +96,35 @@ function ClubChip({ game, id, size = 20 }: { game: Game; id: string; size?: numb
   );
 }
 
-/** Cabecera de una copa: ronda (o campeón) grande a la izquierda y clubes en carrera a la derecha. */
-function CupHero({ label, value, sub, rightLabel, right }: { label: string; value: string; sub?: string; rightLabel: string; right: ReactNode }) {
+/**
+ * Cabecera de una copa: ronda (o resultado) grande a la izquierda y clubes en carrera a la derecha. La semana va en
+ * el rótulo y el lado derecho es angosto, así la ronda entra entera a 320 px.
+ */
+function CupHero({ label, value, suffix, sub, rightLabel, right }: { label: string; value: string; suffix?: string; sub?: string; rightLabel: string; right: ReactNode }) {
   return (
-    <div className="flex items-end justify-between gap-3">
-      <div className="min-w-0">
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0 flex-1">
         <div className="label truncate">{label}</div>
-        <div className="truncate font-display text-[28px] font-bold leading-none">{value}</div>
-        {sub && <div className="mt-0.5 truncate text-xs tabular-nums text-mute">{sub}</div>}
+        <div className="mt-0.5 truncate font-display text-[28px] font-bold leading-none">
+          {value}
+          {suffix && <span className="ml-1.5 font-sans text-xs font-normal text-mute">{suffix}</span>}
+        </div>
+        {sub && <div className="mt-1 truncate text-xs text-mute">{sub}</div>}
       </div>
-      <div className="min-w-0 max-w-[48%] shrink-0 text-right">
+      <div className="min-w-0 max-w-[52%] shrink-0 text-right">
         <div className="label truncate">{rightLabel}</div>
-        {right}
+        <div className="mt-0.5">{right}</div>
       </div>
+    </div>
+  );
+}
+
+/** Cifra del lado derecho de la cabecera: número grande y unidad chica. */
+function Count({ n, unit }: { n: number; unit: string }) {
+  return (
+    <div className="font-display text-[28px] font-bold leading-none tabular-nums">
+      {n}
+      <span className="ml-1 font-sans text-xs font-normal text-mute">{unit}</span>
     </div>
   );
 }
@@ -145,20 +161,16 @@ export function NationalCupCard({ game }: { game: Game }) {
   return (
     <Card title="Copa Nacional" right={<Pill tone={status.tone}>{status.label}</Pill>}>
       <CupHero
-        label={cup.winner ? 'Copa' : 'Ronda actual'}
+        label={cup.winner ? 'Copa' : `Ronda actual · sem. ${roundWeek}`}
         value={roundLabel}
-        sub={cup.winner ? undefined : `Semana ${roundWeek}`}
-        rightLabel={cup.winner ? 'Campeón' : 'Siguen en carrera'}
+        rightLabel={cup.winner ? 'Campeón' : 'En carrera'}
         right={
           cup.winner ? (
-            <div className="text-sm font-semibold">
+            <div className="flex justify-end text-sm font-semibold">
               <ClubChip game={game} id={cup.winner} />
             </div>
           ) : (
-            <div className="font-display text-[28px] font-bold leading-none tabular-nums">
-              {cup.alive.length}
-              <span className="ml-1 font-sans text-xs font-normal text-mute">clubes</span>
-            </div>
+            <Count n={cup.alive.length} unit="clubes" />
           )
         }
       />
@@ -180,7 +192,7 @@ export function NationalCupCard({ game }: { game: Game }) {
         );
       })}
       <RoundPath caption="Camino y premios de la Copa Nacional por ronda ganada" rows={rows} />
-      <p className="mt-1.5 text-[11px] text-mute">Premio por ronda ganada. Rival por sorteo; empates por penales.</p>
+      <p className="mt-1 truncate text-[11px] text-mute">Premio por ronda ganada · rival por sorteo · penales</p>
     </Card>
   );
 }
@@ -198,8 +210,8 @@ export function ContinentalCard({ game }: { game: Game }) {
         <Card title="Copa Continental" right={<Pill>No clasificado</Pill>}>
           <CupHero
             label={pos !== null ? `Hoy en la ${TIERS[1].code}` : 'Tu división'}
-            value={pos !== null ? `${pos}°` : `${TIERS[u.tier].code} · ${TIERS[u.tier].name}`}
-            sub={pos !== null ? (inZone ? 'Dentro de la zona para la próxima temporada' : 'Fuera de la zona de clasificación') : undefined}
+            value={pos !== null ? `${pos}°` : TIERS[u.tier].code}
+            sub={pos !== null ? (inZone ? 'Dentro de la zona para la próxima temporada' : 'Fuera de la zona de clasificación') : TIERS[u.tier].name}
             rightLabel="Clasifican"
             right={<div className="font-display text-[28px] font-bold leading-none tabular-nums">Top {CONTINENTAL.leagueSlots}</div>}
           />
@@ -217,29 +229,27 @@ export function ContinentalCard({ game }: { game: Game }) {
   }
   const ties = cc.ties.filter((t) => t.clubId === u.id);
   const reached = continentalReached(game, u.id);
-  const alive = cc.alive.includes(u.id);
+  const alive = cc.alive.includes(u.id) && !cc.winner;
+  const champion = cc.winner === u.id;
   const nextWeek = CONTINENTAL.weeks[cc.round];
+  const isFinal = cc.round === CONTINENTAL.rounds.length - 1;
   return (
     <>
-      <Card
-        title={`Copa Continental · temporada ${cc.season}`}
-        right={<Pill tone={cc.winner === u.id ? 'good' : alive ? 'info' : 'bad'}>{cc.winner === u.id ? '¡Campeones!' : alive ? 'En carrera' : 'Eliminado'}</Pill>}
-      >
+      <Card title="Copa Continental" right={<Pill tone={champion ? 'good' : alive ? 'info' : 'bad'}>{champion ? '¡Campeones!' : alive ? 'En carrera' : 'Eliminado'}</Pill>}>
         <CupHero
-          label={alive ? 'Próxima ronda' : 'Llegó hasta'}
+          label={champion ? `Temporada ${cc.season}` : alive ? `Próxima ronda${nextWeek !== undefined ? ` · sem. ${nextWeek}` : ''}` : 'Llegó hasta'}
           value={alive ? (CONTINENTAL.rounds[cc.round] ?? reached) : reached}
-          sub={alive && nextWeek !== undefined ? `Semana ${nextWeek}${cc.round === CONTINENTAL.rounds.length - 1 ? ' · neutral' : ''}` : undefined}
-          rightLabel={cc.winner ? 'Campeón' : 'Siguen de la liga'}
+          suffix={alive && isFinal ? 'neutral' : undefined}
+          rightLabel={champion ? 'Cruces' : cc.winner ? 'Campeón' : 'En carrera'}
           right={
-            cc.winner ? (
-              <div className="text-sm font-semibold">
+            champion ? (
+              <Count n={ties.filter((t) => t.won).length} unit="ganados" />
+            ) : cc.winner ? (
+              <div className="flex justify-end text-sm font-semibold">
                 <ClubChip game={game} id={cc.winner} />
               </div>
             ) : (
-              <div className="font-display text-[28px] font-bold leading-none tabular-nums">
-                {cc.alive.length}
-                <span className="ml-1 font-sans text-xs font-normal text-mute">de {cc.entrants.length}</span>
-              </div>
+              <Count n={cc.alive.length} unit={`de ${cc.entrants.length}`} />
             )
           }
         />
@@ -249,11 +259,11 @@ export function ContinentalCard({ game }: { game: Game }) {
         ) : (
           <ul className="stagger mt-1 space-y-1.5">
             {ties.map((t, i) => (
-              <li key={i} className="flex min-h-[44px] items-center gap-2 rounded-xl border border-line/60 bg-bg/50 py-1 pl-2.5 pr-1.5">
+              <li key={i} className="flex min-h-[40px] items-center gap-2 rounded-xl border border-line/60 bg-bg/50 py-1 pl-2.5 pr-2">
                 <span aria-hidden="true" className={`h-7 w-[3px] shrink-0 rounded-full ${t.won ? 'bg-ok' : 'bg-bad'}`} />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold">{t.rival}</div>
-                  <div className="truncate text-[11px] tabular-nums text-mute">
+                  <div className="truncate text-sm font-semibold leading-tight">{t.rival}</div>
+                  <div className="truncate text-[11px] leading-tight tabular-nums text-mute">
                     {CONTINENTAL.rounds[i]} · OVR {t.rivalOvr.toFixed(1)} · {t.neutral ? 'Neutral' : t.home ? 'Local' : 'Visitante'}
                   </div>
                 </div>
@@ -262,7 +272,7 @@ export function ContinentalCard({ game }: { game: Game }) {
                     {t.gf}–{t.ga}
                   </div>
                   {t.pens && (
-                    <div className="text-[11px] tabular-nums text-mute">
+                    <div className="text-[11px] leading-tight tabular-nums text-mute">
                       pen. {t.pens.for}–{t.pens.against}
                     </div>
                   )}
@@ -272,12 +282,9 @@ export function ContinentalCard({ game }: { game: Game }) {
             ))}
           </ul>
         )}
-        <p className="mt-1.5 text-[11px] text-mute">Cada partido resta físico en la fecha de liga de esa semana.</p>
+        {alive && <p className="mt-1.5 truncate text-[11px] text-mute">Cada cruce resta físico en la fecha de liga de esa semana.</p>}
       </Card>
-      <div className="space-y-2">
-        <PrizesJump game={game} />
-        <EntrantsJump game={game} />
-      </div>
+      <ContinentalJumps game={game} />
     </>
   );
 }
@@ -293,7 +300,7 @@ function PrizeLadder({ game }: { game: Game }) {
     ...CONTINENTAL.rounds.map((r, i) => {
       const t = ties[i];
       const mark: Mark = !entrant ? 'none' : t ? (t.won ? 'won' : 'lost') : alive && cc?.round === i ? 'next' : 'none';
-      return { label: i === CONTINENTAL.rounds.length - 1 ? 'Ganar la final' : `Ganar ${r.toLowerCase()}`, week: String(CONTINENTAL.weeks[i]), prize: CONTINENTAL.prizes[i] as number, mark };
+      return { label: r, week: String(CONTINENTAL.weeks[i]), prize: CONTINENTAL.prizes[i] as number, mark };
     }),
   ];
   const champion = CONTINENTAL.prizeEntry + CONTINENTAL.prizes.reduce((s, x) => s + x, 0);
@@ -303,11 +310,14 @@ function PrizeLadder({ game }: { game: Game }) {
       <div className="font-display text-[38px] font-bold leading-none tabular-nums">{fmtMoney(champion)}</div>
       <div className="mt-1 text-xs text-mute">Se cobra cada ronda ganada; clasificar ya paga.</div>
       <div className="mt-2 border-t border-line pt-1">
-        <RoundPath caption="Premios de la Copa Continental" rows={rows} />
+        <RoundPath caption="Premios de la Copa Continental" head="Ronda ganada" rows={rows} />
       </div>
     </section>
   );
 }
+
+const PRIZES_TITLE = 'Premios continentales';
+const ENTRANTS_TITLE = 'Clubes en la Continental';
 
 /** Fila de salto a la escalera de premios de la Continental (subpantalla). */
 function PrizesJump({ game }: { game: Game }) {
@@ -316,7 +326,7 @@ function PrizesJump({ game }: { game: Game }) {
     <>
       <JumpRow title="Premios por ronda" sub={`Clasificar ya paga ${fmtMoney(CONTINENTAL.prizeEntry)}`} onClick={() => setOpen(true)} />
       {open && (
-        <Screen title="Premios continentales" onBack={() => setOpen(false)} backLabel="Tabla">
+        <Screen title={PRIZES_TITLE} onBack={() => setOpen(false)} backLabel="Tabla">
           <PrizeLadder game={game} />
         </Screen>
       )}
@@ -333,7 +343,37 @@ function EntrantsJump({ game }: { game: Game }) {
     <>
       <JumpRow title="Clubes de la liga en la copa" sub={`${cc.entrants.length} clubes · ronda a la que llegó cada uno`} onClick={() => setOpen(true)} />
       {open && (
-        <Screen title="Clubes en la Continental" onBack={() => setOpen(false)} backLabel="Tabla">
+        <Screen title={ENTRANTS_TITLE} onBack={() => setOpen(false)} backLabel="Tabla">
+          <Entrants game={game} />
+        </Screen>
+      )}
+    </>
+  );
+}
+
+/**
+ * Saltos de la Continental cuando el club juega: dos mosaicos lado a lado (premios y clubes de la liga). Las
+ * subpantallas se dibujan como hermanas de la grilla, nunca dentro de un ancestro animado.
+ */
+function ContinentalJumps({ game }: { game: Game }) {
+  const [open, setOpen] = useState<'prizes' | 'entrants' | null>(null);
+  const cc = game.continentalCup;
+  if (!cc) return null;
+  const champion = CONTINENTAL.prizeEntry + CONTINENTAL.prizes.reduce((s, x) => s + x, 0);
+  const close = () => setOpen(null);
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2">
+        <JumpTile title="Premios" value={fmtMoney(champion)} sub="Total al campeón" onClick={() => setOpen('prizes')} />
+        <JumpTile title="Clubes de la liga" value={`${cc.entrants.length} clubes`} sub="Ronda de cada uno" onClick={() => setOpen('entrants')} />
+      </div>
+      {open === 'prizes' && (
+        <Screen title={PRIZES_TITLE} onBack={close} backLabel="Tabla">
+          <PrizeLadder game={game} />
+        </Screen>
+      )}
+      {open === 'entrants' && (
+        <Screen title={ENTRANTS_TITLE} onBack={close} backLabel="Tabla">
           <Entrants game={game} />
         </Screen>
       )}

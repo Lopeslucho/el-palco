@@ -2,7 +2,6 @@
  * Zonas de la tabla y helpers de partidos del usuario (solo lectura del Game, sin fórmulas económicas).
  */
 import { CALENDAR, CONTINENTAL, LOWEST_TIER, type Game, type MatchResult, type Result, type Tier } from '../../engine';
-import { COLORS } from '../kit';
 
 export type Zone = 'promo' | 'playoff' | 'releg' | 'continental' | null;
 
@@ -19,14 +18,7 @@ export function zoneOf(tier: Tier, pos: number): Zone {
   return null;
 }
 
-export const ZONE_COLOR: Record<Exclude<Zone, null>, string> = {
-  promo: COLORS.green,
-  playoff: COLORS.amber,
-  releg: COLORS.red,
-  continental: COLORS.blue,
-};
-
-/** Clases de token para la barra lateral de zona (HTML); ZONE_COLOR queda para SVG y estilos en línea. */
+/** Clases de token para la barra lateral de zona. */
 export const ZONE_BG: Record<Exclude<Zone, null>, string> = {
   promo: 'bg-ok',
   playoff: 'bg-warn',

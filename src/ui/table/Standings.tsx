@@ -3,6 +3,7 @@
  * barra lateral de zona (ascenso, play-off, descenso, continental), cortes entre zonas y la fila del usuario
  * resaltada, y el cuadro de play-offs de la división elegida.
  */
+import type { ReactNode } from 'react';
 import { clubLabel } from '../clubLabel';
 import { CALENDAR, TIERS, positionOf, standings, userClub, type Game, type Result, type Tier } from '../../engine';
 import { Crest } from '../Crest';
@@ -20,7 +21,7 @@ export function SalaryBanner({ game }: { game: Game }) {
   const started = played > 0;
   const diff = u.expectedRank - pos;
   const verdict = !started
-    ? { label: 'Sin fechas jugadas', tone: 'neutral' as const }
+    ? { label: 'Pretemporada', tone: 'neutral' as const }
     : diff > 0
       ? { label: 'Por encima', tone: 'good' as const }
       : diff < 0
@@ -47,7 +48,8 @@ export function SalaryBanner({ game }: { game: Game }) {
         </span>
         <div className="shrink-0">
           <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-mute">Hoy</div>
-          <div className={`font-display text-[28px] font-bold leading-none tabular-nums ${nowColor}`}>{pos}°</div>
+          {/* Sin fechas jugadas la tabla sale por orden alfabético: la posición de hoy todavía no dice nada. */}
+          <div className={`font-display text-[28px] font-bold leading-none tabular-nums ${started ? nowColor : 'text-dim'}`}>{started ? `${pos}°` : '—'}</div>
         </div>
         <div className="min-w-0 flex-1 pb-1">
           <div className="truncate text-right text-[11px] tabular-nums text-mute">{started ? `Fecha ${played} de ${CALENDAR.matchdays}` : `Arranca en la sem. ${CALENDAR.leagueStart}`}</div>
@@ -80,10 +82,10 @@ export function StandingsTable({ game, tier }: { game: Game; tier: Tier }) {
       <table className="w-full table-fixed border-collapse text-sm tabular-nums">
         <caption className="sr-only">Tabla de posiciones de la {TIERS[tier].name}</caption>
         <colgroup>
-          <col className="w-9" />
+          <col className="w-8" />
           <col />
           <col className="w-8" />
-          <col className="w-10" />
+          <col className="w-9" />
           <col className="w-10" />
         </colgroup>
         <thead>
@@ -139,10 +141,11 @@ export function StandingsTable({ game, tier }: { game: Game; tier: Tier }) {
                       </span>
                     )}
                     <span className="min-w-0">
-                      <span className={`block truncate ${mine ? 'font-bold text-ink' : 'text-ink/90'}`}>{clubLabel(c, r.id)}</span>
+                      {/* El nombre del club propio nunca se corta: si no entra, baja a una segunda línea. */}
+                      <span className={`block ${mine ? 'py-0.5 font-bold leading-tight text-ink [overflow-wrap:anywhere]' : 'truncate text-ink/90'}`}>{clubLabel(c, r.id)}</span>
                       {mine && c && (
-                        <span className="flex items-center gap-1.5">
-                          <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-accent">Tu club</span>
+                        <span className="flex items-center gap-1.5 pb-0.5">
+                          <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.08em] text-accent">Tu club</span>
                           <FormDots form={c.form} />
                         </span>
                       )}
@@ -171,23 +174,28 @@ export function StandingsTable({ game, tier }: { game: Game; tier: Tier }) {
   );
 }
 
-/** Una línea del cuadro: puesto, escudo y nombre; el que pasa queda en blanco y negrita, el eliminado baja de tono. */
-function BracketLine({ game, id, seed, state }: { game: Game; id: string | undefined; seed?: number; state: 'win' | 'lose' | 'open' }) {
+type LineState = 'win' | 'lose' | 'open';
+
+/** Una línea del cuadro: puesto, escudo y nombre (sin cortar); el que pasa queda en negrita con ✓, el eliminado baja de tono. */
+function BracketLine({ game, id, seed, state }: { game: Game; id: string | undefined; seed?: number; state: LineState }) {
   const c = id ? game.clubs[id] : undefined;
   const mine = id !== undefined && id === game.userId;
   return (
-    <div className={`flex min-h-[30px] min-w-0 items-center gap-1.5 ${state === 'lose' ? 'opacity-45' : ''}`}>
-      {seed !== undefined && <span className="w-5 shrink-0 text-right font-display text-sm font-bold tabular-nums text-mute">{seed}°</span>}
+    <div className={`flex min-h-[30px] min-w-0 items-center gap-2 ${state === 'lose' ? 'opacity-45' : ''}`}>
+      <span className="w-6 shrink-0 text-right font-display text-sm font-bold tabular-nums text-mute">{seed !== undefined ? `${seed}°` : ''}</span>
       {c ? (
         <span className="shrink-0" aria-hidden="true">
-          <Crest crest={c.crest} size={18} />
+          <Crest crest={c.crest} size={20} />
         </span>
       ) : (
-        <span aria-hidden="true" className="h-[18px] w-[18px] shrink-0 rounded-full border border-dashed border-line" />
+        <span aria-hidden="true" className="h-5 w-5 shrink-0 rounded-full border border-dashed border-line" />
       )}
-      <span className={`min-w-0 flex-1 truncate text-sm ${state === 'win' ? 'font-bold text-ink' : 'text-ink/90'} ${mine ? 'text-accent' : ''}`}>{clubLabel(c, 'A definir')}</span>
+      <span className={`min-w-0 flex-1 truncate text-sm ${state === 'win' ? 'font-bold' : ''} ${mine ? 'text-accent' : c ? 'text-ink' : 'text-mute'}`}>
+        {clubLabel(c, 'A definir')}
+        {state === 'win' && <span className="sr-only"> (pasa)</span>}
+      </span>
       {state === 'win' && (
-        <span aria-hidden="true" className="shrink-0 animate-pop text-xs font-bold text-ok">
+        <span aria-hidden="true" className="shrink-0 animate-pop text-sm font-bold text-ok">
           ✓
         </span>
       )}
@@ -195,6 +203,51 @@ function BracketLine({ game, id, seed, state }: { game: Game; id: string | undef
   );
 }
 
+/**
+ * Caja de un cruce del cuadro con su conector a la derecha (en la canaleta del cuadro): las semis bajan hacia la
+ * final y la final recibe la flecha. El tramo se pinta en verde cuando el cruce ya tiene ganador.
+ */
+function MatchBox({
+  title,
+  note,
+  link,
+  done,
+  mine,
+  children,
+}: {
+  title: string;
+  note?: ReactNode;
+  link: 'first' | 'middle' | 'last';
+  done: boolean;
+  mine: boolean;
+  children: ReactNode;
+}) {
+  const stub = done ? 'bg-ok/70' : 'bg-line';
+  return (
+    <div className={`relative min-w-0 rounded-xl border px-2.5 pb-1.5 pt-2 ${mine ? 'border-accent/40 bg-accent/5' : 'border-line/60 bg-bg/50'}`}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-mute">{title}</span>
+        {note}
+      </div>
+      {children}
+      {/* Conector: tramo horizontal al centro y vertical hacia el cruce siguiente (por fuera de la caja). */}
+      <span aria-hidden="true" className={`absolute left-full top-1/2 h-0.5 w-3.5 -translate-y-1/2 ${link === 'last' ? 'bg-line' : stub}`} />
+      {link === 'first' && <span aria-hidden="true" className="absolute -bottom-3.5 left-[calc(100%+12px)] top-1/2 w-0.5 bg-line" />}
+      {link === 'middle' && <span aria-hidden="true" className="absolute -bottom-3.5 -top-1 left-[calc(100%+12px)] w-0.5 bg-line" />}
+      {link === 'last' && (
+        <>
+          <span aria-hidden="true" className="absolute -top-1 bottom-1/2 left-[calc(100%+12px)] w-0.5 bg-line" />
+          <span aria-hidden="true" className="absolute left-full top-1/2 -translate-y-1/2 border-y-[5px] border-r-[6px] border-y-transparent border-r-line" />
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Cuadro de play-offs (3° a 6°): semis a partido único en casa del mejor ubicado y final neutral. Las cajas ocupan
+ * todo el ancho (los nombres no se cortan) y el cuadro se dibuja en la canaleta derecha.
+ */
 export function PlayoffsCard({ game, tier }: { game: Game; tier: Tier }) {
   const po = game.playoffs[tier];
   if (!po || tier === 1) return null;
@@ -202,32 +255,41 @@ export function PlayoffsCard({ game, tier }: { game: Game; tier: Tier }) {
     [0, 3],
     [1, 2],
   ];
-  const stateOf = (id: string | undefined, winner: string | undefined | null): 'win' | 'lose' | 'open' => (!winner || !id ? 'open' : winner === id ? 'win' : 'lose');
-  const champ = po.winner ? game.clubs[po.winner] : undefined;
+  const stateOf = (id: string | undefined, winner: string | undefined | null): LineState => (!winner || !id ? 'open' : winner === id ? 'win' : 'lose');
+  const seedOf = (id: string | undefined): number | undefined => {
+    const i = id ? po.seeds.indexOf(id) : -1;
+    return i >= 0 ? i + 3 : undefined;
+  };
+  const uid = game.userId;
   return (
     <Card title={`Play-offs · ${TIERS[tier].code}`} right={po.winner ? <Pill tone="good">Definido</Pill> : <Pill tone="warn">En juego</Pill>}>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="space-y-2.5 pr-5">
         {semis.map(([hi, lo], k) => {
           const winner = po.finalists[k];
           return (
-            <div key={k} className="min-w-0 rounded-xl border border-line/60 bg-bg/50 px-2 py-1.5">
-              <div className="truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-mute">
-                Semi {k + 1} · sem. {CALENDAR.playoffSemis}
-              </div>
+            <MatchBox
+              key={k}
+              title={`Semi ${k + 1} · sem. ${CALENDAR.playoffSemis}`}
+              note={<span className="shrink-0 text-[10px] text-mute">En casa del {hi + 3}°</span>}
+              link={k === 0 ? 'first' : 'middle'}
+              done={!!winner}
+              mine={po.seeds[hi] === uid || po.seeds[lo] === uid}
+            >
               <BracketLine game={game} id={po.seeds[hi]} seed={hi + 3} state={stateOf(po.seeds[hi], winner)} />
               <BracketLine game={game} id={po.seeds[lo]} seed={lo + 3} state={stateOf(po.seeds[lo], winner)} />
-              <div className="truncate text-[10px] text-mute">En casa del {hi + 3}°</div>
-            </div>
+            </MatchBox>
           );
         })}
-      </div>
-      <div className="relative mt-2 rounded-xl border border-line/60 bg-bg/50 px-2 py-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-mute">Final · sem. {CALENDAR.playoffFinal} · neutral</span>
-          {champ && <Pill tone="good">Asciende</Pill>}
-        </div>
-        <BracketLine game={game} id={po.finalists[0]} state={stateOf(po.finalists[0], po.winner)} />
-        <BracketLine game={game} id={po.finalists[1]} state={stateOf(po.finalists[1], po.winner)} />
+        <MatchBox
+          title={`Final · sem. ${CALENDAR.playoffFinal} · neutral`}
+          note={po.winner ? <Pill tone="good">Asciende</Pill> : undefined}
+          link="last"
+          done={!!po.winner}
+          mine={po.finalists.includes(uid)}
+        >
+          <BracketLine game={game} id={po.finalists[0]} seed={seedOf(po.finalists[0])} state={stateOf(po.finalists[0], po.winner)} />
+          <BracketLine game={game} id={po.finalists[1]} seed={seedOf(po.finalists[1])} state={stateOf(po.finalists[1], po.winner)} />
+        </MatchBox>
       </div>
     </Card>
   );
