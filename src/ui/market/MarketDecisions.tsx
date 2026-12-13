@@ -10,9 +10,12 @@ import {
   approvalBand,
   bestXI,
   canSpend,
+  exitOccupancy,
+  exitReasonLabel,
   ffpTransferRoom,
   fmtMoney,
   getIdolExitWarning,
+  getProposalCostBreakdown,
   valueOf,
   type Club,
   type Decision,
@@ -20,6 +23,7 @@ import {
   type Pos,
   type Tier,
 } from '../../engine';
+import { fmtExact, fmtExactWeekly } from '../match/money';
 import { Pill } from '../kit';
 import { POS_LABEL, toneBox } from '../squad/helpers';
 import { OvrBadge, PosChip } from '../squad/chips';
@@ -27,8 +31,7 @@ import { clubLabel } from '../clubLabel';
 
 export type ProposalDecision = Extract<Decision, { kind: 'proposal' }>;
 export type BidDecision = Extract<Decision, { kind: 'bid' }>;
-
-export const KIND_LABEL = { transfer: 'Pase', free: 'Agente libre + prima', loan: 'Cesión' } as const;
+export type ExitDecision = Extract<Decision, { kind: 'exitSuggestion' }>;
 
 export function Figure({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -84,16 +87,18 @@ export function approvalBlock(game: Game, club: Club, d: ProposalDecision): stri
 
 export const PROPOSAL_TONE: Record<string, string> = { approve: 'border-ok/50', counter: 'border-line', veto: 'border-bad/40' };
 export const BID_TONE: Record<string, string> = { accept: 'border-ok/50', reject: 'border-line' };
+export const EXIT_TONE: Record<string, string> = { list: 'border-warn/50', loan: 'border-info/50', keep: 'border-line' };
 
 export function proposalLabel(d: ProposalDecision, id: string, label: string): string {
   return id === 'counter' ? `${label} · ronda ${d.proposal.round + 1}/${TRANSFERS.maxCounterRounds}` : label;
 }
 
 /**
- * Pedido del DT: jugador, mejora del XI y cuatro cifras exactas. Con `kindInHeader` el tipo (pase, libre, cesión) ya
- * va en el encabezado de la tarjeta y no se repite como insignia.
+ * Pedido del DT: jugador, mejora del XI y el costo directo (`getProposalCostBreakdown`). Lo que propone el DT
+ * («El DT pide comprar a…») va en la cabecera de la tarjeta; acá no se repite el tipo como insignia.
+ * Cesión: cargo £0 y el sueldo semanal real que paga el club. Agente libre: «+ prima» solo si hay prima.
  */
-export function ProposalSummary({ game, club, d, kindInHeader = false }: { game: Game; club: Club; d: ProposalDecision; kindInHeader?: boolean }) {
+export function ProposalSummary({ game, club, d }: { game: Game; club: Club; d: ProposalDecision }) {
   const pr = d.proposal;
   const p = pr.player;
   const slots = bestXI(club).filter((x) => x.pos === p.pos);
@@ -112,20 +117,23 @@ export function ProposalSummary({ game, club, d, kindInHeader = false }: { game:
         line={
           <>
             <span className="tabular-nums">{p.age}</span> años · {p.personality}
-            {pr.kind === 'free' ? (kindInHeader ? '' : ' · agente libre') : ` · de ${from}`}
+            {pr.kind === 'free' ? '' : ` · de ${from}`}
           </>
         }
       />
       <div className="mt-2 flex flex-wrap gap-1">
-        {!kindInHeader && <Pill tone="info">{KIND_LABEL[pr.kind]}</Pill>}
         {weakest !== null && <Pill tone={p.ovr > weakest ? 'good' : 'neutral'}>{`${POS_LABEL[p.pos]} del XI: ${weakest} → ${p.ovr}`}</Pill>}
         {pr.round > 0 && <Pill tone="warn">{`Contraoferta ${pr.round}/${TRANSFERS.maxCounterRounds} rechazada`}</Pill>}
         <Pill>{`Plantel ${club.squad.length} → ${club.squad.length + 1}/${PLAYERS.maxSquad}`}</Pill>
       </div>
-      {/* El sueldo y el total de caja van una sola vez, en la línea de dinero de cada opción (abajo). */}
+      {/* Costo directo del pedido. El total de caja y el sueldo van en la línea de dinero de cada opción (abajo);
+          en una cesión el sueldo real va acá y «Aprobar» no lo repite. */}
       <div className="mt-2 grid grid-cols-3 gap-1.5">
-        <Figure label={pr.kind === 'loan' ? 'Cesión' : 'Traspaso'} value={pr.kind === 'transfer' ? fmtMoney(pr.fee) : '£0'} sub={pr.kind === 'loan' ? `sueldo ${Math.round(PLAYERS.loanWageShare * 100)} %` : pr.kind === 'free' ? 'libre' : undefined} />
-        <Figure label="Prima" value={fmtMoney(pr.signingBonus)} sub="de firma" />
+        {getProposalCostBreakdown(pr).map((f) => (
+          <div key={f.label} className={`min-w-0 ${f.wide ? 'col-span-2' : ''}`}>
+            <Figure label={f.label} value={f.weekly ? fmtExactWeekly(f.amount) : f.amount === 0 ? fmtExact(0) : fmtMoney(f.amount)} sub={f.sub || undefined} />
+          </div>
+        ))}
         <Figure
           label="Contrato"
           value={pr.kind === 'loan' ? 'Cierre' : `${pr.years} ${pr.years === 1 ? 'año' : 'años'}`}
@@ -133,6 +141,42 @@ export function ProposalSummary({ game, club, d, kindInHeader = false }: { game:
         />
       </div>
       {block && <Warn>Si aprobás hoy no se concreta: {block}</Warn>}
+    </div>
+  );
+}
+
+/**
+ * Sugerencia de salida del DT: jugador, motivo real del motor y tres cifras exactas. Las opciones solo marcan
+ * (transferibles o disponible para cesión): nada se vende ni se cede sin pasar por Mercado o la ficha.
+ */
+export function ExitSuggestionSummary({ game, club, d }: { game: Game; club: Club; d: ExitDecision }) {
+  const p = club.squad.find((x) => x.id === d.playerId);
+  if (!p) return null;
+  const occ = exitOccupancy(game, club);
+  return (
+    <div className="min-w-0">
+      <PlayerHead
+        ovr={p.ovr}
+        pot={p.pot}
+        name={p.name}
+        tier={club.tier}
+        pos={p.pos}
+        line={
+          <>
+            <span className="tabular-nums">{p.age}</span> años · {p.personality}
+          </>
+        }
+      />
+      <div className="mt-2 flex flex-wrap gap-1">
+        <Pill tone="warn">{exitReasonLabel(d.reason)}</Pill>
+        <Pill tone={occ >= PLAYERS.maxSquad ? 'warn' : 'neutral'}>{`Plantel ${occ}/${PLAYERS.maxSquad}`}</Pill>
+      </div>
+      <div className="mt-2 grid grid-cols-3 gap-1.5">
+        <Figure label="Sueldo" value={fmtExactWeekly(p.wage)} />
+        <Figure label="Valor" value={fmtMoney(valueOf(p, club))} />
+        <Figure label="Contrato" value={`${p.years} ${p.years === 1 ? 'año' : 'años'}`} />
+      </div>
+      <p className="mt-2 line-clamp-3 text-xs leading-snug text-mute">{d.body}</p>
     </div>
   );
 }

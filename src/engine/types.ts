@@ -140,6 +140,8 @@ export interface Player {
   loanCover?: number;
   /** Puesto en venta por el presidente. */
   transferListed?: boolean;
+  /** Disponible para cesión (marca del presidente): la cesión se confirma desde su ficha, nunca sola. */
+  loanListed?: boolean;
   youth: boolean;
   apps: number;
   goals: number;
@@ -338,6 +340,8 @@ export interface Club {
   transferBudget: number;
   /** Presupuesto de la ventana actual (solo el club del usuario; ausente en partidas viejas). */
   windowBudget?: WindowBudget;
+  /** Sugerencias de salida del DT en la ventana en curso (máx. `EXIT_SUGGESTION.perWindow`; ausente en partidas viejas). */
+  exitSuggestions?: { season: number; window: 0 | 1; count: number };
   wageBudget: number;
   adminWeeksLeft: number | null;
   /** División anterior durante la temporada siguiente a un descenso (paracaídas del tope de deuda). */
@@ -514,7 +518,13 @@ export type Decision =
   | (DecisionBase & { kind: 'dilemma'; dilemmaId: string; playerId: number | null; rivalId: string | null; amounts: Record<string, number> })
   | (DecisionBase & { kind: 'classicBonus'; rivalId: string; classic: ClassicKind; week: number; amount: number })
   | (DecisionBase & { kind: 'poaching'; suitorId: string; clause: number; shield: number })
-  | (DecisionBase & { kind: 'managerPick'; candidates: ManagerCandidate[] });
+  | (DecisionBase & { kind: 'managerPick'; candidates: ManagerCandidate[] })
+  | (DecisionBase & { kind: 'exitSuggestion'; playerId: number; reason: ExitReason; route: ExitRoute });
+
+/** Motivo real de una sugerencia de salida del DT. */
+export type ExitReason = 'plantelLleno' | 'juvenilSinMinutos' | 'suplenteCaro';
+/** Lo que propone el DT: lista de transferibles o disponible para cesión. */
+export type ExitRoute = 'transfer' | 'loan';
 
 export type ClassicKind = 'historico' | 'deportivo';
 

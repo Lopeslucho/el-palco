@@ -153,6 +153,12 @@ export function migrateGame(raw: Game): Game {
     k.sportingRivalApart ??= 0;
     for (const p of k.squad) migratePlayer(p, preSoul);
     for (const p of k.loanedOut ?? []) migratePlayer(p, preSoul);
+    // Pedido del DT (sugerencia de salidas): campos opcionales. Ausentes = sin marca de cesión y sin sugerencias
+    // usadas en la ventana. Se descartan valores inválidos y la marca de quien ya no puede cederse.
+    const ex = k.exitSuggestions as Partial<NonNullable<Club['exitSuggestions']>> | undefined;
+    if (ex !== undefined && (typeof ex.season !== 'number' || (ex.window !== 0 && ex.window !== 1) || typeof ex.count !== 'number')) delete k.exitSuggestions;
+    for (const p of k.squad) if (p.loanListed !== undefined && (p.loanListed !== true || p.loanFrom)) delete p.loanListed;
+    for (const p of k.loanedOut ?? []) delete p.loanListed;
   }
   if (missingRival) assignRivals(g);
   const h = g as Partial<Game> & Game;
@@ -193,6 +199,9 @@ export function migrateGame(raw: Game): Game {
     h.trophies = t;
   }
   h.achievements ??= {};
+  // Una sugerencia de salida cuyo jugador ya no está en el plantel no tiene nada que decidir.
+  const squadIds = new Set((g.clubs[g.userId]?.squad ?? []).map((p) => p.id));
+  h.decisions = (h.decisions ?? []).filter((d) => d.kind !== 'exitSuggestion' || squadIds.has(d.playerId));
   h.soul ??= emptySoul(g.season);
   const s = h.soul as Partial<SoulState> & SoulState;
   const blank = emptySoul(g.season);

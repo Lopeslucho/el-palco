@@ -25,6 +25,8 @@ import { convergeFanbase } from './season';
 import { userClub } from './util';
 import { DILEMMA_BY_ID, dilemmaAmount } from './dilemmas';
 import { getIdolExitWarning } from './soul';
+import { getLoanOutStatus } from './loans';
+import { exitNeeded } from './pedidoDt';
 
 /* ------------------------------------------------------------------ */
 /* Decisiones urgentes                                                 */
@@ -377,9 +379,8 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
           c.cash = -(roundMoney(pr.fee * TRANSFERS.counterFee) + pr.signingBonus);
           c.weeklyWages = Math.round(pr.wage * TRANSFERS.counterWage);
           c.reaction = pr.kind === 'transfer' ? 'El vendedor puede rechazar; el jugador también.' : 'El jugador puede rechazar.';
-        } else {
-          c.reaction = `El DT se molesta (confianza ${MANAGER.vetoConfidence}).`;
         }
+        // Vetar: la consecuencia del motor ya dice que el DT pierde confianza (sin repetirlo como reacción).
         return c;
       }
       case 'bid': {
@@ -429,6 +430,15 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
         if (o.id === 'release') c.cash = d.clause;
         c.reaction = o.id === 'block' ? 'El DT queda muy dolido y no renueva hasta recomponer la relación.' : o.id === 'shield' ? 'El DT se queda más leal, con una promesa que cumplir.' : 'Se va el DT: elegís el reemplazo ya.';
         return c;
+      case 'exitSuggestion': {
+        if (o.id === 'keep') c.reaction = exitNeeded(g, u) ? 'Al DT no le gusta: necesitaba liberar un lugar.' : 'El DT lo acepta.';
+        else if (o.id === 'loan') {
+          const { offer } = getLoanOutStatus(g, d.playerId);
+          const dest = offer ? g.clubs[offer.destId] : undefined;
+          c.reaction = dest && offer ? `Interesado esta ventana: ${dest.displayName ?? dest.name} (cubre el ${Math.round(offer.share * 100)} % del sueldo).` : 'Hoy no aparece un interesado.';
+        } else if (o.id === 'list') c.reaction = TIERS[u.tier].paidTransfers ? 'Pasa a ser candidato preferido de las ofertas.' : '';
+        return c;
+      }
       case 'managerPick': {
         const cand = d.candidates.find((x) => x.id === o.id);
         if (cand) {

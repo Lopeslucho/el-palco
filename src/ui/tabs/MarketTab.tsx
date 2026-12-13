@@ -38,6 +38,9 @@ export function MarketTab({ game, act, say, goTo }: TabProps) {
   const [sub, setSub] = useState<Sub>(null);
   const back = () => setSub(null);
   const proposals = game.decisions.filter((d) => d.kind === 'proposal').length;
+  // La sugerencia de salida del DT (máx. 1 por ventana) se resuelve en el mismo flujo, pero no es un pedido de fichaje.
+  const exits = game.decisions.filter((d) => d.kind === 'exitSuggestion').length;
+  const forLoan = club.squad.filter((p) => p.loanListed && !p.loanFrom).length;
   const bids = game.decisions.filter((d) => d.kind === 'bid').length;
   const listed = club.squad.filter((p) => p.transferListed && !p.loanFrom).length;
   const loaned = loansOut(club).length;
@@ -52,11 +55,11 @@ export function MarketTab({ game, act, say, goTo }: TabProps) {
           <div>
             <JumpTile
               title="Pedidos DT"
-              value={pending ? 'Presupuesto' : proposals > 0 ? plural(proposals, 'pedido', 'pedidos') : 'Sin pedidos'}
-              sub={pending ? 'Por elegir' : proposals > 0 ? 'Aprobar o vetar' : wb ? `Presupuesto ${wb.tier}` : 'Llegan en ventana'}
-              tone={pending || proposals > 0 ? 'warn' : undefined}
-              badge={proposals + (pending ? 1 : 0)}
-              onClick={() => setSub(pending || proposals > 0 ? 'proposals' : 'noProposals')}
+              value={pending ? 'Presupuesto' : proposals > 0 ? plural(proposals, 'pedido', 'pedidos') : exits > 0 ? 'Salida sugerida' : 'Sin pedidos'}
+              sub={pending ? 'Por elegir' : proposals > 0 ? 'Aprobar o vetar' : exits > 0 ? 'Marcar o mantener' : wb ? `Presupuesto ${wb.tier}` : 'Llegan en ventana'}
+              tone={pending || proposals + exits > 0 ? 'warn' : undefined}
+              badge={proposals + exits + (pending ? 1 : 0)}
+              onClick={() => setSub(pending || proposals + exits > 0 ? 'proposals' : 'noProposals')}
             />
           </div>
           <div>
@@ -70,7 +73,12 @@ export function MarketTab({ game, act, say, goTo }: TabProps) {
             />
           </div>
           <div>
-            <JumpTile title="Salidas" value={`${listed} en venta`} sub={plural(loaned, 'cedido', 'cedidos')} onClick={() => setSub('listed')} />
+            <JumpTile
+              title="Salidas"
+              value={`${listed} en venta`}
+              sub={forLoan > 0 ? `${forLoan} para ceder` : plural(loaned, 'cedido', 'cedidos')}
+              onClick={() => setSub('listed')}
+            />
           </div>
           <div>
             <JumpTile title="Sueldos" value="Tope del DT" sub="y récords del club" onClick={() => setSub('budgets')} />
@@ -84,7 +92,7 @@ export function MarketTab({ game, act, say, goTo }: TabProps) {
           act={act}
           say={say}
           onClose={back}
-          kinds={new Set([sub === 'proposals' ? 'proposal' : 'bid'])}
+          kinds={new Set(sub === 'proposals' ? (['proposal', 'exitSuggestion'] as const) : (['bid'] as const))}
           label={sub === 'proposals' ? 'Pedido' : 'Oferta'}
           backLabel="Mercado"
         />
