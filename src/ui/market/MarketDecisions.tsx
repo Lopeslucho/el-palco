@@ -57,9 +57,10 @@ export function PlayerHead({ ovr, pot, name, line, tier, pos }: { ovr: number; p
       )}
       <div className="min-w-0 flex-1">
         <div className="truncate font-display text-xl font-bold uppercase leading-tight tracking-wide text-ink">{name}</div>
-        <div className="flex min-w-0 items-center gap-1.5">
+        {/* La línea de contexto puede ocupar 2 renglones a 320 px (club de origen largo) en vez de cortarse. */}
+        <div className="flex min-w-0 items-start gap-1.5">
           {pos && <PosChip pos={pos} starter={false} size="sm" />}
-          <span className="min-w-0 truncate text-xs text-mute">{line}</span>
+          <span className="line-clamp-2 min-w-0 text-xs leading-5 text-mute">{line}</span>
         </div>
       </div>
     </div>

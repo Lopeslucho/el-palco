@@ -159,7 +159,7 @@ export function OccupancyScenarios({ scenarios }: { scenarios: OccupancyScenario
               <Meter ratio={s.occupancy} tone={tone} height="h-1.5" delay={i * 60} className="bg-raised" />
               <span className={`min-w-[3.25rem] text-right font-display text-[15px] font-bold leading-none tabular-nums ${TONE_TEXT[tone]}`}>
                 {pct(s.occupancy)}
-                {s.full && <span className="ml-1 font-sans text-[11px] font-semibold"> · Llena</span>}
+                {s.full && <span className="font-sans text-[11px] font-semibold"> · Llena</span>}
               </span>
             </li>
           );
@@ -316,7 +316,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
         </PrimaryAction>
       }
     >
-      <div className="stagger space-y-2.5">
+      <div className="stagger space-y-2">
         <HoldersHero
           label="Caja de abonos hoy"
           value={fmtExact(sim.seasonTicketCash)}
@@ -325,7 +325,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
           capacity={capacity}
           status={<Pill tone="warn">Sin vender</Pill>}
         />
-        <section className="surface min-w-0 space-y-2 rounded-2xl px-3.5 py-3">
+        <section className="surface min-w-0 space-y-1.5 rounded-2xl px-3.5 py-2.5">
           <Slider
             label="Entrada"
             value={p}
