@@ -23,9 +23,26 @@ function GearIcon() {
 const ICON_BTN = 'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-mute active:bg-white/10 active:text-ink';
 
 /** Una celda de la barra: valor arriba (protagonista), rótulo abajo en tono bajo. */
-function Cell({ children, sub, subClass = 'text-mute', label, tight, lead }: { children: ReactNode; sub: string; subClass?: string; label: string; tight?: boolean; lead?: boolean }) {
+function Cell({
+  children,
+  sub,
+  subClass = 'text-mute',
+  label,
+  tight,
+  lead,
+  grow = 'flex-1',
+}: {
+  children: ReactNode;
+  sub: string;
+  subClass?: string;
+  label: string;
+  tight?: boolean;
+  lead?: boolean;
+  /** Peso de la celda en el ancho de la barra (la caja necesita más lugar que la aprobación). */
+  grow?: string;
+}) {
   return (
-    <div role="group" aria-label={label} className={`flex min-w-0 flex-1 flex-col justify-center ${lead ? '' : 'border-l border-white/[0.07] pl-2'}`}>
+    <div role="group" aria-label={label} className={`flex min-w-0 ${grow} flex-col justify-center ${lead ? '' : 'border-l border-white/[0.07] pl-2'}`}>
       <div className="truncate font-display text-[17px] font-bold leading-[1.05] tracking-wide tabular-nums">{children}</div>
       <div className={`truncate text-[9.5px] font-semibold uppercase leading-tight tabular-nums ${tight ? 'tracking-normal' : 'tracking-[0.1em]'} ${subClass}`}>{sub}</div>
     </div>
@@ -40,7 +57,9 @@ export function Header({ game, onSettings }: { game: Game; onSettings: () => voi
   const club = userClub(game);
   const tier = TIERS[club.tier];
   const played = standings(game, club.tier).some((r) => r.p > 0);
-  const pos = played ? `${positionOf(game, club.id)}°` : '—';
+  // Tras el cambio de división (cierre), el club todavía no figura en la tabla nueva: sin puesto, «—».
+  const rank = played ? positionOf(game, club.id) : 0;
+  const pos = rank > 0 ? `${rank}°` : '—';
   const band = approvalBand(club.approval);
   const admin = game.gameOver ? null : club.adminWeeksLeft;
   const approval = Math.round(club.approval);
@@ -63,10 +82,11 @@ export function Header({ game, onSettings }: { game: Game; onSettings: () => voi
           sub={admin !== null ? `Alerta ${admin} sem` : 'Caja'}
           subClass={admin !== null ? 'animate-pulse text-bad' : undefined}
           tight={admin !== null}
+          grow="flex-[1.35]"
         >
           <span className={cashClass}>{fmtMoney(club.balance)}</span>
         </Cell>
-        <Cell label={`Aprobación ${approval} %, ${band.name}`} sub={band.name}>
+        <Cell label={`Aprobación ${approval} %, ${band.name}`} sub={band.name} grow="flex-[0.8]">
           <span className="flex items-center gap-1.5">
             <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${BAND_DOT[band.name]}`} />
             <span className="truncate">{approval}%</span>
