@@ -29,7 +29,7 @@ type G = any;
 interface Ctx {
   seed: number; tier: number; mode: string; g: G; r: () => number; trail: string[]; violations: Map<string, any>; weeks: number; belowCapWeeks: number;
   extraCash: number; // loans etc. tracked
-  rejectedThrows: number; k: number; hybrid: boolean;
+  rejectedThrows: number; k: number; hybrid: boolean; tame: boolean;
 }
 const pick = <T,>(r: () => number, a: T[]): T => a[Math.floor(r() * a.length)] as T;
 const chance = (r: () => number, p: number) => r() < p;
@@ -170,7 +170,7 @@ function resolveSomeDecisions(ctx: Ctx, forceAll: boolean) {
   for (const d of copy) {
     if (!forceAll && chance(r, 0.35)) continue; // leave to expire
     let opt: string = randOpt(r, d);
-    if (ctx.hybrid && chance(r, 0.65)) { const o2 = safe(ctx, 'bot.decide', () => BOTS.competent.decide(g, d)); if (o2 !== undefined) opt = o2; }
+    if (ctx.hybrid && chance(r, ctx.tame ? 0.8 : 0.65)) { const o2 = safe(ctx, 'bot.decide', () => BOTS.competent.decide(g, d)); if (o2 !== undefined) opt = o2; }
     const bal0 = userClub(g).balance;
     note(ctx, `resolve ${d.kind}:${opt}`);
     const msg = safe(ctx, `resolveDecision ${d.kind}`, () => resolveDecision(g, d.id, opt));
@@ -186,13 +186,13 @@ function resolveSomeDecisions(ctx: Ctx, forceAll: boolean) {
 
 function chaosActions(ctx: Ctx) {
   const g = ctx.g; const r = ctx.r; const u = userClub(g);
-  if (ctx.hybrid && chance(r, 0.8)) { note(ctx, 'bot.week'); safe(ctx, 'bot.week', () => BOTS.competent.week(g)); }
+  if (ctx.hybrid && chance(r, ctx.tame ? 1 : 0.8)) { note(ctx, 'bot.week'); safe(ctx, 'bot.week', () => BOTS.competent.week(g)); }
   const act = (label: string, fn: () => any) => { note(ctx, label); const res = safe(ctx, label, fn); return res; };
   const p = () => (u.squad.length ? pick(r, u.squad) : null) as any;
-  if (g.week === 1 || chance(r, 0.03)) {
+  if (g.week === 1 || chance(r, 0.03 * (ctx.tame ? 0.2 : 1))) {
     const prices = [0.3, 0.6, 0.7, 0.85, 1, 1.15, 1.5, 1.8, 3, 10];
     const discs = [-0.2, 0, 0.1, 0.25, 0.4, 1];
-    act('setPricing', () => setPricing(g, pick(r, prices), pick(r, discs)));
+    act('setPricing', () => setPricing(g, ctx.tame ? 0.7 + r() * 0.8 : pick(r, prices), ctx.tame ? r() * 0.25 : pick(r, discs)));
   }
   if (g.week === 1 && chance(r, 0.7)) act('confirmPricing', () => confirmPricing(g));
   else if (chance(r, 0.02)) act('confirmPricing(late)', () => confirmPricing(g));
@@ -202,20 +202,20 @@ function chaosActions(ctx: Ctx) {
   }
   if (chance(r, 0.1)) act('setBudgets', () => setBudgets(g, pick(r, [0, 1e5, 5e6, 1e9]) * (chance(r, 0.1) ? -1 : 1), pick(r, [0, 1e3, 1e5, 2e6, 1e8].slice(0, ctx.k < 1 ? 3 : 5))));
   if (chance(r, 0.05)) act('setDirective', () => setDirective(g, pick(r, ['Formar y Vender', 'Equilibrado', 'Ganar Ya'])));
-  if (chance(r, 0.04)) act('course', () => sendManagerToCourse(g));
+  if (chance(r, 0.04 * (ctx.tame ? 0.3 : 1))) act('course', () => sendManagerToCourse(g));
   if (chance(r, 0.03)) act('style', () => requestStyleChange(g, pick(r, ['Posesión', 'Mixto', 'Directo'])));
-  if (chance(r, 0.06 * ctx.k)) act('works', () => startWorks(g, pick(r, ['capacity', 'comfort', 'academy', 'catering', 'shop'])));
+  if (chance(r, 0.06 * ctx.k * (ctx.tame ? 0.3 : 1))) act('works', () => startWorks(g, pick(r, ['capacity', 'comfort', 'academy', 'catering', 'shop'])));
   if (chance(r, 0.04)) act('pitchCare', () => setPitchCare(g, pick(r, ['reducido', 'estandar', 'intensivo'])));
   if (chance(r, 0.03)) act('reseed', () => reseedPitch(g));
   if (chance(r, 0.02)) act('closeVenue', () => closeVenue(g, pick(r, ['catering', 'shop'])));
-  if (chance(r, 0.05 * ctx.k)) act('takeLoan', () => takeLoan(g, pick(r, [1e4, 1e5, 1e6, 1e7, 1e8, 5e8].slice(0, ctx.k < 1 ? 3 : 6))));
+  if (chance(r, 0.05 * ctx.k * (ctx.tame ? 0.3 : 1))) act('takeLoan', () => takeLoan(g, pick(r, [1e4, 1e5, 1e6, 1e7, 1e8, 5e8].slice(0, ctx.k < 1 ? 3 : 6))));
   if (chance(r, 0.05 * ctx.k)) { const x = p(); if (x) act('release', () => releasePlayer(g, x.id)); }
   if (chance(r, 0.07 * ctx.k)) { const x = p(); if (x) act('loanOut', () => loanOutPlayer(g, x.id)); }
   if (chance(r, 0.07)) { const x = p(); if (x) act('transferListed', () => setTransferListed(g, x.id, chance(r, 0.7))); }
   if (chance(r, 0.05)) { const x = p(); if (x) act('loanListed', () => setLoanListed(g, x.id, chance(r, 0.7))); }
   if (chance(r, 0.05)) { const x = p(); if (x) act('improveContract', () => improvePlayerContract(g, x.id)); }
-  if (chance(r, 0.01)) act('fireManager', () => fireManager(g));
-  if (chance(r, 0.03)) {
+  if (chance(r, 0.01 * (ctx.tame ? 0.2 : 1))) act('fireManager', () => fireManager(g));
+  if (chance(r, 0.03 * (ctx.tame ? 0.3 : 1))) {
     const mk = safe(ctx, 'getManagerMarket', () => getManagerMarket(g)) as any;
     const cands = safe(ctx, 'marketCandidates', () => marketCandidates(g)) as any[] | undefined;
     if (cands?.length && chance(r, 0.6)) act('hireManager', () => hireManager(g, pick(r, cands).id));
@@ -308,7 +308,7 @@ function chaosClosing(ctx: Ctx) {
 /* ---------------- main loops ---------------- */
 function runCareer(seed: number, tier: number, seasons: number, mode: string): { violations: any[]; weeks: number; seasonsPlayed: number; endTier: number; over: any } {
   const g: G = createCareer({ seed, tier } as any);
-  const ctx: Ctx = { seed, tier, mode, g, r: mulberry(seed * 7919 + tier * 13 + 1), trail: [], violations: new Map(), weeks: 0, belowCapWeeks: 0, extraCash: 0, rejectedThrows: 0, k: [0.25, 0.5, 1][seed % 3] as number, hybrid: seed % 2 === 0 };
+  const ctx: Ctx = { seed, tier, mode, g, r: mulberry(seed * 7919 + tier * 13 + 1), trail: [], violations: new Map(), weeks: 0, belowCapWeeks: 0, extraCash: 0, rejectedThrows: 0, k: [0.25, 0.5, 1][seed % 3] as number, hybrid: seed % 2 === 0 || seed % 3 !== 0, tame: seed % 3 !== 0 };
   const startSeason = g.season;
   let guard = 0;
   let lastWeekKey = '';

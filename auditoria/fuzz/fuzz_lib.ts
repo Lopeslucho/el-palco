@@ -11,9 +11,8 @@ const {
   clubDebtCap, bestXI, managerSearchBlocker, migrateGame, TIERS, PLAYERS, CALENDAR, skipToMatchday1, getLoanOutStatus, marketCandidates,
 } = E as any;
 
-const [MODE, TIER, SF, ST, SEASONS, OUT] : any = [argv[0] ?? 'chaos', Number(argv[1] ?? 4), Number(argv[2] ?? 1), Number(argv[3] ?? 2), Number(argv[4] ?? 3), argv[5] ?? '/tmp/fuzz.log'];
 
-function mulberry(seed: number) {
+export function mulberry(seed: number) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -28,7 +27,7 @@ type G = any;
 interface Ctx {
   seed: number; tier: number; mode: string; g: G; r: () => number; trail: string[]; violations: Map<string, any>; weeks: number; belowCapWeeks: number;
   extraCash: number; // loans etc. tracked
-  rejectedThrows: number; k: number; hybrid: boolean;
+  rejectedThrows: number; tame: boolean; k: number; hybrid: boolean;
 }
 const pick = <T,>(r: () => number, a: T[]): T => a[Math.floor(r() * a.length)] as T;
 const chance = (r: () => number, p: number) => r() < p;
@@ -57,7 +56,7 @@ function walkNum(o: any, path: string, out: string[], depth = 0) {
   for (const k of Object.keys(o)) walkNum(o[k], `${path}.${k}`, out, depth + 1);
 }
 
-function checkInvariants(ctx: Ctx, phase: string) {
+export function checkInvariants(ctx: Ctx, phase: string) {
   const g = ctx.g as any;
   const u = userClub(g);
   const bad: string[] = [];
@@ -183,7 +182,7 @@ function resolveSomeDecisions(ctx: Ctx, forceAll: boolean) {
   }
 }
 
-function chaosActions(ctx: Ctx) {
+export function chaosActions(ctx: Ctx) {
   const g = ctx.g; const r = ctx.r; const u = userClub(g);
   if (ctx.hybrid && chance(r, 0.8)) { note(ctx, 'bot.week'); safe(ctx, 'bot.week', () => BOTS.competent.week(g)); }
   const act = (label: string, fn: () => any) => { note(ctx, label); const res = safe(ctx, label, fn); return res; };
@@ -235,7 +234,7 @@ function chaosActions(ctx: Ctx) {
   // sell-loop probes: list all and see
 }
 
-function resolveBlocker(ctx: Ctx, why: string) {
+export function resolveBlocker(ctx: Ctx, why: string) {
   const g = ctx.g; const r = ctx.r;
   const cands = (safe(ctx, 'marketCandidates', () => marketCandidates(g)) as any[]) ?? [];
   note(ctx, `blocked: ${why.slice(0, 30)}`);
@@ -250,7 +249,7 @@ function resolveBlocker(ctx: Ctx, why: string) {
   }
 }
 
-function chaosClosing(ctx: Ctx) {
+export function chaosClosing(ctx: Ctx) {
   const g = ctx.g; const r = ctx.r; const u = userClub(g);
   const cl = g.closing;
   note(ctx, `closing ${cl.step}`);
@@ -307,7 +306,7 @@ function chaosClosing(ctx: Ctx) {
 /* ---------------- main loops ---------------- */
 function runCareer(seed: number, tier: number, seasons: number, mode: string): { violations: any[]; weeks: number; seasonsPlayed: number; endTier: number; over: any } {
   const g: G = createCareer({ seed, tier } as any);
-  const ctx: Ctx = { seed, tier, mode, g, r: mulberry(seed * 7919 + tier * 13 + 1), trail: [], violations: new Map(), weeks: 0, belowCapWeeks: 0, extraCash: 0, rejectedThrows: 0, k: [0.25, 0.5, 1][seed % 3] as number, hybrid: seed % 2 === 0 };
+  const ctx: Ctx = { seed, tier, mode, g, r: mulberry(seed * 7919 + tier * 13 + 1), trail: [], violations: new Map(), weeks: 0, belowCapWeeks: 0, extraCash: 0, rejectedThrows: 0, tame: false, k: [0.25, 0.5, 1][seed % 3] as number, hybrid: seed % 2 === 0 || seed % 3 !== 0, tame: seed % 3 !== 0 };
   const startSeason = g.season;
   let guard = 0;
   let lastWeekKey = '';
@@ -393,3 +392,15 @@ function runCareer(seed: number, tier: number, seasons: number, mode: string): {
   return { violations: [...ctx.violations.values()], weeks: ctx.weeks, seasonsPlayed: g.season - startSeason, endTier: userClub(g).tier, over: g.gameOver?.reason ?? null };
 }
 
+export function mkCtx(g: any, seed: number, tier: number, mode = 'chaos'): Ctx {
+  return { seed, tier, mode, g, r: mulberry(seed * 7919 + tier * 13 + 1), trail: [], violations: new Map(), weeks: 0, belowCapWeeks: 0, extraCash: 0, rejectedThrows: 0, tame: false, k: [0.25, 0.5, 1][seed % 3] as number, hybrid: seed % 2 === 0 || seed % 3 !== 0, tame: seed % 3 !== 0 };
+}
+/** One step: either a closing step or a full week (actions + advance + blocker handling). */
+export function step(ctx: Ctx) {
+  const g = ctx.g;
+  if (g.closing) { chaosClosing(ctx); return; }
+  chaosActions(ctx);
+  let rep: any = safe(ctx, 'advanceWeek', () => advanceWeek(g));
+  if (rep?.blocked) { resolveBlocker(ctx, rep.blocked); if (managerSearchBlocker(g)) resolveBlocker(ctx, 'again'); if (managerSearchBlocker(g)) safe(ctx, 'auto', () => E.resolveManagerSearch(g, 'auto')); rep = safe(ctx, 'advanceWeek2', () => advanceWeek(g)); }
+}
+export { createCareer, userClub, migrateGame };
