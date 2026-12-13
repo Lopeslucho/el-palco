@@ -258,3 +258,35 @@
 [360] S2w31 Pendiente 3/5 w31: ok
 [360] S2w31 Pendiente 4/5 w31: ok
 [360] S2w31 Pendiente 5/5 w31: ok
+[360] after "Jugar Fecha 27 vs. Chester De " S2w31: ok
+[360] after "Jugar Fecha 28 vs. Truro City " S2w32: ok
+[360] after "Jugar Fecha 29 vs. Hereford De" S2w33: ok
+[360] after "Jugar Fecha 30 vs. Altrincham " S2w34: ok
+[360] S2w35 Pendiente 1/1 w35: ok
+[360] after "Jugar Fecha 31 vs. Dorking Wan" S2w35: ok
+[360] after "Jugar Fecha 32 vs. Ebbsfleet U" S2w36: ok
+[360] after "Jugar Fecha 33 vs. Chelmsford " S2w37: ok
+[360] S2w38 Pendiente 1/2 w38: ok
+[360] S2w38 Pendiente 2/2 w38: ok
+[360] after "Jugar Fecha 34 vs. Maidenhead " S2w38: ok
+[360] after "Jugar Fecha 35 vs. Boston Unit" S2w39: HSCROLL: span"Jugar Fecha 36 vs. Scarborough Athletic" sw=275 cw=272
+    TRUNC: span"Jugar Fecha 36 vs. Scarborough Athletic" => "Jugar Fecha 36 vs. Scarborough Athletic"
+[360] after "Jugar Fecha 36 vs. Scarborough" S2w40: ok
+[360] after "Jugar Fecha 37 vs. Morecambe D" S2w41: ok
+[360] after "Jugar Fecha 38 vs. Macclesfiel" S2w42: ok
+[360] after "Avanzar semana Play-offs · sin" S2w43: ok
+[360] after "Iniciar cierre de temporada Ve" S2w44: HSCROLL: section"BC NATIONAL LEAGUE NORTH/SOUTH 1° DE 20 " sw=374 cw=334
+[360] closing STEP_1_VERDICT: HSCROLL: section"BC NATIONAL LEAGUE NORTH/SOUTH 1° DE 20 " sw=374 cw=334
+[360] closing1 sub Premios: HSCROLL: section"BC NATIONAL LEAGUE NORTH/SOUTH 1° DE 20 " sw=374 cw=334
+[360] closing1 sub Cómo queda: HSCROLL: section"BC NATIONAL LEAGUE NORTH/SOUTH 1° DE 20 " sw=374 cw=334
+[360] closing STEP_2_SQUAD: ok
+[360] after mgr: ok
+[360] closing2 sheet: ok
+[360] closing STEP_2_SQUAD: ok
+[360] closing STEP_3_YOUTH: ok
+[360] closing3 decided: ok
+[360] closing STEP_4_SUMMARY: HSCROLL: section"BC TEMPORADA 2 (2027/28) · N6 · CERRADA " sw=374 cw=334
+[360] closing4 sub Trofeos: HSCROLL: section"BC TEMPORADA 2 (2027/28) · N6 · CERRADA " sw=374 cw=334
+[360] S3w1 Pendiente 1/3 w1: ok
+[360] S3w1 Pendiente 2/3 w1: ok
+[360] subscreen Taquilla: ok

@@ -226,3 +226,103 @@ step63 S2 w31 tier6 bal=21907 hdr="BC N6 · 1° SEM 31/52 £22 mil CAJA 51% ESTA
 #4 Pendiente 5/5 :: TERMINA CONTRATO / vence en 13 semanas / 47 / POT 61 / ARCHIE SEFTON / DEF / 22 años · Profesional / Cobra hoy £206/sem · margen £175/sem / Pide una suba · titular · 1–3 años / «Lo duda» depende del azar. Los años se definen al firmar. / Renovar / Acepta / Contento / → £274/sem · +£68 · margen £107 / Renovar sin bonos / Acepta / Contento / → £297/sem · +£91 · margen £84 / Ofrecer 65 % / Lo duda / Dolido / → £178/sem 
    BUTTONS: ["Renovar Acepta Contento → £274/sem · +£68 · margen £107","Renovar sin bonos Acepta Contento → £297/sem · +£91 · margen £84","Ofrecer 65 % Lo duda Dolido → £178/sem · −£28 · margen £203","Dejar ir libera su sueldo Se va libre al final de la temporada."]
   [360] S2w31 Pendiente 5/5 w31: ok
+   CLICK "Ofrecer 65 % Lo duda Dolido → £178/sem · −£28 · margen £203" -> balance 21906.627910206254 -> 21906.627910206254 (diff 0)
+   TOAST: Archie Sefton renovó por 2 años a £178/sem.
+  flow result done 5
+step64 S2 w31 tier6 bal=21907 hdr="BC N6 · 1° SEM 31/52 £22 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1395
+  primary: "Jugar Fecha 27 vs. Chester De visitante"
+step65 S2 w32 tier6 bal=20231 hdr="BC N6 · 1° SEM 32/52 £20 mil CAJA 50% ESTABLE" closing=false over=false saveKB=1395
+step66 S2 w32 tier6 bal=20231 hdr="BC N6 · 1° SEM 32/52 £20 mil CAJA 50% ESTABLE" closing=false over=false saveKB=1395
+  primary: "Jugar Fecha 28 vs. Truro City De local"
+step67 S2 w33 tier6 bal=21398 hdr="BC N6 · 1° SEM 33/52 £21 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1395
+step68 S2 w33 tier6 bal=21398 hdr="BC N6 · 1° SEM 33/52 £21 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1395
+  primary: "Jugar Fecha 29 vs. Hereford De visitante"
+step69 S2 w34 tier6 bal=19723 hdr="BC N6 · 1° SEM 34/52 £20 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1395
+step70 S2 w34 tier6 bal=19723 hdr="BC N6 · 1° SEM 34/52 £20 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1395
+  primary: "Jugar Fecha 30 vs. Altrincham De local"
+step71 S2 w35 tier6 bal=20744 hdr="BC N6 · 1° SEM 35/52 £21 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1396
+step72 S2 w35 tier6 bal=20744 hdr="BC N6 · 1° SEM 35/52 £21 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1396
+
+#0 Pendiente 1/1 :: DIRECCIÓN TÉCNICA / vence en 2 semanas / Cantera o refuerzos / Ollie Barlow quiere más refuerzos para el plantel, mientras Theo Ingram, surgido de la cantera, reclama un lugar en el equipo. / Apostar por la cantera / £0 / Juvenil motivado · DT molesto / Respaldar al DT y sus refuerzos / £0 / DT conforme · Cantera inquieta / Minutos de copa y un refuerzo puntual / −£600 / Equilibrio entre ambos · Gasto moderado
+   BUTTONS: ["Apostar por la cantera £0 Juvenil motivado · DT molesto","Respaldar al DT y sus refuerzos £0 DT conforme · Cantera inquieta","Minutos de copa y un refuerzo puntual −£600 Equilibrio entre ambos · Gasto moderado"]
+  [360] S2w35 Pendiente 1/1 w35: ok
+   CLICK "Minutos de copa y un refuerzo puntual −£600 Equilibrio entre ambos · Gasto moderado" -> balance 20743.921640695942 -> 20143.921640695942 (diff -600)
+   TOAST: Cantera o refuerzos: Minutos de copa y un refuerzo puntual.
+  flow result done 1
+step73 S2 w35 tier6 bal=20144 hdr="BC N6 · 1° SEM 35/52 £20 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1395
+  primary: "Jugar Fecha 31 vs. Dorking Wanderers De local"
+step74 S2 w36 tier6 bal=21165 hdr="BC N6 · 1° SEM 36/52 £21 mil CAJA 50% ESTABLE" closing=false over=false saveKB=1395
+step75 S2 w36 tier6 bal=21165 hdr="BC N6 · 1° SEM 36/52 £21 mil CAJA 50% ESTABLE" closing=false over=false saveKB=1395
+  primary: "Jugar Fecha 32 vs. Ebbsfleet United De visitante"
+step76 S2 w37 tier6 bal=19344 hdr="BC N6 · 1° SEM 37/52 £19 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1395
+step77 S2 w37 tier6 bal=19344 hdr="BC N6 · 1° SEM 37/52 £19 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1395
+  primary: "Jugar Fecha 33 vs. Chelmsford City De local"
+step78 S2 w38 tier6 bal=20365 hdr="BC N6 · 1° SEM 38/52 £20 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1397
+step79 S2 w38 tier6 bal=20365 hdr="BC N6 · 1° SEM 38/52 £20 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1397
+
+#0 Pendiente 1/2 :: PREMIO DE CLÁSICO / vence esta semana / Clásico con Maidenhead United / Esta semana jugamos de visitante ante Maidenhead United. El plantel pregunta si hay premio por ganarlo. / Prometer premio / £874 solo si ganan · Plantel motivado / Se paga solo si ganan. Plantel motivado. / Disciplina presupuestaria / £0 · Sin premio extra · Plantel sin estímulo / Sin premio extra.
+   BUTTONS: ["Prometer premio £874 solo si ganan · Plantel motivado Se paga solo si ganan. Plantel motivado.","Disciplina presupuestaria £0 · Sin premio extra · Plantel sin estímulo Sin premio extra."]
+  [360] S2w38 Pendiente 1/2 w38: ok
+   CLICK "Prometer premio £874 solo si ganan · Plantel motivado Se paga solo si ganan. Plantel motivado." -> balance 20365.111938707025 -> 20365.111938707025 (diff 0)
+   TOAST: Prometiste £874 si le ganamos a Maidenhead United.
+
+#1 Pendiente 2/2 :: VESTUARIO / vence en 2 semanas / Un suplente reclama minutos / El equipo suma 4 victorias seguidas, pero Liam Lister no quiere seguir en el banco y pide minutos o una salida. / Pedirle al DT que lo ponga / £0 / Suplente contento · DT molesto por la intromisión / Pedirle paciencia / £0 / Equipo que gana no se toca · Suplente inconforme / Prometerle un premio por partido jugado / −£360 / Suplente más tranquilo · Gasto 
+   BUTTONS: ["Pedirle al DT que lo ponga £0 Suplente contento · DT molesto por la intromisión","Pedirle paciencia £0 Equipo que gana no se toca · Suplente inconforme","Prometerle un premio por partido jugado −£360 Suplente más tranquilo · Gasto fijo"]
+  [360] S2w38 Pendiente 2/2 w38: ok
+   CLICK "Prometerle un premio por partido jugado −£360 Suplente más tranquilo · Gasto fijo" -> balance 20365.111938707025 -> 20005.111938707025 (diff -360)
+   TOAST: Un suplente reclama minutos: Prometerle un premio por partido jugado.
+  flow result done 2
+step80 S2 w38 tier6 bal=20005 hdr="BC N6 · 1° SEM 38/52 £20 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1396
+  primary: "Jugar Fecha 34 vs. Maidenhead United De visitante"
+step81 S2 w39 tier6 bal=18330 hdr="BC N6 · 1° SEM 39/52 £18 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1398
+step82 S2 w39 tier6 bal=18330 hdr="BC N6 · 1° SEM 39/52 £18 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1398
+  primary: "Jugar Fecha 35 vs. Boston United De local"
+[360] after "Jugar Fecha 35 vs. Boston Unit" S2w39: HSCROLL: span"Jugar Fecha 36 vs. Scarborough Athletic" sw=275 cw=272
+    TRUNC: span"Jugar Fecha 36 vs. Scarborough Athletic" => "Jugar Fecha 36 vs. Scarborough Athletic"
+step83 S2 w40 tier6 bal=19497 hdr="BC N6 · 1° SEM 40/52 £19 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1398
+step84 S2 w40 tier6 bal=19497 hdr="BC N6 · 1° SEM 40/52 £19 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1398
+  primary: "Jugar Fecha 36 vs. Scarborough Athletic De visitante"
+step85 S2 w41 tier6 bal=17675 hdr="BC N6 · 1° SEM 41/52 £18 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1398
+step86 S2 w41 tier6 bal=17675 hdr="BC N6 · 1° SEM 41/52 £18 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1398
+  primary: "Jugar Fecha 37 vs. Morecambe De local"
+step87 S2 w42 tier6 bal=18697 hdr="BC N6 · 1° SEM 42/52 £19 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1398
+step88 S2 w42 tier6 bal=18697 hdr="BC N6 · 1° SEM 42/52 £19 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1398
+  primary: "Jugar Fecha 38 vs. Macclesfield De visitante"
+step89 S2 w43 tier6 bal=17021 hdr="BC N6 · 1° SEM 43/52 £17 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1398
+step90 S2 w43 tier6 bal=17021 hdr="BC N6 · 1° SEM 43/52 £17 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1398
+  primary: "Avanzar semana Play-offs · sin partido"
+step91 S2 w44 tier6 bal=14964 hdr="BC N6 · 1° SEM 44/52 £15 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1395
+  primary: "Iniciar cierre de temporada Veredicto, contratos, cantera y resumen"
+[360] after "Iniciar cierre de temporada Ve" S2w44: HSCROLL: section"BC NATIONAL LEAGUE NORTH/SOUTH 1° DE 20 " sw=374 cw=334
+step92 S2 w44 tier6 bal=10965 hdr="BC N6 · 1° SEM 44/52 £11 mil CAJA 60% ESTABLE" closing=true over=false saveKB=1413
+  CLOSING S2 STEP_1_VERDICT bal=10965 buttons=["Premios de la división Goleador: Jake Dawes ›","Cómo queda el club Aprobación: Estable · DT: confianza firme ›","Siguiente: Contratos Evolución, retiros y contratos vencidos"]
+[360] closing STEP_1_VERDICT: HSCROLL: section"BC NATIONAL LEAGUE NORTH/SOUTH 1° DE 20 " sw=374 cw=334
+[360] closing1 sub Premios: HSCROLL: section"BC NATIONAL LEAGUE NORTH/SOUTH 1° DE 20 " sw=374 cw=334
+[360] closing1 sub Cómo queda: HSCROLL: section"BC NATIONAL LEAGUE NORTH/SOUTH 1° DE 20 " sw=374 cw=334
+  CLOSING S2 STEP_2_SQUAD bal=10965 buttons=["Renovar","Cambiar DT","39 OVR Sam Birch DEF · 29 años pide £88/sem Rechaza ›","Primero: contrato del DT Renovar o cambiar antes de seguir"]
+  manager expired: BC / N6 · 1° / SEM 44/52 / £11 mil / CAJA / 60% / ESTABLE / PASO 2/4 · CONTRATOS / CIERRE T2 / CONTRATOS VENCIDOS (1) / 23/25 / Tocá cada jugador para ver su respuesta antes de ofrecer. Si rechaza, se va libre. / CONTRATO DEL DT / Vencido / Ollie Barlow · 49 años · Directo / C 31 · M 27 · S 22 · potencial 36 / Renovar / Sigue 2 años, mismos atributos. / Cambiar DT / Sin costo. Llega uno nuevo por 3 años. / 39 / OVR / Sam Birch / DEF · 29 años / pide £88/sem / Rechaza / › / Primero: contrato del DT / Renovar o cambiar antes de seguir
+  after mgr click: Ollie Barlow renovó por 2 años.
+  renew sheet btns=["← Contratos","Renovar","Renovar","Renovar","Dejar libre · libera su sueldo"] -> picking 1
+  toast: Sam Birch rechazó la oferta y se fue libre.
+  CLOSING S2 STEP_2_SQUAD bal=10965 buttons=["Siguiente: Cantera Llega la camada juvenil"]
+  CLOSING S2 STEP_3_YOUTH bal=10965 buttons=["Subir","No","Subir","No","Subir","No","Subir","No","Subir","No","Faltan 5 por decidir Suben 0 · vuelven a inferiores 0 · plantel 23/25"]
+  CLOSING S2 STEP_4_SUMMARY bal=10965 buttons=["Trofeos y logros 2 trofeos · 3 logros nuevos ›","Empezar la temporada 3 National League · pretemporada de 4 semanas"]
+[360] closing STEP_4_SUMMARY: HSCROLL: section"BC TEMPORADA 2 (2027/28) · N6 · CERRADA " sw=374 cw=334
+[360] closing4 sub Trofeos: HSCROLL: section"BC TEMPORADA 2 (2027/28) · N6 · CERRADA " sw=374 cw=334
+  closing done
+step93 S3 w1 tier5 bal=10965 hdr="BC N5 · — SEM 1/52 £11 mil CAJA 60% ESTABLE" closing=false over=false saveKB=1355
+
+#0 Pendiente 1/3 :: CAMISETA / vence esta semana / Elegí el sponsor principal / Hay tres propuestas para la camiseta de 2028/29. / Quarry & Finch / £68.000 por año / Contrato por 1 año: se renegocia el año que viene. / Tessaline Energy / £59.500 por año / Contrato fijo por 3 años, pase lo que pase. / Copperline Rail / £47.500 por año / Contrato por 2 años, con premio por objetivo. / Premio de £26.500 por temporada si terminás 18° o mejo
+   BUTTONS: ["Quarry & Finch £68.000 por año Contrato por 1 año: se renegocia el año que viene.","Tessaline Energy £59.500 por año Contrato fijo por 3 años, pase lo que pase.","Copperline Rail £47.500 por año Contrato por 2 años, con premio por objetivo. Premio de £26.500 por temporada si terminás 18° o mejor."]
+  [360] S3w1 Pendiente 1/3 w1: ok
+   CLICK "Copperline Rail £47.500 por año Contrato por 2 años, con premio por objetivo. Premio de £26.500 por temporada si terminás 18° o mejor." -> balance 10965.090794882457 -> 10965.090794882457 (diff 0)
+   TOAST: Firmaste con Copperline Rail: £47.500 por año.
+
+#1 Pendiente 2/3 :: TAQUILLA / vence esta semana / Precios y abonos / Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada. / ENTRADA / £10,00 / 1,00x / ABONO / £9,00 / 10 % desc. / ABONADOS / 332 / DEMANDA / Normal / HINCHADA / Justa / OCUPACIÓN DEL ESTADIO / Mala campaña / 96 % / Mitad de tabla / 100 % · Llena / Pelea arriba / 100 % · Llena / Fijar precios y vender abonos / +£56.772 / Ajustar precios ›
+   BUTTONS: ["Fijar precios y vender abonos +£56.772","Ajustar precios ›"]
+  [360] S3w1 Pendiente 2/3 w1: ok
+   CLICK "Ajustar precios ›" -> balance 10965.090794882457 -> 10965.090794882457 (diff 0)
+   TOAST: Firmaste con Copperline Rail: £47.500 por año.
+  non-flow dialog: Taquilla
+  [360] subscreen Taquilla: ok
+    TEXT: BC N5 · — SEM 1/52 £11 mil CAJA 60% ESTABLE BC BRACKENFORD CITY BRACKENFORD CITY N5 · NATIONAL LEAGUE N5 · NATIONAL LEAGUE LIGA · FECHA 1 · VISITANTE en 4 sem. HPL HARTLEPOOL OVR 44,5 VS BC BRACKENFORD CITY OVR 40,3 DIRECTOR TÉCNICO Ollie Barlow Confianza firme ESTADIO Y OBRAS 668 lugares · nivel 1/6 PENDIENTES 2 2 por resolver 2 vencen esta semana NOTICIAS 87 87 sin leer Resultados y avisos Resolver pendientes (2) 2 vencen esta semana Avanzar CLUB PLANTEL 1 MERCADO 1 FINANZAS TABLA ← Pendiente TAQUILLA CAJA DE ABONOS HOY Sin vender £56.772 332 abonados de 668 lugares ENTRADA £10,00 · 1,00x − + Es el precio de referencia de N5 DESCUENTO DEL ABONO 10 % − + Abono £9,00 por partido · 19 de local DEMANDA Normal HINCHADA Justa OCUPACIÓN DEL ESTADIO Mala campaña 96 % Mitad de tabla 100 % · Llena Pelea arriba 100 % · Llena Fijar precios y vender abonos Firmaste con Copperline Rail: £47.500 por año.
