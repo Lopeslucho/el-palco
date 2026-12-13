@@ -13,6 +13,17 @@ export function fmtMoney(v: number): string {
 
 export const fmtWeekly = (v: number): string => `${fmtMoney(v)}/sem`;
 
+/**
+ * Número con decimales en formato rioplatense: coma decimal y punto de miles (40,6 · 1.234,5), con signo «−».
+ * Único helper para mostrar decimales (OVR, multiplicadores, deltas) en textos del motor y en la UI.
+ */
+export function fmtDecimal(v: number, digits = 1): string {
+  const f = 10 ** digits;
+  const r = Math.round(Math.abs(v) * f) / f;
+  const sign = v < 0 && r > 0 ? '−' : '';
+  return `${sign}${r.toLocaleString('es-AR', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+}
+
 /** Monto exacto en libras (Fase 3: montos de dilemas y decisiones). */
 export function fmtExact(v: number): string {
   const sign = v < 0 ? '−' : '';

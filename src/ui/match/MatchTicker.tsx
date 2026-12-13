@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CONTINENTAL, TIMELINE, userClub, type Game, type WeekReport } from '../../engine';
+import { CONTINENTAL, TIMELINE, fmtDecimal, userClub, type Game, type WeekReport } from '../../engine';
 import { Crest } from '../Crest';
 import { Btn, readMatchSpeed, tint } from '../kit';
 import { Breakdown } from './Breakdown';
@@ -232,7 +232,7 @@ function Analysis({ games }: { games: LiveGame[] }) {
   );
 }
 
-const fmtOvr = (v: number): string => v.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fmtOvr = (v: number): string => fmtDecimal(v);
 
 /** Partido continental: el motor no arma las 3 barras; se muestra el rival generado y el nivel de la ronda. */
 function RivalCard({ lg }: { lg: LiveGame }) {

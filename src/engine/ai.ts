@@ -56,7 +56,7 @@ export function aiDividend(club: Club): void {
 }
 
 function sign(g: Game, club: Club, pos: Pos, ovr: number, reserve: boolean): Player {
-  const p = makePlayer(g, { pos, ovr, age: randomAge(g.rng), tier: club.tier });
+  const p = makePlayer(g, { pos, ovr, age: randomAge(g.rng), tier: club.tier, squad: club.squad });
   if (reserve) p.ovr = Math.min(p.ovr, Math.round(ovr));
   debit(club, 'signing', p.wage * CALENDAR.weeks * AI.signingFee);
   club.squad.push(p);
@@ -99,14 +99,14 @@ export function ensureMinimumSquad(g: Game, club: Club, T?: number): void {
   for (const pos of POSITIONS) {
     const need = club.isUser ? (pos === 'POR' ? 1 : 0) : MIN_BY_POS[pos];
     while (club.squad.filter((p) => p.pos === pos && !p.loanFrom).length < need) {
-      const p = makePlayer(g, { pos, ovr: level, age: randomAge(g.rng), tier: club.tier, years: 1 });
+      const p = makePlayer(g, { pos, ovr: level, age: randomAge(g.rng), tier: club.tier, years: 1, squad: club.squad });
       club.squad.push(p);
     }
   }
   while (club.squad.length < PLAYERS.minSquad) {
     const counts = POSITIONS.map((pos) => [pos, club.squad.filter((p) => p.pos === pos).length / MIN_BY_POS[pos]] as const);
     const pos = [...counts].sort((a, b) => a[1] - b[1])[0]?.[0] ?? 'MED';
-    club.squad.push(makePlayer(g, { pos, ovr: level, age: randomAge(g.rng), tier: club.tier, years: 1 }));
+    club.squad.push(makePlayer(g, { pos, ovr: level, age: randomAge(g.rng), tier: club.tier, years: 1, squad: club.squad }));
   }
 }
 

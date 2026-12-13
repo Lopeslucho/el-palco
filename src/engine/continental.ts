@@ -9,7 +9,7 @@ import { credit } from './economy';
 import { finishUserMatch, injurySnapshot, rivalSide, timelineSide } from './timeline';
 import { aftermath, lambdas, penaltyShootout, sideFactors, toBars } from './match';
 import { bestXI, xiMorale } from './players';
-import { addNews, clamp, club as getClub, fmtMoney, standings } from './util';
+import { addNews, clamp, club as getClub, fmtDecimal, fmtMoney, standings } from './util';
 
 const RIVAL_CITIES = ['Valmora', 'Lisbreck', 'Port Antal', 'Kristavik', 'San Orvieto', 'Bréhal', 'Ostrava Nova', 'Mirandel', 'Hallensee', 'Aldervik', 'Castellón Real', 'Noordhaven'];
 const RIVAL_SUFFIX = ['FC', 'Athletic', 'Sporting', 'Union', 'Racing', 'Olympique', 'Real'];
@@ -116,7 +116,7 @@ export function playContinentalRound(g: Game, report: WeekReport): void {
       const where = neutral ? 'en cancha neutral' : home ? 'de local' : 'de visitante';
       addNews(
         g,
-        `Copa Continental · ${CONTINENTAL.rounds[r]}: ${c.name} ${score} ${rival} (OVR ${rivalOvr.toFixed(1)}, ${where}). ${
+        `Copa Continental · ${CONTINENTAL.rounds[r]}: ${c.name} ${score} ${rival} (OVR ${fmtDecimal(rivalOvr)}, ${where}). ${
           won ? (r === 3 ? `¡Campeones continentales! Premio ${fmtMoney(CONTINENTAL.prizes[3])}.` : `Pasamos de ronda: ${fmtMoney(CONTINENTAL.prizes[r] as number)}.`) : 'Quedamos eliminados.'
         }`,
       );

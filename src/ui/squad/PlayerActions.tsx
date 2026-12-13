@@ -4,6 +4,7 @@ import {
   PLAYERS,
   TIERS,
   contractWeeksLeft,
+  fmtExact,
   fmtMoney,
   fmtWeekly,
   getLoanOutStatus,
@@ -74,7 +75,7 @@ export function actionButtons(game: Game, club: Club, p: Player): ActionButton[]
   return [
     { id: 'list', label: p.transferListed ? 'Quitar de la venta' : 'Poner en venta', block: null },
     loan,
-    { id: 'release', label: 'Rescindir', detail: fmtMoney(severanceCost(p, game.week)), block: releaseBlock(club, p) },
+    { id: 'release', label: 'Rescindir', detail: fmtExact(severanceCost(p, game.week)), block: releaseBlock(club, p) },
   ];
 }
 
@@ -209,7 +210,7 @@ export function ActionScreen({
     const sev = severanceCost(p, game.week);
     const weeksLeft = contractWeeksLeft(p, game.week);
     title = 'Rescindir contrato';
-    confirm = `Rescindir · ${fmtMoney(sev)}`;
+    confirm = `Rescindir · ${fmtExact(sev)}`;
     tone = 'danger';
     onConfirm = () => run(() => act((g) => releasePlayer(g, p.id)), true);
     body = (
@@ -217,7 +218,7 @@ export function ActionScreen({
         {idolBox}
         <ul className={LIST}>
           {/* La caja de hoy ya está en la barra superior: acá solo cómo queda. */}
-          <Row label="Caja después del pago" value={fmtMoney(club.balance - sev)} />
+          <Row label="Caja después del pago" value={fmtExact(club.balance - sev)} />
           <Change label="Sueldos/sem" from={fmtMoney(wages)} to={fmtMoney(wagesWithout(club, p))} />
           <Change label="Plantel" from={`${n}/${PLAYERS.maxSquad}`} to={`${n - 1}/${PLAYERS.maxSquad}`} />
         </ul>

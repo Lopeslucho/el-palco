@@ -1,9 +1,9 @@
-import type { Bars } from '../../engine';
+import { fmtDecimal, type Bars } from '../../engine';
 import { Crest } from '../Crest';
 import type { LiveSide } from './liveModel';
 import { lift } from './teamColors';
 
-const fmt1 = (v: number): string => v.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fmt1 = (v: number): string => fmtDecimal(v);
 const fmtSigned1 = (v: number): string => (v > 0 ? `+${fmt1(v)}` : v < 0 ? `−${fmt1(-v)}` : fmt1(0));
 
 /**

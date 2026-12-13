@@ -1,5 +1,5 @@
 import { chance, int, normal, pick, range, weighted, type RngState } from './rng';
-import { MANAGER, MATCH, PLAYERS, TIERS, tierMid, type Tier } from './tiers.config';
+import { MANAGER, MATCH, PLAYERS, TIERS, VISUAL_POLISH, tierMid, type Tier } from './tiers.config';
 import type { Club, Game, Manager, Personality, Player, Pos, Style } from './types';
 import { reserveOvr, wRef } from './valuation';
 
@@ -21,6 +21,36 @@ export function personName(rng: RngState): string {
   return `${pick(rng, FIRST)} ${pick(rng, LAST)}`;
 }
 
+/** Cómo se ve un jugador en las listas apretadas: inicial + apellido ("J. Ashby"). */
+export function nameKey(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  const first = parts[0] ?? '';
+  const last = parts.slice(1).join(' ');
+  return `${first.charAt(0).toUpperCase()}. ${last}`.toLowerCase();
+}
+
+/**
+ * Nombre sin repetir "inicial + apellido" dentro del plantel. No consume azar: si el sorteado choca, corre el
+ * apellido (y si hiciera falta el nombre) al siguiente de la lista, así la secuencia del RNG queda intacta.
+ */
+export function uniqueName(name: string, squad: readonly { name: string }[] | undefined): string {
+  if (!squad || squad.length === 0) return name;
+  const taken = new Set(squad.map((p) => nameKey(p.name)));
+  if (!taken.has(nameKey(name))) return name;
+  const [first = FIRST[0], ...rest] = name.trim().split(/\s+/);
+  const last = rest.join(' ');
+  const li = Math.max(0, (LAST as readonly string[]).indexOf(last));
+  const fi = Math.max(0, (FIRST as readonly string[]).indexOf(first));
+  for (let f = 0; f < FIRST.length; f++) {
+    const fn = f === 0 ? first : (FIRST[(fi + f) % FIRST.length] as string);
+    for (let l = f === 0 ? 1 : 0; l < LAST.length; l++) {
+      const candidate = `${fn} ${LAST[(li + l) % LAST.length] as string}`;
+      if (!taken.has(nameKey(candidate))) return candidate;
+    }
+  }
+  return name;
+}
+
 export const POSITIONS: readonly Pos[] = ['POR', 'DEF', 'MED', 'DEL'];
 /** Composición estándar de 20 jugadores (11 titulares + 9 suplentes). */
 export const STANDARD_ROSTER: readonly Pos[] = [
@@ -38,6 +68,8 @@ export interface MakePlayerOpts {
   pot?: number;
   wageMult?: number;
   years?: number;
+  /** Plantel donde entra: evita repetir "inicial + apellido" (no cambia el azar). */
+  squad?: readonly Player[];
 }
 
 export function makePlayer(g: Game, o: MakePlayerOpts): Player {
@@ -48,7 +80,7 @@ export function makePlayer(g: Game, o: MakePlayerOpts): Player {
   const [ymin, ymax] = TIERS[o.tier].contractYears;
   return {
     id: g.nextId++,
-    name: personName(rng),
+    name: uniqueName(personName(rng), o.squad),
     pos: o.pos,
     age: o.age,
     ovr,
@@ -93,7 +125,7 @@ export function standardSquad(g: Game, tier: Tier, teamOvr: number): Player[] {
     const ovr = starter
       ? teamOvr + range(g.rng, -PLAYERS.starterSpread, PLAYERS.starterSpread)
       : reserveOvr(teamOvr) + range(g.rng, -PLAYERS.reserveSpread, PLAYERS.reserveSpread);
-    out.push(makePlayer(g, { pos, ovr, age: randomAge(g.rng), tier }));
+    out.push(makePlayer(g, { pos, ovr, age: randomAge(g.rng), tier, squad: out }));
   });
   return out;
 }
@@ -228,6 +260,7 @@ export function youthPlayer(g: Game, club: Club, pos: Pos): Player {
     age: int(g.rng, 16, 18),
     tier: club.tier,
     years: 3,
+    squad: club.squad,
   });
   p.pot = clampOvr(p.ovr + int(g.rng, 8, 22) + club.stadium.academy);
   p.youth = true;
@@ -240,7 +273,9 @@ export function neededPosition(club: Club): Pos {
   const want: Record<Pos, number> = { POR: 2, DEF: 7, MED: 7, DEL: 4 };
   let best: Pos = 'MED';
   let gap = -Infinity;
+  const keepers = club.squad.filter((p) => p.pos === 'POR').length;
   for (const pos of POSITIONS) {
+    if (pos === 'POR' && keepers >= VISUAL_POLISH.startKeepers.max) continue;
     const g2 = (want[pos] - club.squad.filter((p) => p.pos === pos).length) / want[pos];
     if (g2 > gap) {
       gap = g2;
@@ -248,4 +283,14 @@ export function neededPosition(club: Club): Pos {
     }
   }
   return best;
+}
+
+/**
+ * Plantel inicial del usuario con 2–3 arqueros (nunca 4): los arqueros que sobran (los de menor OVR) pasan a la
+ * posición más necesitada. Solo cambia la posición, sin tocar el azar ni el resto del plantel.
+ */
+export function capStartKeepers(club: Club): void {
+  const keepers = club.squad.filter((p) => p.pos === 'POR' && !p.loanFrom).sort((a, b) => a.ovr - b.ovr || b.id - a.id);
+  const extra = keepers.length - VISUAL_POLISH.startKeepers.max;
+  for (let i = 0; i < extra; i++) (keepers[i] as Player).pos = neededPosition(club);
 }

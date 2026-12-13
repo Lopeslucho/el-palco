@@ -4,6 +4,7 @@ import {
   TIERS,
   TIER_LIST,
   createCareer,
+  fmtDecimal,
   fmtMoney,
   initialManagerCandidatesOf,
   teamOvr,
@@ -14,6 +15,8 @@ import {
   type Tier,
 } from '../../engine';
 import { Crest } from '../Crest';
+import { FitText } from '../FitText';
+import { tierVariants } from '../clubLabel';
 import { Btn, Stat, tint } from '../kit';
 import { ManagerPick } from './ManagerPick';
 import { PrimaryAction } from './PrimaryAction';
@@ -148,6 +151,9 @@ export function StartScreen({ onStart, toast }: { onStart: (g: Game) => void; to
       }
     : undefined;
 
+  // Si el nombre completo no entra en el botón, va el corto (el que usan tablas y marcador).
+  const startLabel = identity?.shortName ?? club.displayName ?? club.name;
+
   const pick = (hex: string) => {
     if (!sheet) return;
     const mine = sheet === 'primary' ? primary : secondary;
@@ -201,14 +207,11 @@ export function StartScreen({ onStart, toast }: { onStart: (g: Game) => void; to
                 <Crest crest={crest} size={72} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex min-w-0 items-baseline gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-mute">
-                  <label htmlFor="club-name" className="shrink-0">
-                    Tu club
-                  </label>
-                  <span className="truncate">
-                    · {TIERS[club.tier].code} · {TIERS[club.tier].name}
-                  </span>
-                </div>
+                <label htmlFor="club-name" className="sr-only">
+                  Tu club
+                </label>
+                {/* «Tu club · N6 · National League North/South» si entra; si no, la división abreviada sin cortes. */}
+                <FitText className="text-[11px] font-semibold uppercase tracking-[0.08em] text-mute" variants={tierVariants(club.tier, 'Tu club')} />
                 <div className="relative">
                   <textarea
                     ref={nameRef}
@@ -241,7 +244,7 @@ export function StartScreen({ onStart, toast }: { onStart: (g: Game) => void; to
             </div>
           </div>
           <div className="grid grid-cols-2 gap-1.5 p-3.5 pt-2.5">
-            <Stat label="OVR del equipo" value={teamOvr(club).toFixed(1)} sub={`Rango ${TIERS[club.tier].ovrMin}–${TIERS[club.tier].ovrMax}`} />
+            <Stat label="OVR del equipo" value={fmtDecimal(teamOvr(club))} sub={`Rango ${TIERS[club.tier].ovrMin}–${TIERS[club.tier].ovrMax}`} />
             <Stat label="Hinchada" value={fmtInt(club.fanbase)} sub="socios e hinchas" />
             <Stat label="Caja inicial" value={fmtMoney(club.balance)} />
             <Stat label="Estadio" value={fmtInt(club.stadium.capacity)} sub="lugares" />
@@ -275,8 +278,8 @@ export function StartScreen({ onStart, toast }: { onStart: (g: Game) => void; to
           </div>
         </fieldset>
 
-        <PrimaryAction tall onClick={() => setPickingDt(true)}>
-          Empezar con {name}
+        <PrimaryAction tall onClick={() => setPickingDt(true)} ariaLabel={`Empezar con ${name}`}>
+          <FitText variants={[{ text: `Empezar con ${name}` }, { text: `Empezar con ${startLabel}` }]} />
         </PrimaryAction>
 
         <p className="text-center text-[11px] text-dim tabular-nums">Semilla {seed}</p>

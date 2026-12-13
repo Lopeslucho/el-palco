@@ -685,4 +685,22 @@ export const SEASON_TICKET_CURVE = {
   convenienceMidpoint: 0.95,
   convenienceWidth: 0.025,
   loyalty: 0.3,
+
+
+/**
+ * Pulido visual (cierre del rediseño "Estadio de noche"): reglas de generación que se ven en pantalla.
+ * Arqueros del plantel inicial dentro de un rango realista y abreviaturas de división para vistas apretadas.
+ */
+export const VISUAL_POLISH = {
+  /** Arqueros de un plantel recién generado: nunca menos de 2 ni más de 3. */
+  startKeepers: { min: 2, max: 3 },
+  /** Nombre abreviado de cada división, para cuando el oficial no entra en una línea. */
+  tierShortName: {
+    1: 'Premier League',
+    2: 'Championship',
+    3: 'League One',
+    4: 'League Two',
+    5: 'National League',
+    6: 'National North/South',
+  } as Record<Tier, string>,
 } as const;

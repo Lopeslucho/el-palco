@@ -64,6 +64,7 @@ import {
   makeManager,
   retires,
   standardSquad,
+  capStartKeepers,
   weeklyWages,
   youthPlayer,
   neededPosition,
@@ -88,7 +89,7 @@ import {
   resolveProposal,
   resolveRenewal,
 } from './transfers';
-import { addDecision, addNews, addResult, clamp, club as getClub, fmtMoney, sortTable, standings, userClub } from './util';
+import { addDecision, addNews, addResult, clamp, club as getClub, fmtExact, fmtMoney, sortTable, standings, userClub } from './util';
 import { finishUserMatch, injurySnapshot, liveFixture, startLiveMatchday, timelineSide } from './timeline';
 import { wRef } from './valuation';
 import { getLoanOutStatus, loanBlockMessage } from './loans';
@@ -210,7 +211,9 @@ function buildClub(g: Game, idx: number, tier: Tier, stature: number): Club {
     stats: { promotions: 0, relegations: 0, titles: 0, cups: 0, contagions: 0, administrations: 0, underpaidCapped: 0 },
   };
   c.squad = standardSquad(g, tier, teamOvr);
-  c.squad.push(youthPlayer(g, c, neededPosition(c)), youthPlayer(g, c, neededPosition(c)));
+  // Los dos juveniles iniciales van al mismo puesto (como siempre), pero se suman de a uno para no repetir nombres.
+  const youthPos = neededPosition(c);
+  for (let i = 0; i < 2; i++) c.squad.push(youthPlayer(g, c, youthPos));
   c.wageBudget = Math.round(weeklyWages(c) * ECONOMY.startWageBudgetAi);
   return c;
 }
@@ -278,6 +281,7 @@ export function createCareer(opts: CareerOptions): Game {
   }
   if (opts.squadOvr !== undefined) u.squad = standardSquad(g, u.tier, opts.squadOvr);
   else if (opts.tier !== undefined) u.squad = standardSquad(g, u.tier, tierMid(u.tier));
+  capStartKeepers(u);
   if (opts.fanbase !== undefined) u.fanbase = opts.fanbase;
   u.stadium.capacity = Math.max(u.stadium.capacity, Math.round(u.fanbase * 1.3));
   u.balance = opts.balance ?? Math.round(TIERS[u.tier].annualRevenue * ECONOMY.startBalanceShare);
@@ -392,7 +396,7 @@ function userPreseason(g: Game, c: Club): void {
         id: String(i),
         label: o.name,
         // Primero el monto (la tarjeta lo muestra aparte) y después la condición, en una frase sin montos repetidos.
-        consequence: `${fmtMoney(o.annual)} por año. ${contractTerms(o)}`,
+        consequence: `${fmtExact(o.annual)} por año. ${contractTerms(o)}`,
       })),
       defaultOption: '1',
       expires: 1,
@@ -407,7 +411,7 @@ function userPreseason(g: Game, c: Club): void {
         title: 'Naming del estadio',
         body: `${offer.name} quiere ponerle nombre al estadio.`,
         options: [
-          { id: 'accept', label: 'Aceptar', consequence: `${fmtMoney(offer.annual)} por año. ${contractTerms(offer)}` },
+          { id: 'accept', label: 'Aceptar', consequence: `${fmtExact(offer.annual)} por año. ${contractTerms(offer)}` },
           { id: 'reject', label: 'Rechazar', consequence: 'El estadio conserva su nombre. Vuelve a ofrecerse la próxima temporada.' },
         ],
         defaultOption: 'accept',
@@ -1223,7 +1227,7 @@ export function resolveDecision(g: Game, id: number, option: string): string {
       if (!o) return 'Sin sponsor.';
       u.sponsor = { ...o };
       g.preseason.sponsorDone = true;
-      return `Firmaste con ${o.name}: ${fmtMoney(o.annual)} por año.`;
+      return `Firmaste con ${o.name}: ${fmtExact(o.annual)} por año.`;
     }
     case 'naming':
       if (option === 'accept') {
@@ -1338,7 +1342,7 @@ export function releasePlayer(g: Game, playerId: number): ActionResult {
   debit(u, 'severance', cost);
   idolExitPenalty(g, p, 'libre');
   u.squad.splice(u.squad.indexOf(p), 1);
-  return { ok: true, message: `Rescindiste a ${p.name}: ${fmtMoney(cost)}.` };
+  return { ok: true, message: `Rescindiste a ${p.name}: ${fmtExact(cost)}.` };
 }
 
 /** Cesiones salientes en curso del club. */
@@ -1374,7 +1378,7 @@ export function improvePlayerContract(g: Game, playerId: number): ActionResult {
   if (!p || p.loanFrom) return { ok: false, message: 'Jugador no disponible.' };
   const before = p.wage;
   if (!improveContract(g, u, p)) return { ok: false, message: `${p.name} no acepta o ya cobra lo justo.` };
-  return { ok: true, message: `${p.name} pasa de ${fmtMoney(before)} a ${fmtMoney(p.wage)} por semana.` };
+  return { ok: true, message: `${p.name} pasa de ${fmtExact(before)} a ${fmtExact(p.wage)} por semana.` };
 }
 
 export function fireManager(g: Game): ActionResult {

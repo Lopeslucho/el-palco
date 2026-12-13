@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TIERS, userClub } from '../../engine';
+import { userClub } from '../../engine';
 import { JumpTile, tint, type TabProps } from '../kit';
 import { NextMatch } from '../club/NextMatch';
 import { ManagerScreen, managerSummary } from '../club/ManagerCard';
@@ -7,6 +7,8 @@ import { WorksScreen, stadiumLevel, worksSummary } from '../club/StadiumCard';
 import { StadiumVisual } from '../StadiumVisual';
 import { flowItems } from '../decisions/flow';
 import { Crest } from '../Crest';
+import { FitText } from '../FitText';
+import { tierVariants } from '../clubLabel';
 
 /**
  * Pestaña Club (centro de mando, 0 scroll): escenario del estadio de noche con el nombre del club, próximo partido
@@ -35,11 +37,18 @@ export function ClubTab({ game, act, say, openFlow, openNews, unread }: TabProps
           <span className="shrink-0 animate-pop drop-shadow-lg">
             <Crest crest={club.crest} size={44} />
           </span>
-          <div className="min-w-0 pb-0.5">
-            <div className="truncate font-display text-[26px] font-bold uppercase leading-none tracking-wide text-ink">{club.name}</div>
-            <div className="mt-1 truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-mute">
-              N{club.tier} · {TIERS[club.tier].name}
-            </div>
+          <div className="min-w-0 flex-1 pb-0.5">
+            {/* Nombres largos: baja el cuerpo antes que cortar, y como último recurso pasa a dos renglones. */}
+            <FitText
+              wrapLast
+              className="font-display font-bold uppercase leading-none tracking-wide text-ink"
+              variants={[
+                { text: club.name, className: 'text-[26px]' },
+                { text: club.name, className: 'text-[22px]' },
+                { text: club.name, className: 'text-[19px] leading-[1.05]' },
+              ]}
+            />
+            <FitText className="mt-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-mute" variants={tierVariants(club.tier)} />
           </div>
         </div>
         {/* Filete con los colores del club al pie del escenario. */}

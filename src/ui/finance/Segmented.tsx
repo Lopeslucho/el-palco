@@ -31,18 +31,39 @@ export function Segmented<T extends string | number>({
   const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
   const [slide, setSlide] = useState(false);
 
+  // Qué se ve en cada botón: si cambia un rótulo o una insignia, el ancho de los segmentos cambia y se vuelve a medir.
+  const shape = options.map((o) => `${String(o.id)}:${o.label}:${o.badge ?? 0}:${o.mark ? 1 : 0}`).join('|');
+
   useLayoutEffect(() => {
     const measure = () => {
       const b = buttons.current.get(value);
-      setPill(b ? { x: b.offsetLeft, w: b.offsetWidth } : null);
+      const next = b ? { x: b.offsetLeft, w: b.offsetWidth } : null;
+      setPill((prev) => (prev && next && prev.x === next.x && prev.w === next.w ? prev : next));
     };
     measure();
+    let alive = true;
+    // Las fuentes web cambian el ancho de los rótulos al terminar de cargar.
+    void document.fonts?.ready.then(() => {
+      if (alive) measure();
+    });
     const el = wrap.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
+    if (!el || typeof ResizeObserver === 'undefined') {
+      // Sin ResizeObserver: al menos acompaña los cambios de ancho de la ventana (rotar el celular).
+      window.addEventListener('resize', measure);
+      return () => {
+        alive = false;
+        window.removeEventListener('resize', measure);
+      };
+    }
+    // Se observan el contenedor y cada botón: la pastilla sigue al activo si cambia el viewport o el ancho de un segmento.
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    return () => ro.disconnect();
-  }, [value, options.length]);
+    for (const b of buttons.current.values()) ro.observe(b);
+    return () => {
+      alive = false;
+      ro.disconnect();
+    };
+  }, [value, shape]);
 
   // La pastilla aparece en su lugar en el primer cuadro y recién después se desliza entre segmentos.
   useEffect(() => {
