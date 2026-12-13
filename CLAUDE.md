@@ -28,6 +28,12 @@ Simulador móvil de presidencia de un club en el fútbol inglés. Moneda en libr
 ## Agentes (subagentes)
 
 - Todo agente que se lance para escribir o revisar código usa **Sonnet 5.5 con esfuerzo high** (en la herramienta Agent: `model: "sonnet"` y `effort: "high"`), salvo que el usuario pida otro modelo o nivel.
+- Guía de modelos:
+  - **Sonnet high:** diseño, pantallas, textos y ajustes visuales. **Sonnet medium:** tareas mecánicas (renombrar, cambios en masa).
+  - **Haiku:** solo búsquedas en el código, resúmenes y cambios muy acotados. Nunca para diseño, motor ni uniones de ramas.
+  - **Opus high:** coordinar, unir ramas, resolver conflictos y la **revisión final antes de pasar a `main`** del trabajo hecho por Sonnet.
+  - **Opus xhigh:** solo en casos especiales (cambios delicados del motor: economía, balance, fórmulas).
+  - **max: nunca.**
 
 ## Verificación obligatoria antes de cerrar cualquier tarea
 
