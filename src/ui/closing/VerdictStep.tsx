@@ -1,4 +1,4 @@
-import { CALENDAR, PLAYERS, TIERS, advanceClosing, approvalBand, userClub, type AwardWinner, type ClosingState, type Game } from '../../engine';
+import { CALENDAR, FFP, PLAYERS, TIERS, advanceClosing, approvalBand, userClub, type AwardWinner, type ClosingState, type Game } from '../../engine';
 import { useState } from 'react';
 import { COLORS, Card, JumpRow, Pill, Screen, Stat, tint, type Act, type Say } from '../kit';
 import { Crest } from '../Crest';
@@ -112,17 +112,18 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
       <Footer label="Siguiente: Contratos" sub="Evolución, retiros y contratos vencidos" say={say} onClick={() => act((g) => advanceClosing(g))} />
 
       {sub === 'ffp' && ffp && (
-        <Screen title="Fair Play Financiero" onBack={back} backLabel="Veredicto" right={<Pill tone={ffp.level === 'ok' ? 'good' : 'bad'}>{ffpLabel}</Pill>}>
-          <p className="text-sm tabular-nums text-ink">
-            Déficit de 3 temporadas: {fmtExact(ffp.accumulatedDeficit)} sobre un límite de {fmtExact(ffp.allowedLimit)}.
-          </p>
-          {ffp.level !== 'ok' && (
-            <div className="stagger mt-2 grid grid-cols-2 gap-2">
-              <Stat label="Multa" value={fmtExact(-ffp.fine)} tone="bad" />
-              <Stat label="Quita de puntos" value={`−${ffp.points}`} sub="Para la temporada que viene" tone="bad" />
-            </div>
-          )}
+        <Screen title="Fair Play Financiero" onBack={back} backLabel="Veredicto">
+          <div className="stagger grid grid-cols-2 gap-2">
+            <Stat label="Estado" value={ffpLabel} tone={ffp.level === 'ok' ? 'good' : 'bad'} />
+            <Stat label={`Déficit de ${FFP.window} temp.`} value={fmtExact(ffp.accumulatedDeficit)} sub={`Límite ${fmtExact(ffp.allowedLimit)}`} />
+            {ffp.level !== 'ok' && <Stat label="Multa" value={fmtExact(-ffp.fine)} tone="bad" />}
+            {ffp.level !== 'ok' && <Stat label="Quita de puntos" value={`−${ffp.points}`} sub="Temporada que viene" tone="bad" />}
+          </div>
           {ffp.level === 'grave' && <p className="mt-2 text-xs text-warn">Temporada que viene: el gasto neto en traspasos y primas no puede pasar de £0.</p>}
+          <p className="mt-3 text-[11px] leading-snug text-mute">
+            Cuentan las últimas {FFP.window} temporadas jugadas en N2–N1: en cada una se permite perder hasta el {Math.round(FFP.allowedShare * 100)} % del
+            ingreso. Las obras no cuentan.
+          </p>
         </Screen>
       )}
       {sub === 'awards' && cl.awards && (
@@ -139,7 +140,7 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
         <Screen title="Cómo queda el club" onBack={back} backLabel="Veredicto">
           <div className="stagger grid grid-cols-2 gap-2">
             <Stat label="Aprobación" value={band.name} tone={u.approval >= 40 ? 'good' : u.approval >= 20 ? 'warn' : 'bad'} />
-            <Stat label="Hinchada" value={u.fanbase.toLocaleString('es-AR')} sub="Para la temporada que viene" />
+            <Stat label="Hinchada" value={u.fanbase.toLocaleString('es-AR')} sub="Temporada que viene" />
             <Stat label="Confianza del DT" value={conf.label} sub={u.manager.name} tone={conf.tone === 'info' ? undefined : conf.tone} />
             <Stat label="Caja" value={fmtExact(u.balance)} tone={u.balance < 0 ? 'bad' : undefined} />
           </div>

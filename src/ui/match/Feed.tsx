@@ -127,7 +127,7 @@ function PensRow({ lg, multi }: { lg: LiveGame; multi: boolean }) {
           >
             {won ? 'Ganamos' : 'Perdimos'}
           </span>
-          <span className="min-w-0 truncate text-sm font-semibold text-ink">la tanda</span>
+          <span className="min-w-0 truncate text-sm font-semibold text-ink">por penales</span>
         </span>
         <span className="block truncate text-[11px] text-mute">{multi ? lg.short : lg.title}</span>
       </span>

@@ -193,7 +193,7 @@ function Analysis({ games }: { games: LiveGame[] }) {
   const multi = games.length > 1;
   const dense = games.length > 2;
   return (
-    <section className={`surface h-full min-w-0 overflow-hidden rounded-2xl ${dense ? 'p-2' : multi ? 'p-2.5' : 'p-3'}`} aria-label="Desglose del partido">
+    <section className={`surface max-h-full min-w-0 overflow-hidden rounded-2xl ${dense ? 'p-2' : multi ? 'p-2.5' : 'p-3'}`} aria-label="Desglose del partido">
       {multi && (
         <div
           role="group"
@@ -274,7 +274,7 @@ function WeekCash({ report, games }: { report: WeekReport; games: LiveGame[] }) 
   const net = report.income - report.expense;
   const att = games.find((g) => g.attendance !== null);
   return (
-    <section className="surface h-full min-w-0 overflow-hidden rounded-2xl p-3" aria-label="Caja de la semana">
+    <section className="surface max-h-full min-w-0 overflow-hidden rounded-2xl p-3" aria-label="Caja de la semana">
       <h2 className="label">Neto de la semana</h2>
       <div className={`mt-1 animate-pop font-display text-[40px] font-bold leading-none tabular-nums ${net >= 0 ? 'text-ok' : 'text-bad'}`}>{fmtSigned(net)}</div>
       <dl className="stagger mt-2.5 space-y-1.5 text-sm tabular-nums">

@@ -132,7 +132,10 @@ export function Scoreboard({ lg, minute, done, density = 'full' }: { lg: LiveGam
   );
 
   return (
-    <section className="surface relative min-w-0 overflow-hidden rounded-2xl" aria-label={`${lg.title}: ${lg.home.name} ${h}, ${lg.away.name} ${a}`}>
+    <section
+      className="surface relative min-w-0 overflow-hidden rounded-2xl"
+      aria-label={`${lg.title}: ${lg.home.name} ${h}, ${lg.away.name} ${a}${done && lg.pens ? `; penales ${lg.pens.home} a ${lg.pens.away}` : ''}`}
+    >
       <div ref={flashRef} aria-hidden className="pointer-events-none absolute inset-0 z-10 opacity-0" />
       <div className={`relative flex min-w-0 items-center justify-between gap-2 ${tight ? 'mx-2 mt-1 min-h-[24px] px-1' : compact ? 'min-h-[26px] px-3 pt-1' : 'min-h-[30px] px-3 pt-1.5'}`}>
         <h2 className={`label min-w-0 leading-tight ${tight ? 'truncate' : 'line-clamp-2'}`}>
