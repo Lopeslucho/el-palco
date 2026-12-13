@@ -337,7 +337,7 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - **Sugerencia de salida (`EXIT_SUGGESTION`):** máximo 1 por ventana, solo con motivo real (plantel ≥ 24 contando pedidos → suplente más flojo; juvenil ≤ 21 con +5 de potencial y sin minutos → cesión; suplente con sueldo ≥ 1,3 × `W_ref` → transferibles). Opciones: "Poner en transferibles" (`setTransferListed`) o "Buscar cesión" (`setLoanListed`, solo marca), y "Mantener en el plantel" (−2 de confianza solo con 25/25). Nunca vende ni cede; vence al cerrar la ventana; no es un pedido ni usa presupuesto.
 - **Pulido:** coma decimal única (`fmtDecimal`); montos exactos en contratos, pedidos, toasts y Noticias; abreviatura de división (`VISUAL_POLISH.tierShortName`) y `FitText` en Club y Portada; pastilla del selector segmentado con `ResizeObserver`; sin inicial + apellido repetido en un plantel; el club del usuario arranca con 2–3 arqueros (la IA conserva su generación para no mover el balance).
 
-## Reglas del Bloque 2 (lesiones y estadio, rama `claude/lesiones-y-estadio`)
+## Reglas del Bloque 2 (lesiones y estadio)
 
 - **Lesiones (`INJURIES`):** simétricas para todos los clubes. Por jugador del XI y partido: `base × edad × (1 + 0,2 × fatiga) × riesgo del césped del local × entrenamiento (C del DT)`. Edad: ≤23 ×0,85, 31–33 ×1,4, 34+ ×1,75. En cancha neutral el césped no cuenta. Duración ponderada: ~75 % leves (1–3 sem), ~20 % medias (4–6), ~5 % graves (8–16). Meta: 4–7 por plantel en 38 fechas (medido 5,3).
   - **Azar propio:** cada tirada usa `createRng(hashSeed(seed, 'lesion', temporada, semana, club, jugador, partidos))`. Nunca consume `g.rng`: agregar o cambiar lesiones no mueve partidos, mercado ni creación de carrera.
