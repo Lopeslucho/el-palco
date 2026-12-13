@@ -154,10 +154,13 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
   4. Balance anual y recién al final cambia `club.tier`. Sponsors y naming conservan plazo y monto originales.
 - Mínimo 16 jugadores por plantel, con arquero autocompletado de emergencia.
 
-## UX móvil (Broadcast Deportivo)
+## UX móvil (Estadio de noche)
 
-- Contenedor vertical `max-w-[480px]`, fondo carbón `#121212`, tarjetas `#1C1C1E` y bordes `#2C2C2E`.
-- Tipografía Barlow / Barlow Condensed (Google Fonts con fallback del sistema), con `tabular-nums`.
+- Contenedor vertical `max-w-[480px]`, fondo azul noche `#0A0E14` con halo de luz arriba, tarjetas `#121821`, superficies elevadas `#1A222D` y bordes `#253040`.
+- Tipografía Saira Condensed (títulos, cifras y marcadores) / Archivo semicondensada (cuerpo), de Google Fonts con fallback del sistema, con `tabular-nums`.
+- Los colores, fuentes y animaciones viven como tokens en `src/index.css` (`@theme`): usar clases `bg-bg`, `bg-card`, `bg-raised`, `border-line`, `text-ink`, `text-mute`, `text-dim`, `accent`, `ok/warn/bad/info`. Nunca hex sueltos en `className`; `COLORS` de `kit.tsx` solo para SVG y estilos en línea.
+- Utilidades comunes: `surface` (tarjeta elevada), `label` (rótulo), `stagger` (aparición escalonada) y `animate-enter`, `animate-enter-up`, `animate-screen`, `animate-pop`. Animaciones de 150–400 ms, sin relleno final (`backwards`) y respetando `prefers-reduced-motion`; nada infinito decorativo (solo el pulso de EN VIVO y la alerta de Administración).
+- No anidar un `Screen` (position fixed) dentro de un ancestro con animación de transform: las subpantallas se dibujan como hermanas. Dentro de `stagger`, envolver cada botón en un `div`.
 - Tinte oscuro del color del club en los encabezados (15–20 % de opacidad).
 - Escudos SVG geométricos puros.
 - Navegación con 5 pestañas inferiores.
@@ -214,7 +217,7 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - **Motor congelado:** la UI solo lee selectores (`getUrgentDecisions`, `getFfpStatus`, `getFanCapBreakdown`, `getPricingSimulation`, `getContractNegotiationPreview`, `getDecisionConsequences`, `getLiveStandingsAtMinute`) y muta con acciones del motor sobre un clon (`act`).
 - **Shell:** ver "Reglas de UI limpia" (reemplaza la barra de 52 px y la campana).
 - **Ajustes:** Guardar ahora, velocidad de partido por defecto (`3s | Instantáneo`, en `localStorage`), Exportar/Importar JSON, respaldo Gist privado (token e ID solo en el dispositivo) y **Reiniciar partida** con doble confirmación.
-- **Paleta fija:** fondo `#121212`, tarjetas `#1C1C1E`, bordes `#2C2C2E`, texto `#F5F5F7` / `#A1A1AA`; estados solo verde `#10B981`, ámbar `#F59E0B`, rojo `#EF4444`, azul `#38BDF8`. `tabular-nums` en todo número.
+- **Paleta fija (Estadio de noche):** fondo `#0A0E14`, tarjetas `#121821`, elevadas `#1A222D`, bordes `#253040`, texto `#F3F6FA` / `#95A3B5` / `#5D6B7E`; acento lima `#C8F031` solo para la acción principal y el estado activo/seleccionado (`bg-accent/15 text-accent ring-1 ring-inset ring-accent/50`); estados solo verde `#34D399`, ámbar `#FBBF24`, rojo `#F87171`, azul `#60A5FA`. `tabular-nums` en todo número. Botón principal común: `src/ui/shell/PrimaryAction.tsx`.
 - **Reglas duras:** sin scroll horizontal a 360 px, tablas de 5 columnas como máximo, controles de 44×44 px o más, sin popups informativos con solo "OK".
 - **Dinero exacto, política cualitativa:** £ exactas en caja, sueldos, rescisión, intereses, tope de deuda y FFP; reacciones del DT, hinchas, moral y probabilidad de firma solo como etiquetas (`qualitative()` en `DecisionCard` quita los deltas numéricos de los textos del motor).
 
@@ -237,7 +240,7 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - Solo identidad: `applyRealCatalog` asigna nombre, código, nombre corto, colores y escudo a los clubes de la IA después de sortear las divisiones, sin tocar estatura, OVR, RNG ni economía. `assignRealRivals` arma los 60 clásicos reales (simétricos, dentro de la misma división).
 - Partidas viejas: conservan los nombres guardados; `migrateGame` no las cambia.
 - Vistas apretadas (tablas, cruces, marcador, próximo partido) usan `clubLabel()` (`displayName` o nombre completo).
-- Escudos claros (luminancia > 0,3: blanco, amarillo, celeste, lima, naranja): iniciales y emblema oscuros con filete interior; el contorno claro los separa del fondo `#121212`.
+- Escudos claros (luminancia > 0,3: blanco, amarillo, celeste, lima, naranja): iniciales y emblema oscuros con filete interior; el contorno claro los separa del fondo `#0A0E14`.
 
 ## Portada (creación de carrera)
 
