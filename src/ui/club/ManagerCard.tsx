@@ -1,8 +1,24 @@
 import { useEffect, useState } from 'react';
-import { MANAGER, MATCH, TIERS, courseCost, fireManager, fmtMoney, requestStyleChange, userClub, type Game, type Manager, type Style } from '../../engine';
+import {
+  MANAGER,
+  MANAGER_MARKET,
+  MATCH,
+  courseBlocker,
+  courseCost,
+  fireManager,
+  fmtMoney,
+  getInterimStatus,
+  managerFireCost,
+  requestStyleChange,
+  userClub,
+  type Game,
+  type Manager,
+  type Style,
+} from '../../engine';
 import { Btn, Pill, Screen, Sheet, Stat, tint, type Act, type Say } from '../kit';
 import { fmtExact } from '../match/money';
 import { CourseSheet } from './CourseSheet';
+import { ManagerMarketScreen } from './ManagerMarket';
 import { Badge, CashAfter, KV, confidenceState, type Tone } from './parts';
 
 const STYLES: Style[] = ['Posesión', 'Mixto', 'Directo'];
@@ -115,9 +131,9 @@ function StyleSheet({ open, onClose, game, act, say }: { open: boolean; onClose:
   );
 }
 
-function FireSheet({ open, onClose, game, act, say }: { open: boolean; onClose: () => void; game: Game; act: Act; say: Say }) {
+function FireSheet({ open, onClose, onFired, game, act, say }: { open: boolean; onClose: () => void; onFired: () => void; game: Game; act: Act; say: Say }) {
   const club = userClub(game);
-  const cost = TIERS[club.tier].annualRevenue * MANAGER.fireCost;
+  const cost = managerFireCost(club);
   const [armed, setArmed] = useState(false);
   const close = () => {
     setArmed(false);
@@ -130,9 +146,10 @@ function FireSheet({ open, onClose, game, act, say }: { open: boolean; onClose: 
         <CashAfter club={club} cost={cost} />
       </div>
       <div className="mb-3 flex flex-wrap gap-1.5">
-        <Badge tone="warn">El reemplazo suele ser más modesto</Badge>
-        <Badge tone="info">El nuevo DT llega con confianza media</Badge>
-        <Badge tone="warn">Estilo y perfil: a sortear</Badge>
+        <Badge tone="warn">Asume un interino de nivel más bajo</Badge>
+        <Badge tone="info">Elegís al reemplazo en el mercado de DTs</Badge>
+        <Badge tone="warn">Hasta {MANAGER_MARKET.interim.maxWeeks} semanas: después se elige solo</Badge>
+        {club.manager.course && <Badge tone="bad">Se pierde la capacitación en curso</Badge>}
       </div>
       {armed ? (
         <div className="grid grid-cols-2 gap-2">
@@ -142,8 +159,11 @@ function FireSheet({ open, onClose, game, act, say }: { open: boolean; onClose: 
           <Btn
             tone="danger"
             onClick={() => {
-              say(act((g) => fireManager(g).message));
-              close();
+              const r = act((g) => fireManager(g));
+              say(r?.message);
+              setArmed(false);
+              if (r?.ok) onFired();
+              else onClose();
             }}
           >
             Confirmar · <span className="whitespace-nowrap">{fmtMoney(cost)}</span>
@@ -164,42 +184,76 @@ function FireSheet({ open, onClose, game, act, say }: { open: boolean; onClose: 
   );
 }
 
-/** Resumen del DT para la tarjeta de Club: nombre y estado de la confianza. */
+/** Resumen del DT para la tarjeta de Club: nombre y estado (interino, capacitación o confianza). */
 export function managerSummary(game: Game): { name: string; sub: string; tone: Tone } {
   const m = userClub(game).manager;
+  const it = getInterimStatus(game);
+  if (it) return { name: m.name, sub: it.nextSeason || it.week === 0 ? 'Interino' : `Interino · sem ${it.week} de ${it.maxWeeks}`, tone: it.penalized ? 'bad' : 'warn' };
+  if (m.course) return { name: m.name, sub: `Capacitación · ${m.course.weeksLeft} sem.`, tone: 'info' };
   const st = confidenceState(m.confidence);
   return { name: m.name, sub: `Confianza ${st.label.toLowerCase()}`, tone: st.tone };
+}
+
+/** Aviso del interinato: semanas con el interino y cuándo empieza a doler. */
+function InterimNotice({ game }: { game: Game }) {
+  const it = getInterimStatus(game);
+  if (!it) return null;
+  const text = it.nextSeason
+    ? 'Interino hasta la pretemporada: ahí elegís DT en el mercado.'
+    : it.penalized
+      ? `Club sin DT: la hinchada y el plantel se impacientan cada semana. Se resuelve solo al cerrar la Sem ${it.deadline}.`
+      : `Sin castigo hasta la semana ${it.graceWeeks}; después caen la aprobación y la moral. Se resuelve solo al cerrar la Sem ${it.deadline}.`;
+  return <p className={`rounded-xl px-2.5 py-2 text-xs leading-snug ${it.penalized ? 'bg-bad/15 text-bad' : 'bg-warn/15 text-warn'}`}>{text}</p>;
 }
 
 /** Subpantalla del DT (0 scroll): perfil, C/M/S, confianza con alerta y acciones (curso, estilo, despido). */
 export function ManagerScreen({ game, act, say, onBack }: { game: Game; act: Act; say: Say; onBack: () => void }) {
   const club = userClub(game);
   const m = club.manager;
-  const [sheet, setSheet] = useState<'course' | 'style' | 'fire' | null>(null);
-  const courseDone = m.lastCourseSeason === game.season;
+  const [sheet, setSheet] = useState<'course' | 'style' | 'fire' | 'market' | null>(null);
   const pot = potentialBand(m);
-  const fireCost = TIERS[club.tier].annualRevenue * MANAGER.fireCost;
-  const contract = m.years <= 0 ? 'vence al cierre' : m.years === 1 ? 'último año' : `${m.years} años`;
+  const fireCost = managerFireCost(club);
+  const interim = m.interim === true;
+  const contract = interim ? 'interino' : m.years <= 0 ? 'vence al cierre' : m.years === 1 ? 'último año' : `${m.years} años`;
+  const courseLabel = m.course
+    ? `Curso · ${m.course.weeksLeft} sem.`
+    : courseBlocker(game) !== null
+      ? m.lastCourseSeason === game.season
+        ? 'Curso hecho'
+        : 'Curso'
+      : `Curso · ${fmtMoney(courseCost(club))}`;
+  if (sheet === 'market') return <ManagerMarketScreen game={game} act={act} say={say} onBack={() => setSheet(null)} />;
   return (
     <Screen
       title="Director técnico"
       onBack={onBack}
       backLabel="Club"
       footer={
-        <div className="grid grid-cols-1 gap-2">
-          <Btn full disabled={courseDone} onClick={() => setSheet('course')}>
-            {courseDone ? 'Curso hecho esta temporada' : `Curso de capacitación · ${fmtMoney(courseCost(club))}`}
+        <div className="grid grid-cols-2 gap-2">
+          {interim ? (
+            <div className="col-span-2">
+              <Btn full tone="primary" onClick={() => setSheet('market')}>
+                Elegir DT en el mercado
+              </Btn>
+            </div>
+          ) : (
+            <>
+              <Btn full disabled={courseBlocker(game) !== null} onClick={() => setSheet('course')}>
+                <span className="whitespace-nowrap">{courseLabel}</span>
+              </Btn>
+              <Btn full onClick={() => setSheet('market')}>
+                Mercado de DTs
+              </Btn>
+            </>
+          )}
+          <Btn full onClick={() => setSheet('style')}>
+            Cambiar estilo
           </Btn>
-          <div className="grid grid-cols-2 gap-2">
-            <Btn full onClick={() => setSheet('style')}>
-              Cambiar estilo
-            </Btn>
-            <Btn full tone="ghost" onClick={() => setSheet('fire')}>
-              <span className="text-bad">
-                Despedir · <span className="whitespace-nowrap">{fmtMoney(fireCost)}</span>
-              </span>
-            </Btn>
-          </div>
+          <Btn full tone="ghost" disabled={interim || game.closing !== null} onClick={() => setSheet('fire')}>
+            <span className="text-bad">
+              Despedir{interim ? '' : <> · <span className="whitespace-nowrap">{fmtMoney(fireCost)}</span></>}
+            </span>
+          </Btn>
         </div>
       }
     >
@@ -213,7 +267,12 @@ export function ManagerScreen({ game, act, say, onBack }: { game: Game; act: Act
             </div>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-mute">
               {m.exIdol && <Pill tone="warn">Ídolo del club</Pill>}
-              <Pill tone={m.years <= 1 ? 'warn' : 'neutral'}>Contrato: {contract}</Pill>
+              <Pill tone={interim || m.years <= 1 ? 'warn' : 'neutral'}>{interim ? 'Interino' : `Contrato: ${contract}`}</Pill>
+              {m.course && (
+                <Pill tone="info">
+                  Capacitación en curso · {m.course.weeksLeft} sem.
+                </Pill>
+              )}
               <span>
                 Estilo <span className="font-semibold text-ink">{m.style}</span>
               </span>
@@ -237,12 +296,16 @@ export function ManagerScreen({ game, act, say, onBack }: { game: Game; act: Act
             Adaptándose al estilo {m.style}: {m.styleAdaptLeft === 1 ? 'un partido más' : `${m.styleAdaptLeft} partidos más`}.
           </p>
         )}
-        <p className="px-0.5 text-xs text-mute">La renovación se decide en el cierre de temporada, cuando vence el contrato.</p>
+        {interim ? (
+          <InterimNotice game={game} />
+        ) : (
+          <p className="px-0.5 text-xs text-mute">La renovación se decide en el cierre de temporada, cuando vence el contrato.</p>
+        )}
       </div>
 
       <CourseSheet open={sheet === 'course'} onClose={() => setSheet(null)} game={game} act={act} say={say} />
       <StyleSheet open={sheet === 'style'} onClose={() => setSheet(null)} game={game} act={act} say={say} />
-      <FireSheet open={sheet === 'fire'} onClose={() => setSheet(null)} game={game} act={act} say={say} />
+      <FireSheet open={sheet === 'fire'} onClose={() => setSheet(null)} onFired={() => setSheet('market')} game={game} act={act} say={say} />
     </Screen>
   );
 }

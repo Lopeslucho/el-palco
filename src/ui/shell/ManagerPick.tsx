@@ -30,8 +30,11 @@ function wageImpact(c: InitialManagerCandidate): { text: string; tone: string } 
     : { text: `+${fmtMoney(c.wageDelta)}/sem de gasto`, tone: 'text-warn' };
 }
 
-/** Barras finas de coaching, manejo de grupo y scouting (1–99); la del atributo fuerte va en tinta, el resto en gris. */
-function Attributes({ m, delay }: { m: Manager; delay: number }) {
+/**
+ * Barras finas de coaching, manejo de grupo y scouting (1–99); la del atributo fuerte va en tinta, el resto en gris.
+ * También la usan las cartas compactas del mercado de DTs (`className` ajusta el margen superior).
+ */
+export function Attributes({ m, delay, className = 'mt-2.5' }: { m: Pick<Manager, 'C' | 'M' | 'S'>; delay: number; className?: string }) {
   const on = useEntered();
   const best = Math.max(m.C, m.M, m.S);
   const rows: [string, number][] = [
@@ -40,7 +43,7 @@ function Attributes({ m, delay }: { m: Manager; delay: number }) {
     ['Scouting', m.S],
   ];
   return (
-    <span className="mt-2.5 grid grid-cols-3 gap-2.5">
+    <span className={`grid grid-cols-3 gap-2.5 ${className}`}>
       {rows.map(([label, v], i) => (
         <span key={label} className="block min-w-0">
           <span className="flex items-baseline justify-between gap-1 text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-mute">

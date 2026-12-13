@@ -8,6 +8,7 @@ import {
   TIERS,
   addNews,
   confirmPricing,
+  getInterimStatus,
   getOccupancyScenarios,
   getPricingSimulation,
   userClub,
@@ -21,6 +22,7 @@ import { OccupancyScenarios, PriceTags, TaquillaScreen, mult } from '../finance/
 import { BudgetTierList, windowName } from '../market/WindowBudget';
 import { BID_TONE, BidSummary, Figure, KIND_LABEL, PROPOSAL_TONE, PlayerHead, ProposalSummary, proposalLabel } from '../market/MarketDecisions';
 import { RenewalAsk, RenewalOptions } from '../squad/ContractPreview';
+import { ManagerMarketScreen } from '../club/ManagerMarket';
 import { OptionButton, optionViews, resolveWith } from './DecisionCard';
 import { flowItems, weeksText, type FlowItem } from './flow';
 
@@ -122,6 +124,21 @@ export function DecisionFlow({
   const next = () => setDone((n) => n + 1);
 
   if (item.kind === 'pricing' && adjust) return <TaquillaScreen game={game} act={act} say={say} backLabel="Pendiente" onBack={() => setAdjust(false)} />;
+  // Elegir DT con interino: el mercado de DTs se abre como subpantalla y, al contratar, sigue el flujo.
+  if (item.kind === 'decision' && adjust && game.decisions.some((x) => x.id === item.decisionId && x.kind === 'managerPick' && x.search))
+    return (
+      <ManagerMarketScreen
+        game={game}
+        act={act}
+        say={say}
+        backLabel="Pendiente"
+        onBack={() => setAdjust(false)}
+        onHired={() => {
+          setAdjust(false);
+          next();
+        }}
+      />
+    );
 
   const weeks = weeksText(item.weeksLeft);
   const total = done + items.length;
@@ -272,6 +289,38 @@ function renderItem(
         </Panel>
       ),
       footer: <RenewalOptions game={game} playerId={d.playerId} renewal={d} act={act} say={say} onDone={next} />,
+    };
+  }
+
+  if (d.kind === 'managerPick' && d.search) {
+    const it = getInterimStatus(game);
+    const n = d.candidates.filter((c) => c.kind !== 'interino').length;
+    const status = it
+      ? it.penalized
+        ? 'La hinchada y el plantel ya se impacientan.'
+        : `Sin castigo hasta la semana ${it.graceWeeks} con el interino.`
+      : '';
+    return {
+      body: (
+        <Panel eyebrow="Cuerpo técnico" title={d.title} badge={badge} sub={`Elegí al reemplazo en el mercado o confirmá al interino con su nivel. ${status}`}>
+          {it && (
+            <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-bg/50 px-2.5 py-1.5 text-xs ring-1 ring-inset ring-line/60">
+              <span className="min-w-0 truncate text-mute">
+                Interino <span className="font-semibold text-ink">{it.name}</span> · nivel {it.level}
+              </span>
+              {!it.nextSeason && (
+                <Pill tone={it.penalized ? 'bad' : 'warn'}>
+                  Sem {Math.max(1, it.week)} de {it.maxWeeks}
+                </Pill>
+              )}
+            </div>
+          )}
+        </Panel>
+      ),
+      footer: [
+        <BigButton key="market" label={`Ver los ${n} candidatos del mercado`} onClick={adjust} />,
+        <BigButton key="interim" tone="ghost" label={`Confirmar a ${club.manager.name} (interino)`} money="£0" onClick={() => pick('interino')} />,
+      ],
     };
   }
 
