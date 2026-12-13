@@ -35,3 +35,92 @@ step13 S1 w12 tier6 bal=27205 hdr="BC N6 · 1° SEM 12/52 £27 mil CAJA 64% ESTA
   flow result done 1
 step14 S1 w12 tier6 bal=27205 hdr="BC N6 · 1° SEM 12/52 £27 mil CAJA 64% ESTABLE" closing=false over=false saveKB=1320
   primary: "Jugar Fecha 8 vs. Maidenhead United De local"
+step15 S1 w13 tier6 bal=30388 hdr="BC N6 · 1° SEM 13/52 £30 mil CAJA 64% ESTABLE" closing=false over=false saveKB=1322
+step16 S1 w13 tier6 bal=30388 hdr="BC N6 · 1° SEM 13/52 £30 mil CAJA 64% ESTABLE" closing=false over=false saveKB=1322
+  primary: "Jugar Fecha 9 vs. Chorley De visitante"
+step17 S1 w14 tier6 bal=28926 hdr="BC N6 · 1° SEM 14/52 £29 mil CAJA 62% ESTABLE" closing=false over=false saveKB=1325
+step18 S1 w14 tier6 bal=28926 hdr="BC N6 · 1° SEM 14/52 £29 mil CAJA 62% ESTABLE" closing=false over=false saveKB=1325
+
+#0 Pendiente 1/1 :: PRENSA / vence en 2 semanas / Piden declarar el objetivo / El equipo es 1.º y la prensa te reclama que digas en público si van por el ascenso o el título. La gente ya sueña. / Declarar que van por todo / £0 / Hinchada ilusionada · Plantel presionado / Pedir prudencia / £0 / Cabeza fría · Hinchada tibia / Fijar un premio por el objetivo / −£1.200 / Plantel motivado · Gasto alto
+   BUTTONS: ["Declarar que van por todo £0 Hinchada ilusionada · Plantel presionado","Pedir prudencia £0 Cabeza fría · Hinchada tibia","Fijar un premio por el objetivo −£1.200 Plantel motivado · Gasto alto"]
+  [360] S1w14 Pendiente 1/1 w14: ok
+   CLICK "Fijar un premio por el objetivo −£1.200 Plantel motivado · Gasto alto" -> balance 28925.658421063406 -> 27725.658421063406 (diff -1200)
+   TOAST: Piden declarar el objetivo: Fijar un premio por el objetivo.
+  flow result done 1
+step19 S1 w14 tier6 bal=27726 hdr="BC N6 · 1° SEM 14/52 £28 mil CAJA 64% ESTABLE" closing=false over=false saveKB=1324
+  primary: "Jugar Fecha 10 vs. Ebbsfleet United De local"
+step20 S1 w15 tier6 bal=28922 hdr="BC N6 · 1° SEM 15/52 £29 mil CAJA 65% ESTABLE" closing=false over=false saveKB=1325
+step21 S1 w15 tier6 bal=28922 hdr="BC N6 · 1° SEM 15/52 £29 mil CAJA 65% ESTABLE" closing=false over=false saveKB=1325
+  primary: "Jugar Fecha 11 vs. Macclesfield De visitante"
+step22 S1 w16 tier6 bal=27460 hdr="BC N6 · 1° SEM 16/52 £27 mil CAJA 63% ESTABLE" closing=false over=false saveKB=1326
+step23 S1 w16 tier6 bal=27460 hdr="BC N6 · 1° SEM 16/52 £27 mil CAJA 63% ESTABLE" closing=false over=false saveKB=1326
+  primary: "Jugar Fecha 12 vs. Maidstone United De local"
+step24 S1 w17 tier6 bal=28841 hdr="BC N6 · 2° SEM 17/52 £29 mil CAJA 61% ESTABLE" closing=false over=false saveKB=1328
+step25 S1 w17 tier6 bal=28841 hdr="BC N6 · 2° SEM 17/52 £29 mil CAJA 61% ESTABLE" closing=false over=false saveKB=1328
+
+#0 Pendiente 1/2 :: VESTUARIO / vence en 2 semanas / Indisciplina fuera de la cancha / Reece Birch salió de madrugada dos días antes del partido y las fotos ya circulan. / Multa y una fecha afuera / £0 / Mensaje de disciplina · Jugador dolido / Charla privada y multa interna / £0 / Tema encaminado · Vestuario atento / Dejar que lo resuelva el DT / £0 / DT con autoridad · Presidente ausente
+   BUTTONS: ["Multa y una fecha afuera £0 Mensaje de disciplina · Jugador dolido","Charla privada y multa interna £0 Tema encaminado · Vestuario atento","Dejar que lo resuelva el DT £0 DT con autoridad · Presidente ausente"]
+  [360] S1w17 Pendiente 1/2 w17: ok
+   CLICK "Multa y una fecha afuera £0 Mensaje de disciplina · Jugador dolido" -> balance 28841.109915272904 -> 28841.109915272904 (diff 0)
+   TOAST: Indisciplina fuera de la cancha: Multa y una fecha afuera.
+
+#1 Pendiente 2/2 :: TE QUIEREN ROBAR AL DT / vence en 2 semanas / Port Vale quiere a Rhys Hartley / Port Vale, de la League Two, pidió permiso para negociar con nuestro DT. / Negar el permiso / £0 · DT muy dolido · No renueva hasta recomponer la relación / El DT queda muy dolido y no renueva hasta recomponer la relación. / Blindar el proyecto / Caja −£2.100 / Cobrar la cláusula y dejarlo ir / Caja +£3.600
+   BUTTONS: ["Negar el permiso £0 · DT muy dolido · No renueva hasta recomponer la relación El DT queda muy dolido y no renueva hasta recomponer la relación.","Blindar el proyecto Caja −£2.100","Cobrar la cláusula y dejarlo ir Caja +£3.600"]
+  [360] S1w17 Pendiente 2/2 w17: ok
+   CLICK "Cobrar la cláusula y dejarlo ir Caja +£3.600" -> balance 28841.109915272904 -> 32441.109915272904 (diff 3600)
+   TOAST: Rhys Hartley se va a Port Vale: cobraste £3.600 de compensación.
+
+#2 Pendiente 3/3 :: CUERPO TÉCNICO / vence en 4 semanas / Elegí al nuevo DT / Elegí al reemplazo en el mercado o confirmá al interino con su nivel. Sin castigo hasta la semana 2 con el interino. / Interino Ollie Barlow · nivel 26 / Sem 1 de 5 / Ver los 4 candidatos / Confirmar a Ollie Barlow (interino) / £0
+   BUTTONS: ["Ver los 4 candidatos","Confirmar a Ollie Barlow (interino) £0"]
+  [360] S1w17 Pendiente 3/3 w17: ok
+   CLICK "Confirmar a Ollie Barlow (interino) £0" -> balance 32441.109915272904 -> 32441.109915272904 (diff 0)
+   TOAST: Ollie Barlow queda confirmado como DT (nivel 26) por 2 años.
+  flow result done 3
+step26 S1 w17 tier6 bal=32441 hdr="BC N6 · 2° SEM 17/52 £32 mil CAJA 61% ESTABLE" closing=false over=false saveKB=1327
+  primary: "Jugar Fecha 13 vs. Dagenham & Redbridge De visitante"
+step27 S1 w18 tier6 bal=30795 hdr="BC N6 · 1° SEM 18/52 £31 mil CAJA 63% ESTABLE" closing=false over=false saveKB=1327
+step28 S1 w18 tier6 bal=30795 hdr="BC N6 · 1° SEM 18/52 £31 mil CAJA 63% ESTABLE" closing=false over=false saveKB=1327
+  primary: "Jugar Fecha 14 vs. Truro City De local"
+step29 S1 w19 tier6 bal=32176 hdr="BC N6 · 2° SEM 19/52 £32 mil CAJA 62% ESTABLE" closing=false over=false saveKB=1327
+step30 S1 w19 tier6 bal=32176 hdr="BC N6 · 2° SEM 19/52 £32 mil CAJA 62% ESTABLE" closing=false over=false saveKB=1327
+  primary: "Jugar Fecha 15 vs. Torquay United De local"
+step31 S1 w20 tier6 bal=33557 hdr="BC N6 · 3° SEM 20/52 £34 mil CAJA 60% ESTABLE" closing=false over=false saveKB=1328
+step32 S1 w20 tier6 bal=33557 hdr="BC N6 · 3° SEM 20/52 £34 mil CAJA 60% ESTABLE" closing=false over=false saveKB=1328
+
+#0 Pendiente 1/1 :: PRENSA / vence en 2 semanas / Rumores: un grande quiere al DT / Con el club 3.º, la prensa vincula a Ollie Barlow con un equipo más grande. Él no desmiente nada. / Blindarlo con un aumento / −£960 / DT leal · Costo de staff / Dejar pasar el rumor / £0 / Caja intacta · DT con dudas / Recordarle el contrato en público / £0 / Hinchada tranquila · DT incómodo
+   BUTTONS: ["Blindarlo con un aumento −£960 DT leal · Costo de staff","Dejar pasar el rumor £0 Caja intacta · DT con dudas","Recordarle el contrato en público £0 Hinchada tranquila · DT incómodo"]
+  [360] S1w20 Pendiente 1/1 w20: ok
+   CLICK "Blindarlo con un aumento −£960 DT leal · Costo de staff" -> balance 33556.5614094824 -> 32596.561409482398 (diff -960)
+   TOAST: Rumores: un grande quiere al DT: Blindarlo con un aumento.
+  flow result done 1
+step33 S1 w20 tier6 bal=32597 hdr="BC N6 · 3° SEM 20/52 £33 mil CAJA 60% ESTABLE" closing=false over=false saveKB=1327
+  primary: "Jugar Fecha 16 vs. Chelmsford City De visitante"
+step34 S1 w21 tier6 bal=31135 hdr="BC N6 · 4° SEM 21/52 £31 mil CAJA 58% ESTABLE" closing=false over=false saveKB=1327
+step35 S1 w21 tier6 bal=31135 hdr="BC N6 · 4° SEM 21/52 £31 mil CAJA 58% ESTABLE" closing=false over=false saveKB=1327
+  primary: "Jugar Fecha 17 vs. South Shields De local"
+step36 S1 w22 tier6 bal=32515 hdr="BC N6 · 4° SEM 22/52 £33 mil CAJA 58% ESTABLE" closing=false over=false saveKB=1327
+step37 S1 w22 tier6 bal=32515 hdr="BC N6 · 4° SEM 22/52 £33 mil CAJA 58% ESTABLE" closing=false over=false saveKB=1327
+  primary: "Jugar Fecha 18 vs. Hereford De visitante"
+step38 S1 w23 tier6 bal=31053 hdr="BC N6 · 4° SEM 23/52 £31 mil CAJA 57% ESTABLE" closing=false over=false saveKB=1329
+step39 S1 w23 tier6 bal=31053 hdr="BC N6 · 4° SEM 23/52 £31 mil CAJA 57% ESTABLE" closing=false over=false saveKB=1329
+
+#0 Pendiente 1/1 :: DIRECCIÓN TÉCNICA / vence en 2 semanas / Ultimátum en conferencia / Tras 5 partidos sin ganar, la prensa pregunta si Ollie Barlow sigue en el cargo. / Respaldar al DT / £0 / Confianza del DT en alza · Compromiso público · Hinchada escéptica / Todos bajo evaluación / £0 / Plantel con urgencia · Confianza del DT en picada / Plazo de tres fechas, sin respaldo total / £0 / DT en la cuerda floja · Plantel atento
+   BUTTONS: ["Respaldar al DT £0 Confianza del DT en alza · Compromiso público · Hinchada escéptica","Todos bajo evaluación £0 Plantel con urgencia · Confianza del DT en picada","Plazo de tres fechas, sin respaldo total £0 DT en la cuerda floja · Plantel atento"]
+  [360] S1w23 Pendiente 1/1 w23: ok
+   CLICK "Todos bajo evaluación £0 Plantel con urgencia · Confianza del DT en picada" -> balance 31053.43290340426 -> 31053.43290340426 (diff 0)
+   TOAST: Ultimátum en conferencia: Todos bajo evaluación.
+  flow result done 1
+step40 S1 w23 tier6 bal=31053 hdr="BC N6 · 4° SEM 23/52 £31 mil CAJA 57% ESTABLE" closing=false over=false saveKB=1328
+  primary: "Jugar Fecha 19 vs. AFC Telford United De local"
+step41 S1 w24 tier6 bal=32434 hdr="BC N6 · 6° SEM 24/52 £32 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1328
+step42 S1 w24 tier6 bal=32434 hdr="BC N6 · 6° SEM 24/52 £32 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1328
+
+#0 Pendiente 1/1 :: VENTANA DE INVIERNO / vence esta semana / Presupuesto de la ventana / Sem 24–27. Sin traspasos pagos: el escalón fija cuántos refuerzos pide el DT y hasta qué masa salarial. / AUSTERIDAD / Solo un puesto flojo, sin costo · masa hasta £1.686/sem / 0–1 / PEDIDOS / BAJO / Libres y cesiones · misma masa / 1–2 / PEDIDOS / MEDIO / Estándar / Libres y cesiones · masa hasta £1.950/sem / 2–3 / PEDIDOS / ALTO / Libres y cesion
+   BUTTONS: ["AUSTERIDAD Solo un puesto flojo, sin costo · masa hasta £1.686/sem 0–1 PEDIDOS","BAJO Libres y cesiones · misma masa 1–2 PEDIDOS","MEDIO Estándar Libres y cesiones · masa hasta £1.950/sem 2–3 PEDIDOS","ALTO Libres y cesiones · masa hasta £2.175/sem 3–4 PEDIDOS"]
+  [360] S1w24 Pendiente 1/1 w24: ok
+   CLICK "MEDIO Estándar Libres y cesiones · masa hasta £1.950/sem 2–3 PEDIDOS" -> balance 32434.083401569966 -> 32434.083401569966 (diff 0)
+   TOAST: Presupuesto Medio: el DT pidió 2 refuerzos.
+
+#1 Pendiente 2/3 :: El DT pide fichar libre a / vence en 3 semanas / 44 / POT 47 / OWEN SLATER / DEF / 27 años · Ambicioso / DEF del XI: 39 → 44 / Plantel 22 → 23/25 / AGENTE LIBRE / £0 / sin traspaso ni prima / PLAZO / 1 año / Aprobar / Sueldos +£197/sem / Contraofertar · ronda 1/2 / Sueldos +£177/sem / Vetar / El DT pierde confianza.
+   BUTTONS: ["Aprobar Sueldos +£197/sem","Contraofertar · ronda 1/2 Sueldos +£177/sem","Vetar El DT pierde confianza."]
+  [360] S1w24 Pendiente 2/3 w24: ok
