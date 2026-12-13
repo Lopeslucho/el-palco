@@ -2,8 +2,9 @@ import { ACHIEVEMENTS, CALENDAR, PLAYERS, TIERS, advanceClosing, userClub, type 
 import { useState } from 'react';
 import { Card, COLORS, Empty, JumpRow, Pill, Screen, Stat, tint, type Act, type Say } from '../kit';
 import { fmtSigned } from '../match/money';
+import { Crest } from '../Crest';
 import { seasonYears } from '../shell/format';
-import { Banner, Footer, SquadCount, StepBody, delay, fmtExact, signed } from './parts';
+import { Footer, SquadCount, StepBody, delay, fmtExact, signed } from './parts';
 
 function TrophyIcon({ className = '' }: { className?: string }) {
   return (
@@ -48,26 +49,41 @@ export function SummaryStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
       <StepBody>
         {rec ? (
           <section
-            className="surface relative shrink-0 overflow-hidden rounded-2xl px-4 pb-3 pt-3"
+            className="surface relative flex flex-[1_0_auto] flex-col overflow-hidden rounded-2xl px-4 pb-2.5 pt-3"
             style={{
               backgroundImage: `radial-gradient(120% 90% at 0% 0%, ${tint(glow, 0.2)}, transparent 60%), linear-gradient(160deg, ${tint(u.primary, 0.16)}, transparent 70%)`,
             }}
           >
-            <p className="label truncate">
+            <span aria-hidden className="pointer-events-none absolute -right-10 top-1/2 -translate-y-1/2 opacity-[0.08]">
+              <Crest crest={u.crest} size={180} />
+            </span>
+            <p className="label relative truncate">
               Temporada {rec.season} ({seasonYears(rec.year)}) · {TIERS[rec.tier].code} · cerrada
             </p>
-            <div className="mt-1 label animate-enter text-ink/80" style={delay(120)}>
-              Resultado del año
+            {/* Con alto de sobra, la cifra del año se separa del renglón deportivo (dos márgenes automáticos). */}
+            <div className="relative mt-auto pt-1">
+              <div className="label animate-enter text-ink/80" style={delay(120)}>
+                Resultado del año
+              </div>
+              <div
+                className={`animate-pop font-display text-5xl font-extrabold leading-none tabular-nums ${rec.net >= 0 ? 'text-ok' : 'text-bad'}`}
+                style={delay(160)}
+              >
+                {fmtSigned(rec.net)}
+              </div>
             </div>
-            <div
-              className={`animate-pop font-display text-5xl font-extrabold leading-none tabular-nums ${rec.net >= 0 ? 'text-ok' : 'text-bad'}`}
-              style={delay(160)}
-            >
-              {fmtSigned(rec.net)}
-            </div>
-            <p className="mt-1.5 animate-enter-up text-xs tabular-nums text-mute" style={delay(300)}>
-              <span className="font-semibold text-ink">{rec.position}°</span> · {rec.points} pts · DG {signed(rec.goalDiff)}
-            </p>
+            <dl className="relative mt-auto grid grid-cols-3 gap-2 border-t border-line/70 pt-2">
+              {[
+                { k: 'Puesto', v: `${rec.position}°` },
+                { k: 'Puntos', v: String(rec.points) },
+                { k: 'Dif. de gol', v: signed(rec.goalDiff) },
+              ].map((x, i) => (
+                <div key={x.k} className="min-w-0 animate-enter-up" style={delay(300 + i * 60)}>
+                  <dt className="label truncate">{x.k}</dt>
+                  <dd className="mt-0.5 font-display text-2xl font-bold leading-none tabular-nums text-ink">{x.v}</dd>
+                </div>
+              ))}
+            </dl>
           </section>
         ) : (
           <Card title="Temporada" className="mb-0!">
@@ -103,21 +119,20 @@ export function SummaryStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
           </div>
           {continental && <p className="mt-1 text-sm font-semibold text-ok">Clasificamos a la Copa Continental.</p>}
           {u.sponsor === null && <p className="mt-1 text-xs text-mute">Sin sponsor principal: lo elegís en la pretemporada.</p>}
+          {/* Avisos dentro de "lo que viene" (no en franjas aparte): así entran todos sin scroll a 320×700. */}
+          {(short || noKeeper) && (
+            <p role="alert" className="mt-1.5 text-xs leading-snug tabular-nums text-ink">
+              <span className="font-bold text-warn">Plantel corto:</span> {u.squad.length} jugadores{noKeeper ? ' y sin arquero' : ''}. Hay que llegar a{' '}
+              {PLAYERS.minSquad} con arquero antes del cierre de la semana {CALENDAR.preseason[1]}.
+            </p>
+          )}
+          {u.adminWeeksLeft !== null && (
+            <p role="alert" className="mt-1.5 text-xs leading-snug tabular-nums text-ink">
+              <span className="font-bold text-bad">Alerta de administración:</span> caja bajo el tope de deuda; {u.adminWeeksLeft}{' '}
+              {u.adminWeeksLeft === 1 ? 'semana' : 'semanas'} para recuperarse desde el arranque.
+            </p>
+          )}
         </section>
-        {(short || noKeeper) && (
-          <Banner
-            tone="warn"
-            title="Plantel corto"
-            body={`Hay ${u.squad.length} jugadores${noKeeper ? ' y ningún arquero' : ''}. Hay que llegar a ${PLAYERS.minSquad} con arquero antes del cierre de la semana ${CALENDAR.preseason[1]}.`}
-          />
-        )}
-        {u.adminWeeksLeft !== null && (
-          <Banner
-            tone="bad"
-            title="Alerta de administración"
-            body={`Caja bajo el tope de deuda: ${u.adminWeeksLeft} semanas para recuperarse desde el arranque.`}
-          />
-        )}
       </StepBody>
       <Footer
         label={`Empezar la temporada ${cl.season + 1}`}

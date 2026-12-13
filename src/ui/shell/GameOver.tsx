@@ -153,14 +153,14 @@ export function GameOver({ game, onRestart }: { game: Game; onRestart: () => voi
     <div className="flex h-full min-h-0 min-w-0 flex-col text-ink tabular-nums">
       <div data-scroll-body="fixed" className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden pb-2">
         <section
-          className="surface relative shrink-0 overflow-hidden rounded-2xl px-4 pb-3.5 pt-3"
+          className="surface relative flex flex-[1_0_auto] flex-col overflow-hidden rounded-2xl px-4 pb-3.5 pt-3"
           style={{
             backgroundImage: `radial-gradient(130% 90% at 0% 0%, ${tint(COLORS.red, 0.24)}, transparent 62%), linear-gradient(160deg, ${tint(club.primary, 0.14)}, transparent 70%)`,
           }}
           aria-label={`Game Over. ${cause.title}`}
         >
-          <span aria-hidden className="pointer-events-none absolute -right-8 -top-6 opacity-[0.08] grayscale">
-            <Crest crest={club.crest} size={168} />
+          <span aria-hidden className="pointer-events-none absolute -right-10 top-1/2 -translate-y-1/2 opacity-[0.08] grayscale">
+            <Crest crest={club.crest} size={200} />
           </span>
           <p className="label relative truncate text-bad">{over ? `Temporada ${over.season} · semana ${over.week}` : 'Fin de la gestión'}</p>
           <h2 className="relative mt-0.5 animate-pop font-display text-[60px] font-extrabold uppercase leading-[0.9] tracking-tight text-bad">Game Over</h2>
@@ -168,27 +168,26 @@ export function GameOver({ game, onRestart }: { game: Game; onRestart: () => voi
             {cause.title}
           </p>
           {cause.kind === 'otro' && over && <p className="relative mt-0.5 line-clamp-2 text-sm text-ink/90">{over.reason}</p>}
-          <div className="relative mt-3 flex min-w-0 items-end gap-3 border-t border-line/70 pt-2.5">
-            <div className="min-w-0 shrink-0">
-              <div className="label animate-enter" style={{ animationDelay: '320ms' }}>
-                {fig.label}
-              </div>
-              <div
-                className={`animate-pop font-display text-[44px] font-extrabold leading-none tabular-nums ${fig.bad ? 'text-bad' : 'text-ink'}`}
-                style={{ animationDelay: '380ms' }}
-              >
-                {fig.value}
-              </div>
+          {/* La cifra va abajo, en su propio renglón: con montos de N1 (−£46.787.141) no hay lugar para el tope al costado. */}
+          <div className="relative mt-auto min-w-0 border-t border-line/70 pt-2.5">
+            <div className="label animate-enter" style={{ animationDelay: '320ms' }}>
+              {fig.label}
             </div>
-            <p className="min-w-0 animate-enter-up pb-1 text-xs leading-snug text-mute" style={{ animationDelay: '480ms' }}>
+            <div
+              className={`animate-pop whitespace-nowrap font-display text-[44px] font-extrabold leading-none tabular-nums ${fig.bad ? 'text-bad' : 'text-ink'}`}
+              style={{ animationDelay: '380ms' }}
+            >
+              {fig.value}
+            </div>
+            <p className="mt-1 animate-enter-up text-xs leading-snug text-mute" style={{ animationDelay: '480ms' }}>
               {fig.sub}
             </p>
+            {span && (
+              <p className="mt-1.5 truncate animate-enter text-xs text-mute" style={{ animationDelay: '560ms' }}>
+                {club.name} · {span}
+              </p>
+            )}
           </div>
-          {span && (
-            <p className="relative mt-1.5 animate-enter text-xs text-mute" style={{ animationDelay: '560ms' }}>
-              {club.name} · {span}
-            </p>
-          )}
         </section>
         <div className="stagger grid shrink-0 grid-cols-2 gap-2">
           <JumpTile

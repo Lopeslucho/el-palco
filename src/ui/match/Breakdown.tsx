@@ -36,6 +36,7 @@ function Row({
   colors,
   signed,
   delay,
+  dense,
 }: {
   label: string;
   home: number;
@@ -44,11 +45,12 @@ function Row({
   colors: [string, string];
   signed: boolean;
   delay: number;
+  dense: boolean;
 }) {
   const f = signed ? fmtSigned1 : fmt1;
   return (
     <div className="animate-enter-up" style={{ animationDelay: `${delay}ms` }}>
-      <div className="label mb-1 truncate text-center">{label}</div>
+      <div className={`label truncate text-center ${dense ? 'mb-0.5' : 'mb-1'}`}>{label}</div>
       <div className="grid grid-cols-[3rem_minmax(0,1fr)_3rem] items-center gap-2">
         <span className={`font-display text-lg font-bold leading-none tabular-nums ${home >= away ? 'text-ink' : 'text-mute'}`}>{f(home)}</span>
         <EdgeBar home={home} away={away} scale={scale} colors={colors} delay={delay + 80} />
@@ -60,25 +62,28 @@ function Row({
 
 /**
  * Desglose auditable de 3 barras del motor (Calidad Base XI · Moral + Forma · Táctica + Localía + Físico) y el total
- * (R efectivo). Cada barra crece hacia el club que saca ventaja, con su color.
+ * (R efectivo). Cada barra crece hacia el club que saca ventaja, con su color. `density`: `full` con un partido,
+ * `compact` con dos y `dense` con tres (semana 40: liga, semifinal y final de copa).
  */
 export function Breakdown({
   bars,
   home,
   away,
   colors: raw,
-  compact = false,
+  density = 'full',
 }: {
   bars: { home: Bars; away: Bars };
   home: LiveSide;
   away: LiveSide;
   colors: [string, string];
-  compact?: boolean;
+  density?: 'full' | 'compact' | 'dense';
 }) {
   const colors: [string, string] = [lift(raw[0]), lift(raw[1])];
   const ahead = bars.home.total === bars.away.total ? null : bars.home.total > bars.away.total ? home : away;
+  const compact = density !== 'full';
+  const dense = density === 'dense';
   return (
-    <div className={`min-w-0 ${compact ? 'space-y-2' : 'space-y-3'}`}>
+    <div className={`min-w-0 ${dense ? 'space-y-1.5' : compact ? 'space-y-2' : 'space-y-3'}`}>
       <div className="flex min-w-0 items-center gap-2">
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
           <Crest crest={home.crest} size={compact ? 22 : 28} />
@@ -105,8 +110,8 @@ export function Breakdown({
           </span>
         </span>
       </div>
-      <Row label="Calidad Base XI" home={bars.home.base} away={bars.away.base} scale={8} colors={colors} signed={false} delay={0} />
-      <Row label="Moral + Forma" home={bars.home.moraleForm} away={bars.away.moraleForm} scale={3} colors={colors} signed delay={70} />
+      <Row label="Calidad Base XI" home={bars.home.base} away={bars.away.base} scale={8} colors={colors} signed={false} delay={0} dense={dense} />
+      <Row label="Moral + Forma" home={bars.home.moraleForm} away={bars.away.moraleForm} scale={3} colors={colors} signed delay={70} dense={dense} />
       <Row
         label="Táctica + Localía + Físico"
         home={bars.home.tacticHomePhysical}
@@ -115,6 +120,7 @@ export function Breakdown({
         colors={colors}
         signed
         delay={140}
+        dense={dense}
       />
     </div>
   );

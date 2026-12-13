@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { TIMELINE, userClub, type Game, type WeekReport } from '../../engine';
+import { CONTINENTAL, TIMELINE, userClub, type Game, type WeekReport } from '../../engine';
+import { Crest } from '../Crest';
 import { Btn, readMatchSpeed, tint } from '../kit';
 import { Breakdown } from './Breakdown';
 import { Feed } from './Feed';
 import { LiveTable } from './LiveTable';
 import { clockLabel, endMinute, liveGames, type LiveGame } from './liveModel';
 import { fmtExact, fmtSigned } from './money';
-import { Scoreboard, prefersReducedMotion } from './Scoreboard';
+import { Scoreboard, prefersReducedMotion, type Density } from './Scoreboard';
 import { pairColors } from './teamColors';
 
 /** Duración real del partido en vivo (1' → 90' + descuento). */
@@ -81,6 +82,7 @@ function Ticker({ game, report, games, onClose }: { game: Game; report: WeekRepo
   const user = userClub(game);
   const live = report.live && games.some((g) => g.league) ? report.live : null;
   const multi = games.length > 1;
+  const density: Density = games.length >= 3 ? 'tight' : multi ? 'compact' : 'full';
   const views: View[] = ['relato', ...(live ? (['tabla'] as const) : []), ...(done ? (['desglose', 'caja'] as const) : [])];
   const [picked, setPicked] = useState<View | null>(null);
   const view: View = picked && views.includes(picked) ? picked : done ? 'desglose' : live ? 'tabla' : 'relato';
@@ -126,16 +128,16 @@ function Ticker({ game, report, games, onClose }: { game: Game; report: WeekRepo
         </div>
 
         <div data-scroll-body="fixed" className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 pb-2 pt-2.5">
-          <div className="stagger shrink-0 space-y-2">
+          <div className={`stagger shrink-0 ${density === 'tight' ? 'space-y-1.5' : 'space-y-2'}`}>
             {games.map((lg) => (
-              <Scoreboard key={lg.key} lg={lg} minute={minute} done={done} compact={multi} />
+              <Scoreboard key={lg.key} lg={lg} minute={minute} done={done} density={density} />
             ))}
           </div>
           {views.length > 1 && (
             <div
               role="tablist"
               aria-label="Vista del partido"
-              className="my-2 grid shrink-0 gap-1 rounded-2xl border border-line bg-card p-1"
+              className={`grid shrink-0 gap-1 rounded-2xl border border-line bg-card p-1 ${density === 'tight' ? 'my-1.5' : 'my-2'}`}
               style={{ gridTemplateColumns: `repeat(${views.length}, minmax(0, 1fr))` }}
             >
               {views.map((v) => (
@@ -145,7 +147,7 @@ function Ticker({ game, report, games, onClose }: { game: Game; report: WeekRepo
                   role="tab"
                   aria-selected={view === v}
                   onClick={() => setView(v)}
-                  className={`relative min-h-[44px] min-w-0 truncate rounded-xl px-1 text-xs font-bold uppercase tracking-[0.08em] ${
+                  className={`relative min-h-[44px] min-w-0 truncate rounded-xl px-1 font-bold uppercase ${views.length > 3 ? 'text-[11px] tracking-[0.03em]' : 'text-xs tracking-[0.08em]'} ${
                     view === v
                       ? 'bg-raised text-ink after:absolute after:inset-x-4 after:bottom-1 after:h-0.5 after:rounded-full after:bg-accent'
                       : 'text-mute active:bg-raised'
@@ -182,18 +184,21 @@ function Ticker({ game, report, games, onClose }: { game: Game; report: WeekRepo
   );
 }
 
-/** Desglose final de cada partido (3 barras del motor) y el rival continental generado; con varios partidos, de a uno. */
+/** Desglose final de cada partido (3 barras del motor) o el rival continental generado; con varios partidos, de a uno. */
 function Analysis({ games }: { games: LiveGame[] }) {
-  const [idx, setIdx] = useState(0);
+  // Arranca en el primer partido que trae desglose (el continental no lo tiene).
+  const [idx, setIdx] = useState(() => Math.max(0, games.findIndex((g) => g.bars)));
   const lg = games[Math.min(idx, games.length - 1)] ?? games[0];
   if (!lg) return null;
+  const multi = games.length > 1;
+  const dense = games.length > 2;
   return (
-    <section className="surface h-full min-w-0 overflow-hidden rounded-2xl p-3" aria-label="Desglose del partido">
-      {games.length > 1 && (
+    <section className={`surface h-full min-w-0 overflow-hidden rounded-2xl ${dense ? 'p-2' : multi ? 'p-2.5' : 'p-3'}`} aria-label="Desglose del partido">
+      {multi && (
         <div
           role="group"
           aria-label="Partido"
-          className="mb-3 grid gap-1 rounded-xl bg-bg/60 p-1"
+          className={`grid gap-1 rounded-xl bg-bg/60 ${dense ? 'mb-2 p-0.5' : 'mb-2.5 p-1'}`}
           style={{ gridTemplateColumns: `repeat(${games.length}, minmax(0, 1fr))` }}
         >
           {games.map((g, i) => (
@@ -202,7 +207,7 @@ function Analysis({ games }: { games: LiveGame[] }) {
               type="button"
               aria-pressed={g === lg}
               onClick={() => setIdx(i)}
-              className={`min-h-[44px] min-w-0 truncate rounded-lg px-1 text-xs font-bold uppercase tracking-[0.08em] ${g === lg ? 'bg-raised text-ink ring-1 ring-inset ring-line' : 'text-mute active:bg-raised'}`}
+              className={`min-h-[44px] min-w-0 truncate rounded-lg px-1 text-xs font-bold uppercase ${games.length > 2 ? 'tracking-[0.03em]' : 'tracking-[0.08em]'} ${g === lg ? 'bg-raised text-ink ring-1 ring-inset ring-line' : 'text-mute active:bg-raised'}`}
             >
               {g.tag}
             </button>
@@ -211,23 +216,56 @@ function Analysis({ games }: { games: LiveGame[] }) {
       )}
       <div key={lg.key} className="min-w-0 animate-enter">
         {lg.bars ? (
-          <Breakdown bars={lg.bars} home={lg.home} away={lg.away} colors={pairColors(lg.home, lg.away)} compact={games.length > 1} />
+          <Breakdown bars={lg.bars} home={lg.home} away={lg.away} colors={pairColors(lg.home, lg.away)} density={dense ? 'dense' : multi ? 'compact' : 'full'} />
+        ) : lg.rivalOvr !== null ? (
+          <RivalCard lg={lg} />
         ) : (
           <p className="text-sm text-mute">Sin desglose del motor para este partido.</p>
         )}
-        {lg.rivalOvr !== null && (
-          <p className="mt-2 text-xs tabular-nums text-mute">
-            Rival generado:{' '}
-            <span className="font-semibold text-ink">OVR {lg.rivalOvr.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
-          </p>
-        )}
-        {lg.bars && games.length === 1 && (
+        {lg.bars && !multi && (
           <p className="mt-4 text-[11px] leading-snug text-mute">
             R efectivo: OVR del XI más moral, forma, táctica, localía y físico. Cuanto más alto, más goles esperados.
           </p>
         )}
       </div>
     </section>
+  );
+}
+
+const fmtOvr = (v: number): string => v.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** Partido continental: el motor no arma las 3 barras; se muestra el rival generado y el nivel de la ronda. */
+function RivalCard({ lg }: { lg: LiveGame }) {
+  const rival = lg.userSide === 'home' ? lg.away : lg.home;
+  const ri = (CONTINENTAL.rounds as readonly string[]).indexOf(lg.round);
+  const range = CONTINENTAL.rivalOvr[ri];
+  return (
+    <div className="min-w-0">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="shrink-0 animate-pop">
+          <Crest crest={rival.crest} size={52} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="label truncate">Rival generado</div>
+          <div className="truncate font-display text-lg font-bold uppercase leading-tight">{rival.name}</div>
+          <div className="flex min-w-0 items-baseline gap-1.5">
+            <span className="font-display text-[34px] font-bold leading-none tabular-nums text-ink">{fmtOvr(lg.rivalOvr ?? 0)}</span>
+            <span className="label">OVR</span>
+          </div>
+        </div>
+        {range && (
+          <div className="shrink-0 rounded-xl bg-bg/60 px-2.5 py-1.5 text-center ring-1 ring-inset ring-line">
+            <div className="label">Ronda</div>
+            <div className="font-display text-base font-bold leading-tight tabular-nums">
+              {range[0]}–{range[1]}
+            </div>
+          </div>
+        )}
+      </div>
+      <p className="mt-3 text-[11px] leading-snug text-mute">
+        Los rivales de la Copa Continental se generan con un OVR del rango de cada ronda: estos partidos no traen el desglose de 3 barras.
+      </p>
+    </div>
   );
 }
 
@@ -238,8 +276,8 @@ function WeekCash({ report, games }: { report: WeekReport; games: LiveGame[] }) 
   return (
     <section className="surface h-full min-w-0 overflow-hidden rounded-2xl p-3" aria-label="Caja de la semana">
       <h2 className="label">Neto de la semana</h2>
-      <div className={`animate-pop font-display text-[40px] font-bold leading-tight tabular-nums ${net >= 0 ? 'text-ok' : 'text-bad'}`}>{fmtSigned(net)}</div>
-      <dl className="stagger mt-2 space-y-1.5 text-sm tabular-nums">
+      <div className={`mt-1 animate-pop font-display text-[40px] font-bold leading-none tabular-nums ${net >= 0 ? 'text-ok' : 'text-bad'}`}>{fmtSigned(net)}</div>
+      <dl className="stagger mt-2.5 space-y-1.5 text-sm tabular-nums">
         <div className="flex min-h-[36px] items-center justify-between gap-2 rounded-xl bg-bg/50 px-3">
           <dt className="min-w-0 text-mute">Ingresos</dt>
           <dd className="shrink-0 font-display text-lg font-bold">{fmtExact(report.income)}</dd>
