@@ -85,7 +85,7 @@ describe('Invariante 13 (a) — catálogo de dilemas', () => {
 });
 
 describe('Invariante 13 (b) — ritmo y enfriamiento en carrera', () => {
-  it('6–9 dilemas por temporada (tope 10), separados 3+ semanas, sin repetir un id dentro de la temporada', () => {
+  it('6–9 dilemas por temporada (T1: 4–6; tope 10), separados 3+ semanas, sin repetir un id dentro de la temporada', () => {
     for (const seed of [1, 2, 3]) {
       const g = newBotCareer({ seed });
       while (!g.gameOver && g.history.length < 8) botWeek(g, BOTS.competent);
@@ -94,7 +94,7 @@ describe('Invariante 13 (b) — ritmo y enfriamiento en carrera', () => {
       for (const s of seasons) {
         const log = g.soul.dilemmaLog.filter((l) => l.season === s);
         counts.push(log.length);
-        expect(log.length, `seed ${seed} T${s}`).toBeGreaterThanOrEqual(SOUL.dilemmas.perSeason[0]);
+        expect(log.length, `seed ${seed} T${s}`).toBeGreaterThanOrEqual(s === 1 ? SOUL.dilemmas.firstSeasonPerSeason[0] : SOUL.dilemmas.perSeason[0]);
         expect(log.length, `seed ${seed} T${s}`).toBeLessThanOrEqual(SOUL.dilemmas.hardCap);
         for (let i = 1; i < log.length; i++) expect((log[i] as { week: number }).week - (log[i - 1] as { week: number }).week).toBeGreaterThanOrEqual(SOUL.dilemmas.gap);
         expect(new Set(log.map((l) => l.id)).size, `seed ${seed} T${s} repetido`).toBe(log.length);

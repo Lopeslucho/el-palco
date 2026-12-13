@@ -134,6 +134,34 @@ describe('Bloque 3 — ánimo del club y pool contextual', () => {
     expect(followed).toBeGreaterThanOrEqual(1);
   });
 
+  it('la tabla manda sobre la racha: un puntero sin ganar no entra en crisis y un colista con racha no entra en euforia', () => {
+    let checked = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const g = midSeason(seed, 4);
+      const u = userClub(g);
+      const rows = Object.values(g.tables[u.tier]);
+      const row = g.tables[u.tier][u.id]!;
+      const maxPts = Math.max(...rows.map((r) => r.pts));
+      const minPts = Math.min(...rows.map((r) => r.pts));
+      const base = row.pts;
+      // Arriba de todo, con 3 sin ganar: neutral (ni crisis ni éxito).
+      row.pts = maxPts + 30;
+      u.form = ['G', 'G', 'E', 'E', 'P'];
+      expect(dilemmaMood(g), `seed ${seed} puntero sin ganar`).toBe('neutral');
+      u.form = ['E', 'G', 'G', 'G', 'G'];
+      expect(dilemmaMood(g), `seed ${seed} puntero con racha`).toBe('exito');
+      // Último, con 3 victorias seguidas: neutral (ni euforia ni crisis).
+      row.pts = minPts - 30;
+      u.form = ['P', 'P', 'G', 'G', 'G'];
+      expect(dilemmaMood(g), `seed ${seed} colista con racha`).toBe('neutral');
+      u.form = ['G', 'P', 'P', 'E', 'P'];
+      expect(dilemmaMood(g), `seed ${seed} colista sin ganar`).toBe('crisis');
+      row.pts = base;
+      checked++;
+    }
+    expect(checked).toBe(6);
+  });
+
   it('el pool cambia entre una racha buena y una mala: éxito y crisis son excluyentes y cambian las categorías', () => {
     let checked = 0;
     for (const seed of [1, 2, 3, 4, 5, 6]) {
@@ -183,21 +211,33 @@ describe('Bloque 3 — ánimo del club y pool contextual', () => {
 });
 
 describe('Bloque 3 — ritmo en carrera completa', () => {
-  it('promedio de 6–9 dilemas por temporada en N6, N4 y N2 (nunca menos de 6 ni más de 10)', () => {
+  it('promedio de 6–9 dilemas por temporada desde la T2 (nunca menos de 6 ni más de 10) y 4–6 en la T1, con la misma densidad semanal', () => {
     const per: number[] = [];
+    const first: number[] = [];
+    const firstGaps: number[] = [];
+    const laterGaps: number[] = [];
     for (const c of careers()) {
-      const counts = c.seasons.map((s) => s.entries.length);
-      per.push(...counts);
-      for (const [i, n] of counts.entries()) {
-        expect(n, `N${c.tier} seed ${c.seed} T${i + 1}`).toBeGreaterThanOrEqual(SOUL.dilemmas.perSeason[0]);
-        expect(n, `N${c.tier} seed ${c.seed} T${i + 1}`).toBeLessThanOrEqual(SOUL.dilemmas.hardCap);
+      for (const [i, s] of c.seasons.entries()) {
+        const n = s.entries.length;
+        const t1 = i === 0;
+        const [lo, hi] = t1 ? SOUL.dilemmas.firstSeasonPerSeason : [SOUL.dilemmas.perSeason[0], SOUL.dilemmas.hardCap];
+        expect(n, `N${c.tier} seed ${c.seed} T${i + 1}`).toBeGreaterThanOrEqual(lo);
+        expect(n, `N${c.tier} seed ${c.seed} T${i + 1}`).toBeLessThanOrEqual(hi);
+        (t1 ? first : per).push(n);
+        const gaps = t1 ? firstGaps : laterGaps;
+        for (let k = 1; k < n; k++) gaps.push(s.entries[k]!.week - s.entries[k - 1]!.week);
       }
     }
-    const mean = per.reduce((a, b) => a + b, 0) / per.length;
-    console.log(`(B3) dilemas por temporada: media ${mean.toFixed(2)} sobre ${per.length} temporadas (min ${Math.min(...per)}, max ${Math.max(...per)})`);
-    expect(per.length).toBeGreaterThanOrEqual(24);
+    const avg = (a: number[]): number => a.reduce((x, y) => x + y, 0) / a.length;
+    const mean = avg(per);
+    console.log(`(B3) dilemas por temporada: T2+ media ${mean.toFixed(2)} sobre ${per.length} temporadas (min ${Math.min(...per)}, max ${Math.max(...per)}); T1 media ${avg(first).toFixed(2)} (min ${Math.min(...first)}, max ${Math.max(...first)}); semanas entre dos: T1 ${avg(firstGaps).toFixed(2)}, T2+ ${avg(laterGaps).toFixed(2)}`);
+    expect(per.length).toBeGreaterThanOrEqual(18);
     expect(mean).toBeGreaterThanOrEqual(6);
     expect(mean).toBeLessThanOrEqual(10);
+    expect(avg(first)).toBeGreaterThanOrEqual(SOUL.dilemmas.firstSeasonPerSeason[0]);
+    expect(avg(first)).toBeLessThanOrEqual(SOUL.dilemmas.firstSeasonPerSeason[1]);
+    // T1 (Sem 13–42) no se comprime: la separación media no baja de la del resto de las temporadas.
+    expect(avg(firstGaps)).toBeGreaterThanOrEqual(avg(laterGaps) - 0.25);
   });
 
   it('3 semanas de intervalo mínimo, silencio en semanas cargadas y cero repeticiones dentro de la temporada', () => {

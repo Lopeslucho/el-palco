@@ -618,7 +618,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
     strict: true,
     balanced: 'A',
     options: [
-      opt('A', 'Respaldar al DT', 0, 'fines', ['Confianza del DT en alza', 'Compromiso público'], { confidence: 15, backManager: true }),
+      opt('A', 'Respaldar al DT', 0, 'fines', ['Confianza del DT en alza', 'Compromiso público', 'Hinchada escéptica'], { confidence: 15, approval: -3, backManager: true }),
       opt('B', 'Todos bajo evaluación', 0, 'fines', ['Plantel con urgencia', 'Confianza del DT en picada'], { squadMorale: 5, confidence: -20 }),
       opt('C', 'Plazo de tres fechas, sin respaldo total', 0, 'fines', ['DT en la cuerda floja', 'Plantel atento'], { squadMorale: 2, confidence: -6 }),
     ],
@@ -714,7 +714,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
     options: [
       opt('A', 'Subirle el sueldo ahora', 0, 'wages', ['Referente conforme', 'Masa salarial en alza', 'Precedente en el vestuario'], { wageRaise: 0.12, playerMorale: 8, squadMorale: -1 }),
       opt('B', 'Pedirle que espere a la renovación', 0, 'wages', ['Caja intacta', 'Referente dolido', 'Puede pedir irse'], { playerMorale: -7, wantsOutChance: 0.12 }),
-      opt('C', 'Premio extra por los objetivos', 0.004, 'bonuses', ['Gesto sin comprometer el sueldo', 'Gasto único'], { playerMorale: 3 }),
+      opt('C', 'Premio extra por los objetivos', 0.004, 'bonuses', ['Gesto sin tocar el sueldo', 'Gasto único', 'Otros pedirán lo mismo'], { playerMorale: 3, squadMorale: -1 }),
     ],
   },
   {
@@ -1009,8 +1009,13 @@ export function dilemmaMood(g: Game): DilemmaMood {
   const tableCounts = played >= M.minPlayed;
   const top = tableCounts && position <= M.topZone;
   const bottom = tableCounts && position > table.length - M.bottomZone;
-  if (bottom || winlessRun(c) >= M.badWinless) return top ? 'neutral' : 'crisis';
-  if (top || winStreak(c) >= M.goodStreak) return 'exito';
+  const winless = winlessRun(c) >= M.badWinless;
+  const streak = winStreak(c) >= M.goodStreak;
+  // El puesto en la tabla manda: una racha contraria solo lo neutraliza, nunca lo invierte.
+  if (top) return winless ? 'neutral' : 'exito';
+  if (bottom) return streak ? 'neutral' : 'crisis';
+  if (winless) return 'crisis';
+  if (streak) return 'exito';
   return 'neutral';
 }
 
