@@ -1,4 +1,4 @@
-import { CALENDAR, PLAYERS, TIERS, advanceClosing, approvalBand, userClub, type AwardWinner, type ClosingState, type Game } from '../../engine';
+import { CALENDAR, FFP, PLAYERS, TIERS, advanceClosing, approvalBand, userClub, type AwardWinner, type ClosingState, type Game } from '../../engine';
 import { useState } from 'react';
 import { COLORS, Card, JumpRow, Pill, Screen, Stat, tint, type Act, type Say } from '../kit';
 import { Crest } from '../Crest';
@@ -44,37 +44,47 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
     <>
       <StepBody>
         <section
-          className="surface relative shrink-0 overflow-hidden rounded-2xl px-4 pb-3.5 pt-3"
+          className="surface relative flex flex-[1_0_auto] flex-col overflow-hidden rounded-2xl px-4 pb-3.5 pt-3"
           style={{
             backgroundImage: `radial-gradient(120% 90% at 0% 0%, ${tint(glow, 0.26)}, transparent 60%), linear-gradient(160deg, ${tint(u.primary, 0.18)}, transparent 70%)`,
           }}
           aria-label={`Veredicto: ${v.position}° de ${clubs}. ${h.title}`}
         >
-          <span aria-hidden className="pointer-events-none absolute -right-8 -top-6 opacity-[0.09]">
-            <Crest crest={u.crest} size={168} />
+          <span aria-hidden className="pointer-events-none absolute -right-10 top-1/2 -translate-y-1/2 opacity-[0.09]">
+            <Crest crest={u.crest} size={200} />
           </span>
           <p className="label relative truncate">{TIERS[v.tier].name}</p>
-          <div className="relative mt-1 flex min-w-0 items-end gap-3">
-            <div className="shrink-0 animate-pop font-display font-extrabold leading-[0.82] tabular-nums text-ink" style={delay(80)}>
-              <span className="text-[96px]">{v.position}</span>
-              <span className="align-top text-5xl text-mute">°</span>
-            </div>
-            <div className="min-w-0 pb-1.5">
-              <div className="label animate-enter" style={delay(200)}>
-                de {clubs} · puesto final
+          {/* Con alto de sobra, el puesto queda centrado entre la división y la campaña (dos márgenes automáticos). */}
+          <div className="relative mt-auto pt-1">
+            <div className="flex min-w-0 items-end gap-3">
+              <div className="shrink-0 animate-pop font-display font-extrabold leading-[0.82] tabular-nums text-ink" style={delay(80)}>
+                <span className="text-[96px]">{v.position}</span>
+                <span className="align-top text-5xl text-mute">°</span>
               </div>
-              <div className={`animate-enter-up font-display text-[26px] font-bold uppercase leading-[1.05] ${TONE_TEXT[h.tone]}`} style={delay(260)}>
-                {h.title}
+              <div className="min-w-0 pb-1.5">
+                <div className="label animate-enter" style={delay(200)}>
+                  de {clubs} · puesto final
+                </div>
+                <div className={`animate-enter-up font-display text-[26px] font-bold uppercase leading-[1.05] ${TONE_TEXT[h.tone]}`} style={delay(260)}>
+                  {h.title}
+                </div>
               </div>
             </div>
+            <p className="mt-2 animate-enter-up text-sm leading-snug text-ink" style={delay(380)}>
+              {h.sub}
+            </p>
+            {cut > 0 && (
+              <p className="mt-0.5 animate-enter-up text-xs leading-snug text-warn" style={delay(420)}>
+                Cláusula de descenso: {cut} {cut === 1 ? 'sueldo baja' : 'sueldos bajan'} {Math.round(PLAYERS.relegationCut * 100)} %.
+              </p>
+            )}
           </div>
-          <p className="relative mt-2 animate-enter-up text-sm leading-snug text-ink" style={delay(380)}>
-            {h.sub}
-          </p>
-          <p className="relative mt-0.5 animate-enter-up text-xs tabular-nums text-mute" style={delay(440)}>
-            <span className="font-semibold text-ink">{v.points} pts</span>
-            {row ? ` · ${row.w}G ${row.d}E ${row.l}P · DG ${signed(row.gf - row.ga)}` : ''}
-          </p>
+          {row && <SeasonBar w={row.w} d={row.d} l={row.l} pts={v.points} gd={row.gf - row.ga} />}
+          {!row && (
+            <p className="relative mt-auto pt-2 text-xs tabular-nums text-mute">
+              <span className="font-semibold text-ink">{v.points} pts</span>
+            </p>
+          )}
         </section>
         <div className="stagger grid shrink-0 grid-cols-2 gap-2">
           <Stat label="TV por mérito" value={fmtExact(v.tvMerit)} sub="Premio por el puesto" tone="good" />
@@ -98,26 +108,22 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
           )}
           <JumpRow title="Cómo queda el club" sub={`Aprobación: ${band.name} · DT: confianza ${conf.label.toLowerCase()}`} onClick={() => setSub('club')} />
         </div>
-        {cut > 0 && (
-          <p className="animate-enter text-xs text-warn">
-            Cláusula de descenso: {cut} {cut === 1 ? 'jugador cobra' : 'jugadores cobran'} {Math.round(PLAYERS.relegationCut * 100)} % menos desde ahora.
-          </p>
-        )}
       </StepBody>
       <Footer label="Siguiente: Contratos" sub="Evolución, retiros y contratos vencidos" say={say} onClick={() => act((g) => advanceClosing(g))} />
 
       {sub === 'ffp' && ffp && (
-        <Screen title="Fair Play Financiero" onBack={back} backLabel="Veredicto" right={<Pill tone={ffp.level === 'ok' ? 'good' : 'bad'}>{ffpLabel}</Pill>}>
-          <p className="text-sm tabular-nums text-ink">
-            Déficit de 3 temporadas: {fmtExact(ffp.accumulatedDeficit)} sobre un límite de {fmtExact(ffp.allowedLimit)}.
-          </p>
-          {ffp.level !== 'ok' && (
-            <div className="stagger mt-2 grid grid-cols-2 gap-2">
-              <Stat label="Multa" value={fmtExact(-ffp.fine)} tone="bad" />
-              <Stat label="Quita de puntos" value={`−${ffp.points}`} sub="Para la temporada que viene" tone="bad" />
-            </div>
-          )}
+        <Screen title="Fair Play Financiero" onBack={back} backLabel="Veredicto">
+          <div className="stagger grid grid-cols-2 gap-2">
+            <Stat label="Estado" value={ffpLabel} tone={ffp.level === 'ok' ? 'good' : 'bad'} />
+            <Stat label={`Déficit de ${FFP.window} temp.`} value={fmtExact(ffp.accumulatedDeficit)} sub={`Límite ${fmtExact(ffp.allowedLimit)}`} />
+            {ffp.level !== 'ok' && <Stat label="Multa" value={fmtExact(-ffp.fine)} tone="bad" />}
+            {ffp.level !== 'ok' && <Stat label="Quita de puntos" value={`−${ffp.points}`} sub="Temporada que viene" tone="bad" />}
+          </div>
           {ffp.level === 'grave' && <p className="mt-2 text-xs text-warn">Temporada que viene: el gasto neto en traspasos y primas no puede pasar de £0.</p>}
+          <p className="mt-3 text-[11px] leading-snug text-mute">
+            Cuentan las últimas {FFP.window} temporadas jugadas en N2–N1: en cada una se permite perder hasta el {Math.round(FFP.allowedShare * 100)} % del
+            ingreso. Las obras no cuentan.
+          </p>
         </Screen>
       )}
       {sub === 'awards' && cl.awards && (
@@ -134,13 +140,50 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
         <Screen title="Cómo queda el club" onBack={back} backLabel="Veredicto">
           <div className="stagger grid grid-cols-2 gap-2">
             <Stat label="Aprobación" value={band.name} tone={u.approval >= 40 ? 'good' : u.approval >= 20 ? 'warn' : 'bad'} />
-            <Stat label="Hinchada" value={u.fanbase.toLocaleString('es-AR')} sub="Para la temporada que viene" />
+            <Stat label="Hinchada" value={u.fanbase.toLocaleString('es-AR')} sub="Temporada que viene" />
             <Stat label="Confianza del DT" value={conf.label} sub={u.manager.name} tone={conf.tone === 'info' ? undefined : conf.tone} />
             <Stat label="Caja" value={fmtExact(u.balance)} tone={u.balance < 0 ? 'bad' : undefined} />
           </div>
         </Screen>
       )}
     </>
+  );
+}
+
+/**
+ * Campaña en una barra: ganados, empatados y perdidos en proporción, con los puntos y la diferencia de gol.
+ * Va al pie del veredicto (mt-auto): con alto de sobra, el bloque del puesto respira arriba.
+ */
+function SeasonBar({ w, d, l, pts, gd }: { w: number; d: number; l: number; pts: number; gd: number }) {
+  const total = Math.max(1, w + d + l);
+  const parts = [
+    { n: w, label: 'G', bar: 'bg-ok', text: 'text-ok' },
+    { n: d, label: 'E', bar: 'bg-mute/70', text: 'text-ink' },
+    { n: l, label: 'P', bar: 'bg-bad', text: 'text-bad' },
+  ];
+  return (
+    <div className="relative mt-auto pt-2.5" aria-label={`${pts} puntos: ${w} ganados, ${d} empatados y ${l} perdidos; diferencia de gol ${signed(gd)}`}>
+      <div className="flex min-w-0 items-baseline justify-between gap-2 text-xs tabular-nums text-mute" aria-hidden>
+        <span className="animate-enter-up" style={delay(440)}>
+          <span className="font-display text-xl font-bold leading-none text-ink">{pts}</span> pts · DG {signed(gd)}
+        </span>
+        <span className="flex shrink-0 gap-2.5 animate-enter" style={delay(520)}>
+          {parts.map((p) => (
+            <span key={p.label}>
+              <span className={`font-semibold ${p.text}`}>{p.n}</span> {p.label}
+            </span>
+          ))}
+        </span>
+      </div>
+      <div className="mt-1.5 flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+        {parts.map(
+          (p, i) =>
+            p.n > 0 && (
+              <span key={p.label} className={`h-full animate-enter rounded-full ${p.bar}`} style={{ width: `${(100 * p.n) / total}%`, ...delay(560 + i * 80) }} />
+            ),
+        )}
+      </div>
+    </div>
   );
 }
 

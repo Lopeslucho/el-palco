@@ -128,7 +128,7 @@ function ExpiredRow({ game, p, onOpen }: { game: Game; p: Player; onOpen: () => 
       type="button"
       onClick={onOpen}
       aria-label={`Decidir el contrato de ${p.name}`}
-      className="surface flex min-h-[56px] w-full min-w-0 items-center gap-2 rounded-2xl px-3 text-left active:bg-raised"
+      className="surface flex min-h-[56px] w-full min-w-0 items-center gap-2 rounded-2xl px-3 py-1.5 text-left active:bg-raised"
     >
       <span className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl bg-bg/60 ring-1 ring-inset ring-line">
         <span className="font-display text-lg font-bold leading-none tabular-nums text-ink">{p.ovr}</span>
@@ -141,8 +141,12 @@ function ExpiredRow({ game, p, onOpen }: { game: Game; p: Player; onOpen: () => 
         </span>
         <span className="block truncate text-[11px] tabular-nums text-mute">
           {p.pos} · {p.age} años
-          {prev ? ` · pide ${fmtExactWeekly(prev.ask)}` : ''}
         </span>
+        {prev && (
+          <span className="block truncate text-[11px] tabular-nums text-mute">
+            pide <span className="font-semibold text-ink">{fmtExactWeekly(prev.ask)}</span>
+          </span>
+        )}
       </span>
       {best && <Pill tone={RESPONSE_TONE[best.response]}>{prev?.starter ? 'Titular' : best.response}</Pill>}
       <span aria-hidden className="shrink-0 text-xl text-dim">

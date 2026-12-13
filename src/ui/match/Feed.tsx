@@ -113,6 +113,31 @@ function InjuryRow({ it }: { it: InjuryItem }) {
   );
 }
 
+/** Definición por penales (al final del relato, arriba de todo): quién ganó la tanda y su resultado. */
+function PensRow({ lg, multi }: { lg: LiveGame; multi: boolean }) {
+  if (!lg.pens) return null;
+  const won = lg.winner === lg.userSide;
+  return (
+    <li className="flex min-h-[48px] min-w-0 items-center gap-2 rounded-xl bg-raised/70 py-1.5 pl-3 pr-2.5 ring-1 ring-inset ring-line">
+      <span className="w-10 shrink-0 font-display text-base font-bold uppercase leading-none text-mute">Pen.</span>
+      <span className="min-w-0 flex-1">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span
+            className={`shrink-0 rounded px-1.5 py-px font-display text-xs font-extrabold uppercase tracking-wider ${won ? 'bg-ok/20 text-ok' : 'bg-bad/20 text-bad'}`}
+          >
+            {won ? 'Ganamos' : 'Perdimos'}
+          </span>
+          <span className="min-w-0 truncate text-sm font-semibold text-ink">por penales</span>
+        </span>
+        <span className="block truncate text-[11px] text-mute">{multi ? lg.short : lg.title}</span>
+      </span>
+      <span className="shrink-0 font-display text-xl font-bold leading-none tabular-nums text-ink">
+        {lg.pens.home}–{lg.pens.away}
+      </span>
+    </li>
+  );
+}
+
 /**
  * Relato del partido: lo más reciente arriba. Cada evento nuevo entra deslizándose (clase `stagger`);
  * al abrir el relato ya terminado, los eventos aparecen escalonados. Solo se desplaza la lista interna.
@@ -134,7 +159,8 @@ export function Feed({ games, minute, done, multi }: { games: LiveGame[]; minute
   return (
     <section className="surface flex h-full min-w-0 flex-col rounded-2xl p-2" aria-label="Relato del partido">
       <ol data-scroll-body="list" className="stagger min-h-0 flex-1 space-y-1.5 overflow-y-auto overflow-x-hidden">
-        {done && <Divider key="end">{`Final${scoreLine(minute, true)}${games.some((g) => g.pens) ? ' · penales' : ''}`}</Divider>}
+        {done && <Divider key="end">{`Final${scoreLine(minute, true)}`}</Divider>}
+        {done && games.filter((g) => g.pens).map((g) => <PensRow key={`pens-${g.key}`} lg={g} multi={multi} />)}
         {[...secondHalf].reverse().map(row)}
         {minute > 45 && <Divider key="ht">{`Entretiempo${scoreLine(45, false)}`}</Divider>}
         {[...firstHalf].reverse().map(row)}

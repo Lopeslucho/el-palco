@@ -8,26 +8,7 @@ export const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n
 
 export type Tone = 'good' | 'bad' | 'warn' | 'neutral';
 
-const BANNER = {
-  good: 'border-ok/40 bg-ok/10',
-  bad: 'border-bad/40 bg-bad/10',
-  warn: 'border-warn/40 bg-warn/10',
-  neutral: 'border-line bg-card',
-} as const;
 export const TONE_TEXT = { good: 'text-ok', bad: 'text-bad', warn: 'text-warn', neutral: 'text-ink' } as const;
-
-/** Franja destacada (avisos del cierre). */
-export function Banner({ tone, title, body }: { tone: Tone; title: string; body?: ReactNode }) {
-  return (
-    <div
-      className={`shrink-0 animate-enter-up rounded-2xl border px-3.5 py-2.5 ${BANNER[tone]}`}
-      role={tone === 'bad' || tone === 'warn' ? 'alert' : undefined}
-    >
-      <div className={`font-display text-lg font-bold uppercase leading-tight tracking-wide ${TONE_TEXT[tone]}`}>{title}</div>
-      {body && <div className="line-clamp-2 text-xs tabular-nums text-ink">{body}</div>}
-    </div>
-  );
-}
 
 /** Retardo de una animación de entrada (para encadenar la ceremonia: cifra, título, detalle). */
 export const delay = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` });
