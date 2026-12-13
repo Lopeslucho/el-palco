@@ -16,6 +16,11 @@ import {
   setBudgets,
   setDirective,
   setPricing,
+  setWindowBudget,
+  getWindowBudgetOptions,
+  standardBudgetTier,
+  windowBudgetPending,
+  type BudgetTier,
   squadValue,
   startWorks,
   improvePlayerContract,
@@ -59,11 +64,26 @@ function budgetWage(c: Club, aggressive: number): number {
   return c.balance < rev * 0.3 ? sustainableWage(c, 0.97, 0) : sustainableWage(c, aggressive, 0.3);
 }
 
+/** Fija el escalón de presupuesto de la ventana (Sem 1 y 24); si no alcanza la caja, el estándar. */
+function chooseWindowBudget(g: Game, tier: BudgetTier | null): void {
+  if (tier === null || !windowBudgetPending(g)) return;
+  if (!setWindowBudget(g, tier).ok) setWindowBudget(g, standardBudgetTier(g));
+}
+
+/** Traduce el presupuesto de traspasos que quiere el bot al escalón más alto disponible que no lo supera. */
+function budgetTierFor(g: Game, wanted: number): BudgetTier | null {
+  // Sin traspasos pagos (N6–N5) el monto es £0 en todos los escalones: el bot no elige y rige el estándar automático.
+  if (!TIERS[userClub(g).tier].paidTransfers) return null;
+  const opts = getWindowBudgetOptions(g).filter((o) => o.available && o.amount <= Math.max(0, wanted));
+  return opts.length ? (opts[opts.length - 1] as { tier: BudgetTier }).tier : 'Austeridad';
+}
+
 function preseason(g: Game, c: Club, opts: { course: boolean; works: boolean; aggressive: number; transferShare: number }): void {
   if (g.week !== 1) return;
   setPricing(g, 1, 0.1);
   if (opts.course && c.balance > courseCost(c) * 3) sendManagerToCourse(g);
   setBudgets(g, Math.max(0, c.balance * opts.transferShare), budgetWage(c, opts.aggressive));
+  chooseWindowBudget(g, budgetTierFor(g, c.balance * opts.transferShare));
   if (opts.works) {
     const academy = worksQuote(c, 'academy');
     const cushion = TIERS[c.tier].annualRevenue * 0.15;
@@ -211,6 +231,7 @@ export const competent: BotPolicy = {
       // Con descensos duros, peleando abajo no se compromete más masa salarial: se cuida la caja para sobrevivir.
       if (positionOf(g, c.id) >= 15) setBudgets(g, 0, Math.min(budgetWage(c, 1.02), weeklyWages(c)));
       else setBudgets(g, Math.max(0, c.balance * 0.7), budgetWage(c, 1.02));
+      chooseWindowBudget(g, positionOf(g, c.id) >= 15 ? 'Austeridad' : budgetTierFor(g, c.balance * 0.7));
     }
   },
   decide(g, d) {
@@ -296,10 +317,12 @@ export const zero: BotPolicy = {
       setPricing(g, 1, 0.1);
       setBudgets(g, 0, budgetWage(c, 1));
     }
+    chooseWindowBudget(g, 'Austeridad');
     setDirective(g, 'Equilibrado');
   },
   decide(g, d) {
-    if (d.kind === 'proposal') return d.proposal.fee === 0 && d.proposal.signingBonus === 0 ? 'approve' : 'veto';
+    // Solo agentes libres sin prima (las cesiones de Austeridad tampoco: el bot £0 no suma sueldos de afuera).
+    if (d.kind === 'proposal') return d.proposal.kind === 'free' && d.proposal.fee === 0 && d.proposal.signingBonus === 0 ? 'approve' : 'veto';
     if (d.kind === 'bid') return 'reject';
     return fair.decide(g, d);
   },
@@ -311,7 +334,10 @@ export const arbitrage: BotPolicy = {
   week(g) {
     const c = userClub(g);
     preseason(g, c, { course: true, works: false, aggressive: 1, transferShare: 0.8 });
-    if (g.week === 24) setBudgets(g, Math.max(0, c.balance * 0.7), budgetWage(c, 1));
+    if (g.week === 24) {
+      setBudgets(g, Math.max(0, c.balance * 0.7), budgetWage(c, 1));
+      chooseWindowBudget(g, budgetTierFor(g, c.balance * 0.7));
+    }
     setDirective(g, 'Formar y Vender');
   },
   decide(g, d) {

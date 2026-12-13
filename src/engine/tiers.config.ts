@@ -614,3 +614,36 @@ export const SOUL = {
     interimConfidence: 70,
   },
 } as const;
+
+/* ------------------------------------------------------------------ */
+/* Presupuesto de la ventana del DT (Fase B)                           */
+/* ------------------------------------------------------------------ */
+export type BudgetTier = 'Austeridad' | 'Bajo' | 'Medio' | 'Alto';
+
+export const WINDOW_BUDGET = {
+  tiers: ['Austeridad', 'Bajo', 'Medio', 'Alto'] as readonly BudgetTier[],
+  /** Techo de traspasos y primas de la ventana, como fracción del ingreso anual de la división (N6–N5: £0). */
+  share: { Austeridad: 0, Bajo: 0.05, Medio: 0.12, Alto: 0.35 } as Record<BudgetTier, number>,
+  /** Margen de masa salarial que habilita el escalón: tope = masa actual × (1 + margen). Nunca baja un tope mayor. */
+  wageRoom: { Austeridad: 0, Bajo: 0.1, Medio: 0.3, Alto: 0.45 } as Record<BudgetTier, number>,
+  /** Cantidad de refuerzos que propone el DT (mín.–máx.; tope duro 4). */
+  proposals: { Austeridad: [0, 1], Bajo: [1, 2], Medio: [2, 3], Alto: [3, 4] } as Record<BudgetTier, readonly [number, number]>,
+  /** Escalón estándar (simulaciones automáticas, partidas viejas o si el presidente no elige): el más alto que la caja permite, sin pasar de este. */
+  standard: 'Medio' as BudgetTier,
+} as const;
+
+/** Escenarios de ocupación de la pretemporada: aprobación representativa de cada campaña. */
+export const OCCUPANCY_SCENARIOS = {
+  mala: { label: 'Mala campaña', approval: 30 },
+  media: { label: 'Mitad de tabla', approval: 55 },
+  arriba: { label: 'Pelea arriba', approval: 80 },
+} as const;
+
+/** Percepción del precio de la entrada (p = entrada / referencia): techo de cada etiqueta. */
+export const PRICE_PERCEPTION = [
+  { max: 0.85, label: 'Muy barata' },
+  { max: 1.1, label: 'Justa' },
+  { max: 1.3, label: 'Cara' },
+  { max: Infinity, label: 'Abusiva' },
+] as const;
+

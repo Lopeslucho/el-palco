@@ -1,6 +1,6 @@
 import { chance, int, pick, range, shuffle } from './rng';
-import { CALENDAR, ECONOMY, MANAGER, PLAYERS, TIERS, TRANSFERS, tierMid, type Tier } from './tiers.config';
-import type { Bid, Club, Decision, DecisionOption, Directive, Game, Player, Pos, TransferProposal } from './types';
+import { CALENDAR, ECONOMY, MANAGER, PLAYERS, TIERS, TRANSFERS, WINDOW_BUDGET, tierMid, type BudgetTier, type Tier } from './tiers.config';
+import type { Bid, Club, Decision, DecisionOption, Directive, Game, Player, Pos, TransferProposal, WindowBudget } from './types';
 import { approvalBand, clubDebtCap, credit, debit } from './economy';
 import { bestXI, makePlayer, neededPosition, weeklyWages } from './players';
 import { playerValue, roundMoney, wRef } from './valuation';
@@ -66,6 +66,11 @@ export function weakestStarter(club: Club): WeakSlot {
   return weakSlots(club)[0] as WeakSlot;
 }
 
+/** Perfil de búsqueda del DT: el del club (Equilibrado por defecto; ya no se elige en la interfaz). */
+export function searchProfile(club: Club): Directive {
+  return club.directive;
+}
+
 function ageWindow(d: Directive): [number, number] {
   if (d === 'Formar y Vender') return [17, 22];
   if (d === 'Ganar Ya') return [24, 33];
@@ -85,7 +90,7 @@ export function wageRoom(club: Club): number {
 
 function freeAgentProposal(g: Game, club: Club, pos: Pos, weakest: number): TransferProposal | null {
   const paid = TIERS[club.tier].paidTransfers;
-  const [amin, amax] = paid ? [27, 33] : ageWindow(club.directive);
+  const [amin, amax] = paid ? [27, 33] : ageWindow(searchProfile(club));
   const perPlayer = Math.min(wageRoom(club), club.wageBudget * TRANSFERS.maxWageShare);
   const xiAvg = bestXI(club).reduce((s2, x) => s2 + x.eff, 0) / 11;
   // El scouting (S) mejora el techo de lo que encuentra el DT.
@@ -129,7 +134,7 @@ function marketSearch(g: Game, club: Club, pos: Pos, weakest: number, kind: 'tra
     0,
     8 + Math.round(club.manager.S / 12),
   );
-  const [amin, amax] = kind === 'loan' ? [17, 25] : ageWindow(club.directive);
+  const [amin, amax] = kind === 'loan' ? [17, 25] : ageWindow(searchProfile(club));
   const room = Math.min(wageRoom(club), club.wageBudget * TRANSFERS.maxWageShare);
   const scale = Math.max(club.transferBudget, 1);
   let best: { prop: TransferProposal; s: number } | null = null;
@@ -144,14 +149,14 @@ function marketSearch(g: Game, club: Club, pos: Pos, weakest: number, kind: 'tra
       if (kind === 'loan') {
         const wage = Math.round(p.wage * PLAYERS.loanWageShare);
         if (wage > room) continue;
-        const s = score(club.directive, p, gain, 0, scale);
+        const s = score(searchProfile(club), p, gain, 0, scale);
         if (!best || s > best.s) best = { prop: { kind, player: p, fromClub: id, fee: 0, wage, years: 1, signingBonus: 0, round: 0 }, s };
         continue;
       }
       const fee = roundMoney(playerValue(p, seller.tier) * range(g.rng, TRANSFERS.askMin, TRANSFERS.askMax));
       const wage = Math.round(Math.max(demandedWage(p, club), p.wage));
       if (fee > club.transferBudget || !canSpend(club, fee) || wage > room) continue;
-      const s = score(club.directive, p, gain, fee, scale);
+      const s = score(searchProfile(club), p, gain, fee, scale);
       const [ymin, ymax] = TIERS[club.tier].contractYears;
       if (!best || s > best.s) best = { prop: { kind, player: p, fromClub: id, fee, wage, years: int(g.rng, ymin, ymax), signingBonus: 0, round: 0 }, s };
     }
@@ -169,10 +174,14 @@ export function buildProposal(g: Game, club: Club, taken: Set<number>, slot: Wea
   const { pos, ovr } = slot;
   const paid = TIERS[club.tier].paidTransfers;
   let prop: TransferProposal | null = null;
-  if (paid) {
+  if (club.windowBudget?.tier === 'Austeridad') {
+    // Austeridad (£0): solo cedidos o libres sin costo de traspaso ni prima.
+    if (loansInCount(g, club) < PLAYERS.maxLoansIn) prop = marketProposals(g, club, pos, ovr, 'loan', taken);
+    if (!prop) prop = freeAgentProposal(g, club, pos, ovr);
+  } else if (paid) {
     // El DT compara mercado y agentes libres y pide la mejora más grande para el puesto (a igual OVR, la más barata).
     const market = marketProposals(g, club, pos, ovr, 'transfer', taken);
-    const free = club.directive !== 'Formar y Vender' ? freeAgentProposal(g, club, pos, ovr) : null;
+    const free = searchProfile(club) !== 'Formar y Vender' ? freeAgentProposal(g, club, pos, ovr) : null;
     const cost = (x: TransferProposal): number => x.fee + x.signingBonus;
     prop = !market ? free : !free ? market : free.player.ovr > market.player.ovr || (free.player.ovr === market.player.ovr && cost(free) < cost(market)) ? free : market;
   } else {
@@ -228,7 +237,17 @@ export function inWindow(week: number): boolean {
   return CALENDAR.windows.some(([a, b]) => week >= a && week <= b);
 }
 
-/** Genera 1–3 pedidos del DT para el club del usuario. */
+/** Cantidad de pedidos de la ventana: la del escalón de presupuesto (o 1–3 en partidas viejas). */
+function proposalCount(g: Game, club: Club, weak: number, a: number, b: number): number {
+  const wb = club.windowBudget;
+  if (!wb) return weak >= 3 ? b : Math.min(b, Math.max(a, int(g.rng, a, b - 1)));
+  const [lo, hi] = WINDOW_BUDGET.proposals[wb.tier];
+  // Austeridad: un refuerzo solo si hay necesidad (titulares bajo el piso de la división o plantel corto).
+  if (wb.tier === 'Austeridad') return weak > 0 || club.squad.length < PLAYERS.minSquad ? hi : lo;
+  return weak >= 3 ? hi : int(g.rng, lo, hi);
+}
+
+/** Genera los pedidos del DT para el club del usuario (cantidad según el escalón de presupuesto de la ventana). */
 export function generateProposals(g: Game, club: Club): number {
   const [a, b] = TRANSFERS.proposalsPerWindow;
   // Más pedidos cuantos más titulares estén por debajo del piso de la división.
@@ -241,7 +260,7 @@ export function generateProposals(g: Game, club: Club): number {
     addNews(g, `El DT no pide refuerzos: el plantel está completo (${PLAYERS.maxSquad}). Liberá lugares para recibir pedidos.`);
     return 0;
   }
-  const n = Math.min(slots, weak >= 3 ? b : Math.min(b, Math.max(a, int(g.rng, a, b - 1))));
+  const n = Math.min(slots, proposalCount(g, club, weak, a, b));
   const taken = new Set<number>();
   // Cada pedido reserva su parte del presupuesto: la suma de la ventana no puede excederlo.
   const budgets = { transfer: club.transferBudget, wage: club.wageBudget };
@@ -249,9 +268,21 @@ export function generateProposals(g: Game, club: Club): number {
   // Un pedido por puesto flojo del XI, del peor al mejor (si para uno no hay candidato, pasa al siguiente).
   const targets = weakSlots(club).slice(0, n + 2);
   let made = 0;
+  const fair = club.windowBudget !== undefined;
   for (const slot of targets) {
     if (made >= n) break;
-    const prop = buildProposal(g, club, taken, slot);
+    // Con presupuesto de ventana, cada pedido usa su parte del techo (caja y margen salarial) para que entren todos.
+    const pool = { transfer: club.transferBudget, wage: club.wageBudget };
+    if (fair) {
+      const left = n - made;
+      club.transferBudget = pool.transfer / left;
+      club.wageBudget = weeklyWages(club) + Math.max(0, pool.wage - weeklyWages(club)) / left;
+    }
+    let prop = buildProposal(g, club, taken, slot);
+    club.transferBudget = pool.transfer;
+    club.wageBudget = pool.wage;
+    // Si con su parte no aparece nadie, prueba con todo lo que queda del techo.
+    if (!prop && fair && n - made > 1) prop = buildProposal(g, club, taken, slot);
     if (!prop) continue;
     club.transferBudget -= prop.fee + prop.signingBonus;
     club.wageBudget -= prop.wage;
@@ -329,6 +360,11 @@ export function resolveProposal(g: Game, d: Extract<Decision, { kind: 'proposal'
     return `Vetaste el pedido de ${prop.player.name}.${doubled ? ' Rompe la promesa del blindaje: el DT lo siente el doble.' : ''}`;
   }
   if (option === 'expire') return `Venció el pedido de ${prop.player.name}.`;
+  if (option === 'approve' || option === 'counter') {
+    const cost = option === 'counter' ? roundMoney(prop.fee * TRANSFERS.counterFee) + prop.signingBonus : prop.fee + prop.signingBonus;
+    if (club.windowBudget && cost > club.transferBudget + 0.5)
+      return `Supera el presupuesto restante de la ventana (${fmtMoney(club.transferBudget)}): no se puede cerrar a ${prop.player.name}.`;
+  }
   if (option === 'counter') {
     const newFee = roundMoney(prop.fee * TRANSFERS.counterFee);
     const newWage = Math.round(prop.wage * TRANSFERS.counterWage);
@@ -388,7 +424,9 @@ export function generateBid(g: Game, club: Club): Decision | null {
   const above = club.squad.filter((p) => !p.loanFrom && p.ovr > TIERS[club.tier].ovrMax);
   const odds = Math.min(TRANSFERS.bidChanceMax, TRANSFERS.bidChance * (1 + above.length * TRANSFERS.bidChanceAbove));
   if (!chance(g.rng, odds)) return null;
-  const cands = club.squad.filter((p) => !p.loanFrom && p.ovr >= tierMid(club.tier) - 3);
+  // Un jugador que ya tiene una oferta pendiente (por ejemplo, la liquidación garantizada) no recibe otra encima.
+  const pendingBids = new Set(g.decisions.flatMap((d) => (d.kind === 'bid' ? [d.bid.playerId] : [])));
+  const cands = club.squad.filter((p) => !p.loanFrom && p.ovr >= tierMid(club.tier) - 3 && !pendingBids.has(p.id));
   if (cands.length === 0) return null;
   const sorted = cands.sort((a, b) => valueOf(b, club) - valueOf(a, club)).slice(0, 6);
   // Un premiado de la temporada (Goleador o Mejor Jugador) despierta el interés de los clubes de arriba.
@@ -618,3 +656,105 @@ export function resolveRenewal(g: Game, d: Extract<Decision, { kind: 'renewal' }
   p.noRenew = true;
   return `${p.name} rechazó la oferta y se irá libre.`;
 }
+
+/* ------------------------------------------------------------------ */
+/* Presupuesto de la ventana del DT (4 escalones)                      */
+/* ------------------------------------------------------------------ */
+/** Índice de la ventana que abre en esta semana (0 verano, 1 invierno), o null. */
+export function windowOpening(week: number): 0 | 1 | null {
+  const i = CALENDAR.windows.findIndex(([a]) => a === week);
+  return i === 0 || i === 1 ? i : null;
+}
+
+/** Índice de la ventana en curso, o null fuera de ventana. */
+export function currentWindow(week: number): 0 | 1 | null {
+  const i = CALENDAR.windows.findIndex(([a, b]) => week >= a && week <= b);
+  return i === 0 || i === 1 ? i : null;
+}
+
+/** Techo de gasto en traspasos y primas de un escalón: proporcional al ingreso anual de la división (N6–N5: £0, sin traspasos pagos). */
+export function windowBudgetAmount(tier: Tier, b: BudgetTier): number {
+  return TIERS[tier].paidTransfers ? roundMoney(TIERS[tier].annualRevenue * WINDOW_BUDGET.share[b]) : 0;
+}
+
+/** Tope de masa salarial semanal que habilita un escalón. */
+export function windowWageCap(club: Club, b: BudgetTier): number {
+  return Math.round(weeklyWages(club) * (1 + WINDOW_BUDGET.wageRoom[b]));
+}
+
+/** Presupuesto vigente del usuario si corresponde a la ventana en curso. */
+export function activeWindowBudget(g: Game, club: Club): WindowBudget | null {
+  const w = currentWindow(g.week);
+  const wb = club.windowBudget;
+  return wb && w !== null && wb.season === g.season && wb.window === w ? wb : null;
+}
+
+export interface BudgetTierOption {
+  tier: BudgetTier;
+  amount: number;
+  proposals: readonly [number, number];
+  /** Tope de masa salarial semanal con este escalón. */
+  wageCap: number;
+  available: boolean;
+  /** Motivo del bloqueo, o null. */
+  reason: string | null;
+  standard: boolean;
+}
+
+/** Los 4 escalones con su monto exacto y si la caja (y la confianza del DT o el FFP) los permite. */
+export function getWindowBudgetOptions(g: Game): BudgetTierOption[] {
+  const club = getClub(g, g.userId);
+  const cash = Math.max(0, club.balance);
+  const ffp = ffpTransferRoom(g, club);
+  const opts = WINDOW_BUDGET.tiers.map((b) => {
+    const amount = windowBudgetAmount(club.tier, b);
+    let reason: string | null = null;
+    if (amount > cash) reason = 'No alcanza la caja';
+    else if (amount > ffp) reason = 'Sanción FFP: gasto neto £0';
+    else if (b === 'Alto' && club.manager.confidence < MANAGER.ganarYaMin) reason = 'Falta confianza del DT';
+    const wageCap = Math.max(club.wageBudget, windowWageCap(club, b));
+    return { tier: b, amount, proposals: WINDOW_BUDGET.proposals[b], wageCap, available: reason === null, reason, standard: false };
+  });
+  const std = standardBudgetTierOf(opts);
+  return opts.map((o) => ({ ...o, standard: o.tier === std }));
+}
+
+function standardBudgetTierOf(opts: { tier: BudgetTier; available: boolean }[]): BudgetTier {
+  const max = WINDOW_BUDGET.tiers.indexOf(WINDOW_BUDGET.standard);
+  for (let i = max; i >= 0; i--) if (opts[i]?.available) return WINDOW_BUDGET.tiers[i] as BudgetTier;
+  return 'Austeridad';
+}
+
+/** Escalón estándar: el más alto que permite la caja, sin pasar de «Medio». */
+export function standardBudgetTier(g: Game): BudgetTier {
+  return standardBudgetTierOf(getWindowBudgetOptions(g));
+}
+
+/** El presidente todavía puede fijar el presupuesto: semana de apertura de ventana y aún sin escalón. */
+export function windowBudgetPending(g: Game): boolean {
+  if (g.closing || g.gameOver) return false;
+  return windowOpening(g.week) !== null && activeWindowBudget(g, getClub(g, g.userId)) === null;
+}
+
+/** Fija el escalón de la ventana en curso y el DT arma sus pedidos en el momento. Devuelve la cantidad de pedidos. */
+export function applyWindowBudget(g: Game, club: Club, b: BudgetTier, chosen: boolean): number {
+  const w = currentWindow(g.week) ?? 0;
+  const total = windowBudgetAmount(club.tier, b);
+  club.windowBudget = { season: g.season, window: w, tier: b, total, chosen };
+  club.transferBudget = total;
+  // Si el presidente elige el escalón, el DT gana ese margen de masa salarial; el estándar automático respeta el tope vigente.
+  if (chosen) club.wageBudget = Math.max(club.wageBudget, windowWageCap(club, b));
+  return generateProposals(g, club);
+}
+
+/** Acción del presidente: elige el escalón al abrir la ventana (Sem 1 o 24). */
+export function setWindowBudget(g: Game, b: BudgetTier): { ok: boolean; message: string } {
+  const club = getClub(g, g.userId);
+  if (!windowBudgetPending(g)) return { ok: false, message: 'El presupuesto se fija al abrir la ventana (semanas 1 y 24).' };
+  const opt = getWindowBudgetOptions(g).find((o) => o.tier === b);
+  if (!opt || !opt.available) return { ok: false, message: `${b}: ${opt?.reason ?? 'no disponible'}.` };
+  const n = applyWindowBudget(g, club, b, true);
+  const money = TIERS[club.tier].paidTransfers ? ` con ${fmtMoney(opt.amount)} de techo` : '';
+  return { ok: true, message: n > 0 ? `Presupuesto ${b}${money}: el DT pidió ${n} ${n === 1 ? 'refuerzo' : 'refuerzos'}.` : `Presupuesto ${b}${money}: el DT no pide refuerzos esta ventana.` };
+}
+
