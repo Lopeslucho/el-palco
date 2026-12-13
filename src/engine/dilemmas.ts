@@ -20,6 +20,9 @@ import { roundMoney } from './valuation';
 
 export type DilemmaBand = 'N6–N5' | 'N4–N3' | 'N2–N1' | 'Transversal';
 
+/** Rótulo de contexto de la tarjeta (Bloque 3). */
+export type DilemmaCategory = 'VESTUARIO' | 'PRENSA' | 'DIRECCIÓN TÉCNICA' | 'INSTITUCIONAL';
+
 /** Jugador que protagoniza el dilema. */
 type Needs = 'starter' | 'key' | 'captain' | 'youth' | 'veteran';
 
@@ -70,6 +73,8 @@ export interface DilemmaOptionDef {
 
 export interface DilemmaDef {
   id: string;
+  /** Rótulo de contexto que muestra la tarjeta. */
+  category: DilemmaCategory;
   band: DilemmaBand;
   /** Divisiones en las que puede aparecer: de la mejor a la peor (1 = Premier, 6 = Regional). */
   tiers: readonly [Tier, Tier];
@@ -114,6 +119,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   /* ---------------- N6–N5 ---------------- */
   {
     id: 'drenaje',
+    category: 'INSTITUCIONAL',
     band: 'N6–N5',
     tiers: [4, 6],
     title: 'Drenaje colapsado',
@@ -128,6 +134,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'turno-laboral',
+    category: 'VESTUARIO',
     band: 'N6–N5',
     tiers: [5, 6],
     title: 'Turno laboral de un titular',
@@ -142,6 +149,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'alquiler-predio',
+    category: 'INSTITUCIONAL',
     band: 'N6–N5',
     tiers: [4, 6],
     title: 'Aumento en el alquiler del predio',
@@ -154,6 +162,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'micro-averiado',
+    category: 'INSTITUCIONAL',
     band: 'N6–N5',
     tiers: [4, 6],
     title: 'Micro averiado antes del viaje',
@@ -167,6 +176,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'amistoso-premier',
+    category: 'INSTITUCIONAL',
     band: 'N6–N5',
     tiers: [5, 6],
     title: 'Amistoso con un club de Premier',
@@ -181,6 +191,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'campana-fabrica',
+    category: 'INSTITUCIONAL',
     band: 'N6–N5',
     tiers: [4, 6],
     title: 'Una fábrica pide jugadores para publicidad',
@@ -193,6 +204,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'medico-voluntario',
+    category: 'INSTITUCIONAL',
     band: 'N6–N5',
     tiers: [4, 6],
     title: 'Se retira el médico voluntario',
@@ -206,6 +218,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'escuelita',
+    category: 'INSTITUCIONAL',
     band: 'N6–N5',
     tiers: [4, 6],
     title: 'El barrio pide la cancha',
@@ -218,6 +231,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'sponsor-mora',
+    category: 'INSTITUCIONAL',
     band: 'N6–N5',
     tiers: [4, 6],
     title: 'Sponsor local en mora',
@@ -230,6 +244,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'incidentes-tribuna',
+    category: 'INSTITUCIONAL',
     band: 'N6–N5',
     tiers: [4, 6],
     title: 'Incidentes en la tribuna local',
@@ -244,6 +259,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   /* ---------------- N4–N3 ---------------- */
   {
     id: 'palcos-corporativos',
+    category: 'INSTITUCIONAL',
     band: 'N4–N3',
     tiers: [3, 5],
     title: 'Popular o palcos corporativos',
@@ -259,6 +275,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'filtracion-representante',
+    category: 'PRENSA',
     band: 'N4–N3',
     tiers: [1, 5],
     title: 'Filtración del representante',
@@ -272,6 +289,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'capitan-cuerpo-tecnico',
+    category: 'VESTUARIO',
     band: 'N4–N3',
     tiers: [1, 6],
     title: 'Choque entre capitán y cuerpo técnico',
@@ -286,6 +304,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'ayudante-tentado',
+    category: 'DIRECCIÓN TÉCNICA',
     band: 'N4–N3',
     tiers: [1, 6],
     title: 'Tientan al ayudante de campo',
@@ -298,6 +317,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'juvenil-tentado',
+    category: 'VESTUARIO',
     band: 'N4–N3',
     tiers: [1, 6],
     title: 'Un grande tienta al juvenil',
@@ -311,6 +331,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'convenio-academia',
+    category: 'INSTITUCIONAL',
     band: 'N4–N3',
     tiers: [2, 5],
     title: 'Convenio con una academia del exterior',
@@ -323,6 +344,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'demanda-exjugador',
+    category: 'INSTITUCIONAL',
     band: 'N4–N3',
     tiers: [1, 5],
     title: 'Demanda de un exjugador',
@@ -335,6 +357,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'concentracion',
+    category: 'DIRECCIÓN TÉCNICA',
     band: 'N4–N3',
     tiers: [1, 6],
     title: 'Concentración antes del partido clave',
@@ -348,6 +371,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'gira-pretemporada',
+    category: 'INSTITUCIONAL',
     band: 'N4–N3',
     tiers: [2, 4],
     title: 'Gira de pretemporada en el exterior',
@@ -362,6 +386,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'streaming-horarios',
+    category: 'INSTITUCIONAL',
     band: 'N4–N3',
     tiers: [1, 5],
     title: 'Una plataforma pide adelantar los horarios',
@@ -377,6 +402,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   /* ---------------- N2–N1 ---------------- */
   {
     id: 'figura-semifinal',
+    category: 'VESTUARIO',
     band: 'N2–N1',
     tiers: [1, 4],
     title: 'Figura tocada antes de la semifinal',
@@ -392,6 +418,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'sponsor-apuestas',
+    category: 'INSTITUCIONAL',
     band: 'N2–N1',
     tiers: [1, 3],
     title: 'Sponsor de apuestas cuestionado',
@@ -404,6 +431,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'tv-horario',
+    category: 'INSTITUCIONAL',
     band: 'N2–N1',
     tiers: [1, 2],
     title: 'Presión de la TV por el horario',
@@ -417,6 +445,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'figura-critica',
+    category: 'PRENSA',
     band: 'N2–N1',
     tiers: [1, 4],
     title: 'La figura critica a la directiva',
@@ -434,6 +463,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'gira-asiatica',
+    category: 'INSTITUCIONAL',
     band: 'N2–N1',
     tiers: [1, 2],
     title: 'Gira asiática a mitad de temporada',
@@ -448,6 +478,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'reventa',
+    category: 'INSTITUCIONAL',
     band: 'N2–N1',
     tiers: [1, 4],
     title: 'Reventa de entradas descontrolada',
@@ -460,6 +491,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'positivo-medicamento',
+    category: 'VESTUARIO',
     band: 'N2–N1',
     tiers: [1, 5],
     title: 'Positivo por un medicamento recetado',
@@ -473,6 +505,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'insultos-tribuna',
+    category: 'INSTITUCIONAL',
     band: 'N2–N1',
     tiers: [1, 6],
     title: 'Insultos discriminatorios desde la tribuna',
@@ -485,6 +518,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'nombre-centro-entrenamiento',
+    category: 'INSTITUCIONAL',
     band: 'N2–N1',
     tiers: [1, 3],
     title: 'El nombre del centro de entrenamiento',
@@ -497,6 +531,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'veterano-extension',
+    category: 'VESTUARIO',
     band: 'N2–N1',
     tiers: [1, 6],
     title: 'El capitán veterano pide un año más',
@@ -512,6 +547,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   /* ---------------- Transversales ---------------- */
   {
     id: 'ultimatum-conferencia',
+    category: 'DIRECCIÓN TÉCNICA',
     band: 'Transversal',
     tiers: [1, 6],
     title: 'Ultimátum en conferencia',
@@ -526,6 +562,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'bandera-dt',
+    category: 'DIRECCIÓN TÉCNICA',
     band: 'Transversal',
     tiers: [1, 6],
     title: 'La hinchada pide la salida del DT',
@@ -540,6 +577,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'premios-atrasados',
+    category: 'VESTUARIO',
     band: 'Transversal',
     tiers: [1, 6],
     title: 'El vestuario reclama premios atrasados',
@@ -552,6 +590,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'aniversario',
+    category: 'INSTITUCIONAL',
     band: 'Transversal',
     tiers: [1, 6],
     title: 'Aniversario de la fundación',
@@ -564,6 +603,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'robo-sede',
+    category: 'INSTITUCIONAL',
     band: 'Transversal',
     tiers: [1, 6],
     title: 'Robo en la sede del club',
@@ -576,6 +616,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   },
   {
     id: 'documental',
+    category: 'PRENSA',
     band: 'Transversal',
     tiers: [1, 6],
     title: 'Documental sobre el vestuario',
@@ -861,6 +902,11 @@ export function resolveDilemma(g: Game, d: Extract<Decision, { kind: 'dilemma' }
     }
   }
   return `${def.title}: ${o.label}.${notes.length ? ' ' + notes.join(' ') : ''}`;
+}
+
+/** Rótulo de contexto de un dilema en la bandeja (partidas viejas incluidas: sale del catálogo). */
+export function dilemmaCategoryOf(d: Extract<Decision, { kind: 'dilemma' }>): DilemmaCategory {
+  return DILEMMA_BY_ID[d.dilemmaId]?.category ?? 'INSTITUCIONAL';
 }
 
 /** Bots headless: opción equilibrada, determinística. */
