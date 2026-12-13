@@ -10,12 +10,100 @@ step0 S2 w1 tier6 bal=13900 hdr="BC N6 · — SEM 1/52 £14 mil CAJA 51% ESTABLE
    BUTTONS: ["Fijar precios y vender abonos +£19.870","Ajustar precios ›"]
   [360] S2w1 Pendiente 2/3 w1: ok
    CLICK "Ajustar precios ›" -> balance 13900.398368938731 -> 13900.398368938731 (diff 0)
+   TOAST: Firmaste con Orbis Insurance: £17.500 por año.
   non-flow dialog: Taquilla
-  flow result done 2
-step1 S2 w1 tier6 bal=13900 hdr="BC N6 · — SEM 1/52 £14 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1327
-  unexpected dialog: Taquilla
-FATAL locator.click: Timeout 30000ms exceeded.
-Call log:
-[2m  - waiting for locator('button').filter({ hasText: 'Resolver pendientes' }).first()[22m
-[2m    - locator resolved to <button type="button" class="relative flex w-full min-w-0 items-center gap-2 overflow-hidden rounded-xl bg-accent px-3.5 text-on-accent shadow-lg shadow-accent/20 inset-shadow-2xs inset-shadow-white/40 active:brightness-95 disabled:opacity-40 disabled:shadow-none min-h-[48px] justify-center text-center">…</button>[22m
-[2m
+  [360] subscreen Taquilla: ok
+    TEXT: BC N6 · — SEM 1/52 £14 mil CAJA 51% ESTABLE BC BRACKENFORD CITY BRACKENFORD CITY N6 · NATIONAL LEAGUE NORTH/SOUTH N6 · NATIONAL LEAGUE NORTH/SOUTH LIGA · FECHA 1 · LOCAL en 4 sem. BC BRACKENFORD CITY OVR 39,8 VS DOV DOVER OVR 34,6 DIRECTOR TÉCNICO Ollie Barlow Confianza firme ESTADIO Y OBRAS 668 lugares · nivel 1/6 PENDIENTES 2 2 por resolver 2 vencen esta semana NOTICIAS 46 46 sin leer Resultados y avisos Resolver pendientes (2) 2 vencen esta semana Avanzar CLUB PLANTEL 1 MERCADO 1 FINANZAS TABLA ← Pendiente TAQUILLA CAJA DE ABONOS HOY Sin vender £19.870 166 abonados de 668 lugares ENTRADA £7,00 · 1,00x − + Es el precio de referencia de N6 DESCUENTO DEL ABONO 10 % − + Abono £6,30 por partido · 19 de local DEMANDA Normal HINCHADA Justa OCUPACIÓN DEL ESTADIO Mala campaña 48 % Mitad de tabla 60 % Pelea arriba 66 % Fijar precios y vender abonos Firmaste con Orbis Insurance: £17.500 por año.
+
+#2 Pendiente 2/3 :: TAQUILLA / vence esta semana / Precios y abonos / Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada. / ENTRADA / £7,00 / 1,00x / ABONO / £6,30 / 10 % desc. / ABONADOS / 166 / DEMANDA / Normal / HINCHADA / Justa / OCUPACIÓN DEL ESTADIO / Mala campaña / 48 % / Mitad de tabla / 60 % / Pelea arriba / 66 % / Fijar precios y vender abonos / +£19.870 / Ajustar precios ›
+   BUTTONS: ["Fijar precios y vender abonos +£19.870","Ajustar precios ›"]
+  [360] S2w1 Pendiente 2/3 w1: ok
+   CLICK "Ajustar precios ›" -> balance 13900.398368938731 -> 13900.398368938731 (diff 0)
+  non-flow dialog: Taquilla
+  [360] subscreen Taquilla: ok
+    TEXT: BC N6 · — SEM 1/52 £14 mil CAJA 51% ESTABLE BC BRACKENFORD CITY BRACKENFORD CITY N6 · NATIONAL LEAGUE NORTH/SOUTH N6 · NATIONAL LEAGUE NORTH/SOUTH LIGA · FECHA 1 · LOCAL en 4 sem. BC BRACKENFORD CITY OVR 39,8 VS DOV DOVER OVR 34,6 DIRECTOR TÉCNICO Ollie Barlow Confianza firme ESTADIO Y OBRAS 668 lugares · nivel 1/6 PENDIENTES 2 2 por resolver 2 vencen esta semana NOTICIAS 46 46 sin leer Resultados y avisos Resolver pendientes (2) 2 vencen esta semana Avanzar CLUB PLANTEL 1 MERCADO 1 FINANZAS TABLA ← Pendiente TAQUILLA CAJA DE ABONOS HOY Sin vender £19.870 166 abonados de 668 lugares ENTRADA £7,00 · 1,00x − + Es el precio de referencia de N6 DESCUENTO DEL ABONO 10 % − + Abono £6,30 por partido · 19 de local DEMANDA Normal HINCHADA Justa OCUPACIÓN DEL ESTADIO Mala campaña 48 % Mitad de tabla 60 % Pelea arriba 66 % Fijar precios y vender abonos
+
+#3 Pendiente 2/3 :: TAQUILLA / vence esta semana / Precios y abonos / Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada. / ENTRADA / £7,00 / 1,00x / ABONO / £6,30 / 10 % desc. / ABONADOS / 166 / DEMANDA / Normal / HINCHADA / Justa / OCUPACIÓN DEL ESTADIO / Mala campaña / 48 % / Mitad de tabla / 60 % / Pelea arriba / 66 % / Fijar precios y vender abonos / +£19.870 / Ajustar precios ›
+   BUTTONS: ["Fijar precios y vender abonos +£19.870","Ajustar precios ›"]
+  [360] S2w1 Pendiente 2/3 w1: ok
+   CLICK "Fijar precios y vender abonos +£19.870" -> balance 13900.398368938731 -> 33770.598368938736 (diff 19870.200000000004)
+   TOAST: Vendiste 166 abonos: £20 mil en caja.
+
+#4 Pendiente 3/3 :: VENTANA DE VERANO / vence esta semana / Presupuesto de la ventana / Sem 1–4. Sin traspasos pagos: el escalón fija cuántos refuerzos pide el DT y hasta qué masa salarial. / AUSTERIDAD / Solo un puesto flojo, sin costo · masa hasta £1.950/sem / 0–1 / PEDIDOS / BAJO / Libres y cesiones · misma masa / 1–2 / PEDIDOS / MEDIO / Estándar / Libres y cesiones · misma masa / 2–3 / PEDIDOS / ALTO / Libres y cesiones · masa hasta
+   BUTTONS: ["AUSTERIDAD Solo un puesto flojo, sin costo · masa hasta £1.950/sem 0–1 PEDIDOS","BAJO Libres y cesiones · misma masa 1–2 PEDIDOS","MEDIO Estándar Libres y cesiones · misma masa 2–3 PEDIDOS","ALTO Libres y cesiones · masa hasta £2.175/sem 3–4 PEDIDOS"]
+  [360] S2w1 Pendiente 3/3 w1: ok
+   CLICK "MEDIO Estándar Libres y cesiones · misma masa 2–3 PEDIDOS" -> balance 33770.598368938736 -> 33770.598368938736 (diff 0)
+   TOAST: Presupuesto Medio: el DT pidió 1 refuerzo.
+
+#5 Pendiente 4/4 :: El DT pide traer a préstamo a / vence en 3 semanas / 51 / POT 63 / TOBY HARTLEY / MED / 18 años · Leal · de Rochdale / MED del XI: 37 → 51 / Plantel 24 → 25/25 / CARGO / £0 / sin traspaso / SUELDO / £149/sem / lo paga el club / PLAZO / Cierre / de temporada / Aprobar / Contraofertar · ronda 1/2 / Sueldos +£134/sem / Vetar / El DT pierde confianza.
+   BUTTONS: ["Aprobar","Contraofertar · ronda 1/2 Sueldos +£134/sem","Vetar El DT pierde confianza."]
+  [360] S2w1 Pendiente 4/4 w1: ok
+   CLICK "Contraofertar · ronda 1/2 Sueldos +£134/sem" -> balance 33770.598368938736 -> 33770.598368938736 (diff 0)
+   TOAST: Contraoferta aceptada: Toby Hartley firma por £134/sem.
+  flow result done 6
+step1 S2 w1 tier6 bal=33771 hdr="BC N6 · — SEM 1/52 £34 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1327
+[360] auto pre-club S2w1: ok
+  primary: "Saltar a Fecha 1 Pretemporada · semana 1 de 4"
+step2 S2 w5 tier6 bal=25394 hdr="BC N6 · — SEM 5/52 £25 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1359
+
+#0 Pendiente 1/1 :: VESTUARIO / vence en 2 semanas / Indisciplina fuera de la cancha / Isaac Quayle salió de madrugada dos días antes del partido y las fotos ya circulan. / Multa y una fecha afuera / £0 / Mensaje de disciplina · Jugador dolido / Charla privada y multa interna / £0 / Tema encaminado · Vestuario atento / Dejar que lo resuelva el DT / £0 / DT con autoridad · Presidente ausente
+   BUTTONS: ["Multa y una fecha afuera £0 Mensaje de disciplina · Jugador dolido","Charla privada y multa interna £0 Tema encaminado · Vestuario atento","Dejar que lo resuelva el DT £0 DT con autoridad · Presidente ausente"]
+  [360] S2w5 Pendiente 1/1 w5: ok
+   CLICK "Multa y una fecha afuera £0 Mensaje de disciplina · Jugador dolido" -> balance 25394.160276990817 -> 25394.160276990817 (diff 0)
+   TOAST: Indisciplina fuera de la cancha: Multa y una fecha afuera.
+  flow result done 1
+step3 S2 w5 tier6 bal=25394 hdr="BC N6 · — SEM 5/52 £25 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1359
+[360] auto wk-club S2w5: ok
+  primary: "Jugar Fecha 1 vs. Dover Athletic De local"
+step4 S2 w6 tier6 bal=26366 hdr="BC N6 · 1° SEM 6/52 £26 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1369
+step5 S2 w6 tier6 bal=26366 hdr="BC N6 · 1° SEM 6/52 £26 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1369
+  primary: "Jugar Fecha 2 vs. Darlington De local"
+step6 S2 w7 tier6 bal=27338 hdr="BC N6 · 1° SEM 7/52 £27 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1374
+step7 S2 w7 tier6 bal=27338 hdr="BC N6 · 1° SEM 7/52 £27 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1374
+  primary: "Jugar Fecha 3 vs. Aldershot Town De visitante"
+step8 S2 w8 tier6 bal=25467 hdr="BC N6 · 1° SEM 8/52 £25 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1377
+step9 S2 w8 tier6 bal=25467 hdr="BC N6 · 1° SEM 8/52 £25 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1377
+  primary: "Jugar Fecha 4 vs. Southport De local"
+step10 S2 w9 tier6 bal=26439 hdr="BC N6 · 1° SEM 9/52 £26 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1379
+step11 S2 w9 tier6 bal=26439 hdr="BC N6 · 1° SEM 9/52 £26 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1379
+  primary: "Jugar Fecha 5 vs. South Shields De visitante"
+step12 S2 w10 tier6 bal=24727 hdr="BC N6 · 1° SEM 10/52 £25 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1382
+step13 S2 w10 tier6 bal=24727 hdr="BC N6 · 1° SEM 10/52 £25 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1382
+
+#0 Pendiente 1/1 :: VESTUARIO / vence en 2 semanas / Turno laboral de un titular / Noah Shaw no consigue el franco en su trabajo para el sábado. Pide que el club compense el jornal. / Compensar el jornal / −£600 / Juega el titular · Precedente en el vestuario / Jugar sin él / £0 / Un titular menos · Jugador dolido
+   BUTTONS: ["Compensar el jornal −£600 Juega el titular · Precedente en el vestuario","Jugar sin él £0 Un titular menos · Jugador dolido"]
+  [360] S2w10 Pendiente 1/1 w10: ok
+   CLICK "Jugar sin él £0 Un titular menos · Jugador dolido" -> balance 24726.718978708286 -> 24726.718978708286 (diff 0)
+   TOAST: Turno laboral de un titular: Jugar sin él.
+  flow result done 1
+step14 S2 w10 tier6 bal=24727 hdr="BC N6 · 1° SEM 10/52 £25 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1381
+  primary: "Jugar Fecha 6 vs. AFC Telford United De local · Copa Nacional"
+step15 S2 w11 tier6 bal=29703 hdr="BC N6 · 1° SEM 11/52 £30 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1386
+step16 S2 w11 tier6 bal=29703 hdr="BC N6 · 1° SEM 11/52 £30 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1386
+  primary: "Jugar Fecha 7 vs. Maidstone United De visitante"
+step17 S2 w12 tier6 bal=27991 hdr="BC N6 · 1° SEM 12/52 £28 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1386
+step18 S2 w12 tier6 bal=27991 hdr="BC N6 · 1° SEM 12/52 £28 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1386
+  primary: "Jugar Fecha 8 vs. Chester De local"
+step19 S2 w13 tier6 bal=28963 hdr="BC N6 · 1° SEM 13/52 £29 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1388
+step20 S2 w13 tier6 bal=28963 hdr="BC N6 · 1° SEM 13/52 £29 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1388
+
+#0 Pendiente 1/1 :: INSTITUCIONAL / vence en 2 semanas / Una fábrica pide jugadores para publicidad / Una fábrica de la zona ofrece patrocinar la ropa de entrenamiento si el plantel graba su campaña los lunes, el día de recuperación. / Aceptar la campaña / +£3.000 / Ingreso comercial · Recuperación recortada · DT molesto / Rechazarla / £0 / Semana de trabajo intacta · Ingreso que se pierde
+   BUTTONS: ["Aceptar la campaña +£3.000 Ingreso comercial · Recuperación recortada · DT molesto","Rechazarla £0 Semana de trabajo intacta · Ingreso que se pierde"]
+  [360] S2w13 Pendiente 1/1 w13: ok
+   CLICK "Rechazarla £0 Semana de trabajo intacta · Ingreso que se pierde" -> balance 28962.806200083924 -> 28962.806200083924 (diff 0)
+   TOAST: Una fábrica pide jugadores para publicidad: Rechazarla.
+  flow result done 1
+step21 S2 w13 tier6 bal=28963 hdr="BC N6 · 1° SEM 13/52 £29 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1387
+  primary: "Jugar Fecha 9 vs. Truro City De visitante"
+step22 S2 w14 tier6 bal=27092 hdr="BC N6 · 1° SEM 14/52 £27 mil CAJA 57% ESTABLE" closing=false over=false saveKB=1390
+step23 S2 w14 tier6 bal=27092 hdr="BC N6 · 1° SEM 14/52 £27 mil CAJA 57% ESTABLE" closing=false over=false saveKB=1390
+  primary: "Jugar Fecha 10 vs. Hereford De local"
+step24 S2 w15 tier6 bal=28064 hdr="BC N6 · 1° SEM 15/52 £28 mil CAJA 57% ESTABLE" closing=false over=false saveKB=1391
+step25 S2 w15 tier6 bal=28064 hdr="BC N6 · 1° SEM 15/52 £28 mil CAJA 57% ESTABLE" closing=false over=false saveKB=1391
+  primary: "Jugar Fecha 11 vs. Altrincham De visitante"
+step26 S2 w16 tier6 bal=26352 hdr="BC N6 · 1° SEM 16/52 £26 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1391
+step27 S2 w16 tier6 bal=26352 hdr="BC N6 · 1° SEM 16/52 £26 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1391
+
+#0 Pendiente 1/1 :: PRENSA / vence en 2 semanas / Documental sobre el vestuario / Con el equipo 1.º en la tabla, una productora quiere filmar la intimidad del plantel durante toda la temporada. / Aceptar la filmación / +£960 / DT incómodo · Vestuario expuesto / Rechazarla / £0 / Vestuario protegido · Ingreso que se pierde / Tres episodios, sin entrar al vestuario / +£480 / Ingreso menor · DT con reservas
+   BUTTONS: ["Aceptar la filmación +£960 DT incómodo · Vestuario expuesto","Rechazarla £0 Vestuario protegido · Ingreso que se pierde","Tres episodios, sin entrar al vestuario +£480 Ingreso menor · DT con reservas"]
+  [360] S2w16 Pendiente 1/1 w16: ok

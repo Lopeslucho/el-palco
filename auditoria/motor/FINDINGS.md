@@ -40,3 +40,14 @@ season.ts (completo), closing.ts, ffp.ts, ai.ts, match.ts, continental.ts, rng.t
 ## Proximo paso
 - Falta leer: tiers.config.ts L640-921 (WINDOW_BUDGET, PITCH, INJURIES, VENUES), dilemmas.ts (1315 lineas), tiers.config.ts L640-921, types.ts; luego repros dirigidos: admin 4 semanas/receso, paracaidas, desc N6, playoffs, apps vs fechas, takeLoan vs FFP.
 - Escribir repros en esta carpeta (vite-node) y correr suites bot para detectar NaN / invariantes.
+
+## Adicionales (ultima ronda)
+- cat.ts: catalogo 120 clubes OK (20/tier, sin codigos duplicados, 60 rivalidades simetricas).
+- t9.ts [bajo, defensivo]: takeLoan(g, NaN) acepta el monto: balance NaN, prestamo principal NaN (serializa null). Sin guard en el motor (season.ts ~L1460); la UI probablemente lo acota.
+- offerRenewal (transfers.ts ~L578-590): comentario dice contrato desde la proxima temporada, pero player.wage = terms.wage aplica de inmediato (recorte de sueldo instantaneo con oferta baja).
+- fireManager asienta indemnizacion en 'fines'; CLAUDE.md solo lista blindaje/fichaje bajo managerOut.
+- windowsAndMarket corre ensureMinimumSquad del usuario al abrir ventana Sem 24 en silencio.
+- Sospechas: sortTable localeCompare (ICU), resolveBid sin revalidar caja del comprador, wantsOut N5/N6 sin markLegendExit, loanees devueltos pueden dejar plantel >25, setTransferListed re-aplica penalidad idolo, canSpend(club,0) bloquea gratis bajo -50% del cap.
+
+## Proximo paso
+Reporte final entregado (SubagentHandback). tsc limpio, vitest 185/185.

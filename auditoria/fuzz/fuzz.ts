@@ -340,7 +340,7 @@ function runCareer(seed: number, tier: number, seasons: number, mode: string): {
     if (chance(ctx.r, 0.01) && !g.closing) {
       const copy = JSON.parse(JSON.stringify(g));
       const mig = safe(ctx, 'migrateGame', () => migrateGame(structuredClone(copy)));
-      if (mig && JSON.stringify(mig) !== JSON.stringify(g)) viol(ctx, 'migrateGame(JSON(g)) != g', `week ${g.week}`);
+      if (mig) { const a = JSON.stringify(mig), b = JSON.stringify(g); if (a !== b) { let k = 0; while (a[k] === b[k]) k++; viol(ctx, 'migrateGame(JSON(g)) != g', `week ${g.week} idx ${k} mig=${a.slice(Math.max(0, k - 120), k + 60)} ||| orig=${b.slice(Math.max(0, k - 120), k + 60)}`); } }
     }
     // snapshot for conservation
     const pre = snap(g);

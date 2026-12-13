@@ -27,8 +27,8 @@ function parseHdr(t) { const m = t.match(/£\s*(-|−)?([\d.,]+)\s*(mil|M)?/); i
     }
     const live = p.locator('[aria-label="Partido en vivo"]');
     if (await live.count()) { await live.locator('button', { hasText: /Continuar|Saltar al final/ }).first().click().catch(() => {}); await L.sleep(300); continue; }
-    if (await p.locator('[role=dialog]').count()) { log('  unexpected dialog: ' + await p.locator('[role=dialog]').last().getAttribute('aria-label')); await p.keyboard.press('Escape'); await L.sleep(200); }
-    const hasFlow = await p.locator('button', { hasText: 'Resolver pendientes' }).count();
+    if (await p.locator('[role=dialog]:not([aria-label^=Pendiente])').count()) { log('  unexpected dialog: ' + await p.locator('[role=dialog]').last().getAttribute('aria-label')); await p.keyboard.press('Escape'); await L.sleep(200); }
+    const hasFlow = (await p.locator('button', { hasText: 'Resolver pendientes' }).count()) + (await p.locator('[role=dialog][aria-label^=Pendiente]').count());
     if (hasFlow) {
       const r = await walkFlow(S, { choose: (i) => (flowCount++ + i) % 3, tag: `S${g.season}w${g.week}`, log });
       log('  flow result ' + r);

@@ -2,15 +2,16 @@ const L = require('./lib');
 // Walk the decision flow, one item at a time. choose(i, info) returns index of button to click (or -1 for 'Pausar').
 async function walkFlow(S, { choose = (i) => i % 2, maxItems = 40, tag = 'flow', shotEvery = 0, log = console.log } = {}) {
   const p = S.page;
+  const already = await p.locator('[role=dialog][aria-label^=Pendiente]').count();
   const open = await p.locator('button', { hasText: 'Resolver pendientes' }).count();
-  if (!open) return 'no-flow';
-  await p.locator('button', { hasText: 'Resolver pendientes' }).first().click(); await L.sleep(500);
+  if (!open && !already) return 'no-flow';
+  if (!already) { await p.locator('button', { hasText: 'Resolver pendientes' }).first().click(); await L.sleep(500); }
   let n = 0;
   while (n < maxItems) {
     const dlg = p.locator('[role=dialog]').last();
     if (!(await dlg.count())) break;
     const title = await dlg.getAttribute('aria-label');
-    if (!/^Pendiente/.test(title || '')) { log(`  non-flow dialog: ${title}`); break; }
+    if (!/^(Pendiente|Renovación)/.test(title || '')) { log(`  non-flow dialog: ${title}`); log('  ' + (await S.audit('subscreen ' + title, { text: true }))); await S.shot('sub-' + title.replace(/\W+/g, '_')); await dlg.locator('button').first().click(); await L.sleep(400); continue; }
     const flowBlock = p.locator('[data-flow-block]');
     const body = ((await flowBlock.innerText().catch(() => '')) || '').replace(/\n+/g, ' / ');
     const bs = await dlg.locator('[data-flow-block] button').evaluateAll(bs => bs.map(b => (b.innerText || '').replace(/\s+/g, ' ').trim()));
