@@ -13,9 +13,9 @@ Leé este archivo entero antes de tocar nada. Después leé `CLAUDE.md` (reglas 
 
 - Escribile **siempre en español**, con respuestas **muy breves**, claras y concisas. Si quiere más detalle, lo pide.
 - Preguntá lo necesario para sacarte dudas. Decile si no sabés algo o si está equivocado. Pensá paso a paso.
-- El diseño lo define **Gemini**: el usuario te pasa los prompts de cada fase y, al terminar, te pide un **"resumen para Gemini"** (estado de tests, pantallas, verificación a 360 px y decisiones de diseño). Gemini lo audita antes de pasar a `main`.
+- El diseño lo definen el usuario y varias fuentes: **Gemini** es una de ellas (no la única). Cuando el usuario te pase prompts de Gemini, seguilos; si te pide un **"resumen para Gemini"**, incluí estado de tests, pantallas, verificación a 360 px y decisiones de diseño.
 - **Nunca** hagas push a `main` sin el OK explícito del usuario. Trabajá en ramas `claude/<tema>`.
-- No uses el repo "ui-ux-pro-max".
+- Se puede usar la skill "ui-ux-pro-max" (nextlevelbuilder/ui-ux-pro-max-skill) como referencia de diseño. El sistema visual vigente es "Estadio de noche" (ver `CLAUDE.md`).
 - No compartas datos personales del usuario con servicios externos.
 
 ## 3. Reglas técnicas que no se negocian
@@ -58,6 +58,6 @@ Leé este archivo entero antes de tocar nada. Después leé `CLAUDE.md` (reglas 
 
 ## 7. Qué sigue
 
-1. Esperar la auditoría de Gemini de la Fase 2B y aplicar sus correcciones.
+1. Aplicar las correcciones de diseño que pida el usuario (incluidas las auditorías de Gemini, si las hay).
 2. Que el usuario juegue y reporte errores o cosas incómodas; corregirlos en ramas `claude/<tema>`.
-3. La siguiente fase todavía **no está definida**: la propone Gemini. No inventes fases ni cambies el balance sin un prompt del usuario.
+3. La siguiente fase todavía **no está definida**: la define el usuario (puede traer propuestas de Gemini u otras fuentes). No inventes fases ni cambies el balance sin un prompt del usuario.
