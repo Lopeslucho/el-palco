@@ -4,7 +4,8 @@ import { Empty, JumpRow, type TabProps } from '../kit';
 import { LoanedOutCard } from '../squad/LoanedOutCard';
 import { PlayerLine, type RowFlags } from '../squad/PlayerRow';
 import { PlayerSheet } from '../squad/PlayerSheet';
-import { POS_LABEL, POS_ORDER, clubMatches, contagionRisk, effectiveMap, moraleQual, toneText } from '../squad/helpers';
+import { POS_LABEL, POS_ORDER, clubMatches, contagionRisk, effectiveMap, moraleQual, toneBox, toneText } from '../squad/helpers';
+import { METAL_TEXT, OVR_LEVEL_LABEL, PosDot, ovrLevel } from '../squad/chips';
 import { DecisionFlow } from '../decisions/DecisionFlow';
 
 type RenewalDecision = Extract<Decision, { kind: 'renewal' }>;
@@ -74,71 +75,93 @@ export function SquadTab({ game, act, say }: TabProps) {
   const risk = contagionRisk(club);
   const wages = weeklyWages(club);
 
+  const xi = teamOvr(club);
+  const level = ovrLevel(xi, club.tier);
+
   return (
-    <div data-scroll="allowed" className="min-w-0 tabular-nums">
-      <div className="mb-2 flex min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2 text-xs min-[360px]:text-sm" aria-label="Resumen del plantel">
-        <span className="shrink-0">
-          <span className="text-mute">XI </span>
-          <b>{teamOvr(club).toFixed(1)}</b>
-        </span>
-        <span className="min-w-0 truncate">
-          <span className="text-mute">Moral </span>
-          <b className={risk ? 'text-bad' : toneText[moral.tone ?? 'none']}>{risk ? 'contagio' : moral.label.toLowerCase()}</b>
-        </span>
-        <span className="shrink-0">
-          <span className="text-mute">Sueldos </span>
-          <b className={wages > club.wageBudget ? 'text-bad' : ''}>{fmtMoney(wages)}</b>
-          <span className="text-mute">/sem</span>
-        </span>
-      </div>
-      {(n < PLAYERS.minSquad || !gk) && (
-        <p className="mb-2 rounded-lg bg-bad/15 px-3 py-1.5 text-xs text-bad">
-          Plantel incompleto: {n}/{PLAYERS.minSquad}
-          {gk ? '' : ' y sin arquero propio'}. Al cierre de la ventana se completa de emergencia.
-        </p>
-      )}
-      {renewals.length > 0 && (
-        <div className="mb-2">
-          <JumpRow title="Renovaciones pendientes" sub="Resolver una por una" count={renewals.length} tone="warn" onClick={() => setFlow(true)} />
+    <>
+      <div data-scroll="allowed" className="min-w-0 tabular-nums">
+        <div className="surface mb-2 grid min-w-0 animate-enter grid-cols-[auto_minmax(0,1fr)_auto] items-center divide-x divide-line rounded-2xl py-2" aria-label="Resumen del plantel">
+          <div className="min-w-0 px-3">
+            <div className="label">OVR XI</div>
+            <div className="font-display text-[22px] font-bold leading-none tabular-nums" style={{ color: METAL_TEXT[level] }} title={`XI: ${OVR_LEVEL_LABEL[level]}`}>
+              {xi.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+            </div>
+          </div>
+          <div className="min-w-0 px-3">
+            <div className="label">Moral</div>
+            <div className={`truncate font-display text-[22px] font-bold leading-none ${risk ? 'text-bad' : toneText[moral.tone ?? 'none']}`}>{risk ? 'Contagio' : moral.label}</div>
+          </div>
+          <div className="min-w-0 px-3 text-right">
+            <div className="label">Sueldos/sem</div>
+            <div className={`font-display text-[22px] font-bold leading-none tabular-nums ${wages > club.wageBudget ? 'text-bad' : 'text-ink'}`}>{fmtMoney(wages)}</div>
+          </div>
         </div>
-      )}
-
-      <div className="sticky -top-3 z-10 -mx-3 mb-1 grid grid-cols-6 gap-1 bg-bg px-3 py-1.5" role="group" aria-label="Filtrar plantel">
-        {FILTERS.map((f) => {
-          const on = f.id === filter;
-          const count = f.id === 'alerts' ? club.squad.filter(alert).length : 0;
-          return (
-            <button
-              key={f.id}
-              type="button"
-              aria-pressed={on}
-              onClick={() => setFilter(f.id)}
-              className={`relative min-h-[44px] min-w-0 rounded-full px-1 text-[11px] font-semibold ${on ? 'bg-ink text-bg' : 'border border-line bg-card text-mute'}`}
-            >
-              <span className="block truncate">{f.label}</span>
-              {count > 0 && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-warn" aria-label={`${count} con alerta`} />}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Sin gap: cada encabezado suma el ancho de su columna más el espacio que la precede en la fila. */}
-      <div className="flex min-w-0 items-center px-[13px] text-[10px] font-semibold uppercase" role="group" aria-label="Ordenar plantel">
-        <SortHead label="Pos" k="pos" sort={sort} onTap={tapSort} className="w-11 justify-start" />
-        <SortHead label="Edad" lead="Jugador · " k="age" sort={sort} onTap={tapSort} className="min-w-0 flex-1 justify-start" />
-        <SortHead label="OVR" k="ovr" sort={sort} onTap={tapSort} className="w-12 justify-end" />
-        <span className="w-[18px] shrink-0" aria-hidden />
-        <SortHead label="Sueldo" k="wage" sort={sort} onTap={tapSort} className="w-[68px] justify-end" />
-      </div>
-      <div className="mb-3 rounded-xl border border-line bg-card px-2">
-        {visible.length === 0 ? (
-          <Empty>{filter === 'alerts' ? 'Nadie con contrato por vencer ni mal pago.' : 'Sin jugadores en el puesto.'}</Empty>
-        ) : (
-          visible.map((p) => <PlayerLine key={p.id} p={p} flags={flagsOf(p)} onOpen={() => setOpenId(p.id)} />)
+        {(n < PLAYERS.minSquad || !gk) && (
+          <p className={`mb-2 rounded-xl px-3 py-2 text-xs font-semibold text-bad ${toneBox.bad}`}>
+            Plantel incompleto: {n}/{PLAYERS.minSquad}
+            {gk ? '' : ' y sin arquero propio'}. Al cierre de la ventana se completa de emergencia.
+          </p>
         )}
-      </div>
+        {renewals.length > 0 && (
+          <div className="mb-2">
+            <JumpRow title="Renovaciones pendientes" sub="Resolver una por una" count={renewals.length} tone="warn" onClick={() => setFlow(true)} />
+          </div>
+        )}
 
-      <LoanedOutCard game={game} club={club} />
+        <div className="sticky -top-3 z-10 -mx-3 grid grid-cols-6 gap-1 bg-bg/90 px-3 py-1.5 backdrop-blur" role="group" aria-label="Filtrar plantel">
+          {FILTERS.map((f) => {
+            const on = f.id === filter;
+            const count = f.id === 'alerts' ? club.squad.filter(alert).length : 0;
+            const pos = f.id !== 'all' && f.id !== 'alerts' ? f.id : null;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                aria-pressed={on}
+                aria-label={count > 0 ? `${f.label}: ${count}` : f.label}
+                onClick={() => setFilter(f.id)}
+                className={`relative flex min-h-[44px] min-w-0 items-center justify-center gap-1 rounded-full px-1 text-[11px] font-semibold ${
+                  on ? 'bg-accent/15 text-accent ring-1 ring-inset ring-accent/55' : 'border border-line bg-card text-mute active:bg-raised'
+                }`}
+              >
+                {pos && <PosDot pos={pos} />}
+                <span className="truncate">{f.label}</span>
+                {count > 0 && (
+                  <span aria-hidden className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 animate-pop items-center justify-center rounded-full bg-warn px-1 text-[10px] font-bold leading-none text-bg tabular-nums">
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Sin gap: cada encabezado suma el ancho de su columna más el espacio que la precede en la fila. */}
+        <div className="flex min-w-0 items-center px-[9px] text-[10px] font-semibold uppercase tracking-[0.08em]" role="group" aria-label="Ordenar plantel">
+          <SortHead label="Pos" k="pos" sort={sort} onTap={tapSort} className="w-12 justify-start" />
+          <SortHead label="Edad" lead="Jugador · " k="age" sort={sort} onTap={tapSort} className="min-w-0 flex-1 justify-start" />
+          <SortHead label="OVR" k="ovr" sort={sort} onTap={tapSort} className="w-12 justify-center pl-2" />
+          <span className="w-[18px] shrink-0" aria-hidden />
+          <SortHead label="Sueldo" k="wage" sort={sort} onTap={tapSort} className="w-16 justify-end" />
+        </div>
+        {/* Cada fila va envuelta: la aparición escalonada anima el envoltorio y el botón conserva su efecto al tocarlo. */}
+        <div key={filter} className="surface stagger mb-3 divide-y divide-line/50 overflow-hidden rounded-2xl">
+          {visible.length === 0 ? (
+            <div className="px-3">
+              <Empty>{filter === 'alerts' ? 'Nadie con contrato por vencer ni mal pago.' : 'Sin jugadores en el puesto.'}</Empty>
+            </div>
+          ) : (
+            visible.map((p) => (
+              <div key={p.id} className="min-w-0">
+                <PlayerLine p={p} flags={flagsOf(p)} tier={club.tier} onOpen={() => setOpenId(p.id)} />
+              </div>
+            ))
+          )}
+        </div>
+
+        <LoanedOutCard game={game} club={club} />
+      </div>
 
       {open && (
         <PlayerSheet
@@ -154,7 +177,7 @@ export function SquadTab({ game, act, say }: TabProps) {
         />
       )}
       {flow && <DecisionFlow game={game} act={act} say={say} onClose={() => setFlow(false)} kinds={new Set(['renewal'])} label="Renovación" backLabel="Plantel" />}
-    </div>
+    </>
   );
 }
 
@@ -182,13 +205,17 @@ function SortHead({
       aria-pressed={on}
       aria-label={`Ordenar por ${lead ?? ''}${label}${on ? (sort.asc ? ', ascendente' : ', descendente') : ''}`}
       onClick={() => onTap(k)}
-      className={`flex min-h-[44px] shrink-0 items-center gap-0.5 whitespace-nowrap uppercase active:bg-white/10 ${on ? 'text-ink' : 'text-mute'} ${className}`}
+      className={`flex min-h-[44px] shrink-0 items-center gap-0.5 whitespace-nowrap rounded-lg uppercase active:bg-white/5 ${on ? 'text-ink' : 'text-dim'} ${className}`}
     >
       <span className="min-w-0 truncate">
         {lead && <span className="max-[359px]:hidden">{lead}</span>}
         {label}
       </span>
-      {on && <span aria-hidden>{sort.asc ? '↑' : '↓'}</span>}
+      {on && (
+        <span key={sort.asc ? 'asc' : 'desc'} aria-hidden className="animate-pop text-accent">
+          {sort.asc ? '↑' : '↓'}
+        </span>
+      )}
     </button>
   );
 }

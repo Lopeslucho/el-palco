@@ -107,12 +107,12 @@ export function RenewalOptions({ game, playerId, renewal, act, say, onDone }: { 
             key={o.id}
             type="button"
             onClick={() => resolve(o.id)}
-            className="block min-h-[48px] w-full min-w-0 rounded-lg border border-ok/40 bg-card px-3 py-1.5 text-left active:bg-line"
+            className="block min-h-[48px] w-full min-w-0 rounded-xl border border-ok/40 bg-card px-3 py-1.5 text-left active:bg-raised"
           >
             {body}
           </button>
         ) : (
-          <div key={o.id} className="min-h-[48px] rounded-lg border border-line bg-card px-3 py-1.5">
+          <div key={o.id} className="min-h-[48px] rounded-xl border border-line bg-card px-3 py-1.5">
             {body}
           </div>
         );
@@ -121,7 +121,7 @@ export function RenewalOptions({ game, playerId, renewal, act, say, onDone }: { 
         <button
           type="button"
           onClick={() => resolve('release')}
-          className="block min-h-[48px] w-full min-w-0 rounded-lg border border-line bg-card px-3 py-1.5 text-left active:bg-line"
+          className="block min-h-[48px] w-full min-w-0 rounded-xl border border-line bg-card px-3 py-1.5 text-left active:bg-raised"
         >
           <span className="flex min-w-0 items-baseline justify-between gap-2">
             <span className="truncate text-sm font-semibold text-ink">{release.label}</span>
