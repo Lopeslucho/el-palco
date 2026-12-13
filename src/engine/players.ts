@@ -1,5 +1,5 @@
 import { chance, int, normal, pick, range, weighted, type RngState } from './rng';
-import { MANAGER, MATCH, PLAYERS, TIERS, VISUAL_POLISH, tierMid, type Tier } from './tiers.config';
+import { MANAGER, MANAGER_MARKET, MATCH, PLAYERS, TIERS, VISUAL_POLISH, tierMid, type Tier } from './tiers.config';
 import type { Club, Game, Manager, Personality, Player, Pos, Style } from './types';
 import { reserveOvr, wRef } from './valuation';
 
@@ -205,7 +205,7 @@ export function xiMorale(xi: XISlot[]): number {
 const STYLES: readonly Style[] = ['Posesión', 'Mixto', 'Directo'];
 
 export function makeManager(rng: RngState, tier: Tier, quality = 0): Manager {
-  const mean = 34 + (6 - tier) * 7 + quality;
+  const mean = MANAGER_MARKET.levelBase + (6 - tier) * MANAGER_MARKET.levelPerTier + quality;
   const attr = (): number => Math.max(1, Math.min(99, Math.round(mean + normal(rng) * 8)));
   const C = attr();
   const M = attr();

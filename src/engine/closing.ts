@@ -85,7 +85,7 @@ export function releaseManager(g: Game): ActionResult {
   const u = userClub(g);
   replaceManager(g, u, 'terminó su contrato y no siguió');
   cl.managerExpired = false;
-  return { ok: true, message: `Nuevo DT: ${u.manager.name}.` };
+  return { ok: true, message: `Asume como interino ${u.manager.name}: elegís DT en el mercado en la pretemporada.` };
 }
 
 export function promoteYouth(g: Game, playerId: number): ActionResult {

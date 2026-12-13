@@ -1,4 +1,4 @@
-import { createRng, int, next, range, shuffle } from './rng';
+import { createRng, hashSeed, int, next, range, shuffle } from './rng';
 import {
   AI,
   APPROVAL,
@@ -7,6 +7,7 @@ import {
   FFP,
   LOANS,
   MANAGER,
+  MANAGER_MARKET,
   PLAYERS,
   TIERS,
   TIER_LIST,
@@ -90,6 +91,16 @@ import {
   resolveRenewal,
 } from './transfers';
 import { addDecision, addNews, addResult, clamp, club as getClub, fmtExact, fmtMoney, sortTable, standings, userClub } from './util';
+import {
+  confirmInterim,
+  developmentCoach,
+  getHirePreview,
+  managerFireCost,
+  managerWeekEnd,
+  signFromMarket,
+  syncManagerSearch,
+  vacateUserManager,
+} from './managerMarket';
 import { finishUserMatch, injurySnapshot, liveFixture, startLiveMatchday, timelineSide } from './timeline';
 import { wRef } from './valuation';
 import { getLoanOutStatus, loanBlockMessage } from './loans';
@@ -111,7 +122,6 @@ import {
   maybePoaching,
   noteRetiredIdol,
   offerClassicBonus,
-  offerExIdolManager,
   organizeTribute,
   resolveClassicBonus,
   resolveManagerPick,
@@ -457,7 +467,7 @@ function leagueEffects(g: Game, c: Club, gf: number, ga: number, home: boolean, 
     addNews(g, `Boicot: la hinchada le da la espalda al club. Si siguen ${APPROVAL.boycottMatches - 1} fechas así, el DT renuncia y los 2 mejores piden irse.`);
   if (c.boycottStreak >= APPROVAL.boycottMatches) {
     c.boycottStreak = 0;
-    replaceManager(g, c, 'renunció por el boicot de la hinchada');
+    replaceManager(g, c, 'renunció por el boicot de la hinchada', true);
     const best = [...c.squad].filter((p) => !p.loanFrom).sort((a, b) => b.ovr - a.ovr).slice(0, 2);
     for (const p of best) p.wantsOut = true;
     if (c.isUser) addNews(g, `Boicot: ${best.map((p) => p.name).join(' y ')} piden el traspaso.`);
@@ -674,15 +684,18 @@ function checkAdministration(g: Game, c: Club, inRecess: boolean): void {
   c.adminWeeksLeft = null;
 }
 
-export function replaceManager(g: Game, c: Club, why: string): void {
-  const old = c.manager.name;
+/**
+ * El club se queda sin DT. La IA lo reemplaza al instante; el usuario pasa por el mismo circuito en todos los
+ * casos (despido, renuncia, boicot, robo o fin de contrato): asume un interino y elige en el mercado de DTs.
+ * `afterMatches`: el DT se fue después de jugar la semana (el interinato arranca la semana que viene).
+ */
+export function replaceManager(g: Game, c: Club, why: string, afterMatches = false): void {
+  if (c.isUser) {
+    vacateUserManager(g, why, afterMatches);
+    return;
+  }
   c.manager = makeManager(g.rng, c.tier, -4);
   c.manager.confidence = MANAGER.startConfidence;
-  if (c.isUser) {
-    g.soul.managerRenewBlocked = false;
-    g.soul.shieldPromise = null;
-    addNews(g, `${old} ${why}. Asume ${c.manager.name}.`);
-  }
 }
 
 function autoResolve(g: Game, filter: (d: Decision) => boolean): void {
@@ -759,9 +772,11 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
     weeklyRecurring(c, w);
     progressWorks(g, c);
     weeklyPlayers(g, c);
-    if (c.manager.confidence < MANAGER.resignBelow) replaceManager(g, c, 'renunció: no tenía más confianza');
+    if (c.manager.confidence < MANAGER.resignBelow) replaceManager(g, c, 'renunció: no tenía más confianza', true);
   }
   soulWeekEnd(g);
+  // Capacitación diferida e interino del usuario (antes de resolver lo que vence: la búsqueda vence al tope).
+  managerWeekEnd(g);
   if (w === CALENDAR.renewalFrom) createRenewals(g, u);
   if (w === CALENDAR.windows[0][1] || w === CALENDAR.windows[1][1]) emergencySquad(g, u);
   for (const c of Object.values(g.clubs)) checkAdministration(g, c, false);
@@ -774,6 +789,8 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
     if (opts.auto) runClosingAuto(g);
   } else {
     g.week++;
+    // Mercado de DTs: la decisión pendiente sigue al mercado de la semana (se renueva cada 2 semanas).
+    syncManagerSearch(g);
     // Capa de alma (solo el club del usuario): lo que llega a la bandeja para la semana que empieza.
     if (!g.gameOver) {
       offerClassicBonus(g);
@@ -917,7 +934,8 @@ function beginClosing(g: Game, auto: boolean): void {
     c.fanbase = convergeFanbase(c.fanbase, fanCeiling(m.next, c.reputation, c.stadium.comfort), m.next, c.tier, c.pricing.p);
     const dt = c.manager;
     dt.confidence = clamp(dt.confidence + (c.expectedRank - m.position) * MANAGER.seasonConfidenceK + (m.promoted ? MANAGER.promotionConfidence : 0) - (m.relegated ? MANAGER.relegationConfidence : 0), 0, 100);
-    if (m.promoted || m.position < c.expectedRank) {
+    // El interino no progresa (sin bonus de desarrollo hasta que se elija DT).
+    if (!dt.interim && (m.promoted || m.position < c.expectedRank)) {
       const gain = int(g.rng, MANAGER.progressGain[0], MANAGER.progressGain[1]);
       dt.C = Math.min(dt.pot, dt.C + gain);
       dt.M = Math.min(dt.pot, dt.M + int(g.rng, 0, gain));
@@ -1003,7 +1021,7 @@ function closingSquad(g: Game, auto: boolean): void {
         if (origin) origin.squad.push(p);
         continue;
       }
-      developPlayer(g.rng, p, c.manager.C, c.stadium.academy);
+      developPlayer(g.rng, p, developmentCoach(c.manager), c.stadium.academy);
       if (retires(g.rng, p)) {
         if (c.isUser && p.isIdol) noteRetiredIdol(g, p);
         continue;
@@ -1027,6 +1045,8 @@ function closingSquad(g: Game, auto: boolean): void {
     c.squad = keep;
     const m = c.manager;
     m.age++;
+    // El interino no tiene contrato que venza: sigue hasta que se elija DT en la pretemporada.
+    if (m.interim) continue;
     m.years--;
     if (c.isUser) m.seasonsAtClub = (m.seasonsAtClub ?? 0) + 1;
     if (m.years <= 0) {
@@ -1117,6 +1137,8 @@ function finishClosing(g: Game): void {
   g.season++;
   g.year++;
   startSeason(g);
+  // Si el club arranca la temporada con interino, vuelve la decisión del mercado de DTs.
+  syncManagerSearch(g);
 }
 
 /** Bots y simulaciones headless: completa el cierre en curso con las decisiones automáticas. */
@@ -1290,18 +1312,36 @@ export function courseCost(c: Club): number {
   return TIERS[c.tier].annualRevenue * ECONOMY.managerCourseCost;
 }
 
+/** Por qué no se puede mandar al DT a capacitación ahora (null = se puede). */
+export function courseBlocker(g: Game): string | null {
+  const m = userClub(g).manager;
+  if (g.closing) return 'Primero terminá el cierre de temporada.';
+  if (m.interim) return 'El interino no hace cursos: primero elegí DT.';
+  if (m.course) return `${m.name} ya está en capacitación.`;
+  if (m.lastCourseSeason === g.season) return 'El DT ya hizo un curso esta temporada.';
+  return null;
+}
+
+/**
+ * Capacitación diferida: se paga al inscribirlo y termina en 1–2 semanas (sub-semilla: no mueve `g.rng`).
+ * Una activa a la vez y una por temporada. Si el DT se va antes de terminarla, se pierde la inversión.
+ */
 export function sendManagerToCourse(g: Game): ActionResult {
   const u = userClub(g);
   const m = u.manager;
-  if (m.lastCourseSeason === g.season) return { ok: false, message: 'El DT ya hizo un curso esta temporada.' };
+  const blocked = courseBlocker(g);
+  if (blocked) return { ok: false, message: blocked };
   const cost = courseCost(u);
   debit(u, 'course', cost);
   m.lastCourseSeason = g.season;
+  // La mejora se sortea al inscribirlo con el RNG de la partida (las mismas tiradas que el curso instantáneo de
+  // antes, así la secuencia no cambia) y se aplica al completarlo. La duración sale de una sub-semilla.
   const [a, b] = MANAGER.courseGain;
-  m.C = Math.min(m.pot, m.C + int(g.rng, a, b));
-  m.M = Math.min(m.pot, m.M + int(g.rng, a, b));
-  m.S = Math.min(m.pot, m.S + int(g.rng, a, b));
-  return { ok: true, message: `${m.name} hizo el curso (${fmtMoney(cost)}). C ${m.C} · M ${m.M} · S ${m.S}.` };
+  const gain = { C: int(g.rng, a, b), M: int(g.rng, a, b), S: int(g.rng, a, b) };
+  const [w1, w2] = MANAGER_MARKET.course.weeks;
+  const weeks = int(createRng(hashSeed(g.seed, g.season, g.week, 'curso-dt-semanas', m.name)), w1, w2);
+  m.course = { season: g.season, weeksLeft: weeks, cost, gain };
+  return { ok: true, message: `${m.name} empieza la capacitación (${fmtExact(cost)}): termina en ${weeks} ${weeks === 1 ? 'semana' : 'semanas'}.` };
 }
 
 export function requestStyleChange(g: Game, style: Style): ActionResult {
@@ -1387,14 +1427,42 @@ export function improvePlayerContract(g: Game, playerId: number): ActionResult {
   return { ok: true, message: `${p.name} pasa de ${fmtExact(before)} a ${fmtExact(p.wage)} por semana.` };
 }
 
+/** Por qué no se puede despedir al DT ahora (null = se puede). */
+function fireBlocker(g: Game): string | null {
+  if (g.closing) return 'Primero terminá el cierre de temporada.';
+  if (userClub(g).manager.interim) return 'El interino no tiene contrato: elegí DT en el mercado o confirmalo.';
+  return null;
+}
+
+/** Despide al DT: paga la indemnización, asume un interino y se abre el mercado de DTs. */
 export function fireManager(g: Game): ActionResult {
+  const blocked = fireBlocker(g);
+  if (blocked) return { ok: false, message: blocked };
   const u = userClub(g);
-  const cost = TIERS[u.tier].annualRevenue * MANAGER.fireCost;
+  const cost = managerFireCost(u);
   debit(u, 'fines', cost);
   const contradiction = contradictionPenalty(g);
   replaceManager(g, u, 'fue despedido');
-  offerExIdolManager(g);
-  return { ok: true, message: `Indemnización: ${fmtMoney(cost)}.${contradiction ? ' La hinchada lo vive como una contradicción.' : ''}` };
+  return { ok: true, message: `Indemnización: ${fmtExact(cost)}.${contradiction ? ' La hinchada lo vive como una contradicción.' : ''}` };
+}
+
+/**
+ * Contrata a un candidato del mercado de DTs (o confirma al interino con `'interino'`). Con un DT de verdad en
+ * el banco, primero lo despide (indemnización y contradicción, igual que `fireManager`). Las consecuencias exactas
+ * salen de `getHirePreview` antes de confirmar.
+ */
+export function hireManager(g: Game, candidateId: string): ActionResult {
+  const u = userClub(g);
+  if (g.closing) return { ok: false, message: 'Primero terminá el cierre de temporada.' };
+  if (candidateId === 'interino') return confirmInterim(g);
+  const pv = getHirePreview(g, candidateId);
+  if (!pv) return { ok: false, message: 'Ese candidato ya no está en el mercado.' };
+  if (!pv.affordable) return { ok: false, message: `No alcanza la caja: hacen falta ${fmtExact(pv.total)}.` };
+  if (!u.manager.interim) {
+    const fired = fireManager(g);
+    if (!fired.ok) return fired;
+  }
+  return signFromMarket(g, candidateId);
 }
 
 /** Avanza hasta terminar la temporada actual (para tests y simulación rápida). */

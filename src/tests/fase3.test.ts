@@ -365,11 +365,19 @@ describe('Invariante 13 (e) — robo de DT', () => {
     expect(u.ledger.transfersIn ?? 0).toBe(tin);
     expect(ffpSeasonNet(u) - ffp).toBeCloseTo(100_000, 2);
     expect(u.manager.name).not.toBe(old);
+    expect(u.manager.interim).toBe(true);
+    // Mercado de DTs: 3–4 candidatos visibles (el ex-ídolo ocupa uno) más el interino para confirmar.
     const pick = g.decisions.find((d) => d.kind === 'managerPick') as Extract<Decision, { kind: 'managerPick' }>;
-    expect(pick.candidates.map((c) => c.kind).sort()).toEqual(['exIdolo', 'interino', 'mercado']);
+    const kinds = pick.candidates.map((c) => c.kind);
+    expect([...new Set(kinds)].sort()).toEqual(['exIdolo', 'interino', 'mercado']);
+    expect(kinds.filter((k) => k === 'interino')).toHaveLength(1);
+    expect(kinds.filter((k) => k === 'exIdolo')).toHaveLength(1);
+    expect(kinds.filter((k) => k !== 'interino').length).toBeGreaterThanOrEqual(3);
+    expect(kinds.filter((k) => k !== 'interino').length).toBeLessThanOrEqual(4);
     u.approval = 50;
     resolveManagerPick(g, pick, pick.candidates.find((c) => c.kind === 'exIdolo')?.id as string);
     expect(u.manager.name).toBe('Ben Hollis');
+    expect(u.manager.interim).toBeUndefined();
     expect(u.approval).toBe(50 + SOUL.idols.exManagerApproval);
   });
 });

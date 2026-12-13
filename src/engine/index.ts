@@ -22,3 +22,4 @@ export * from './soul';
 export { soulRng } from './soulRng';
 export * from './initialManager';
 export * from './pedidoDt';
+export * from './managerMarket';

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MANAGER,
   TIERS,
+  advanceWeek,
   courseCost,
   createCareer,
   penaltyShootout,
@@ -105,7 +106,7 @@ describe('Invariante 9 — reglas especiales', () => {
     expect(maxRounds).toBeLessThanOrEqual(40);
   });
 
-  it('el curso del DT cobra ~2 % del ingreso, suma +1..2 y es uno por temporada', () => {
+  it('el curso del DT cobra ~2 % del ingreso, termina en 1–2 semanas, suma +1..2 y es uno por temporada', () => {
     const g = createCareer({ seed: 4, tier: 4 });
     const u = userClub(g);
     u.manager.pot = 99;
@@ -114,6 +115,14 @@ describe('Invariante 9 — reglas especiales', () => {
     expect(cost / TIERS[4].annualRevenue).toBeCloseTo(0.02, 6);
     expect(sendManagerToCourse(g).ok).toBe(true);
     expect(u.balance).toBeCloseTo(before.bal - cost, 6);
+    // Capacitación diferida: se paga al inscribirlo y la mejora llega al completarla (1–2 semanas).
+    const weeks = u.manager.course?.weeksLeft ?? 0;
+    expect(weeks).toBeGreaterThanOrEqual(1);
+    expect(weeks).toBeLessThanOrEqual(2);
+    expect([u.manager.C, u.manager.M, u.manager.S]).toEqual([before.C, before.M, before.S]);
+    expect(sendManagerToCourse(g).ok).toBe(false);
+    for (let i = 0; i < weeks; i++) advanceWeek(g);
+    expect(u.manager.course).toBeUndefined();
     for (const k of ['C', 'M', 'S'] as const) {
       const gain = u.manager[k] - before[k];
       expect(gain).toBeGreaterThanOrEqual(MANAGER.courseGain[0]);
