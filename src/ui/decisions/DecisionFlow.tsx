@@ -7,6 +7,7 @@ import { isValidElement, useEffect, useState, type ReactNode } from 'react';
 import {
   TIERS,
   addNews,
+  dilemmaCategoryOf,
   confirmPricing,
   getInterimStatus,
   getOccupancyScenarios,
@@ -25,7 +26,7 @@ import { BID_TONE, BidSummary, EXIT_TONE, ExitSuggestionSummary, Figure, PROPOSA
 import { RenewalAsk, RenewalOptions } from '../squad/ContractPreview';
 import { ManagerMarketScreen } from '../club/ManagerMarket';
 import { OptionButton, optionViews, resolveWith } from './DecisionCard';
-import { flowItems, weeksText, type FlowItem } from './flow';
+import { flowItems, weeksText, weeksTone, type FlowItem } from './flow';
 
 /** Rótulo del encabezado de la tarjeta: contexto que el título no dice (nunca lo repite). */
 const TITLE: Partial<Record<Decision['kind'], string>> = {
@@ -49,6 +50,7 @@ function Panel({
   title,
   sub,
   badge,
+  dense,
   children,
 }: {
   eyebrow?: string;
@@ -56,6 +58,8 @@ function Panel({
   title?: string;
   sub?: ReactNode;
   badge?: ReactNode;
+  /** Tres opciones abajo: la tarjeta se compacta (título menor, contexto en menos renglones). */
+  dense?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -74,8 +78,8 @@ function Panel({
           {badge && <div className="shrink-0">{badge}</div>}
         </div>
       )}
-      {title && <h3 className="font-display text-[26px] font-bold leading-[1.05] text-ink">{title}</h3>}
-      {sub && <div className="mt-1.5 line-clamp-6 text-sm leading-snug text-mute">{sub}</div>}
+      {title && <h3 className={`font-display font-bold leading-[1.05] text-ink ${dense ? 'text-2xl' : 'text-[26px]'}`}>{title}</h3>}
+      {sub && <div className={`mt-1.5 text-sm leading-snug text-mute ${dense ? 'line-clamp-3' : 'line-clamp-6'}`}>{sub}</div>}
       {children && <div className={title || sub ? 'mt-3' : ''}>{children}</div>}
     </section>
   );
@@ -164,7 +168,7 @@ export function DecisionFlow({
 
   const weeks = weeksText(item.weeksLeft);
   const total = done + items.length;
-  const badge = weeks ? <Pill tone={item.weeksLeft === 0 ? 'bad' : (item.weeksLeft ?? 9) <= 2 ? 'warn' : 'neutral'}>{weeks}</Pill> : null;
+  const badge = weeks ? <Pill tone={weeksTone(item.weeksLeft)}>{weeks}</Pill> : null;
   const { body, footer } = renderItem(game, item, act, say, next, () => setAdjust(true), badge);
   // Tarjeta y botones forman un solo bloque (16 px entre ambos), apoyado en el centro-bajo de la pantalla:
   // sin pie separado ni hueco negro entre el contexto y la decisión. La clave reinicia la entrada escalonada.
@@ -361,7 +365,16 @@ function renderItem(
 
   const idolIds = new Set(d.kind === 'managerPick' ? d.candidates.filter((c) => c.kind === 'exIdolo').map((c) => c.id) : []);
   return {
-    body: <Panel eyebrow={TITLE[d.kind] && norm(d.title) !== norm(TITLE[d.kind] ?? '') ? TITLE[d.kind] : undefined} title={d.title} sub={d.body} badge={badge} />,
-    footer: views.map((o) => <OptionButton key={o.id} o={o} idol={idolIds.has(o.id)} onClick={() => pick(o.id)} />),
+    // Dilema: el rótulo del encabezado es su contexto (VESTUARIO, PRENSA…), con el aviso de vencimiento al lado.
+    body: (
+      <Panel
+        eyebrow={d.kind === 'dilemma' ? dilemmaCategoryOf(d) : TITLE[d.kind] && norm(d.title) !== norm(TITLE[d.kind] ?? '') ? TITLE[d.kind] : undefined}
+        title={d.title}
+        sub={d.body}
+        badge={badge}
+        dense={views.length > 2}
+      />
+    ),
+    footer: views.map((o) => <OptionButton key={o.id} o={o} idol={idolIds.has(o.id)} dense={views.length > 2} onClick={() => pick(o.id)} />),
   };
 }

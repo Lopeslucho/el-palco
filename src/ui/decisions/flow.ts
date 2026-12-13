@@ -54,7 +54,14 @@ export function flowItems(g: Game, kinds?: ReadonlySet<Decision['kind']>): FlowI
   return out;
 }
 
+/** Aviso de urgencia que va en el encabezado de la tarjeta («vence esta semana», «vence en 2 semanas»). */
 export function weeksText(w: number | null): string | null {
   if (w === null) return null;
-  return w === 0 ? 'vence esta semana' : `vence en ${w} sem.`;
+  if (w === 0) return 'vence esta semana';
+  return w === 1 ? 'vence en 1 semana' : `vence en ${w} semanas`;
+}
+
+/** Tono del aviso de urgencia: rojo si vence ya, ámbar a 1–2 semanas, neutro el resto. */
+export function weeksTone(w: number | null): 'bad' | 'warn' | 'neutral' {
+  return w === 0 ? 'bad' : (w ?? 9) <= 2 ? 'warn' : 'neutral';
 }
