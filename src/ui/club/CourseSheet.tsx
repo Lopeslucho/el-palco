@@ -1,34 +1,38 @@
-import { MANAGER, courseCost, fmtMoney, sendManagerToCourse, userClub, type Game } from '../../engine';
+import { MANAGER, MANAGER_MARKET, courseBlocker, courseCost, fmtMoney, sendManagerToCourse, userClub, type Game } from '../../engine';
 import { Btn, Sheet, type Act, type Say } from '../kit';
 import { fmtExact } from '../match/money';
 import { CashAfter, KV } from './parts';
 
-/** Curso de capacitación del DT (uno por temporada): costo exacto y efecto antes de pagar. */
+/** Capacitación del DT (diferida, una por temporada): costo exacto, duración y efecto antes de pagar. */
 export function CourseSheet({ open, onClose, game, act, say }: { open: boolean; onClose: () => void; game: Game; act: Act; say: Say }) {
   const club = userClub(game);
   const m = club.manager;
   const cost = courseCost(club);
   const [a, b] = MANAGER.courseGain;
-  const done = m.lastCourseSeason === game.season;
+  const [w1, w2] = MANAGER_MARKET.course.weeks;
+  const blocked = courseBlocker(game);
   const capped = m.C >= m.pot && m.M >= m.pot && m.S >= m.pot;
   return (
-    <Sheet open={open} onClose={onClose} title="Curso de capacitación">
+    <Sheet open={open} onClose={onClose} title="Capacitación del DT">
       <div className="mb-3">
         <KV label="Costo (se paga ahora)" value={fmtExact(-cost)} tone="bad" strong />
         <CashAfter club={club} cost={cost} />
-        <KV label="Efecto" value={`+${a} a +${b} en C, M y S`} tone="good" strong />
+        <KV label="Duración" value={`${w1} a ${w2} semanas`} />
+        <KV label="Efecto al terminar" value={`+${a} a +${b} en C, M y S`} tone="good" strong />
         <KV label="Tope" value="su potencial" />
-        <KV label="Límite" value="1 por temporada" />
+        <KV label="Límite" value="1 a la vez · 1 por temporada" />
       </div>
-      {done && <p className="mb-3 text-sm text-warn">{m.name} ya hizo el curso esta temporada.</p>}
-      {!done && capped && <p className="mb-3 text-sm text-warn">{m.name} ya está en su techo: el curso no le suma nada.</p>}
+      <p className="mb-3 text-xs text-warn">Si el DT se va antes de terminarla (despido, renuncia o robo), se pierde lo pagado y no mejora.</p>
+      {m.course && <p className="mb-3 text-sm text-info">Capacitación en curso · {m.course.weeksLeft} sem.</p>}
+      {blocked && !m.course && <p className="mb-3 text-sm text-warn">{blocked}</p>}
+      {!blocked && capped && <p className="mb-3 text-sm text-warn">{m.name} ya está en su techo: la capacitación no le suma nada.</p>}
       <div className="grid grid-cols-2 gap-2">
         <Btn tone="ghost" onClick={onClose}>
           Cancelar
         </Btn>
         <Btn
           tone="primary"
-          disabled={done}
+          disabled={blocked !== null}
           onClick={() => {
             say(act((g) => sendManagerToCourse(g).message));
             onClose();

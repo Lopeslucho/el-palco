@@ -98,6 +98,9 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - `p = P_ticket / P_ref` en `[0.70, 1.50]`. Descuento de abono `d` en `[0, 0.25]`.
 - `E(p) = 1 + 0.35·(1 − p)` si `p ≤ 1`; si no, `p^−2.2`.
 - Los abonos usan el precio efectivo `p_st = p·(1 − d)`, nunca `d` aislado.
+  - Curva propia de abonos (`SEASON_TICKET_CURVE`): `abonados = hinchada × 0,40 × E(0,90) × C(p_st) × aprobación`. C = 70 % núcleo duro (elasticidad 1) + 30 % abonado por conveniencia (logística centrada en 5 % de ahorro, ancho 0,025) + 0,11 de cazadores de ofertas (logística centrada en 15 % de ahorro, ancho 0,015, saturan cerca del 20 %); C = 1 en el estándar (p = 1, d = 10 %). Con p = 1: 0 % → ×0,67; 20 % → ×1,23; 25 % → ×1,29.
+  - Fidelidad según la aprobación (`loyaltyByApproval`, interpolada: 30 → 0,5; 45–65 → 0,3; 80 → 0,1): la demanda de liga suma ese peso por cada abonado de más (y lo resta por cada uno de menos) frente al descuento estándar al mismo `p`. Con el estándar no cambia nada (la IA y las anclas quedan iguales).
+  - Trade-off buscado (test en `abonos.test.ts`): 20 % deja más caja hoy que 10 %; 25 % deja menos caja hoy que 20 %; en la temporada gana 0 % peleando arriba, 10 % a mitad de tabla y 20 % en una mala campaña.
   - Se cobran 100 % en efectivo en la semana 1.
   - En cada partido de local la entrada suelta se cobra SOLO sobre `Asistencia − AbonadosPresentes`. El consumo y los palcos sí se cobran sobre la asistencia total.
 - Techo de hinchada visible: `BaseDiv × (0.70 + 0.60·Rep) × (0.85 + 0.30·Comodidad)`.
@@ -139,7 +142,7 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
   - Con confianza menor a 35, el aporte táctico se topea en 0 y hay −1.0 de OVR. Con menos de 15, renuncia.
   - Progresa si supera la expectativa o asciende, hasta su potencial.
 - **Acciones del presidente sobre el DT:**
-  - **Curso de capacitación:** máximo 1 por temporada. Cuesta ~2 % del ingreso anual de la división y suma +1 a +2 en C/M/S, hasta el potencial.
+  - **Curso de capacitación:** máximo 1 por temporada y 1 activo a la vez. Cuesta ~2 % del ingreso anual de la división, se paga al empezar y termina en 1–2 semanas: recién ahí suma +1 a +2 en C/M/S, hasta el potencial. Si el DT se va antes (despido, robo, renuncia), se pierde.
   - **Cambio de estilo:** confianza −10 y −1.0 de OVR táctico durante 6 partidos de adaptación.
 - **Pedidos de fichaje del DT:**
   - Hay 1 a 3 por ventana: semanas 1–4 y 24–27.
@@ -241,8 +244,8 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - **Hazaña de copa:** eliminar a un club 2+ divisiones arriba da +15 de aprobación y +0,04 de reputación, y queda en el historial.
 - **Ídolos:** 4+ temporadas como titular (≥60 % de las fechas), 2 éxitos clave, o canterano en récords / 150 PJ / 50 goles. Merch +10 % por ídolo (tope +25 %), absorben el 25 % de las caídas de moral colectiva; su salida cuesta −15 a −22 de aprobación (según temporadas) y −6 de moral. Partido Homenaje en el Paso 2 del cierre (taquilla llena + hospitalidad, +12 de aprobación); Profesional/Leal quedan como candidatos a DT ("Ídolo del club").
 - **Premios:** Goleador, Mejor Jugador y Jugador de la Hinchada al cierre; Goleador y Mejor del usuario suben 15 % su valor la temporada siguiente.
-- **Robo de DT:** una vez por temporada desde un club 1–2 divisiones arriba. Negar (confianza −25, no renueva hasta recuperarla en 75), Blindar (costo en `managerOut`, +1 año y promesa de aprobar un pedido en la próxima ventana) o Cobrar la cláusula (entra en `managerIn`; 1,5–2,5× el sueldo restante, con sueldo de referencia = 5 % del ingreso) y elegir reemplazo.
-- **UI de decisiones:** cada opción de dilema muestra el impacto en caja una sola vez y con signo (`+£`, `−£` o `£0`); ninguna tarjeta marca la opción por defecto (el aviso general del botón Continuar sigue explicando que lo que vence se resuelve solo).
+- **Robo de DT:** una vez por temporada desde un club 1–2 divisiones arriba. Negar (confianza −25, no renueva hasta recuperarla en 75), Blindar (costo en `managerOut`, +1 año y promesa de aprobar un pedido en la próxima ventana) o Cobrar la cláusula (entra en `managerIn`; `min(0,5 × sueldo semanal real × min(semanas restantes, 52), 3 % del ingreso anual de la división)`) y pasar al interino + mercado de DTs.
+- **UI de decisiones:** cada opción de dilema muestra el impacto en caja una sola vez y con signo (`+£`, `−£` o `£0`); ninguna tarjeta marca la opción por defecto (el aviso general del botón Continuar sigue explicando que lo que vence se resuelve solo, salvo la elección obligatoria del DT).
 - **Guardado:** los campos nuevos de `Player` son opcionales (ausente = valor por defecto) para que el ida y vuelta por JSON quede idéntico; la migración solo estima temporadas como titular en partidas anteriores a la Fase 3.
 
 ## Catálogo real 2026–27
@@ -304,7 +307,7 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
   - Exigente: nivel +7 (±2), sueldo ×1,8, confianza inicial 55, caídas de confianza ×1,35.
   - Sueldo del DT: el estándar es el 20 % de `weeklyInfraStaff` (ya incluido en staff); `infraWeekly` suma solo la diferencia (`managerWageExtra`), así pega en caja, proyecciones y FFP.
   - `createCareer({ initialManager })` lo firma; sin él asigna el Equilibrado.
-  - Topes: C/M/S y potencial siempre en 1–99. Paciencia y sueldo viven en el `Manager` (se guardan en JSON/localStorage); partidas previas usan 1,0. Todo DT nuevo (despido, renuncia, robo, interino, mercado) nace sin estos campos: sueldo estándar y paciencia 1,0.
+  - Topes: C/M/S y potencial siempre en 1–99. Paciencia y sueldo viven en el `Manager` (se guardan en JSON/localStorage); partidas previas usan 1,0. Los DT del mercado traen sueldo y paciencia propios y visibles; el interino usa sueldo estándar.
 - **Portada:** "Empezar con [Club]" abre "Elegí tu primer DT" (← Volver conserva nombre y colores); tocar una tarjeta firma y entra a Club.
 - **Sponsors y naming:** cada oferta muestra su duración y, si la tiene, su premio (`contractTerms`), también en partidas guardadas: el monto anual va una sola vez en la línea de dinero.
 
@@ -325,3 +328,11 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - **Precio y hinchada (`PRICE_FAN_EFFECT`):** la convergencia anual de la hinchada se multiplica según la percepción del precio de la temporada. Crecimiento: Muy barata ×1,2 / Justa ×1 / Cara ×0,6 / Abusiva ×0,25. Caída: ×0,8 / ×1 / ×1,3 / ×1,6. Justa no cambia nada; la IA usa precio justo.
 - **Bots:** venden los abonos antes de elegir escalón y solo eligen uno cuyo techo más una temporada del margen de sueldos que habilita entra en el dinero que quieren arriesgar.
 
+## Reglas del Bloque 1 (mercado de DTs, pedido del DT y pulido, rama `claude/mercado-dt-y-pulido`)
+
+- **Mercado de DTs (`managerMarket.ts`, `MANAGER_MARKET`):** 3–4 candidatos reales (perfiles consagrado / en ascenso / joven / veterano; libres o con contrato en un club IA de división ±1; el ex-ídolo ocupa un lugar si hay). Sub-semilla por partida + temporada + bloque de 2 semanas: mirar no mueve `g.rng` y la lista solo cambia al pasar de bloque. Se abre por despido, renuncia, boicot, robo, fin de contrato o búsqueda manual (despedir + contratar, con consecuencias exactas antes de confirmar).
+- **Interino:** nivel −6 a −8 del estándar de la división, sueldo estándar, sin bonus de desarrollo (coaching de evolución topeado en 50), no se lo despide ni se lo manda a curso. 2 semanas sin castigo; desde la 3.ª, −1,5 de aprobación y −1 de moral por semana, acumulativo. Tope duro en la 5.ª semana: decisión obligatoria y bloqueante (`managerSearchBlocker`): `advanceWeek` no juega la semana (devuelve `blocked`), `skipToMatchday1` se frena con `manager` y la UI saca el botón Avanzar hasta que el presidente contrata del mercado o confirma al interino (2 años, nivel real). Nunca contrata en silencio; solo bots y `auto` resuelven solos (mejor asequible).
+- **Compensación por DT con contrato (robo y contratación):** `min(0,5 × sueldo semanal real × min(semanas restantes, 52), 3 % del ingreso anual de la división)`. Topes N6 → N1: £3.600 / £15.000 / £75.000 / £300.000 / £1.050.000 / £3.600.000. Siempre por debajo del costo de despido (4 %).
+- **Pedido del DT (`pedidoDt.ts`):** cabecera "El DT pide traer a préstamo a / fichar libre a / comprar a"; "Agente libre + prima" solo con prima > 0; en cesiones "Cargo £0" + sueldo semanal real.
+- **Sugerencia de salida (`EXIT_SUGGESTION`):** máximo 1 por ventana, solo con motivo real (plantel ≥ 24 contando pedidos → suplente más flojo; juvenil ≤ 21 con +5 de potencial y sin minutos → cesión; suplente con sueldo ≥ 1,3 × `W_ref` → transferibles). Opciones: "Poner en transferibles" (`setTransferListed`) o "Buscar cesión" (`setLoanListed`, solo marca), y "Mantener en el plantel" (−2 de confianza solo con 25/25). Nunca vende ni cede; vence al cerrar la ventana; no es un pedido ni usa presupuesto.
+- **Pulido:** coma decimal única (`fmtDecimal`); montos exactos en contratos, pedidos, toasts y Noticias; abreviatura de división (`VISUAL_POLISH.tierShortName`) y `FitText` en Club y Portada; pastilla del selector segmentado con `ResizeObserver`; sin inicial + apellido repetido en un plantel; el club del usuario arranca con 2–3 arqueros (la IA conserva su generación para no mover el balance).

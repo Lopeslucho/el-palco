@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PLAYERS, fmtMoney, isOversized, teamOvr, userClub, valueOf, weeklyWages, type Decision, type Player, type Pos } from '../../engine';
+import { PLAYERS, fmtDecimal, fmtMoney, isOversized, teamOvr, userClub, valueOf, weeklyWages, type Decision, type Player, type Pos } from '../../engine';
 import { Empty, JumpRow, type TabProps } from '../kit';
 import { LoanedOutCard } from '../squad/LoanedOutCard';
 import { PlayerLine, type RowFlags } from '../squad/PlayerRow';
@@ -85,7 +85,7 @@ export function SquadTab({ game, act, say }: TabProps) {
           <div className="min-w-0 px-3">
             <div className="label">OVR XI</div>
             <div className="font-display text-[22px] font-bold leading-none tabular-nums" style={{ color: METAL_TEXT[level] }} title={`XI: ${OVR_LEVEL_LABEL[level]}`}>
-              {xi.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+              {fmtDecimal(xi)}
             </div>
           </div>
           <div className="min-w-0 px-3">

@@ -3,7 +3,7 @@
  * por ronda (nodos conectados: superada, eliminado, en juego, por jugar) con su premio.
  */
 import { clubLabel } from '../clubLabel';
-import { CALENDAR, CONTINENTAL, ECONOMY, TIERS, continentalReached, fmtMoney, positionOf, userClub, type Game } from '../../engine';
+import { CALENDAR, CONTINENTAL, ECONOMY, TIERS, continentalReached, fmtDecimal, fmtMoney, positionOf, userClub, type Game } from '../../engine';
 import { Crest } from '../Crest';
 import { useState, type ReactNode } from 'react';
 import { Card, JumpRow, JumpTile, Pill, Screen } from '../kit';
@@ -264,7 +264,7 @@ export function ContinentalCard({ game }: { game: Game }) {
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold leading-tight">{t.rival}</div>
                   <div className="truncate text-[11px] leading-tight tabular-nums text-mute">
-                    {CONTINENTAL.rounds[i]} · OVR {t.rivalOvr.toFixed(1)} · {t.neutral ? 'Neutral' : t.home ? 'Local' : 'Visitante'}
+                    {CONTINENTAL.rounds[i]} · OVR {fmtDecimal(t.rivalOvr)} · {t.neutral ? 'Neutral' : t.home ? 'Local' : 'Visitante'}
                   </div>
                 </div>
                 <div className="shrink-0 text-right">

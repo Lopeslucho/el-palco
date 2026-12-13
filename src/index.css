@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* Pantallas angostas (≤ 340 px): sintaxis clásica de max-width para que también la lean navegadores viejos. */
+@custom-variant narrow (@media (max-width: 340px));
+
 /*
  * Sistema visual "Estadio de noche" (premium, legible, con movimiento).
  * Toda la UI usa estos tokens: bg-bg, bg-card, bg-raised, border-line, text-ink, text-mute,

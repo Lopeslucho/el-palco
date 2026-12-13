@@ -138,7 +138,10 @@ export const ECONOMY = {
   priceMax: 1.5,
   discountMin: 0,
   discountMax: 0.25,
-  /** Proporción de la hinchada que saca abono a precio de referencia. */
+  /**
+   * Cuota de abonos: con el abono estándar (entrada de referencia y 10 % de descuento) saca abono
+   * 0,40 × E(0,90) = 41,4 % de la hinchada. Lejos del estándar manda la curva propia de abonos (`SEASON_TICKET_CURVE`).
+   */
   seasonTicketShare: 0.4,
   /** Convergencia anual de la hinchada hacia su techo: misma división, ascenso (euforia) y descenso (fuga). */
   fanConvergence: 0.25,
@@ -593,7 +596,7 @@ export const SOUL = {
     weeklyChance: 0.06,
     promotedChance: 0.5,
     weeks: [14, 36] as const,
-    /** Sueldo anual de referencia del DT, como fracción del ingreso anual de la división. */
+    /** Sueldo anual de referencia del DT para el blindaje, como fracción del ingreso anual de la división. */
     salaryShare: 0.05,
     blockConfidence: -25,
     /** Bloqueado: no renueva hasta volver a esta confianza. */
@@ -606,11 +609,7 @@ export const SOUL = {
     shieldConfidence: 8,
     promiseKeptConfidence: 10,
     promiseBrokenConfidence: -15,
-    /** Cláusula: entre 1.5 y 2.5 veces el sueldo que le queda. */
-    clause: [1.5, 2.5] as const,
-    /** Contratación del reemplazo: fracción del ingreso anual de la división. */
-    hireFee: 0.02,
-    exIdolFeeShare: 0.5,
+    /** La compensación por el DT sale de `MANAGER_MARKET.compensation` (sueldo real y semanas de contrato, con tope). */
     interimConfidence: 70,
   },
 } as const;
@@ -660,3 +659,144 @@ export const PRICE_FAN_EFFECT = {
   decline: { 'Muy barata': 0.8, Justa: 1, Cara: 1.3, Abusiva: 1.6 },
 } as const;
 
+/**
+ * Curva de conversión de abonos (elasticidad del descuento). El abono responde a su precio efectivo
+ * x = p·(1 − d), nunca a d aislado, con una curva propia normalizada a 1 en el abono estándar (p = 1, d = 10 %).
+ * Los abonados del estándar son de dos tipos:
+ * - Núcleo duro (`coreShare`): saca abono casi a cualquier precio; gasta lo mismo (elasticidad `coreElasticity`).
+ * - Por conveniencia: solo saca abono si ahorra claramente frente a la entrada de referencia. Logística centrada en
+ *   `convenienceMidpoint` (5 % de ahorro) y de ancho `convenienceWidth`: sin descuento casi desaparece y con
+ *   descuentos grandes se satura (rendimientos decrecientes).
+ * Con p = 1: d = 0 → ×0,67 de abonados; 10 % → ×1; 20 % → ×1,23; 25 % → ×1,29 (con los cazadores de ofertas).
+ *
+ * Fidelidad (`loyalty`): el abonado va a todos los partidos de liga. Cada abonado de más (o de menos) frente a los
+ * que habría con el descuento estándar, al mismo precio de entrada, suma (o resta) esta asistencia por partido: el
+ * hincha que con abono va siempre y sin abono iría solo a algunos. Con el descuento estándar no cambia nada.
+ * Con 0,3 y la parte de la entrada en lo que gasta cada asistente (entrada / (entrada + consumo) ≈ 0,7 en todas las
+ * divisiones), el 10 % deja más caja en la temporada que el 0 % mientras el 0 % pierda más de ~24 % de abonados.
+ */
+export const SEASON_TICKET_CURVE = {
+  coreShare: 0.7,
+  coreElasticity: 1,
+  convenienceMidpoint: 0.95,
+  convenienceWidth: 0.025,
+  /**
+   * Cazadores de ofertas: solo aparecen con descuentos de más del 10 % (logística centrada en 15 % de descuento sobre la
+   * referencia, ancho `dealWidth`) y se saturan cerca del 20 %. Hacen que un descuento alto deje más caja hoy que el
+   * estándar, a cambio de cobrar menos por partido toda la temporada. Con p = 1: 20 % → ×1,23; 25 % → ×1,29.
+   */
+  dealShare: 0.11,
+  dealMidpoint: 0.85,
+  dealWidth: 0.015,
+  /**
+   * Fidelidad según la aprobación (puntos [aprobación, asistencia extra por abonado de más], interpolados y fijos fuera
+   * del rango). En una mala campaña el abonado va igual y el que no tiene abono se queda en casa (0,5); a mitad de tabla
+   * 0,3; peleando arriba el hincha va de todos modos, con o sin abono (0,1). Por eso el 0 % es la apuesta a una gran
+   * campaña y el descuento alto es el seguro para una mala. Con el descuento estándar no cambia nada.
+   */
+  loyaltyByApproval: [
+    [30, 0.5],
+    [45, 0.3],
+    [65, 0.3],
+    [80, 0.1],
+  ] as ReadonlyArray<readonly [number, number]>,
+} as const;
+
+/**
+ * Pulido visual (cierre del rediseño "Estadio de noche"): reglas de generación que se ven en pantalla.
+ * Arqueros del plantel inicial dentro de un rango realista y abreviaturas de división para vistas apretadas.
+ */
+export const VISUAL_POLISH = {
+  /** Arqueros de un plantel recién generado: nunca menos de 2 ni más de 3. */
+  startKeepers: { min: 2, max: 3 },
+  /** Nombre abreviado de cada división, para cuando el oficial no entra en una línea. */
+  tierShortName: {
+    1: 'Premier League',
+    2: 'Championship',
+    3: 'League One',
+    4: 'League Two',
+    5: 'National League',
+    6: 'National North/South',
+  } as Record<Tier, string>,
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Pedido del DT: sugerencia acotada de salidas                        */
+/* ------------------------------------------------------------------ */
+/**
+ * El DT puede sugerir una salida (lista de transferibles o disponible para cesión) solo con un motivo real del motor.
+ * Nunca vende ni cede: solo marca al jugador; la venta llega como oferta y la cesión se confirma en su ficha.
+ */
+export const EXIT_SUGGESTION = {
+  /** Sugerencias como máximo por ventana de mercado (no cuentan como pedidos de fichaje). */
+  perWindow: 1,
+  /** Plantel cerca del tope: jugadores + pedidos de fichaje pendientes desde este número (tope `PLAYERS.maxSquad`). */
+  fullSquadFrom: 24,
+  /** Juvenil con potencial sin minutos: edad máxima, margen mínimo POT − OVR y partidos jugados (fracción de los del club). */
+  youthMaxAge: 21,
+  youthPotGap: 5,
+  youthMaxAppsShare: 0.25,
+  /** Suplente caro: sueldo desde este múltiplo de W_ref(OVR). */
+  expensiveRatio: 1.3,
+  /** Arqueros propios que el DT nunca propone dejar ir (se queda con al menos estos). */
+  minKeepers: 2,
+  /** Confianza del DT si el presidente bloquea un descarte necesario (plantel lleno, 25/25 contando pedidos). */
+  keepConfidence: -2,
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Mercado de DTs, interino, compensación y capacitación diferida      */
+/* ------------------------------------------------------------------ */
+/**
+ * Solo el club del usuario. Los candidatos del mercado salen de una sub-semilla (partida + temporada + bloque de
+ * semanas): mirar el mercado no consume el RNG de la partida y la lista solo cambia al pasar de bloque.
+ */
+export const MANAGER_MARKET = {
+  /** Nivel estándar del DT de cada división (promedio de C/M/S): base + (6 − división) × paso. */
+  levelBase: 34,
+  levelPerTier: 7,
+  /** Semanas que dura cada lista del mercado (se renueva al empezar el bloque siguiente). */
+  refreshWeeks: 2,
+  /** Candidatos visibles en total (el ex-ídolo, si hay, ocupa uno de los lugares). */
+  candidates: [3, 4] as const,
+  /**
+   * Perfiles del mercado. `level`: escalón respecto del nivel estándar; `wage`: múltiplo del sueldo estándar;
+   * `years`: años de contrato con su club (0 = libre, sin compensación); `patience`: perfiles de paciencia posibles.
+   */
+  profiles: {
+    consagrado: { level: [3, 7], wage: [1.25, 1.7], age: [42, 58], potMargin: [4, 12], years: [1, 3], patience: ['Normal', 'Impaciente'] },
+    enAscenso: { level: [0, 4], wage: [1.0, 1.3], age: [36, 46], potMargin: [8, 18], years: [1, 2], patience: ['Normal', 'Impaciente'] },
+    joven: { level: [-3, 1], wage: [0.8, 1.05], age: [34, 42], potMargin: [12, 25], years: [0, 0], patience: ['Normal', 'Impaciente'] },
+    veterano: { level: [-4, -1], wage: [0.7, 0.95], age: [52, 66], potMargin: [2, 8], years: [0, 0], patience: ['Paciente', 'Normal'] },
+  },
+  /** Paciencia: multiplicador de las caídas de confianza y confianza con la que asume. */
+  patience: {
+    Paciente: { k: 0.75, confidence: 65 },
+    Normal: { k: 1, confidence: 60 },
+    Impaciente: { k: 1.35, confidence: 55 },
+  },
+  /**
+   * Compensación por un DT con contrato (cuando otro club se lleva al del usuario o cuando el usuario contrata a uno
+   * con club): `wageShare` × sueldo semanal real × semanas de contrato que le quedan (hasta `maxWeeks`), con tope de
+   * `revenueCap` × ingreso anual de la división del usuario. Nunca más que lo que cuesta reemplazarlo.
+   */
+  compensation: { wageShare: 0.5, maxWeeks: 52, revenueCap: 0.03 },
+  /** Elección automática (bots, simulaciones y vencimiento del interinato): parte de la caja positiva que puede usar. */
+  autoCashShare: 0.5,
+  interim: {
+    /** Nivel del interino respecto del estándar de la división. */
+    level: [-8, -6] as const,
+    /** Semanas sin castigo; desde la siguiente caen aprobación y moral, cada semana un escalón más. */
+    graceWeeks: 2,
+    approvalStep: 1.5,
+    moraleStep: 1,
+    /** Tope duro: en esta semana del interinato la elección es obligatoria (no se juega sin elegir; bots: mejor asequible). */
+    maxWeeks: 5,
+    /** Años de contrato al confirmarlo. */
+    confirmYears: 2,
+    /** Coaching máximo que cuenta para la evolución de los jugadores con el interino (50 = sin bonus de desarrollo). */
+    devCoachCap: 50,
+  },
+  /** Capacitación diferida: se paga al empezar y termina en 1–2 semanas (si el DT se va antes, se pierde). */
+  course: { weeks: [1, 2] as const },
+} as const;

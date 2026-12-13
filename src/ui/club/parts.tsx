@@ -1,11 +1,12 @@
 /** Piezas chicas de la pestaña Club (formato, filas de consecuencias, insignias). */
 import type { ReactNode } from 'react';
-import { MANAGER, MATCH, clubDebtCap, type Club } from '../../engine';
+import { MANAGER, MATCH, clubDebtCap, fmtDecimal, type Club } from '../../engine';
 import { fmtExact } from '../match/money';
 
 export const fmtInt = (n: number): string => Math.round(n).toLocaleString('es-AR');
 
-export const fmtDec = (n: number, digits = 1): string => n.toLocaleString('es-AR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+/** Decimales con coma (helper único del motor: fmtDecimal). */
+export const fmtDec = (n: number, digits = 1): string => fmtDecimal(n, digits);
 
 /** Precio unitario exacto (entradas): siempre con centavos. */
 export const fmtPrice = (n: number): string => `£${fmtDec(n, 2)}`;

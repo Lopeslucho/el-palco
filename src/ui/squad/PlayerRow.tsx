@@ -22,6 +22,7 @@ export function PlayerBadges({ p, flags }: { p: Player; flags: RowFlags }) {
       {p.injury > 0 && <Pill tone="bad">Lesión {p.injury} sem</Pill>}
       {p.loanFrom && <Pill tone="info">Cedido{flags.loanFromName ? ` de ${flags.loanFromName}` : ''}</Pill>}
       {p.transferListed && <Pill tone="warn">En venta</Pill>}
+      {p.loanListed && !p.loanFrom && <Pill tone="info">Para ceder</Pill>}
       {flags.oversized && <Pill tone="info">Sobre el nivel</Pill>}
       {p.wantsOut && <Pill tone="bad">Quiere irse</Pill>}
       {p.noRenew && !p.wantsOut && <Pill tone="neutral">No renueva</Pill>}

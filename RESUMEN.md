@@ -183,7 +183,7 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Auditoría (Fase A):** antes el DT no tenía sueldo propio: estaba incluido en infraestructura y staff. Ahora el estándar es el 20 % de ese rubro y solo la diferencia de cada perfil se suma al gasto semanal. En N6: Austero £84/sem (£4.368/año), Equilibrado £140/sem (£7.280/año), Exigente £252/sem (£13.104/año), +£5.824/año frente al estándar (≈4,9 % del ingreso de N6). En 120 carreras simuladas de 3 temporadas en N6: ningún Game Over por administración con el Exigente; la caja mínima media queda positiva. Confianza inicial ajustada a 65 (Austero) y 55 (Exigente) para que el Exigente no arranque al borde del umbral de 35.
 - **Tests:** 87 de 87 (10 nuevos), 13 de 13 invariantes.
 
-## 14. Taquilla y presupuesto del DT (Fase B) — en revisión
+## 14. Taquilla y presupuesto del DT (Fase B) — publicado
 
 - **Auditoría del doble conteo:** el motor no cuenta dos veces a los abonados. La entrada suelta se cobra solo a los que no tienen abono; el consumo y los palcos, a todos. La cifra "Taquilla/partido" de la UI sumaba el consumo y por eso parecía duplicada.
 - **Precio congelado:** entrada y descuento se eligen una vez en la Sem 1 ("Fijar precios y vender abonos") y quedan fijos hasta la próxima pretemporada.
@@ -192,6 +192,17 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Ajustes de la revisión:** la Sem 1 pide sponsor y precios antes del presupuesto; Alto bajó de 35 % a 22 % del ingreso anual; el margen de sueldos de cada escalón se ancla en la masa de referencia (no se compone y Austeridad no sube sueldos); el precio de la entrada frena o empuja el crecimiento de la hinchada; en N6–N5 la lista muestra pedidos y masa salarial en vez de £0.
 - **Tests:** 102 de 102 (15 nuevos), 13 de 13 invariantes. Invariante 7: caída de puntos 39,1 % (umbral 12 %).
 
-## 15. Próximos pasos
+## 15. Mercado de DTs, pedido del DT y pulido (Bloque 1) — publicado
+
+- **Mercado de DTs:** 3–4 candidatos visibles que se renuevan cada 2 semanas; adiós al "DT del mercado" a ciegas. Búsqueda manual desde la ficha del DT.
+- **Interino:** asume si te quedás sin DT; 2 semanas de gracia, después castigo progresivo. En la 5.ª semana elegir DT es obligatorio: no se juega hasta contratar del mercado o confirmar al interino con su nivel real.
+- **Robo de DT:** compensación atada al sueldo real y a las semanas restantes, con tope del 3 % del ingreso de la división (antes llegaba a un tercio del ingreso).
+- **Capacitación diferida:** se paga al empezar y termina en 1–2 semanas; se pierde si el DT se va.
+- **Pedido del DT:** cabecera clara, rótulos de costo coherentes y como máximo 1 sugerencia de salida por ventana.
+- **Abonos:** cada descuento tiene su caso. El 20 % deja más caja hoy (N6: £21.386 contra £19.631 del 10 %); en la temporada gana el 0 % si el club pelea arriba, el 10 % a mitad de tabla y el 20 % en una mala campaña. El 10 % quedó igual que antes.
+- **Pulido:** coma decimal, montos exactos, nombres largos sin recortes, sin nombres repetidos, 2–3 arqueros iniciales.
+- **Tests:** 151 de 151 (50 nuevos; saqué un borrador de medición que solo imprimía datos, sin verificar nada), 13 de 13 invariantes.
+
+## 16. Próximos pasos
 
 - Ajustes de balance o UX según la auditoría de Gemini.

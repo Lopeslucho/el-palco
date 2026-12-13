@@ -4,7 +4,7 @@
  *
  * Todo afecta solo al club del usuario y todo el azar sale de sub-semillas aisladas (`soulRng`).
  */
-import { chance, int, range } from './rng';
+import { chance, int } from './rng';
 import { CALENDAR, LOANS, MANAGER, SOUL, TIERS, type Tier } from './tiers.config';
 import type {
   AwardKind,
@@ -16,12 +16,12 @@ import type {
   Game,
   Legend,
   Manager,
-  ManagerCandidate,
   Player,
   SeasonAwards,
 } from './types';
 import { credit, debit, matchIncome } from './economy';
-import { makeManager, weeklyWages } from './players';
+import { poachingCompensation, poachingReleaseConsequence, resolveManagerSearch, vacateUserManager } from './managerMarket';
+import { weeklyWages } from './players';
 import { soulRng } from './soulRng';
 import { addDecision, addNews, clamp, club as getClub, fmtExact, positionOf, standings, userClub } from './util';
 import { roundMoney } from './valuation';
@@ -417,14 +417,9 @@ export function computeAwards(g: Game, tier: Tier): SeasonAwards {
 /* ------------------------------------------------------------------ */
 /* Robo de DT                                                          */
 /* ------------------------------------------------------------------ */
-/** Sueldo anual de referencia del DT (el costo del cuerpo técnico vive dentro de Infra y staff). */
+/** Sueldo anual de referencia del DT para el blindaje (el costo del cuerpo técnico vive dentro de Infra y staff). */
 export function managerSalary(c: Club): number {
   return TIERS[c.tier].annualRevenue * SOUL.poaching.salaryShare;
-}
-
-export function managerRemainingSalary(c: Club, week: number): number {
-  const years = Math.max(1, c.manager.years);
-  return managerSalary(c) * (years - 1 + (CALENDAR.weeks - week + 1) / CALENDAR.weeks);
 }
 
 export function isLoyalManager(m: Manager): boolean {
@@ -441,6 +436,7 @@ export function maybePoaching(g: Game): Decision | null {
   const P = SOUL.poaching;
   const u = userClub(g);
   if (u.tier <= 1 || g.soul.poachingSeason === g.season) return null;
+  if (u.manager.interim || g.managerSearch) return null;
   if (g.decisions.some((d) => d.kind === 'poaching' || d.kind === 'managerPick')) return null;
   const rng = soulRng(g, 'poaching');
   const w = g.week;
@@ -455,7 +451,8 @@ export function maybePoaching(g: Game): Decision | null {
     .slice(0, 5);
   if (suitors.length === 0) return null;
   const suitor = suitors[int(rng, 0, suitors.length - 1)] as Club;
-  const clause = roundMoney(managerRemainingSalary(u, w) * range(rng, P.clause[0], P.clause[1]));
+  // Compensación: parte del sueldo semanal real por las semanas de contrato que le quedan, con tope por división.
+  const clause = poachingCompensation(g);
   const shield = shieldCost(u);
   g.soul.poachingSeason = g.season;
   const m = u.manager;
@@ -473,69 +470,11 @@ export function maybePoaching(g: Game): Decision | null {
         label: 'Blindar el proyecto',
         consequence: `${fmtExact(shield)} de aumento · Promesa de aprobar un pedido en la próxima ventana · DT más leal${isLoyalManager(m) ? ' · Pide condiciones razonables' : ''}`,
       },
-      { id: 'release', label: 'Cobrar la cláusula y dejarlo ir', consequence: `+${fmtExact(clause)} · Elegís al reemplazo ya · Proyecto en pausa` },
+      { id: 'release', label: 'Cobrar la cláusula y dejarlo ir', consequence: poachingReleaseConsequence(clause) },
     ],
     defaultOption: 'shield',
     expires: Math.min(CALENDAR.playoffFinal, w + 2),
   });
-}
-
-/** Candidatos al banco tras el robo (o al despedir, si hay un ex-ídolo disponible). */
-export function managerCandidates(g: Game, includeInterim: boolean): ManagerCandidate[] {
-  const u = userClub(g);
-  const rng = soulRng(g, 'manager-candidates');
-  const rev = TIERS[u.tier].annualRevenue;
-  const out: ManagerCandidate[] = [];
-  const market = makeManager(rng, u.tier, 0);
-  out.push({ id: 'mercado', kind: 'mercado', manager: market, fee: roundMoney(rev * SOUL.poaching.hireFee), approval: 0 });
-  if (includeInterim) {
-    const interim = makeManager(rng, u.tier, -6);
-    interim.confidence = SOUL.poaching.interimConfidence;
-    out.push({ id: 'interino', kind: 'interino', manager: interim, fee: 0, approval: 0 });
-  }
-  const ex = [...g.soul.formerIdolManagers].sort((a, b) => b.season - a.season)[0];
-  if (ex) {
-    const m = makeManager(rng, u.tier, -2);
-    m.name = ex.name;
-    m.age = Math.max(36, ex.age + (g.season - ex.season));
-    m.confidence = SOUL.idols.exManagerConfidence;
-    m.exIdol = true;
-    out.push({
-      id: `exidolo-${ex.playerId}`,
-      kind: 'exIdolo',
-      manager: m,
-      fee: roundMoney(rev * SOUL.poaching.hireFee * SOUL.poaching.exIdolFeeShare),
-      approval: SOUL.idols.exManagerApproval,
-    });
-  }
-  return out;
-}
-
-function candidateText(c: ManagerCandidate): string {
-  const m = c.manager;
-  const who = c.kind === 'exIdolo' ? 'Ídolo del club' : c.kind === 'interino' ? 'Interino de la casa' : 'Del mercado';
-  return `${c.fee > 0 ? fmtExact(c.fee) : '£0'} · ${who} · ${m.age} años · C ${m.C} · M ${m.M} · S ${m.S}`;
-}
-
-function pickDecision(g: Game, candidates: ManagerCandidate[], body: string, defaultId: string): Decision {
-  return addDecision(g, {
-    kind: 'managerPick',
-    candidates,
-    title: 'Elegí al nuevo DT',
-    body,
-    options: candidates.map((c) => ({ id: c.id, label: c.manager.name, consequence: candidateText(c) })),
-    defaultOption: defaultId,
-    expires: Math.min(CALENDAR.playoffFinal, g.week + 1),
-  });
-}
-
-/** Al despedir al DT: si hay un ex-ídolo disponible, se ofrece contratarlo en lugar del reemplazo asignado. */
-export function offerExIdolManager(g: Game): Decision | null {
-  if (g.soul.formerIdolManagers.length === 0 || g.decisions.some((d) => d.kind === 'managerPick')) return null;
-  const u = userClub(g);
-  const cands = managerCandidates(g, false).filter((c) => c.kind === 'exIdolo');
-  const keep: ManagerCandidate = { id: 'actual', kind: 'interino', manager: { ...u.manager }, fee: 0, approval: 0 };
-  return pickDecision(g, [keep, ...cands], `Asumió ${u.manager.name}, pero hay un ídolo del club disponible para el banco.`, 'actual');
 }
 
 export function resolvePoaching(g: Game, d: Extract<Decision, { kind: 'poaching' }>, option: string): string {
@@ -551,12 +490,10 @@ export function resolvePoaching(g: Game, d: Extract<Decision, { kind: 'poaching'
   if (option === 'release') {
     credit(u, 'managerIn', d.clause);
     const old = m.name;
-    const cands = managerCandidates(g, true);
-    const interim = cands.find((c) => c.kind === 'interino') as ManagerCandidate;
-    u.manager = { ...interim.manager };
     g.soul.backedManager = null;
-    pickDecision(g, cands, `${old} se fue a ${suitor.name}. Asume como interino ${interim.manager.name} hasta que elijas.`, 'interino');
-    return `${old} se va a ${suitor.name}: cobraste ${fmtExact(d.clause)} de cláusula.`;
+    // Mismo circuito que cualquier salida del DT: interino y mercado de DTs.
+    vacateUserManager(g, `se fue a ${suitor.name}`);
+    return `${old} se va a ${suitor.name}: cobraste ${fmtExact(d.clause)} de compensación.`;
   }
   // Blindaje: aumento único y promesa para la próxima ventana.
   debit(u, 'managerOut', d.shield);
@@ -568,7 +505,12 @@ export function resolvePoaching(g: Game, d: Extract<Decision, { kind: 'poaching'
   return `Blindaste a ${m.name}: ${fmtExact(d.shield)} de aumento y la promesa de aprobar un pedido en la próxima ventana.`;
 }
 
+/**
+ * Elección de DT. La decisión del mercado (con interino, `search`) se resuelve con el mercado de la semana;
+ * una decisión vieja (partida guardada antes del mercado de DTs) conserva su resolución original.
+ */
 export function resolveManagerPick(g: Game, d: Extract<Decision, { kind: 'managerPick' }>, option: string): string {
+  if (d.search) return resolveManagerSearch(g, option);
   const u = userClub(g);
   const c = d.candidates.find((x) => x.id === option) ?? d.candidates.find((x) => x.id === d.defaultOption) ?? d.candidates[0];
   if (!c) return 'Sin cambios en el banco.';

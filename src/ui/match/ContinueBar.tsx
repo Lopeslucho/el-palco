@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CALENDAR, advanceWeek, skipToMatchday1, type Game, type SkipStop, type WeekReport } from '../../engine';
+import { CALENDAR, advanceWeek, managerSearchBlocker, skipToMatchday1, type Game, type SkipStop, type WeekReport } from '../../engine';
 import { Btn, type Act, type Say } from '../kit';
 import { NextIcon, PlayIcon, PrimaryAction } from '../shell/PrimaryAction';
 import { flowItems } from '../decisions/flow';
@@ -10,6 +10,7 @@ const STOP_TEXT: Record<Exclude<SkipStop, null>, string> = {
   proposal: 'El DT pidió refuerzos',
   bid: 'Llegó una oferta',
   admin: 'Alerta de administración',
+  manager: 'Hay que elegir DT',
   closing: 'Terminó la temporada',
   gameOver: 'La partida terminó',
 };
@@ -18,7 +19,7 @@ const STOP_TEXT: Record<Exclude<SkipStop, null>, string> = {
 function skipMessage(stop: SkipStop, weeks: number, week: number): string {
   if (stop === null) return 'Llegamos a la fecha 1.';
   const where = weeks > 0 ? ` (avanzamos ${weeks} ${weeks === 1 ? 'semana' : 'semanas'}; estamos en la semana ${week})` : '';
-  const todo = stop === 'proposal' || stop === 'bid' || stop === 'budget' ? ': resolvelo en Pendientes para seguir' : '';
+  const todo = stop === 'proposal' || stop === 'bid' || stop === 'budget' || stop === 'manager' ? ': resolvelo en Pendientes para seguir' : '';
   return `${STOP_TEXT[stop]}${where}${todo}.`;
 }
 
@@ -32,6 +33,8 @@ export function ContinueBar({ game, act, say, onReport, openFlow }: { game: Game
   const dueNow = items.filter((i) => i.weeksLeft === 0).length;
   const preseason = game.week < CALENDAR.leagueStart;
   const next = nextEventLabel(game);
+  // Elección obligatoria del DT: sin resolverla no hay botón para avanzar.
+  const mustDecide = managerSearchBlocker(game);
 
   const advance = () => {
     const out = act((g) => {
@@ -39,6 +42,11 @@ export function ContinueBar({ game, act, say, onReport, openFlow }: { game: Game
       return { report, closing: g.closing !== null, over: g.gameOver !== null };
     });
     if (!out) return;
+    if (out.report.blocked) {
+      say(out.report.blocked);
+      openFlow();
+      return;
+    }
     if (hasUserMatch(out.report, game.userId)) onReport(out.report);
     else if (out.closing) say('Terminó la temporada: arranca el cierre en 4 pasos.');
     else if (!out.over) say(`Semana ${out.report.week} sin partido${out.report.news.length ? ` · ${out.report.news.length} novedades` : ''}.`);
@@ -57,11 +65,11 @@ export function ContinueBar({ game, act, say, onReport, openFlow }: { game: Game
   let variant = items.length > 0 ? 'flow' : 'skip';
   if (items.length > 0) {
     primary = (
-      <PrimaryAction onClick={openFlow} sub={dueNow > 0 ? `${dueNow} ${dueNow === 1 ? 'vence' : 'vencen'} esta semana` : items[0]?.category}>
+      <PrimaryAction onClick={openFlow} sub={mustDecide ? 'Elegí DT para seguir jugando' : dueNow > 0 ? `${dueNow} ${dueNow === 1 ? 'vence' : 'vencen'} esta semana` : items[0]?.category}>
         Resolver pendientes ({items.length})
       </PrimaryAction>
     );
-    secondary = (
+    secondary = mustDecide ? null : (
       <Btn tone="ghost" onClick={advance} ariaLabel={`${dueNow > 0 ? 'Avanzar igual: lo que vence se resuelve solo' : 'Avanzar'}: ${next}`}>
         Avanzar
       </Btn>

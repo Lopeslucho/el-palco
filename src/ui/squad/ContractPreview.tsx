@@ -71,6 +71,12 @@ export function cutLine(wage: number): string {
 }
 
 /**
+ * Caja de cada opción: la misma que las demás tarjetas de decisión (OptionButton: superficie con borde de línea,
+ * 12 px de radio y 14 px de margen lateral). La renovación principal lleva el filete verde de «Aprobar»/«Aceptar».
+ */
+const OPTION_BOX = 'surface block min-h-[48px] w-full min-w-0 rounded-xl px-3.5 py-1.5 text-left';
+
+/**
  * Ofertas de renovación con su sueldo semanal exacto (getContractNegotiationPreview) y la respuesta del jugador como etiqueta.
  * Con una decisión de renovación pendiente, cada fila es un botón de ≥48 px que la resuelve; si no, es informativa.
  */
@@ -107,12 +113,12 @@ export function RenewalOptions({ game, playerId, renewal, act, say, onDone }: { 
             key={o.id}
             type="button"
             onClick={() => resolve(o.id)}
-            className="block min-h-[48px] w-full min-w-0 rounded-xl border border-ok/40 bg-card px-3 py-1.5 text-left active:bg-raised"
+            className={`${OPTION_BOX} active:bg-raised ${o.id === 'renew' ? 'border-ok/50' : ''}`}
           >
             {body}
           </button>
         ) : (
-          <div key={o.id} className="min-h-[48px] rounded-xl border border-line bg-card px-3 py-1.5">
+          <div key={o.id} className={OPTION_BOX}>
             {body}
           </div>
         );
@@ -121,7 +127,7 @@ export function RenewalOptions({ game, playerId, renewal, act, say, onDone }: { 
         <button
           type="button"
           onClick={() => resolve('release')}
-          className="block min-h-[48px] w-full min-w-0 rounded-xl border border-line bg-card px-3 py-1.5 text-left active:bg-raised"
+          className={`${OPTION_BOX} active:bg-raised`}
         >
           <span className="flex min-w-0 items-baseline justify-between gap-2">
             <span className="truncate text-sm font-semibold text-ink">{release.label}</span>

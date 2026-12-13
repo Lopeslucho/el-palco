@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   APPROVAL,
   ECONOMY,
+  courseBlocker,
   courseCost,
   fmtMoney,
   fmtWeekly,
@@ -132,7 +133,8 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
   const level = stadiumLevel(club);
   const [sheet, setSheet] = useState<WorkKind | 'training' | null>(null);
   const m = club.manager;
-  const courseDone = m.lastCourseSeason === game.season;
+  const courseBusy = m.course !== undefined;
+  const courseDone = courseBlocker(game) !== null;
   const tile = (kind: WorkKind) => {
     const q = worksQuote(club, kind);
     const busy = s.works.find((w) => w.kind === kind);
@@ -166,8 +168,8 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
         <Tile
           title="Entrenamiento"
           value={`${Math.round((m.C / 99) * 100)} %`}
-          status={courseDone ? 'Curso hecho' : `Curso · ${fmtMoney(courseCost(club))}`}
-          tone={courseDone ? 'max' : undefined}
+          status={courseBusy ? `Curso · faltan ${m.course?.weeksLeft ?? 0} sem.` : courseDone ? (m.interim ? 'Sin DT titular' : 'Curso hecho') : `Curso · ${fmtMoney(courseCost(club))}`}
+          tone={courseBusy ? 'busy' : courseDone ? 'max' : undefined}
           disabled={courseDone}
           onClick={() => setSheet('training')}
         />

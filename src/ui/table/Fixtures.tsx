@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from 'react';
 import { clubLabel } from '../clubLabel';
-import { CALENDAR, CONTINENTAL, positionOf, userClub, type Comp, type Game, type Result } from '../../engine';
+import { CALENDAR, CONTINENTAL, fmtDecimal, positionOf, userClub, type Comp, type Game, type Result } from '../../engine';
 import { Crest } from '../Crest';
 import { ClassicTag } from '../soulTags';
 import { Card, Empty, Pill } from '../kit';
@@ -82,7 +82,7 @@ function played(g: Game): Played[] {
       when: `Sem ${report.week}`,
       rival: null,
       rivalText: t.rival,
-      detail: `Continental · OVR ${t.rivalOvr.toFixed(1)}${t.pens ? ` · pen. ${t.pens.for}–${t.pens.against}` : ''}`,
+      detail: `Continental · OVR ${fmtDecimal(t.rivalOvr)}${t.pens ? ` · pen. ${t.pens.for}–${t.pens.against}` : ''}`,
       score: `${t.gf}–${t.ga}`,
       res: t.won ? 'G' : 'P',
     });

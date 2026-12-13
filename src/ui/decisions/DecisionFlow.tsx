@@ -8,8 +8,10 @@ import {
   TIERS,
   addNews,
   confirmPricing,
+  getInterimStatus,
   getOccupancyScenarios,
   getPricingSimulation,
+  proposalHeadline,
   userClub,
   type Decision,
   type Game,
@@ -19,8 +21,9 @@ import { NextIcon, PrimaryAction } from '../shell/PrimaryAction';
 import { fmtExact, fmtPrice, num, pct } from '../finance/format';
 import { OccupancyScenarios, PriceTags, TaquillaScreen, mult } from '../finance/PricingSimulator';
 import { BudgetTierList, windowName } from '../market/WindowBudget';
-import { BID_TONE, BidSummary, Figure, KIND_LABEL, PROPOSAL_TONE, PlayerHead, ProposalSummary, proposalLabel } from '../market/MarketDecisions';
+import { BID_TONE, BidSummary, EXIT_TONE, ExitSuggestionSummary, Figure, PROPOSAL_TONE, PlayerHead, ProposalSummary, proposalLabel } from '../market/MarketDecisions';
 import { RenewalAsk, RenewalOptions } from '../squad/ContractPreview';
+import { ManagerMarketScreen } from '../club/ManagerMarket';
 import { OptionButton, optionViews, resolveWith } from './DecisionCard';
 import { flowItems, weeksText, type FlowItem } from './flow';
 
@@ -37,16 +40,37 @@ const norm = (x: string): string => x.toLocaleLowerCase('es').replace(/\s+/g, ' 
 
 /**
  * Tarjeta central del flujo: rótulo chico, título grande, contexto en tono bajo y el detalle. El aviso de urgencia
- * («vence esta semana») va dentro de su encabezado, a la derecha del rótulo.
+ * («vence esta semana») va dentro de su encabezado, a la derecha del rótulo. Con `lead`, el rótulo es una frase
+ * (p. ej. «El DT pide comprar a») que puede ocupar dos renglones a 320 px en vez de cortarse.
  */
-function Panel({ eyebrow, title, sub, badge, children }: { eyebrow?: string; title?: string; sub?: ReactNode; badge?: ReactNode; children?: ReactNode }) {
+function Panel({
+  eyebrow,
+  lead,
+  title,
+  sub,
+  badge,
+  children,
+}: {
+  eyebrow?: string;
+  lead?: string;
+  title?: string;
+  sub?: ReactNode;
+  badge?: ReactNode;
+  children?: ReactNode;
+}) {
   return (
     <section className="surface relative min-w-0 overflow-hidden rounded-2xl p-4">
       {/* Filete de luz arriba: la tarjeta del flujo se lee como el foco de la pantalla. */}
       <span aria-hidden className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
-      {(eyebrow || badge) && (
+      {(eyebrow || lead || badge) && (
         <div className="mb-2 flex min-h-[22px] min-w-0 items-center justify-between gap-2">
-          {eyebrow ? <p className="label min-w-0 truncate">{eyebrow}</p> : <span />}
+          {lead ? (
+            <p className="line-clamp-2 min-w-0 text-balance text-sm font-semibold leading-tight text-ink">{lead}</p>
+          ) : eyebrow ? (
+            <p className="label min-w-0 truncate">{eyebrow}</p>
+          ) : (
+            <span />
+          )}
           {badge && <div className="shrink-0">{badge}</div>}
         </div>
       )}
@@ -122,6 +146,21 @@ export function DecisionFlow({
   const next = () => setDone((n) => n + 1);
 
   if (item.kind === 'pricing' && adjust) return <TaquillaScreen game={game} act={act} say={say} backLabel="Pendiente" onBack={() => setAdjust(false)} />;
+  // Elegir DT con interino: el mercado de DTs se abre como subpantalla y, al contratar, sigue el flujo.
+  if (item.kind === 'decision' && adjust && game.decisions.some((x) => x.id === item.decisionId && x.kind === 'managerPick' && x.search))
+    return (
+      <ManagerMarketScreen
+        game={game}
+        act={act}
+        say={say}
+        backLabel="Pendiente"
+        onBack={() => setAdjust(false)}
+        onHired={() => {
+          setAdjust(false);
+          next();
+        }}
+      />
+    );
 
   const weeks = weeksText(item.weeksLeft);
   const total = done + items.length;
@@ -229,11 +268,24 @@ function renderItem(
   if (d.kind === 'proposal')
     return {
       body: (
-        <Panel eyebrow={KIND_LABEL[d.proposal.kind]} badge={badge}>
-          <ProposalSummary game={game} club={club} d={d} kindInHeader />
+        <Panel lead={proposalHeadline(d.proposal.kind)} badge={badge}>
+          <ProposalSummary game={game} club={club} d={d} />
         </Panel>
       ),
-      footer: views.map((o) => <OptionButton key={o.id} o={o} label={proposalLabel(d, o.id, o.label)} tone={PROPOSAL_TONE[o.id]} onClick={() => pick(o.id)} />),
+      // Cesión: el sueldo real ya figura en el desglose de la tarjeta; «Aprobar» no repite el mismo monto.
+      footer: views
+        .map((o) => (d.proposal.kind === 'loan' && o.id === 'approve' ? { ...o, money: '' } : o))
+        .map((o) => <OptionButton key={o.id} o={o} label={proposalLabel(d, o.id, o.label)} tone={PROPOSAL_TONE[o.id]} onClick={() => pick(o.id)} />),
+    };
+
+  if (d.kind === 'exitSuggestion')
+    return {
+      body: (
+        <Panel lead="El DT sugiere una salida" badge={badge}>
+          <ExitSuggestionSummary game={game} club={club} d={d} />
+        </Panel>
+      ),
+      footer: views.map((o) => <OptionButton key={o.id} o={o} tone={EXIT_TONE[o.id]} onClick={() => pick(o.id)} />),
     };
 
   if (d.kind === 'bid')
@@ -272,6 +324,38 @@ function renderItem(
         </Panel>
       ),
       footer: <RenewalOptions game={game} playerId={d.playerId} renewal={d} act={act} say={say} onDone={next} />,
+    };
+  }
+
+  if (d.kind === 'managerPick' && d.search) {
+    const it = getInterimStatus(game);
+    const n = d.candidates.filter((c) => c.kind !== 'interino').length;
+    const status = it
+      ? it.penalized
+        ? 'La hinchada y el plantel ya se impacientan.'
+        : `Sin castigo hasta la semana ${it.graceWeeks} con el interino.`
+      : '';
+    return {
+      body: (
+        <Panel eyebrow="Cuerpo técnico" title={d.title} badge={badge} sub={`Elegí al reemplazo en el mercado o confirmá al interino con su nivel. ${status}`}>
+          {it && (
+            <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-bg/50 px-2.5 py-1.5 text-xs ring-1 ring-inset ring-line/60">
+              <span className="min-w-0 text-mute">
+                Interino <span className="font-semibold text-ink">{it.name}</span> · nivel {it.level}
+              </span>
+              {!it.nextSeason && (
+                <Pill tone={it.penalized ? 'bad' : 'warn'}>
+                  Sem {Math.max(1, it.week)} de {it.maxWeeks}
+                </Pill>
+              )}
+            </div>
+          )}
+        </Panel>
+      ),
+      footer: [
+        <BigButton key="market" label={`Ver los ${n} candidatos`} onClick={adjust} />,
+        <BigButton key="interim" tone="ghost" label={`Confirmar a ${club.manager.name} (interino)`} money="£0" onClick={() => pick('interino')} />,
+      ],
     };
   }
 

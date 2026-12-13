@@ -30,8 +30,11 @@ function wageImpact(c: InitialManagerCandidate): { text: string; tone: string } 
     : { text: `+${fmtMoney(c.wageDelta)}/sem de gasto`, tone: 'text-warn' };
 }
 
-/** Barras finas de coaching, manejo de grupo y scouting (1–99); la del atributo fuerte va en tinta, el resto en gris. */
-function Attributes({ m, delay }: { m: Manager; delay: number }) {
+/**
+ * Barras finas de coaching, manejo de grupo y scouting (1–99); la del atributo fuerte va en tinta, el resto en gris.
+ * También la usan las cartas compactas del mercado de DTs (`className` ajusta el margen superior).
+ */
+export function Attributes({ m, delay, className = 'mt-2.5' }: { m: Pick<Manager, 'C' | 'M' | 'S'>; delay: number; className?: string }) {
   const on = useEntered();
   const best = Math.max(m.C, m.M, m.S);
   const rows: [string, number][] = [
@@ -40,7 +43,7 @@ function Attributes({ m, delay }: { m: Manager; delay: number }) {
     ['Scouting', m.S],
   ];
   return (
-    <span className="mt-2.5 grid grid-cols-3 gap-2.5">
+    <span className={`grid grid-cols-3 gap-2.5 ${className}`}>
       {rows.map(([label, v], i) => (
         <span key={label} className="block min-w-0">
           <span className="flex items-baseline justify-between gap-1 text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-mute">
@@ -69,7 +72,7 @@ function CandidateCard({ c, index, onPick }: { c: InitialManagerCandidate; index
       type="button"
       onClick={onPick}
       aria-label={`Firmar a ${m.name}, ${c.profile}`}
-      className="surface relative block min-h-[44px] w-full min-w-0 overflow-hidden rounded-2xl p-3 text-left active:border-accent/50 active:bg-raised"
+      className="surface relative block min-h-[44px] w-full min-w-0 overflow-hidden rounded-2xl p-3 text-left narrow:py-2 active:border-accent/50 active:bg-raised"
     >
       {/* Luz del perfil en la esquina y filete superior: cada carta tiene su color sin pintar el fondo entero. */}
       <span aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: `radial-gradient(90% 80% at 100% 0%, ${tint(hue, 0.13)}, transparent 65%)` }} />
@@ -80,13 +83,13 @@ function CandidateCard({ c, index, onPick }: { c: InitialManagerCandidate; index
             <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: hue }} />
             {c.profile}
           </span>
-          <span className="mt-1 block truncate font-display text-[22px] font-bold leading-tight text-ink">{m.name}</span>
+          <span className="mt-1 block truncate font-display text-[22px] font-bold narrow:text-[19px] leading-tight text-ink">{m.name}</span>
           <span className="block truncate text-xs leading-tight text-mute">
             {m.style} · {mainQuality(m)}
           </span>
         </span>
         <span
-          className="flex h-[52px] w-12 shrink-0 animate-pop flex-col items-center justify-center rounded-xl leading-none"
+          className="flex h-[52px] w-12 shrink-0 narrow:h-[46px] animate-pop flex-col items-center justify-center rounded-xl leading-none"
           style={{ backgroundColor: tint(hue, 0.12), boxShadow: `inset 0 0 0 1px ${tint(hue, 0.35)}`, animationDelay: `${120 + index * 60}ms` }}
         >
           <b className="font-display text-[26px] font-extrabold tabular-nums text-ink">{c.rating}</b>
@@ -96,7 +99,7 @@ function CandidateCard({ c, index, onPick }: { c: InitialManagerCandidate; index
       <span className="relative block">
         <Attributes m={m} delay={160 + index * 60} />
       </span>
-      <span className="relative mt-2.5 flex min-w-0 items-center gap-2 border-t border-line/70 pt-2">
+      <span className="relative mt-2.5 flex min-w-0 items-center gap-2 border-t border-line/70 pt-2 narrow:mt-2 narrow:pt-1.5">
         <span className="flex min-w-0 flex-1 items-baseline gap-2">
           <b className="shrink-0 font-display text-lg leading-none tabular-nums text-ink">{fmtWeekly(c.wage)}</b>
           <span className={`min-w-0 truncate text-xs font-semibold tabular-nums ${impact.tone}`}>{impact.text}</span>
@@ -144,10 +147,10 @@ export function ManagerPick({
         )}
       </div>
       <div className="min-w-0 animate-enter-up">
-        <h1 className="font-display text-[28px] font-extrabold uppercase leading-none tracking-tight text-ink">Elegí tu primer DT</h1>
+        <h1 className="font-display text-[28px] font-extrabold uppercase leading-none tracking-tight text-ink narrow:text-[24px]">Elegí tu primer DT</h1>
         <p className="mt-1 text-xs text-mute">Sin prima de fichaje. Tocá uno para firmarlo y empezar.</p>
       </div>
-      <ul className="stagger flex flex-col gap-2.5">
+      <ul className="stagger flex flex-col gap-2.5 narrow:gap-2">
         {candidates.map((c, i) => (
           <li key={c.profile}>
             <CandidateCard c={c} index={i} onPick={() => onPick(c)} />

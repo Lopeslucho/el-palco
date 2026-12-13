@@ -140,6 +140,8 @@ export interface Player {
   loanCover?: number;
   /** Puesto en venta por el presidente. */
   transferListed?: boolean;
+  /** Disponible para cesión (marca del presidente): la cesión se confirma desde su ficha, nunca sola. */
+  loanListed?: boolean;
   youth: boolean;
   apps: number;
   goals: number;
@@ -189,6 +191,26 @@ export interface Manager {
   wageFactor?: number;
   /** Primer DT elegido: multiplicador de las caídas de confianza por partido. Sin campo = 1. */
   patience?: number;
+  /** Mercado de DTs: interino a cargo mientras el presidente elige (solo el club del usuario). */
+  interim?: boolean;
+  /** Capacitación en curso: ya pagada; se completa al terminar sus semanas (se pierde si el DT se va antes). */
+  course?: ManagerCourse;
+}
+
+export interface ManagerCourse {
+  season: number;
+  /** Semanas que faltan para completarla (1 = termina al cerrar la semana actual). */
+  weeksLeft: number;
+  cost: number;
+  /** Mejora que suma al completarla (sorteada al inscribirlo; se topea en el potencial al aplicarla). */
+  gain: { C: number; M: number; S: number };
+}
+
+/** Club sin DT: el interino asumió y corre el plazo para elegir reemplazo (solo el club del usuario). */
+export interface ManagerSearch {
+  /** Temporada y primera semana con el interino a cargo (si asumió en el cierre: semana 1 de la temporada siguiente). */
+  season: number;
+  firstWeek: number;
 }
 
 /* ------------------------------------------------------------------ */
@@ -338,6 +360,8 @@ export interface Club {
   transferBudget: number;
   /** Presupuesto de la ventana actual (solo el club del usuario; ausente en partidas viejas). */
   windowBudget?: WindowBudget;
+  /** Sugerencias de salida del DT en la ventana en curso (máx. `EXIT_SUGGESTION.perWindow`; ausente en partidas viejas). */
+  exitSuggestions?: { season: number; window: 0 | 1; count: number };
   wageBudget: number;
   adminWeeksLeft: number | null;
   /** División anterior durante la temporada siguiente a un descenso (paracaídas del tope de deuda). */
@@ -514,17 +538,28 @@ export type Decision =
   | (DecisionBase & { kind: 'dilemma'; dilemmaId: string; playerId: number | null; rivalId: string | null; amounts: Record<string, number> })
   | (DecisionBase & { kind: 'classicBonus'; rivalId: string; classic: ClassicKind; week: number; amount: number })
   | (DecisionBase & { kind: 'poaching'; suitorId: string; clause: number; shield: number })
-  | (DecisionBase & { kind: 'managerPick'; candidates: ManagerCandidate[] });
+  | (DecisionBase & { kind: 'managerPick'; candidates: ManagerCandidate[]; search?: boolean })
+  | (DecisionBase & { kind: 'exitSuggestion'; playerId: number; reason: ExitReason; route: ExitRoute });
+
+/** Motivo real de una sugerencia de salida del DT. */
+export type ExitReason = 'plantelLleno' | 'juvenilSinMinutos' | 'suplenteCaro';
+/** Lo que propone el DT: lista de transferibles o disponible para cesión. */
+export type ExitRoute = 'transfer' | 'loan';
 
 export type ClassicKind = 'historico' | 'deportivo';
 
-/** Candidato a DT (reemplazo tras el robo, o ex-ídolo disponible al despedir). */
+/** Candidato a DT: del mercado (libre o con club), el interino o un ex-ídolo del club. */
 export interface ManagerCandidate {
   id: string;
   kind: 'mercado' | 'interino' | 'exIdolo';
   manager: Manager;
+  /** Compensación a su club (0 si está libre). */
   fee: number;
   approval: number;
+  /** Mercado de DTs: club con el que tiene contrato (ausente o null = libre). */
+  clubId?: string | null;
+  /** Mercado de DTs: años de contrato que le quedan con su club. */
+  clubYears?: number;
 }
 
 export interface NewsItem {
@@ -558,6 +593,8 @@ export interface WeekReport {
   live?: LiveMatchday | null;
   /** Partido continental del usuario en la semana. */
   continental?: ContinentalTie | null;
+  /** La semana no se jugó: falta una decisión obligatoria del presidente (motivo). */
+  blocked?: string;
 }
 
 /* ------------------------------------------------------------------ */
@@ -785,6 +822,8 @@ export interface Game {
   achievements: Record<string, AchievementUnlock>;
   /** Fase 3: capa de alma. */
   soul: SoulState;
+  /** Mercado de DTs: club sin DT con el interino a cargo (ausente si hay DT). */
+  managerSearch?: ManagerSearch;
 }
 
 export type { ApprovalBandName };

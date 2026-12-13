@@ -35,7 +35,7 @@ export interface TabProps {
 export function tabForUrgent(g: Game, item: UrgentItem): Tab {
   if (item.kind === 'decision') {
     const d = g.decisions.find((x) => x.id === item.decisionId);
-    if (d?.kind === 'proposal' || d?.kind === 'bid') return 'mercado';
+    if (d?.kind === 'proposal' || d?.kind === 'bid' || d?.kind === 'exitSuggestion') return 'mercado';
     if (d?.kind === 'renewal') return 'plantel';
     if (d && (d.kind === 'dilemma' || d.kind === 'classicBonus' || d.kind === 'poaching' || d.kind === 'managerPick')) return 'club';
     return 'finanzas';

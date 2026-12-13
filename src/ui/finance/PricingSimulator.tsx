@@ -191,6 +191,7 @@ function HoldersHero({
   capacity,
   sub,
   status,
+  compact = false,
 }: {
   label: string;
   value: string;
@@ -199,12 +200,14 @@ function HoldersHero({
   capacity: number;
   sub?: string;
   status?: ReactNode;
+  /** Vista editable: márgenes más justos para que entre con aire a 320×700. */
+  compact?: boolean;
 }) {
   return (
-    <section className="surface min-w-0 rounded-2xl p-3.5">
+    <section className={`surface min-w-0 rounded-2xl ${compact ? 'px-3.5 py-3' : 'p-3.5'}`}>
       <HeroFigure label={label} value={value} tone={tone} sub={sub} right={status} />
-      <Meter ratio={holders / Math.max(1, capacity)} tone="info" className="mt-2.5" />
-      <p className="mt-1.5 truncate text-xs tabular-nums text-mute">
+      <Meter ratio={holders / Math.max(1, capacity)} tone="info" className={compact ? 'mt-2' : 'mt-2.5'} />
+      <p className={`${compact ? 'mt-1' : 'mt-1.5'} truncate text-xs tabular-nums text-mute`}>
         <b className="font-display text-sm text-ink">{num(holders)}</b> abonados de {num(capacity)} lugares
       </p>
     </section>
@@ -274,7 +277,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
 
   if (!canSell)
     return (
-      <Screen title="Taquilla y abonos" backLabel={backLabel} onBack={onBack}>
+      <Screen title="Taquilla" backLabel={backLabel} onBack={onBack}>
         <div className="stagger space-y-2.5">
           <HoldersHero
             label="Caja de abonos"
@@ -307,7 +310,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
 
   return (
     <Screen
-      title="Taquilla y abonos"
+      title="Taquilla"
       backLabel={backLabel}
       onBack={onBack}
       footer={
@@ -324,8 +327,9 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
           holders={sim.seasonTicketHolders}
           capacity={capacity}
           status={<Pill tone="warn">Sin vender</Pill>}
+          compact
         />
-        <section className="surface min-w-0 space-y-1.5 rounded-2xl px-3.5 py-2.5">
+        <section className="surface min-w-0 space-y-1 rounded-2xl px-3.5 py-2.5">
           <Slider
             label="Entrada"
             value={p}
@@ -350,7 +354,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
           />
         </section>
         <PriceTags p={p} />
-        <section className="surface min-w-0 rounded-2xl p-3.5">
+        <section className="surface min-w-0 rounded-2xl px-3.5 py-2.5">
           <OccupancyScenarios scenarios={scenarios} />
         </section>
       </div>

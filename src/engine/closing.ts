@@ -6,7 +6,7 @@ import { MANAGER, PLAYERS } from './tiers.config';
 import type { ClosingState, ClosingStep, Game, Player } from './types';
 import { offerRenewal, renewalTerms } from './transfers';
 import { replaceManager, type ActionResult } from './season';
-import { addNews, fmtWeekly, userClub } from './util';
+import { addNews, fmtExactWeekly, userClub } from './util';
 import { idolExitPenalty, markLegendExit } from './soul';
 
 function at(g: Game, step: ClosingStep): ClosingState | null {
@@ -42,7 +42,7 @@ export function renewExpired(g: Game, playerId: number, option = 'renew'): Actio
   }
   p.seasonsAtClub++;
   u.squad.push(p);
-  const msg = `${p.name} renovó por ${terms.years} años a ${fmtWeekly(terms.wage)}.`;
+  const msg = `${p.name} renovó por ${terms.years} años a ${fmtExactWeekly(terms.wage)}.`;
   addNews(g, msg);
   return { ok: true, accepted: true, message: msg };
 }
@@ -85,7 +85,7 @@ export function releaseManager(g: Game): ActionResult {
   const u = userClub(g);
   replaceManager(g, u, 'terminó su contrato y no siguió');
   cl.managerExpired = false;
-  return { ok: true, message: `Nuevo DT: ${u.manager.name}.` };
+  return { ok: true, message: `Asume como interino ${u.manager.name}: elegís DT en el mercado en la pretemporada.` };
 }
 
 export function promoteYouth(g: Game, playerId: number): ActionResult {

@@ -4,7 +4,7 @@ import type { Bid, Club, Decision, DecisionOption, Directive, Game, Player, Pos,
 import { approvalBand, clubDebtCap, credit, debit } from './economy';
 import { bestXI, makePlayer, neededPosition, weeklyWages } from './players';
 import { playerValue, roundMoney, wRef } from './valuation';
-import { addDecision, addNews, club as getClub, fmtMoney, fmtWeekly } from './util';
+import { addDecision, addNews, club as getClub, fmtExact, fmtExactWeekly } from './util';
 import { noteTransferRecord, resetCareer } from './timeline';
 import { ffpTransferRoom } from './ffp';
 import { idolExitPenalty, markLegendExit, noteProposalForPromise } from './soul';
@@ -107,7 +107,7 @@ function freeAgentProposal(g: Game, club: Club, pos: Pos, weakest: number): Tran
     if (wage > perPlayer) continue;
     const signingBonus = paid ? roundMoney(wage * CALENDAR.weeks * range(g.rng, P.bonusMin, P.bonusMax)) : 0;
     if (paid && (signingBonus > club.transferBudget || !canSpend(club, signingBonus))) continue;
-    const p = makePlayer(g, { pos, ovr: target, age, tier: club.tier });
+    const p = makePlayer(g, { pos, ovr: target, age, tier: club.tier, squad: club.squad });
     p.personality = probe.personality;
     const [ymin, ymax] = TIERS[club.tier].contractYears;
     return { kind: 'free', player: p, fromClub: null, fee: 0, wage, years: paid ? int(g.rng, 1, 2) : int(g.rng, ymin, ymax), signingBonus, round: 0 };
@@ -198,7 +198,7 @@ export function proposalOptions(g: Game, club: Club, prop: TransferProposal): De
     {
       id: 'approve',
       label: 'Aprobar',
-      consequence: `Caja ${fmtMoney(club.balance)} → ${fmtMoney(club.balance - cost)}. Masa salarial +${fmtWeekly(prop.wage)}.`,
+      consequence: `Caja ${fmtExact(club.balance)} → ${fmtExact(club.balance - cost)}. Masa salarial +${fmtExactWeekly(prop.wage)}.`,
     },
   ];
   if (prop.round < TRANSFERS.maxCounterRounds)
@@ -207,8 +207,8 @@ export function proposalOptions(g: Game, club: Club, prop: TransferProposal): De
       label: 'Contraofertar',
       consequence:
         prop.kind === 'transfer'
-          ? `Ofrecer ${fmtMoney(prop.fee * TRANSFERS.counterFee)} y ${fmtWeekly(prop.wage * TRANSFERS.counterWage)}. Pueden rechazarlo (ronda ${prop.round + 1} de ${TRANSFERS.maxCounterRounds}).`
-          : `Ofrecer ${fmtWeekly(prop.wage * TRANSFERS.counterWage)}. Puede rechazarlo (ronda ${prop.round + 1} de ${TRANSFERS.maxCounterRounds}).`,
+          ? `Ofrecer ${fmtExact(prop.fee * TRANSFERS.counterFee)} y ${fmtExactWeekly(prop.wage * TRANSFERS.counterWage)}.`
+          : `Ofrecer ${fmtExactWeekly(prop.wage * TRANSFERS.counterWage)}.`,
     });
   opts.push({ id: 'veto', label: 'Vetar', consequence: `El DT pierde ${-MANAGER.vetoConfidence} de confianza.` });
   void g;
@@ -223,9 +223,9 @@ function proposalBody(g: Game, club: Club, prop: TransferProposal): string {
       ? `a préstamo desde ${from}, pagando el ${Math.round(PLAYERS.loanWageShare * 100)} % del sueldo`
       : prop.kind === 'free'
         ? 'como agente libre'
-        : `desde ${from} por ${fmtMoney(prop.fee)}`;
-  const bonus = prop.signingBonus > 0 ? ` Prima de firma ${fmtMoney(prop.signingBonus)}.` : '';
-  return `${club.manager.name} pide a ${p.name} (${p.pos}, ${p.age} años, OVR ${p.ovr}, POT ${p.pot}) ${what}. Sueldo ${fmtWeekly(prop.wage)} por ${prop.years} ${prop.years === 1 ? 'año' : 'años'}.${bonus}`;
+        : `desde ${from} por ${fmtExact(prop.fee)}`;
+  const bonus = prop.signingBonus > 0 ? ` Prima de firma ${fmtExact(prop.signingBonus)}.` : '';
+  return `${club.manager.name} pide a ${p.name} (${p.pos}, ${p.age} años, OVR ${p.ovr}, POT ${p.pot}) ${what}. Sueldo ${fmtExactWeekly(prop.wage)} por ${prop.years} ${prop.years === 1 ? 'año' : 'años'}.${bonus}`;
 }
 
 export function windowEnd(week: number): number {
@@ -363,7 +363,7 @@ export function resolveProposal(g: Game, d: Extract<Decision, { kind: 'proposal'
   if (option === 'approve' || option === 'counter') {
     const cost = option === 'counter' ? roundMoney(prop.fee * TRANSFERS.counterFee) + prop.signingBonus : prop.fee + prop.signingBonus;
     if (club.windowBudget && cost > club.transferBudget + 0.5)
-      return `Supera el presupuesto restante de la ventana (${fmtMoney(club.transferBudget)}): no se puede cerrar a ${prop.player.name}.`;
+      return `Supera el presupuesto restante de la ventana (${fmtExact(club.transferBudget)}): no se puede cerrar a ${prop.player.name}.`;
   }
   if (option === 'counter') {
     const newFee = roundMoney(prop.fee * TRANSFERS.counterFee);
@@ -375,7 +375,7 @@ export function resolveProposal(g: Game, d: Extract<Decision, { kind: 'proposal'
       if (ok) {
         m.confidence = Math.min(100, m.confidence + MANAGER.approveConfidence);
         noteProposalForPromise(g, true);
-        return `Contraoferta aceptada: ${prop.player.name} firma por ${fmtWeekly(newWage)}.`;
+        return `Contraoferta aceptada: ${prop.player.name} firma por ${fmtExactWeekly(newWage)}.`;
       }
       return `No alcanza la caja para cerrar a ${prop.player.name}.`;
     }
@@ -410,6 +410,7 @@ export function sellPlayer(seller: Club, player: Player, buyer: Club, amount: nu
   player.wage = Math.round(Math.max(player.wage, wRef(player.ovr)));
   player.paid = amount;
   player.wantsOut = false;
+  delete player.loanListed;
   player.morale = 65;
   player.underpaid = false;
   player.noRenew = false;
@@ -446,7 +447,7 @@ export function generateBid(g: Game, club: Club): Decision | null {
   if (player.clause !== null && amount >= player.clause) {
     if (club.isUser) markLegendExit(g, player, 'venta');
     sellPlayer(club, player, buyer, player.clause, g.season);
-    addNews(g, `${buyer.name} pagó la cláusula de ${player.name}: ${fmtMoney(player.clause)}.`);
+    addNews(g, `${buyer.name} pagó la cláusula de ${player.name}: ${fmtExact(player.clause)}.`);
     return null;
   }
   const bid: Bid = { clubId: buyer.id, playerId: player.id, amount };
@@ -454,9 +455,9 @@ export function generateBid(g: Game, club: Club): Decision | null {
     kind: 'bid',
     bid,
     title: `Oferta por ${player.name}`,
-    body: `${buyer.name} ofrece ${fmtMoney(amount)} por ${player.name} (${player.pos}, OVR ${player.ovr}, valor ${fmtMoney(valueOf(player, club))}).`,
+    body: `${buyer.name} ofrece ${fmtExact(amount)} por ${player.name} (${player.pos}, OVR ${player.ovr}, valor ${fmtExact(valueOf(player, club))}).`,
     options: [
-      { id: 'accept', label: 'Aceptar', consequence: `Caja +${fmtMoney(amount)}. Masa salarial −${fmtWeekly(player.wage)}.` },
+      { id: 'accept', label: 'Aceptar', consequence: `Caja +${fmtExact(amount)}. Masa salarial −${fmtExactWeekly(player.wage)}.` },
       {
         id: 'reject',
         label: 'Rechazar',
@@ -521,9 +522,9 @@ export function generateLiquidationBids(g: Game, club: Club): number {
       kind: 'bid',
       bid: { clubId: buyer.id, playerId: p.id, amount },
       title: `Liquidación: oferta por ${p.name}`,
-      body: `${buyer.name} (${TIERS[buyerTier].name}) ofrece ${fmtMoney(amount)} por ${p.name} (${p.pos}, OVR ${p.ovr}), que supera el nivel de la ${TIERS[club.tier].name}.`,
+      body: `${buyer.name} (${TIERS[buyerTier].name}) ofrece ${fmtExact(amount)} por ${p.name} (${p.pos}, OVR ${p.ovr}), que supera el nivel de la ${TIERS[club.tier].name}.`,
       options: [
-        { id: 'accept', label: 'Aceptar', consequence: `Caja +${fmtMoney(amount)}. Masa salarial −${fmtWeekly(p.wage)}.` },
+        { id: 'accept', label: 'Aceptar', consequence: `Caja +${fmtExact(amount)}. Masa salarial −${fmtExactWeekly(p.wage)}.` },
         { id: 'reject', label: 'Rechazar', consequence: 'Sigue en el club. Si sigue en venta, la semana próxima llega otra oferta.' },
       ],
       defaultOption: 'reject',
@@ -544,7 +545,7 @@ export function resolveBid(g: Game, d: Extract<Decision, { kind: 'bid' }>, optio
     else idolExitPenalty(g, player, 'venta');
     sellPlayer(club, player, getClub(g, d.bid.clubId), d.bid.amount, g.season);
     player.transferListed = false;
-    return `Vendiste a ${player.name} por ${fmtMoney(d.bid.amount)}.`;
+    return `Vendiste a ${player.name} por ${fmtExact(d.bid.amount)}.`;
   }
   if (player.wantsOut || player.personality === 'Ambicioso') player.morale = Math.max(0, player.morale + PLAYERS.morale.wantsOut);
   return `Rechazaste la oferta por ${player.name}.`;
@@ -616,15 +617,15 @@ export function createRenewals(g: Game, club: Club): void {
     const options: DecisionOption[] = p.noRenew && !p.underpaid
       ? [{ id: 'release', label: 'Dejar ir', consequence: 'No quiere renovar: se va libre al final de la temporada.' }]
       : [
-          { id: 'renew', label: 'Renovar', consequence: `Pide ${fmtWeekly(ask)} con bonos por triunfo.` },
-          { id: 'renewNoBonus', label: 'Renovar sin bonos', consequence: `Sueldo fijo ${fmtWeekly(ask * (1 + (PLAYERS.noBonusesRaise[0] + PLAYERS.noBonusesRaise[1]) / 2))}, sin bonos.` },
+          { id: 'renew', label: 'Renovar', consequence: `Pide ${fmtExactWeekly(ask)} con bonos por triunfo.` },
+          { id: 'renewNoBonus', label: 'Renovar sin bonos', consequence: `Sueldo fijo ${fmtExactWeekly(ask * (1 + (PLAYERS.noBonusesRaise[0] + PLAYERS.noBonusesRaise[1]) / 2))}, sin bonos.` },
           ...(TIERS[club.tier].paidTransfers
-            ? [{ id: 'renewCut', label: 'Con rebaja por descenso', consequence: `${fmtWeekly(ask * (1 + PLAYERS.relegationCutRaise))}; cobra ${Math.round(PLAYERS.relegationCut * 100)} % menos si descendemos.` }]
+            ? [{ id: 'renewCut', label: 'Con rebaja por descenso', consequence: `${fmtExactWeekly(ask * (1 + PLAYERS.relegationCutRaise))}; cobra ${Math.round(PLAYERS.relegationCut * 100)} % menos si descendemos.` }]
             : []),
           {
             id: 'lowball',
             label: 'Ofrecer 65 %',
-            consequence: `${fmtWeekly(wRef(p.ovr) * PLAYERS.lowballShare)}. Si acepta y es titular, su moral queda topeada en 45 y no vuelve a renovar.`,
+            consequence: `${fmtExactWeekly(wRef(p.ovr) * PLAYERS.lowballShare)}. Si acepta y es titular, su moral queda topeada en 45 y no vuelve a renovar.`,
           },
           { id: 'release', label: 'Dejar ir', consequence: 'Se va libre al final de la temporada.' },
         ];
@@ -634,7 +635,7 @@ export function createRenewals(g: Game, club: Club): void {
       ask,
       years: 1,
       title: `Renovación: ${p.name}`,
-      body: `${p.name} (${p.pos}, ${p.age} años, OVR ${p.ovr}) termina contrato. Cobra ${fmtWeekly(p.wage)}.`,
+      body: `${p.name} (${p.pos}, ${p.age} años, OVR ${p.ovr}) termina contrato. Cobra ${fmtExactWeekly(p.wage)}.`,
       options,
       defaultOption: 'release',
       expires: CALENDAR.playoffFinal,
@@ -652,7 +653,7 @@ export function resolveRenewal(g: Game, d: Extract<Decision, { kind: 'renewal' }
     p.noRenew = true;
     return `${p.name} se irá libre al final de la temporada.`;
   }
-  if (offerRenewal(g, club, p, terms)) return `${p.name} renovó por ${terms.years} años a ${fmtWeekly(terms.wage)}.`;
+  if (offerRenewal(g, club, p, terms)) return `${p.name} renovó por ${terms.years} años a ${fmtExactWeekly(terms.wage)}.`;
   p.noRenew = true;
   return `${p.name} rechazó la oferta y se irá libre.`;
 }
@@ -768,7 +769,7 @@ export function setWindowBudget(g: Game, b: BudgetTier): { ok: boolean; message:
   const opt = getWindowBudgetOptions(g).find((o) => o.tier === b);
   if (!opt || !opt.available) return { ok: false, message: `${b}: ${opt?.reason ?? 'no disponible'}.` };
   const n = applyWindowBudget(g, club, b, true);
-  const money = TIERS[club.tier].paidTransfers ? ` con ${fmtMoney(opt.amount)} de techo` : '';
+  const money = TIERS[club.tier].paidTransfers ? ` con ${fmtExact(opt.amount)} de techo` : '';
   return { ok: true, message: n > 0 ? `Presupuesto ${b}${money}: el DT pidió ${n} ${n === 1 ? 'refuerzo' : 'refuerzos'}.` : `Presupuesto ${b}${money}: el DT no pide refuerzos esta ventana.` };
 }
 

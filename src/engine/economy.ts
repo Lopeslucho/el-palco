@@ -4,6 +4,7 @@ import {
   CALENDAR,
   ECONOMY,
   MANAGER,
+  SEASON_TICKET_CURVE,
   SOUL,
   TIERS,
   type ApprovalBand,
@@ -53,11 +54,60 @@ export function ticketPrice(club: Club): number {
   return TIERS[club.tier].refTicket * club.pricing.p;
 }
 
-/** Abonados: hinchada × cuota × E(p·(1−d)) × multiplicador de aprobación. */
+/** Precio efectivo del abono estándar: entrada de referencia con el descuento por defecto. */
+const STANDARD_SEASON_TICKET_PRICE = ECONOMY.defaultPrice * (1 - ECONOMY.defaultDiscount);
+const convenienceBuyers = (pst: number): number =>
+  1 / (1 + Math.exp((pst - SEASON_TICKET_CURVE.convenienceMidpoint) / SEASON_TICKET_CURVE.convenienceWidth));
+const dealHunters = (pst: number): number =>
+  1 / (1 + Math.exp((pst - SEASON_TICKET_CURVE.dealMidpoint) / SEASON_TICKET_CURVE.dealWidth));
+
+/**
+ * Conversión de abonos C(p_st), con p_st = p·(1−d) (precio efectivo, nunca d aislado), relativa al abono estándar
+ * (C = 1 exacto): núcleo duro de elasticidad constante + abonado por conveniencia (logística). Ver `SEASON_TICKET_CURVE`.
+ */
+export function seasonTicketConversion(pst: number): number {
+  const { coreShare, coreElasticity, dealShare } = SEASON_TICKET_CURVE;
+  const core = Math.pow(pst / STANDARD_SEASON_TICKET_PRICE, -coreElasticity);
+  const convenience = convenienceBuyers(pst) / convenienceBuyers(STANDARD_SEASON_TICKET_PRICE);
+  const deals = dealHunters(pst) - dealHunters(STANDARD_SEASON_TICKET_PRICE);
+  return 1 + coreShare * (core - 1) + (1 - coreShare) * (convenience - 1) + dealShare * deals;
+}
+
+/** Asistencia extra por abonado de más (fidelidad) según la aprobación: interpolación de `loyaltyByApproval`. */
+export function seasonTicketLoyalty(approval: number): number {
+  const pts = SEASON_TICKET_CURVE.loyaltyByApproval;
+  const first = pts[0] as readonly [number, number];
+  const last = pts[pts.length - 1] as readonly [number, number];
+  if (approval <= first[0]) return first[1];
+  if (approval >= last[0]) return last[1];
+  for (let i = 1; i < pts.length; i++) {
+    const [a1, l1] = pts[i] as readonly [number, number];
+    const [a0, l0] = pts[i - 1] as readonly [number, number];
+    if (approval <= a1) return l0 + ((l1 - l0) * (approval - a0)) / (a1 - a0);
+  }
+  return last[1];
+}
+
+/** Abonados: hinchada × cuota × E(p_std) × C(p·(1−d)) × multiplicador de aprobación (p_std: abono estándar). */
 export function seasonTicketHolders(club: Club): number {
   const pst = club.pricing.p * (1 - club.pricing.d);
-  const h = club.fanbase * ECONOMY.seasonTicketShare * elasticity(pst) * approvalBand(club.approval).seasonTickets;
+  const rate = elasticity(STANDARD_SEASON_TICKET_PRICE) * seasonTicketConversion(pst);
+  const h = club.fanbase * ECONOMY.seasonTicketShare * rate * approvalBand(club.approval).seasonTickets;
   return Math.round(Math.min(h, club.stadium.capacity * ECONOMY.seasonTicketCapShare));
+}
+
+/**
+ * Demanda de liga: hinchada × E(p) × aprobación, más la fidelidad de los abonados. Cada abonado de más (o de menos)
+ * respecto de los que habría con el descuento estándar, al mismo precio de entrada, suma (o resta) la fidelidad de la
+ * aprobación actual (`seasonTicketLoyalty`) de
+ * asistencia: es el hincha que con abono va a todos los partidos y sin abono iría solo a algunos. Con el descuento
+ * estándar no cambia nada (la IA y las anclas quedan exactas).
+ */
+export function leagueDemand(club: Club): number {
+  const { p, d } = club.pricing;
+  const base = club.fanbase * elasticity(p) * approvalBand(club.approval).attendance;
+  const standardHolders = (club.seasonTickets * seasonTicketConversion(p * (1 - ECONOMY.defaultDiscount))) / seasonTicketConversion(p * (1 - d));
+  return Math.max(0, base + seasonTicketLoyalty(club.approval) * (club.seasonTickets - standardHolders));
 }
 
 export interface Attendance {
@@ -66,12 +116,12 @@ export interface Attendance {
   walkups: number;
 }
 
-/** Asistencia de liga: los abonados ocupan su lugar; la entrada suelta es solo para el resto. */
+/** Asistencia de liga: los abonados ocupan su lugar (van siempre); la entrada suelta es solo para el resto. */
 export function leagueAttendance(club: Club): Attendance {
   const band = approvalBand(club.approval);
   let cap = club.stadium.capacity;
   if (band.attendanceCap !== null) cap = Math.min(cap, club.fanbase * band.attendanceCap);
-  const demand = club.fanbase * elasticity(club.pricing.p) * band.attendance;
+  const demand = leagueDemand(club);
   const holdersPresent = Math.min(club.seasonTickets, cap);
   const walkups = Math.max(0, Math.min(demand - club.seasonTickets, cap - holdersPresent));
   return {
