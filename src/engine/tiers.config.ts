@@ -292,8 +292,6 @@ export const MATCH = {
   missingPlayer: 25,
   formation: { POR: 1, DEF: 4, MED: 4, DEL: 2 } as const,
   penalties: { base: 0.76, gkK: 0.004, moraleK: 0.0015, min: 0.55, max: 0.92, maxRounds: 40 },
-  injuryChance: 0.011,
-  injuryWeeks: [[1, 4], [2, 3], [3, 2], [4, 1], [6, 0.5]] as const,
 };
 
 /* ------------------------------------------------------------------ */

@@ -57,9 +57,16 @@ function standardClub(tier: Tier): Game {
 }
 
 describe('Invariante 1 — anti-exploit de precios', () => {
-  it('p=1.5 y d=0.25 dejan menos neto y menos aprobación que p=1 y d=0.10', () => {
+  // Promedio de 10 semillas por división, sin descartar ninguna (tampoco las que descienden): una sola semilla mezcla
+  // el efecto del precio con la suerte deportiva de esa temporada.
+  const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const MIN_APPROVAL_GAP = 15;
+  it('p=1.5 y d=0.25 dejan menos neto y menos aprobación que p=1 y d=0.10 (promedio de 10 semillas)', () => {
     for (const tier of [6, 4, 2] as Tier[]) {
-      for (const seed of [1, 2, 3]) {
+      let netGap = 0;
+      let apprGap = 0;
+      let netWins = 0;
+      for (const seed of SEEDS) {
         const run = (p: number, d: number) => {
           const g = createCareer({ seed, tier });
           botSeason(g, pricingBot(p, d));
@@ -69,12 +76,18 @@ describe('Invariante 1 — anti-exploit de precios', () => {
         };
         const exploit = run(1.5, 0.25);
         const base = run(1, 0.1);
-        log(
-          `Inv1 ${TIERS[tier].code} seed ${seed}: neto ${Math.round(exploit.net)} vs ${Math.round(base.net)} · aprobación ${exploit.approval.toFixed(1)} vs ${base.approval.toFixed(1)}`,
-        );
-        expect(exploit.net).toBeLessThan(base.net);
-        expect(exploit.approval).toBeLessThan(base.approval);
+        netGap += base.net - exploit.net;
+        apprGap += base.approval - exploit.approval;
+        if (exploit.net < base.net) netWins++;
       }
+      netGap /= SEEDS.length;
+      apprGap /= SEEDS.length;
+      log(
+        `Inv1 ${TIERS[tier].code}: justa − abusiva en ${SEEDS.length} semillas · neto +${Math.round(netGap)} · aprobación +${apprGap.toFixed(1)} (mínimo ${MIN_APPROVAL_GAP}) · neto mayor en ${netWins}/${SEEDS.length}`,
+      );
+      expect(netGap).toBeGreaterThan(0);
+      expect(netWins).toBe(SEEDS.length);
+      expect(apprGap).toBeGreaterThanOrEqual(MIN_APPROVAL_GAP);
     }
   });
 });
