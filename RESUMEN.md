@@ -215,6 +215,14 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Estadio y obras:** grilla 2×2 sin scroll con submenús Estadio (Tribunas, Césped) y Comercial (Comodidad y palcos, Gastronomía, Tienda).
 - **Tests:** test de eventos de partido encadena hasta 5 carreras para revisar 100 partidos; 16 tests nuevos del Bloque 2; 167 de 167 en total, 13 de 13 invariantes.
 
-## 17. Próximos pasos
+## 17. Dilemas contextuales (Bloque 3)
+
+- **Antes:** 4,5–5,1 dilemas por temporada y solo ~2 de vestuario, DT o prensa. Casi nada reaccionaba al momento del equipo (solo 2 dilemas con mala racha, ninguno con buena), la regla de no repetir en 5 temporadas obligaba a rotar los institucionales y había 5 semanas entre dos.
+- **Ahora:** 49 plantillas (13 nuevas) con rótulo VESTUARIO, PRENSA, DIRECCIÓN TÉCNICA o INSTITUCIONAL, y pools distintos para buena racha, mala racha y neutral. 7,6 por temporada en promedio (mínimo 6, máximo 10), ~4,8 de vestuario, DT o prensa; separación mínima de 3 semanas (media 4,75) y silencio en semanas cargadas.
+- **Opciones:** 15+ dilemas con 3 opciones; ninguna gratis.
+- **Tarjeta:** rótulo de contexto y vencimiento en el encabezado, hasta 3 opciones sin scroll a 360 y 320 px.
+- **Tests:** 17 nuevos; 184 de 184, 13 de 13 invariantes, sin cambios en el balance.
+
+## 18. Próximos pasos
 
 - Ajustes de balance o UX según la auditoría de Gemini.
