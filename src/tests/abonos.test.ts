@@ -1,7 +1,8 @@
 /**
  * Elasticidad del descuento de abonos (Taquilla). Los abonos responden solo a su precio efectivo p·(1−d) con una curva
- * propia (`SEASON_TICKET_CURVE`: núcleo duro + abonado por conveniencia) y los abonados de más o de menos frente al
- * descuento estándar mueven la asistencia de liga (fidelidad). Con el abono estándar (p = 1, d = 10 %) nada cambia.
+ * propia (`SEASON_TICKET_CURVE`: núcleo duro + abonado por conveniencia + cazadores de ofertas) y los abonados de más o
+ * de menos frente al descuento estándar mueven la asistencia de liga según la aprobación (fidelidad). Con el abono
+ * estándar (p = 1, d = 10 %) nada cambia.
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -9,11 +10,14 @@ import {
   OCCUPANCY_SCENARIOS,
   TIERS,
   TIER_LIST,
+  CALENDAR,
   approvalBand,
   createCareer,
   elasticity,
   getPricingSimulation,
+  leagueAttendance,
   leagueDemand,
+  matchIncome,
   seasonTicketConversion,
   seasonTicketHolders,
   userClub,
@@ -25,8 +29,8 @@ const log = (s: string): void => console.log(s);
 const DISCOUNTS = [0, 0.1, 0.2, 0.25] as const;
 /**
  * Umbral de «caída significativa» de abonados al pasar de 10 % a 0 %: 25 %, el piso del rango buscado (25–40 %).
- * Con la fidelidad de 0,3 y la parte de la entrada en el gasto por asistente (≤ 0,73 en todas las divisiones),
- * el 10 % deja más caja en la temporada que el 0 % solo si el 0 % pierde más de ~24 % de abonados.
+ * Con la fidelidad de 0,3 (mitad de tabla) y la parte de la entrada en el gasto por asistente (≤ 0,73 en todas las
+ * divisiones), el 10 % deja más caja en la temporada que el 0 % solo si el 0 % pierde más de ~24 % de abonados.
  */
 const MIN_DROP_AT_ZERO = 0.25;
 
@@ -94,19 +98,54 @@ describe('Abonos — curva de conversión por descuento', () => {
 });
 
 describe('Abonos — caja de la temporada y anti-exploit', () => {
-  it('0 % deja de ser dominante: el 10 % deja más caja en la temporada; 25 % tampoco es el nuevo exploit', () => {
+  it('trade-off real: el 10 % gana la temporada media; el 20 % deja más caja hoy; el 25 % no es el nuevo exploit', () => {
     for (const tier of TIER_LIST) {
       for (const seed of [1, 2, 3]) {
         const [zero, ten, twenty, max] = byDiscount(tier, seed);
         if (!zero || !ten || !twenty || !max) throw new Error('faltan descuentos');
         if (seed === 1)
           log(
-            `(abonos) ${TIERS[tier].code} temporada: 0 % ${Math.round(zero.season)} · 10 % ${Math.round(ten.season)} · 20 % ${Math.round(twenty.season)} · 25 % ${Math.round(max.season)}`,
+            `(abonos) ${TIERS[tier].code} hoy / temporada: 0 % ${Math.round(zero.cash)} / ${Math.round(zero.season)} · 10 % ${Math.round(ten.cash)} / ${Math.round(ten.season)} · 20 % ${Math.round(twenty.cash)} / ${Math.round(twenty.season)} · 25 % ${Math.round(max.cash)} / ${Math.round(max.season)}`,
           );
+        // A mitad de tabla el 10 % deja más caja en la temporada que cualquier otro descuento.
         expect(ten.season).toBeGreaterThan(zero.season);
+        expect(ten.season).toBeGreaterThan(twenty.season);
         expect(ten.season).toBeGreaterThan(max.season);
-        // El 25 % tampoco deja más caja en mano que el 10 %.
-        expect(max.cash).toBeLessThan(ten.cash);
+        // El 20 % deja más caja hoy que el 10 %: los cazadores de ofertas compran con descuentos altos.
+        expect(twenty.cash).toBeGreaterThan(ten.cash);
+        // El 25 % ya no suma: deja menos caja hoy que el 20 % (los cazadores ya compraron), así que no es un atajo.
+        expect(max.cash).toBeLessThan(twenty.cash);
+      }
+    }
+  });
+
+  it('cada descuento gana en su escenario: 0 % peleando arriba, 10 % a mitad de tabla, 20 % en una mala campaña', () => {
+    for (const tier of TIER_LIST) {
+      for (const seed of [1, 2, 3]) {
+        const g = createCareer({ seed, tier });
+        const u = userClub(g);
+        const season = (d: number, approval: number): number => {
+          const s = getPricingSimulation(g, 1, d);
+          // Los abonos se venden hoy (con la aprobación de hoy); la asistencia depende de cómo salga la campaña.
+          const club: Club = { ...u, pricing: { p: 1, d }, approval, seasonTickets: s.seasonTicketHolders };
+          const m = matchIncome(club, leagueAttendance(club));
+          return s.seasonTicketCash + CALENDAR.homeGames * (m.gate + m.hospitality);
+        };
+        const { mala, media, arriba } = OCCUPANCY_SCENARIOS;
+        const at = (approval: number) => [0, 0.1, 0.2].map((d) => season(d, approval)) as [number, number, number];
+        const [m0, m10, m20] = at(mala.approval);
+        const [n0, n10, n20] = at(media.approval);
+        const [a0, a10, a20] = at(arriba.approval);
+        if (seed === 1)
+          log(
+            `(abonos) ${TIERS[tier].code} temporada 0 / 10 / 20 %: mala ${Math.round(m0)} / ${Math.round(m10)} / ${Math.round(m20)} · media ${Math.round(n0)} / ${Math.round(n10)} / ${Math.round(n20)} · arriba ${Math.round(a0)} / ${Math.round(a10)} / ${Math.round(a20)}`,
+          );
+        expect(a0).toBeGreaterThan(a10);
+        expect(a0).toBeGreaterThan(a20);
+        expect(n10).toBeGreaterThan(n0);
+        expect(n10).toBeGreaterThan(n20);
+        expect(m20).toBeGreaterThan(m10);
+        expect(m20).toBeGreaterThan(m0);
       }
     }
   });

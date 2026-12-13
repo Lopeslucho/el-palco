@@ -667,7 +667,7 @@ export const PRICE_FAN_EFFECT = {
  * - Por conveniencia: solo saca abono si ahorra claramente frente a la entrada de referencia. Logística centrada en
  *   `convenienceMidpoint` (5 % de ahorro) y de ancho `convenienceWidth`: sin descuento casi desaparece y con
  *   descuentos grandes se satura (rendimientos decrecientes).
- * Con p = 1: d = 0 → ×0,67 de abonados; 10 % → ×1; 20 % → ×1,13; 25 % → ×1,18.
+ * Con p = 1: d = 0 → ×0,67 de abonados; 10 % → ×1; 20 % → ×1,23; 25 % → ×1,29 (con los cazadores de ofertas).
  *
  * Fidelidad (`loyalty`): el abonado va a todos los partidos de liga. Cada abonado de más (o de menos) frente a los
  * que habría con el descuento estándar, al mismo precio de entrada, suma (o resta) esta asistencia por partido: el
@@ -680,7 +680,26 @@ export const SEASON_TICKET_CURVE = {
   coreElasticity: 1,
   convenienceMidpoint: 0.95,
   convenienceWidth: 0.025,
-  loyalty: 0.3,
+  /**
+   * Cazadores de ofertas: solo aparecen con descuentos de más del 10 % (logística centrada en 15 % de descuento sobre la
+   * referencia, ancho `dealWidth`) y se saturan cerca del 20 %. Hacen que un descuento alto deje más caja hoy que el
+   * estándar, a cambio de cobrar menos por partido toda la temporada. Con p = 1: 20 % → ×1,23; 25 % → ×1,29.
+   */
+  dealShare: 0.11,
+  dealMidpoint: 0.85,
+  dealWidth: 0.015,
+  /**
+   * Fidelidad según la aprobación (puntos [aprobación, asistencia extra por abonado de más], interpolados y fijos fuera
+   * del rango). En una mala campaña el abonado va igual y el que no tiene abono se queda en casa (0,5); a mitad de tabla
+   * 0,3; peleando arriba el hincha va de todos modos, con o sin abono (0,1). Por eso el 0 % es la apuesta a una gran
+   * campaña y el descuento alto es el seguro para una mala. Con el descuento estándar no cambia nada.
+   */
+  loyaltyByApproval: [
+    [30, 0.5],
+    [45, 0.3],
+    [65, 0.3],
+    [80, 0.1],
+  ] as ReadonlyArray<readonly [number, number]>,
 } as const;
 
 /**

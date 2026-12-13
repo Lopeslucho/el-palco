@@ -199,9 +199,9 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Robo de DT:** compensación atada al sueldo real y a las semanas restantes, con tope del 3 % del ingreso de la división (antes llegaba a un tercio del ingreso).
 - **Capacitación diferida:** se paga al empezar y termina en 1–2 semanas; se pierde si el DT se va.
 - **Pedido del DT:** cabecera clara, rótulos de costo coherentes y como máximo 1 sugerencia de salida por ventana.
-- **Abonos:** el 0 % de descuento ya no conviene (−33 % de abonados en N6, menos caja en mano y en la temporada).
+- **Abonos:** cada descuento tiene su caso. El 20 % deja más caja hoy (N6: £21.386 contra £19.631 del 10 %); en la temporada gana el 0 % si el club pelea arriba, el 10 % a mitad de tabla y el 20 % en una mala campaña. El 10 % quedó igual que antes.
 - **Pulido:** coma decimal, montos exactos, nombres largos sin recortes, sin nombres repetidos, 2–3 arqueros iniciales.
-- **Tests:** 149 de 149 (48 nuevos; saqué un test de borrador viejo), 13 de 13 invariantes.
+- **Tests:** 150 de 150 (49 nuevos; saqué un test de borrador viejo), 13 de 13 invariantes.
 
 ## 16. Próximos pasos
 

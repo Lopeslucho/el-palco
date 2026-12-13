@@ -98,8 +98,9 @@ Las tres en verde. Nunca debilitar un test para que pase: se corrige la fórmula
 - `p = P_ticket / P_ref` en `[0.70, 1.50]`. Descuento de abono `d` en `[0, 0.25]`.
 - `E(p) = 1 + 0.35·(1 − p)` si `p ≤ 1`; si no, `p^−2.2`.
 - Los abonos usan el precio efectivo `p_st = p·(1 − d)`, nunca `d` aislado.
-  - Curva propia de abonos (`SEASON_TICKET_CURVE`): `abonados = hinchada × 0,40 × E(0,90) × C(p_st) × aprobación`. C = 70 % núcleo duro (elasticidad 1) + 30 % abonado por conveniencia (logística centrada en 5 % de ahorro, ancho 0,025); C = 1 en el estándar (p = 1, d = 10 %). Con p = 1: 0 % → ×0,67; 20 % → ×1,13; 25 % → ×1,18.
-  - Fidelidad: la demanda de liga suma 0,3 por cada abonado de más (y resta 0,3 por cada uno de menos) frente al descuento estándar al mismo `p`. Con el estándar no cambia nada (la IA y las anclas quedan iguales).
+  - Curva propia de abonos (`SEASON_TICKET_CURVE`): `abonados = hinchada × 0,40 × E(0,90) × C(p_st) × aprobación`. C = 70 % núcleo duro (elasticidad 1) + 30 % abonado por conveniencia (logística centrada en 5 % de ahorro, ancho 0,025) + 0,11 de cazadores de ofertas (logística centrada en 15 % de ahorro, ancho 0,015, saturan cerca del 20 %); C = 1 en el estándar (p = 1, d = 10 %). Con p = 1: 0 % → ×0,67; 20 % → ×1,23; 25 % → ×1,29.
+  - Fidelidad según la aprobación (`loyaltyByApproval`, interpolada: 30 → 0,5; 45–65 → 0,3; 80 → 0,1): la demanda de liga suma ese peso por cada abonado de más (y lo resta por cada uno de menos) frente al descuento estándar al mismo `p`. Con el estándar no cambia nada (la IA y las anclas quedan iguales).
+  - Trade-off buscado (test en `abonos.test.ts`): 20 % deja más caja hoy que 10 %; 25 % deja menos caja hoy que 20 %; en la temporada gana 0 % peleando arriba, 10 % a mitad de tabla y 20 % en una mala campaña.
   - Se cobran 100 % en efectivo en la semana 1.
   - En cada partido de local la entrada suelta se cobra SOLO sobre `Asistencia − AbonadosPresentes`. El consumo y los palcos sí se cobran sobre la asistencia total.
 - Techo de hinchada visible: `BaseDiv × (0.70 + 0.60·Rep) × (0.85 + 0.30·Comodidad)`.
