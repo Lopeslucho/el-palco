@@ -211,7 +211,7 @@ describe('Bloque 3 — ánimo del club y pool contextual', () => {
 });
 
 describe('Bloque 3 — ritmo en carrera completa', () => {
-  it('promedio de 6–9 dilemas por temporada desde la T2 (nunca menos de 6 ni más de 10) y 4–6 en la T1, con la misma densidad semanal', () => {
+  it('promedio de 6–9 dilemas por temporada desde la T2 (nunca menos de 6 ni más de 10) y 6–8 en la T1 (desde la Sem 6), con la misma densidad semanal', () => {
     const per: number[] = [];
     const first: number[] = [];
     const firstGaps: number[] = [];
@@ -236,7 +236,7 @@ describe('Bloque 3 — ritmo en carrera completa', () => {
     expect(mean).toBeLessThanOrEqual(10);
     expect(avg(first)).toBeGreaterThanOrEqual(SOUL.dilemmas.firstSeasonPerSeason[0]);
     expect(avg(first)).toBeLessThanOrEqual(SOUL.dilemmas.firstSeasonPerSeason[1]);
-    // T1 (Sem 13–42) no se comprime: la separación media no baja de la del resto de las temporadas.
+    // T1 (Sem 6–42) no se comprime: la separación media no baja de la del resto de las temporadas.
     expect(avg(firstGaps)).toBeGreaterThanOrEqual(avg(laterGaps) - 0.25);
   });
 

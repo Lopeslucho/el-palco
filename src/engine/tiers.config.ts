@@ -520,7 +520,7 @@ export const SOUL = {
     /** Dilemas por temporada (objetivo sorteado al empezar el año). Bloque 3: 6–9, tope duro 10 incluyendo los de contexto. */
     perSeason: [6, 9] as const,
     /** Objetivo de la primera temporada de la carrera (arranque protegido: entra más acotado). */
-    firstSeasonPerSeason: [4, 6] as const,
+    firstSeasonPerSeason: [6, 8] as const,
     /** Tope duro por temporada, incluso con dilemas de contexto obligatorio. */
     hardCap: 10,
     /** Semanas mínimas entre dos dilemas (antifatiga). */
@@ -571,7 +571,7 @@ export const SOUL = {
      * Primera temporada de la carrera (arranque protegido): no hay dilemas antes de esta semana
      * (fecha 9) y solo aparecen los que no castigan caja ni vestuario en su opción equilibrada.
      */
-    firstSeasonWeek: 13,
+    firstSeasonWeek: 6,
     /** Umbral de "destructivo" en el arranque: costo como fracción del ingreso anual. */
     firstSeasonMaxCost: 0.01,
   },

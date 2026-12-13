@@ -85,7 +85,7 @@ describe('Invariante 13 (a) — catálogo de dilemas', () => {
 });
 
 describe('Invariante 13 (b) — ritmo y enfriamiento en carrera', () => {
-  it('6–9 dilemas por temporada (T1: 4–6; tope 10), separados 3+ semanas, sin repetir un id dentro de la temporada', () => {
+  it('6–9 dilemas por temporada (T1: 6–8 desde la Sem 6; tope 10), separados 3+ semanas, sin repetir un id dentro de la temporada', () => {
     for (const seed of [1, 2, 3]) {
       const g = newBotCareer({ seed });
       while (!g.gameOver && g.history.length < 8) botWeek(g, BOTS.competent);
