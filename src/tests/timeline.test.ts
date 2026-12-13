@@ -74,7 +74,10 @@ describe('Invariante 12 (a) — eventos del partido del usuario', () => {
       playWeeks(
         g,
         () => matches >= 100,
-        (r) => {
+        (r, before) => {
+          // La semana de la final del play-off corre también el cierre automático (retiros, vencimientos, mercado de
+          // la IA): ahí el plantel del momento del partido es el de antes de la semana. En el resto, el de después.
+          const roster = before.season !== g.season ? before : g;
           for (const m of r.matches) {
             matches++;
             const ev = m.events;
@@ -89,8 +92,8 @@ describe('Invariante 12 (a) — eventos del partido del usuario', () => {
               expect(e.minute).toBeLessThanOrEqual(e.type === 'injury' ? TIMELINE.regularMinutes : TIMELINE.maxMinute);
               if (i > 0) expect(e.minute).toBeGreaterThanOrEqual((ev[i - 1] as MatchEvent).minute);
               expect(e.playerName.length).toBeGreaterThan(0);
-              const scoring = g.clubs[e.side === 'home' ? m.home : m.away] as Club;
-              const conceding = g.clubs[e.side === 'home' ? m.away : m.home] as Club;
+              const scoring = roster.clubs[e.side === 'home' ? m.home : m.away] as Club;
+              const conceding = roster.clubs[e.side === 'home' ? m.away : m.home] as Club;
               // Gol: de un jugador del lado que suma. Gol en contra: de un jugador del rival. Lesión: del propio lado.
               if (e.type === 'goal' || e.type === 'injury') expect(inClub(scoring, e.playerId)).toBe(true);
               if (e.type === 'own_goal') {
@@ -103,6 +106,7 @@ describe('Invariante 12 (a) — eventos del partido del usuario', () => {
             }
           }
         },
+        true,
       );
     }
     log(`(a) ${matches} partidos del usuario en ${careers} carrera(s): ${ownGoals} goles en contra, ${injuries} lesiones, ${late} goles en el descuento`);

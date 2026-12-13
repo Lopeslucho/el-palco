@@ -6,6 +6,7 @@ import type { Club, ClubRecords, Game, Player, SeasonRecord, SoulState, Trophy }
 import { CALENDAR, PITCH, SOUL, VENUES } from './tiers.config';
 import { TIERS } from './tiers.config';
 import { REAL_CLUBS, REAL_RIVALS } from './clubs.catalog';
+import { DILEMMA_BY_ID } from './dilemmas';
 import { poachingCompensation, poachingReleaseConsequence, syncManagerSearch } from './managerMarket';
 
 export function emptyRecords(): ClubRecords {
@@ -165,6 +166,28 @@ function migrateManagerMarket(g: Game): void {
   }
 }
 
+/**
+ * Bloque 3: dilemas contextuales. Una partida anterior puede traer un registro con ids que ya no existen, un objetivo de
+ * temporada de la regla vieja (4–6) o un dilema pendiente de 2 opciones. El registro se limpia, `dilemmaSeen` se
+ * reconstruye desde él, y un pendiente con un dilema retirado se descarta; uno vigente conserva su bandeja y, si su
+ * opción por defecto ya no existe, vuelve a la equilibrada. Resolver con un id inexistente cae siempre en la equilibrada.
+ */
+function migrateDilemmas(g: Game): void {
+  const s = g.soul;
+  const log = Array.isArray(s.dilemmaLog) ? s.dilemmaLog : [];
+  s.dilemmaLog = log.filter((l) => l && Number.isFinite(l.season) && Number.isFinite(l.week) && typeof l.id === 'string');
+  if (!s.dilemmaSeen || typeof s.dilemmaSeen !== 'object') s.dilemmaSeen = {};
+  for (const l of s.dilemmaLog) if ((s.dilemmaSeen[l.id] ?? -Infinity) < l.season) s.dilemmaSeen[l.id] = l.season;
+  s.dilemmaTarget = Number.isFinite(s.dilemmaTarget) ? Math.min(SOUL.dilemmas.hardCap, Math.max(0, Math.round(s.dilemmaTarget))) : 0;
+  g.decisions = g.decisions.filter((d) => d.kind !== 'dilemma' || DILEMMA_BY_ID[d.dilemmaId] !== undefined);
+  for (const d of g.decisions) {
+    if (d.kind !== 'dilemma') continue;
+    const def = DILEMMA_BY_ID[d.dilemmaId];
+    d.amounts ??= {};
+    if (def && !d.options.some((o) => o.id === d.defaultOption)) d.defaultOption = def.balanced;
+  }
+}
+
 export function migrateGame(raw: Game): Game {
   const g = raw as Game & { version: number };
   let missingRival = false;
@@ -252,6 +275,7 @@ export function migrateGame(raw: Game): Game {
     g.closing.awards ??= null;
     g.closing.retiredIdols ??= [];
   }
+  migrateDilemmas(g);
   migrateManagerMarket(g);
   g.version = 2;
   return g;

@@ -1,6 +1,7 @@
-import { addNews, contractTerms, getDecisionConsequences, resolveDecision, type Decision, type Game } from '../../engine';
+import { addNews, contractTerms, dilemmaCategoryOf, getDecisionConsequences, resolveDecision, type Decision, type Game } from '../../engine';
 import { Card, Pill, type Act, type Say } from '../kit';
 import { fmtExact, fmtExactWeekly } from '../match/money';
+import { weeksText, weeksTone } from './flow';
 
 /** Las reacciones humanas se muestran solo como señal cualitativa: sin deltas numéricos de confianza o moral. */
 export function qualitative(reaction: string): string {
@@ -46,7 +47,6 @@ function signed(n: number, fmt: (x: number) => string): string {
  * (getDecisionConsequences) y la reacción humana como etiqueta, antes de confirmar.
  */
 const CARD_TITLE: Partial<Record<Decision['kind'], string>> = {
-  dilemma: 'Dilema',
   classicBonus: 'Premio de clásico',
   poaching: 'Robo de DT',
   managerPick: 'Nuevo DT',
@@ -90,7 +90,7 @@ export function optionViews(game: Game, d: Decision): OptionView[] {
     // guardadas con textos viejos), así ninguna oferta queda mostrando solo el monto anual.
     const terms = d.kind === 'sponsor' ? d.offers[Number(o.id)] : d.kind === 'naming' && o.id === 'accept' ? d.offer : undefined;
     const text = terms ? contractTerms(terms) : money ? withoutMoneySentences(note) : note;
-    return { id: o.id, label: o.label, money, note: text, reaction: reaction && reaction !== text ? reaction : '' };
+    return { id: o.id, label: o.label, money, note: text, reaction: reaction && !text.includes(reaction) && !reaction.includes(text) ? reaction : '' };
   });
 }
 
@@ -105,24 +105,33 @@ export function resolveWith(act: Act, say: Say, decisionId: number, optionId: st
   );
 }
 
+/** Rótulo de contexto del encabezado de la tarjeta: el de la categoría en los dilemas, el del tipo en el resto. */
+export function cardLabel(d: Decision): string {
+  return d.kind === 'dilemma' ? dilemmaCategoryOf(d) : (CARD_TITLE[d.kind] ?? 'Decisión');
+}
+
 export function DecisionCard({ game, d, act, say }: { game: Game; d: Decision; act: Act; say: Say }) {
   const left = Math.max(0, d.expires - game.week);
+  const views = optionViews(game, d);
   const idolIds = new Set(d.kind === 'managerPick' ? d.candidates.filter((c) => c.kind === 'exIdolo').map((c) => c.id) : []);
   return (
-    <Card title={CARD_TITLE[d.kind] ?? 'Decisión'} right={<Pill tone={left === 0 ? 'bad' : left <= 2 ? 'warn' : 'neutral'}>{left === 0 ? 'vence esta semana' : `vence en ${left} sem.`}</Pill>}>
+    <Card title={cardLabel(d)} right={<Pill tone={weeksTone(left)}>{weeksText(left)}</Pill>}>
       <div className="font-display text-lg font-bold leading-tight">{d.title}</div>
       <p className="mb-2 mt-1 text-sm text-mute">{d.body}</p>
       <div className="space-y-2">
-        {optionViews(game, d).map((o) => (
-          <OptionButton key={o.id} o={o} idol={idolIds.has(o.id)} onClick={() => resolveWith(act, say, d.id, o.id)} />
+        {views.map((o) => (
+          <OptionButton key={o.id} o={o} idol={idolIds.has(o.id)} dense={views.length > 2} onClick={() => resolveWith(act, say, d.id, o.id)} />
         ))}
       </div>
     </Card>
   );
 }
 
-/** Botón grande (≥48 px) de una opción: rótulo, dinero exacto una sola vez y la señal cualitativa en una línea. */
-export function OptionButton({ o, idol, onClick, tone, label }: { o: OptionView; idol?: boolean; onClick: () => void; tone?: string; label?: string }) {
+/**
+ * Botón grande (≥48 px) de una opción: rótulo, dinero exacto una sola vez y la señal cualitativa en una línea.
+ * Con `dense` (tres opciones) la señal cualitativa se corta en un renglón para que todo entre sin scroll.
+ */
+export function OptionButton({ o, idol, onClick, tone, label, dense }: { o: OptionView; idol?: boolean; onClick: () => void; tone?: string; label?: string; dense?: boolean }) {
   const inline = o.money.length <= 16;
   return (
     <button
@@ -147,7 +156,7 @@ export function OptionButton({ o, idol, onClick, tone, label }: { o: OptionView;
           ))}
         </span>}
       {o.note && <span className="mt-0.5 line-clamp-2 block text-xs leading-snug text-mute">{o.note}</span>}
-      {o.reaction && <span className="mt-0.5 line-clamp-2 block text-xs leading-snug text-info">{o.reaction}</span>}
+      {o.reaction && <span className={`mt-0.5 block text-xs leading-snug text-info ${dense ? 'line-clamp-1' : 'line-clamp-2'}`}>{o.reaction}</span>}
     </button>
   );
 }

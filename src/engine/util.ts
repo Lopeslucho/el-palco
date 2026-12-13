@@ -99,3 +99,6 @@ export function positionOf(g: Game, id: string): number {
   const c = club(g, id);
   return standings(g, c.tier).findIndex((r) => r.id === id) + 1;
 }
+
+/** Puesto en la tabla como ordinal rioplatense: 1 → "1.º", 3 → "3.º". */
+export const fmtOrdinal = (n: number): string => `${n}.º`;

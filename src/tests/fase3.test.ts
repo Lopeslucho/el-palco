@@ -1,6 +1,6 @@
 /**
- * Fase 3 — Invariante 13 (capa de alma): catálogo de 36 dilemas con ritmo 4–6 por temporada y
- * enfriamiento de 5 temporadas, clásicos y matagigantes, ídolos (homenaje, premios, salidas),
+ * Fase 3 — Invariante 13 (capa de alma): catálogo de dilemas contextuales con ritmo 6–9 por temporada,
+ * 3 semanas entre dos y sin repetir dentro de la temporada (Bloque 3), clásicos y matagigantes, ídolos (homenaje, premios, salidas),
  * robo de DT y migración de partidas viejas. La regresión completa (solvencia IA, r OVR–tabla e
  * Invariante 10) vive en balance.test.ts y corre con todo esto activo.
  */
@@ -60,23 +60,22 @@ function careerAt(seed: number, tier: Tier, week = 10): Game {
 }
 
 describe('Invariante 13 (a) — catálogo de dilemas', () => {
-  it('36 dilemas serios: 10/10/10/6, títulos cortos, 2–3 opciones con £ exacto y 2–3 etiquetas', () => {
-    expect(DILEMMAS.length).toBe(36);
-    const bands = { 'N6–N5': 0, 'N4–N3': 0, 'N2–N1': 0, Transversal: 0 } as Record<string, number>;
-    for (const d of DILEMMAS) bands[d.band] = (bands[d.band] ?? 0) + 1;
-    expect(bands).toEqual({ 'N6–N5': 10, 'N4–N3': 10, 'N2–N1': 10, Transversal: 6 });
-    expect(new Set(DILEMMAS.map((d) => d.id)).size).toBe(36);
+  it('catálogo contextual: ids únicos, títulos cortos, 2–3 opciones con £ exacto y 2–3 etiquetas, ánimo y categoría', () => {
+    expect(DILEMMAS.length).toBeGreaterThanOrEqual(40);
+    expect(new Set(DILEMMAS.map((d) => d.id)).size).toBe(DILEMMAS.length);
     for (const d of DILEMMAS) {
       expect(d.title.split(/\s+/).length, d.id).toBeLessThanOrEqual(7);
       expect(d.options.length).toBeGreaterThanOrEqual(2);
       expect(d.options.length).toBeLessThanOrEqual(3);
+      expect(d.options.map((o) => o.id)).toEqual(['A', 'B', 'C'].slice(0, d.options.length));
       expect(d.options.some((o) => o.id === d.balanced)).toBe(true);
+      expect(['exito', 'crisis', 'neutral']).toContain(d.mood);
       for (const o of d.options) expect(o.tags.length, `${d.id}/${o.id}`).toBeGreaterThanOrEqual(2);
       for (const o of d.options) expect(o.tags.length, `${d.id}/${o.id}`).toBeLessThanOrEqual(3);
     }
   });
 
-  it('cada división tiene al menos 20 dilemas de relleno (el enfriamiento de 5 temporadas entra con 4 por año)', () => {
+  it('cada división tiene al menos 20 dilemas de relleno (alcanza para 9 por año sin repetir dentro de la temporada)', () => {
     for (const t of TIER_LIST) {
       const n = fillerPool(t).length;
       log(`(13a) ${TIERS[t].code}: ${n} dilemas de relleno`);
@@ -86,7 +85,7 @@ describe('Invariante 13 (a) — catálogo de dilemas', () => {
 });
 
 describe('Invariante 13 (b) — ritmo y enfriamiento en carrera', () => {
-  it('4–6 dilemas por temporada, separados 5+ semanas, sin repetir un id en 5 temporadas', () => {
+  it('6–9 dilemas por temporada (T1: 6–8 desde la Sem 6; tope 10), separados 3+ semanas, sin repetir un id dentro de la temporada', () => {
     for (const seed of [1, 2, 3]) {
       const g = newBotCareer({ seed });
       while (!g.gameOver && g.history.length < 8) botWeek(g, BOTS.competent);
@@ -95,16 +94,13 @@ describe('Invariante 13 (b) — ritmo y enfriamiento en carrera', () => {
       for (const s of seasons) {
         const log = g.soul.dilemmaLog.filter((l) => l.season === s);
         counts.push(log.length);
-        expect(log.length, `seed ${seed} T${s}`).toBeGreaterThanOrEqual(SOUL.dilemmas.perSeason[0]);
-        expect(log.length, `seed ${seed} T${s}`).toBeLessThanOrEqual(SOUL.dilemmas.perSeason[1]);
+        expect(log.length, `seed ${seed} T${s}`).toBeGreaterThanOrEqual(s === 1 ? SOUL.dilemmas.firstSeasonPerSeason[0] : SOUL.dilemmas.perSeason[0]);
+        expect(log.length, `seed ${seed} T${s}`).toBeLessThanOrEqual(SOUL.dilemmas.hardCap);
         for (let i = 1; i < log.length; i++) expect((log[i] as { week: number }).week - (log[i - 1] as { week: number }).week).toBeGreaterThanOrEqual(SOUL.dilemmas.gap);
+        expect(new Set(log.map((l) => l.id)).size, `seed ${seed} T${s} repetido`).toBe(log.length);
       }
       const last: Record<string, number> = {};
-      for (const l of g.soul.dilemmaLog) {
-        const prev = last[l.id];
-        if (prev !== undefined) expect(l.season - prev, `${l.id} repetido`).toBeGreaterThanOrEqual(SOUL.dilemmas.cooldown);
-        last[l.id] = l.season;
-      }
+      for (const l of g.soul.dilemmaLog) last[l.id] = l.season;
       for (const [id, s] of Object.entries(g.soul.dilemmaSeen)) expect(last[id]).toBe(s);
       log(`(13b) seed ${seed}: dilemas por temporada ${counts.join(', ')}`);
     }
