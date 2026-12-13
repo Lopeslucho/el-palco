@@ -27,7 +27,7 @@ Simulador móvil de presidencia de un club en el fútbol inglés. Moneda en libr
 
 ## Agentes (subagentes)
 
-- Todo agente que se lance para escribir o revisar código usa **Sonnet** (en la herramienta Agent: `model: "sonnet"`), salvo que el usuario pida otro modelo.
+- Todo agente que se lance para escribir o revisar código usa **Sonnet 5.5 con esfuerzo high** (en la herramienta Agent: `model: "sonnet"` y `effort: "high"`), salvo que el usuario pida otro modelo o nivel.
 
 ## Verificación obligatoria antes de cerrar cualquier tarea
 
