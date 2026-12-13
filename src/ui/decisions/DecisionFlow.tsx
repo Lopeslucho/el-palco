@@ -10,6 +10,7 @@ import {
   confirmPricing,
   getOccupancyScenarios,
   getPricingSimulation,
+  proposalHeadline,
   userClub,
   type Decision,
   type Game,
@@ -19,7 +20,7 @@ import { NextIcon, PrimaryAction } from '../shell/PrimaryAction';
 import { fmtExact, fmtPrice, num, pct } from '../finance/format';
 import { OccupancyScenarios, PriceTags, TaquillaScreen, mult } from '../finance/PricingSimulator';
 import { BudgetTierList, windowName } from '../market/WindowBudget';
-import { BID_TONE, BidSummary, Figure, KIND_LABEL, PROPOSAL_TONE, PlayerHead, ProposalSummary, proposalLabel } from '../market/MarketDecisions';
+import { BID_TONE, BidSummary, EXIT_TONE, ExitSuggestionSummary, Figure, PROPOSAL_TONE, PlayerHead, ProposalSummary, proposalLabel } from '../market/MarketDecisions';
 import { RenewalAsk, RenewalOptions } from '../squad/ContractPreview';
 import { OptionButton, optionViews, resolveWith } from './DecisionCard';
 import { flowItems, weeksText, type FlowItem } from './flow';
@@ -37,16 +38,37 @@ const norm = (x: string): string => x.toLocaleLowerCase('es').replace(/\s+/g, ' 
 
 /**
  * Tarjeta central del flujo: rótulo chico, título grande, contexto en tono bajo y el detalle. El aviso de urgencia
- * («vence esta semana») va dentro de su encabezado, a la derecha del rótulo.
+ * («vence esta semana») va dentro de su encabezado, a la derecha del rótulo. Con `lead`, el rótulo es una frase
+ * (p. ej. «El DT pide comprar a») que puede ocupar dos renglones a 320 px en vez de cortarse.
  */
-function Panel({ eyebrow, title, sub, badge, children }: { eyebrow?: string; title?: string; sub?: ReactNode; badge?: ReactNode; children?: ReactNode }) {
+function Panel({
+  eyebrow,
+  lead,
+  title,
+  sub,
+  badge,
+  children,
+}: {
+  eyebrow?: string;
+  lead?: string;
+  title?: string;
+  sub?: ReactNode;
+  badge?: ReactNode;
+  children?: ReactNode;
+}) {
   return (
     <section className="surface relative min-w-0 overflow-hidden rounded-2xl p-4">
       {/* Filete de luz arriba: la tarjeta del flujo se lee como el foco de la pantalla. */}
       <span aria-hidden className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
-      {(eyebrow || badge) && (
+      {(eyebrow || lead || badge) && (
         <div className="mb-2 flex min-h-[22px] min-w-0 items-center justify-between gap-2">
-          {eyebrow ? <p className="label min-w-0 truncate">{eyebrow}</p> : <span />}
+          {lead ? (
+            <p className="line-clamp-2 min-w-0 text-sm font-semibold leading-tight text-ink">{lead}</p>
+          ) : eyebrow ? (
+            <p className="label min-w-0 truncate">{eyebrow}</p>
+          ) : (
+            <span />
+          )}
           {badge && <div className="shrink-0">{badge}</div>}
         </div>
       )}
@@ -229,11 +251,24 @@ function renderItem(
   if (d.kind === 'proposal')
     return {
       body: (
-        <Panel eyebrow={KIND_LABEL[d.proposal.kind]} badge={badge}>
-          <ProposalSummary game={game} club={club} d={d} kindInHeader />
+        <Panel lead={proposalHeadline(d.proposal.kind)} badge={badge}>
+          <ProposalSummary game={game} club={club} d={d} />
         </Panel>
       ),
-      footer: views.map((o) => <OptionButton key={o.id} o={o} label={proposalLabel(d, o.id, o.label)} tone={PROPOSAL_TONE[o.id]} onClick={() => pick(o.id)} />),
+      // Cesión: el sueldo real ya figura en el desglose de la tarjeta; «Aprobar» no repite el mismo monto.
+      footer: views
+        .map((o) => (d.proposal.kind === 'loan' && o.id === 'approve' ? { ...o, money: '' } : o))
+        .map((o) => <OptionButton key={o.id} o={o} label={proposalLabel(d, o.id, o.label)} tone={PROPOSAL_TONE[o.id]} onClick={() => pick(o.id)} />),
+    };
+
+  if (d.kind === 'exitSuggestion')
+    return {
+      body: (
+        <Panel lead="El DT sugiere una salida" badge={badge}>
+          <ExitSuggestionSummary game={game} club={club} d={d} />
+        </Panel>
+      ),
+      footer: views.map((o) => <OptionButton key={o.id} o={o} tone={EXIT_TONE[o.id]} onClick={() => pick(o.id)} />),
     };
 
   if (d.kind === 'bid')

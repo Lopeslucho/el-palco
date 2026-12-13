@@ -25,6 +25,7 @@ const CATEGORY: Record<Decision['kind'], string> = {
   classicBonus: 'Clásico',
   poaching: 'DT',
   managerPick: 'Nuevo DT',
+  exitSuggestion: 'Salida sugerida',
 };
 
 export function flowItems(g: Game, kinds?: ReadonlySet<Decision['kind']>): FlowItem[] {

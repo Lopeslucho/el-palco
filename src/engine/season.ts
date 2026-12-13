@@ -95,6 +95,7 @@ import { wRef } from './valuation';
 import { getLoanOutStatus, loanBlockMessage } from './loans';
 import type { InitialManagerCandidate } from './initialManager';
 import { maybeDilemma, resolveDilemma } from './dilemmas';
+import { resolveExitSuggestion, suggestExit } from './pedidoDt';
 import {
   afterClassic,
   checkGiantKilling,
@@ -778,6 +779,8 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
       offerClassicBonus(g);
       maybeDilemma(g);
       maybePoaching(g);
+      // Pedido del DT: como máximo una sugerencia de salida por ventana, después de fijar el presupuesto.
+      if (inWindow(g.week) && !windowBudgetPending(g)) suggestExit(g);
     }
   }
   report.news.push(...g.news.slice(lastNews ? g.news.indexOf(lastNews) + 1 : 0).map((n) => n.text));
@@ -1249,6 +1252,8 @@ export function resolveDecision(g: Game, id: number, option: string): string {
       return resolvePoaching(g, d, option);
     case 'managerPick':
       return resolveManagerPick(g, d, option);
+    case 'exitSuggestion':
+      return resolveExitSuggestion(g, d, option);
   }
 }
 
@@ -1364,6 +1369,7 @@ export function loanOutPlayer(g: Game, playerId: number): ActionResult {
   p.loanTo = offer.destId;
   p.loanCover = offer.share;
   p.transferListed = false;
+  delete p.loanListed;
   u.loanedOut = [...loansOut(u), p];
   if (offer.starter) u.manager.confidence = clamp(u.manager.confidence - LOANS.starterConfidenceHit, 0, 100);
   if (offer.moraleDrop) p.morale = clamp(p.morale - LOANS.adultMoraleHit, 0, 100);

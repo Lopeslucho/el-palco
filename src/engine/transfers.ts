@@ -207,8 +207,8 @@ export function proposalOptions(g: Game, club: Club, prop: TransferProposal): De
       label: 'Contraofertar',
       consequence:
         prop.kind === 'transfer'
-          ? `Ofrecer ${fmtMoney(prop.fee * TRANSFERS.counterFee)} y ${fmtWeekly(prop.wage * TRANSFERS.counterWage)}. Pueden rechazarlo (ronda ${prop.round + 1} de ${TRANSFERS.maxCounterRounds}).`
-          : `Ofrecer ${fmtWeekly(prop.wage * TRANSFERS.counterWage)}. Puede rechazarlo (ronda ${prop.round + 1} de ${TRANSFERS.maxCounterRounds}).`,
+          ? `Ofrecer ${fmtMoney(prop.fee * TRANSFERS.counterFee)} y ${fmtWeekly(prop.wage * TRANSFERS.counterWage)}.`
+          : `Ofrecer ${fmtWeekly(prop.wage * TRANSFERS.counterWage)}.`,
     });
   opts.push({ id: 'veto', label: 'Vetar', consequence: `El DT pierde ${-MANAGER.vetoConfidence} de confianza.` });
   void g;
@@ -410,6 +410,7 @@ export function sellPlayer(seller: Club, player: Player, buyer: Club, amount: nu
   player.wage = Math.round(Math.max(player.wage, wRef(player.ovr)));
   player.paid = amount;
   player.wantsOut = false;
+  delete player.loanListed;
   player.morale = 65;
   player.underpaid = false;
   player.noRenew = false;

@@ -704,3 +704,27 @@ export const VISUAL_POLISH = {
     6: 'National North/South',
   } as Record<Tier, string>,
 } as const;
+
+/* ------------------------------------------------------------------ */
+/* Pedido del DT: sugerencia acotada de salidas                        */
+/* ------------------------------------------------------------------ */
+/**
+ * El DT puede sugerir una salida (lista de transferibles o disponible para cesión) solo con un motivo real del motor.
+ * Nunca vende ni cede: solo marca al jugador; la venta llega como oferta y la cesión se confirma en su ficha.
+ */
+export const EXIT_SUGGESTION = {
+  /** Sugerencias como máximo por ventana de mercado (no cuentan como pedidos de fichaje). */
+  perWindow: 1,
+  /** Plantel cerca del tope: jugadores + pedidos de fichaje pendientes desde este número (tope `PLAYERS.maxSquad`). */
+  fullSquadFrom: 24,
+  /** Juvenil con potencial sin minutos: edad máxima, margen mínimo POT − OVR y partidos jugados (fracción de los del club). */
+  youthMaxAge: 21,
+  youthPotGap: 5,
+  youthMaxAppsShare: 0.25,
+  /** Suplente caro: sueldo desde este múltiplo de W_ref(OVR). */
+  expensiveRatio: 1.3,
+  /** Arqueros propios que el DT nunca propone dejar ir (se queda con al menos estos). */
+  minKeepers: 2,
+  /** Confianza del DT si el presidente bloquea un descarte necesario (plantel lleno, 25/25 contando pedidos). */
+  keepConfidence: -2,
+} as const;
