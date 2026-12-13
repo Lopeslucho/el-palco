@@ -1,5 +1,5 @@
 import { chance, int, normal, pick, range, weighted, type RngState } from './rng';
-import { MANAGER, MANAGER_MARKET, MATCH, PLAYERS, TIERS, VISUAL_POLISH, tierMid, type Tier } from './tiers.config';
+import { INJURIES, MANAGER, MANAGER_MARKET, MATCH, PLAYERS, TIERS, VISUAL_POLISH, tierMid, type Tier } from './tiers.config';
 import type { Club, Game, Manager, Personality, Player, Pos, Style } from './types';
 import { reserveOvr, wRef } from './valuation';
 
@@ -158,6 +158,45 @@ export function effectiveOvr(p: Player): number {
   return p.ovr + (p.adaptLeft > 0 ? p.adaptDelta : 0);
 }
 
+/**
+ * Arquero juvenil de emergencia: cubre el arco si no queda ningún arquero sano, para que ningún partido ni
+ * simulación se trabe. No entra al plantel (id negativo, sin sueldo) y juega con el OVR mínimo de la división
+ * menos `INJURIES.emergencyKeeperGap`.
+ */
+export function emergencyKeeper(club: Club): Player {
+  const ovr = Math.max(1, TIERS[club.tier].ovrMin - INJURIES.emergencyKeeperGap);
+  return {
+    id: -1,
+    name: 'Juvenil de emergencia',
+    pos: 'POR',
+    age: 17,
+    ovr,
+    pot: ovr,
+    wage: 0,
+    years: 0,
+    bonuses: false,
+    clause: null,
+    relegationCut: false,
+    morale: MATCH.moral.center,
+    personality: 'Profesional',
+    injury: 0,
+    adaptDelta: 0,
+    adaptLeft: 0,
+    underpaid: false,
+    noRenew: false,
+    wantsOut: false,
+    paid: 0,
+    loanFrom: null,
+    loanShare: 1,
+    youth: true,
+    apps: 0,
+    goals: 0,
+    careerApps: 0,
+    careerGoals: 0,
+    seasonsAtClub: 0,
+  };
+}
+
 export function bestXI(club: Club): XISlot[] {
   const avail = club.squad.filter((p) => p.injury <= 0);
   const used = new Set<number>();
@@ -170,6 +209,9 @@ export function bestXI(club: Club): XISlot[] {
       if (c) {
         used.add(c.id);
         out.push({ player: c, pos, eff: effectiveOvr(c) });
+      } else if (pos === 'POR') {
+        const e = emergencyKeeper(club);
+        out.push({ player: e, pos, eff: e.ovr });
       } else out.push({ player: null, pos, eff: 0 });
     }
   }
@@ -183,6 +225,18 @@ export function bestXI(club: Club): XISlot[] {
     } else slot.eff = MATCH.missingPlayer;
   }
   return out;
+}
+
+/**
+ * XI de planificación: el mejor once contando como disponibles a los lesionados que vuelven pronto
+ * (`INJURIES.planningHorizon`). Lo usan el DT y la IA para fichar, vender y pagar: una baja corta no es un hueco
+ * del plantel. Los partidos usan `bestXI` (solo sanos).
+ */
+export function plannedXI(club: Club): XISlot[] {
+  const squad = club.squad.map((p) => (p.injury > 0 && p.injury <= INJURIES.planningHorizon ? { ...p, injury: 0 } : p));
+  const byId = new Map(club.squad.map((p) => [p.id, p]));
+  // Devuelve los jugadores reales (no las copias) para que los ids y referencias sigan siendo los del plantel.
+  return bestXI({ ...club, squad }).map((x) => ({ ...x, player: x.player ? (byId.get(x.player.id) ?? x.player) : null }));
 }
 
 export function xiOvr(xi: XISlot[]): number {

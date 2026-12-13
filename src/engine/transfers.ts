@@ -2,7 +2,7 @@ import { chance, int, pick, range, shuffle } from './rng';
 import { CALENDAR, ECONOMY, MANAGER, PLAYERS, TIERS, TRANSFERS, WINDOW_BUDGET, tierMid, type BudgetTier, type Tier } from './tiers.config';
 import type { Bid, Club, Decision, DecisionOption, Directive, Game, Player, Pos, TransferProposal, WindowBudget } from './types';
 import { approvalBand, clubDebtCap, credit, debit } from './economy';
-import { bestXI, makePlayer, neededPosition, weeklyWages } from './players';
+import { plannedXI, makePlayer, neededPosition, weeklyWages } from './players';
 import { playerValue, roundMoney, wRef } from './valuation';
 import { addDecision, addNews, club as getClub, fmtExact, fmtExactWeekly } from './util';
 import { noteTransferRecord, resetCareer } from './timeline';
@@ -51,7 +51,7 @@ export interface WeakSlot {
  * El DT reparte sus pedidos de la ventana entre puestos distintos.
  */
 export function weakSlots(club: Club): WeakSlot[] {
-  const xi = bestXI(club);
+  const xi = plannedXI(club);
   const slots: WeakSlot[] = [...xi].sort((a, b) => a.eff - b.eff).map((x) => ({ pos: x.pos, ovr: x.eff }));
   const need = neededPosition(club);
   const minimum: Record<Pos, number> = { POR: 2, DEF: 6, MED: 6, DEL: 4 };
@@ -92,7 +92,7 @@ function freeAgentProposal(g: Game, club: Club, pos: Pos, weakest: number): Tran
   const paid = TIERS[club.tier].paidTransfers;
   const [amin, amax] = paid ? [27, 33] : ageWindow(searchProfile(club));
   const perPlayer = Math.min(wageRoom(club), club.wageBudget * TRANSFERS.maxWageShare);
-  const xiAvg = bestXI(club).reduce((s2, x) => s2 + x.eff, 0) / 11;
+  const xiAvg = plannedXI(club).reduce((s2, x) => s2 + x.eff, 0) / 11;
   // El scouting (S) mejora el techo de lo que encuentra el DT.
   // La red de scouting conoce el nivel de la división: un recién ascendido apunta al nivel medio de su nueva liga.
   const reach = Math.max(xiAvg + TRANSFERS.freeAgentReach, tierMid(club.tier) + TRANSFERS.freeAgentTierReach);
@@ -140,7 +140,7 @@ function marketSearch(g: Game, club: Club, pos: Pos, weakest: number, kind: 'tra
   let best: { prop: TransferProposal; s: number } | null = null;
   for (const id of pool) {
     const seller = getClub(g, id);
-    const xiIds = kind === 'loan' ? new Set(bestXI(seller).map((x) => x.player?.id)) : new Set<number | undefined>();
+    const xiIds = kind === 'loan' ? new Set(plannedXI(seller).map((x) => x.player?.id)) : new Set<number | undefined>();
     for (const p of seller.squad) {
       if (p.pos !== pos || p.loanFrom || p.injury > 0 || taken.has(p.id)) continue;
       if (p.age < amin || p.age > amax || p.ovr < minOvr) continue;
@@ -252,7 +252,7 @@ export function generateProposals(g: Game, club: Club): number {
   const [a, b] = TRANSFERS.proposalsPerWindow;
   // Más pedidos cuantos más titulares estén por debajo del piso de la división.
   const floor = TIERS[club.tier].ovrMin + 1;
-  const weak = bestXI(club).filter((x) => x.eff < floor).length;
+  const weak = plannedXI(club).filter((x) => x.eff < floor).length;
   // El DT respeta el tope de plantel: cada pedido pendiente ocupa un lugar.
   const pending = g.decisions.filter((d) => d.kind === 'proposal').length;
   const slots = PLAYERS.maxSquad - club.squad.length - pending;

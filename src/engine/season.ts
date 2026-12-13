@@ -35,6 +35,8 @@ import {
   type WeekReport,
   type WorkKind,
   type ClosingState,
+  type PitchCare,
+  type VenueKind,
 } from './types';
 import {
   clampDiscount,
@@ -57,6 +59,11 @@ import {
   tvMerit,
   weeklyRecurring,
   worksQuote,
+  pitchCareOf,
+  pitchRecover,
+  pitchWear,
+  reseedQuote,
+  venueOf,
 } from './economy';
 import { aftermath, simulateMatch } from './match';
 import {
@@ -491,8 +498,9 @@ function playLeague(g: Game, report: WeekReport): void {
       result.attendance = inc.attendance;
       recordTable(g, t, h, a, result.hg, result.ag);
       const before = home.isUser || away.isUser ? injurySnapshot(homeXI, awayXI) : null;
-      const homeScorers = aftermath(g, home, homeXI, result.hg, result.ag, 'Liga');
-      const awayScorers = aftermath(g, away, awayXI, result.ag, result.hg, 'Liga');
+      const homeScorers = aftermath(g, home, homeXI, result.hg, result.ag, 'Liga', home);
+      const awayScorers = aftermath(g, away, awayXI, result.ag, result.hg, 'Liga', home);
+      pitchWear(home);
       if (before) result.events = finishUserMatch(g, result, timelineSide(home, homeXI, homeScorers, before), timelineSide(away, awayXI, awayScorers, before));
       leagueEffects(g, home, result.hg, result.ag, true, a);
       leagueEffects(g, away, result.ag, result.hg, false, h);
@@ -518,8 +526,10 @@ function knockout(g: Game, h: Club, a: Club, comp: 'Copa' | 'Playoff', round: st
     result.attendance = inc.attendance;
   }
   const before = h.isUser || a.isUser ? injurySnapshot(homeXI, awayXI) : null;
-  const homeScorers = aftermath(g, h, homeXI, result.hg, result.ag, comp);
-  const awayScorers = aftermath(g, a, awayXI, result.ag, result.hg, comp);
+  const venue = neutral ? null : h;
+  const homeScorers = aftermath(g, h, homeXI, result.hg, result.ag, comp, venue);
+  const awayScorers = aftermath(g, a, awayXI, result.ag, result.hg, comp, venue);
+  if (venue) pitchWear(venue);
   if (before) result.events = finishUserMatch(g, result, timelineSide(h, homeXI, homeScorers, before), timelineSide(a, awayXI, awayScorers, before));
   if (h.isUser || a.isUser) {
     const pens = result.pens ? ` (penales ${result.pens.home}–${result.pens.away})` : '';
@@ -644,7 +654,10 @@ function progressWorks(g: Game, c: Club): void {
   for (const w of done) {
     if (w.kind === 'capacity') c.stadium.capacity += w.amount;
     else if (w.kind === 'comfort') c.stadium.comfort = Math.min(1, c.stadium.comfort + w.amount);
-    else c.stadium.academy += 1;
+    else if (w.kind === 'catering' || w.kind === 'shop') {
+      const v = venueOf(c, w.kind);
+      c.stadium[w.kind] = { level: v.level + 1, opex: v.opex + (w.opex ?? 0) };
+    } else c.stadium.academy += 1;
     const gain = Math.min(APPROVAL.worksGain, APPROVAL.worksCapPerSeason - c.worksApproval);
     if (gain > 0) {
       c.approval = clamp(c.approval + gain, 0, 100);
@@ -654,7 +667,13 @@ function progressWorks(g: Game, c: Club): void {
   }
 }
 
-const WORK_NAMES: Record<WorkKind, string> = { capacity: 'ampliación de tribunas', comfort: 'comodidad y palcos', academy: 'cantera' };
+const WORK_NAMES: Record<WorkKind, string> = {
+  capacity: 'ampliación de tribunas',
+  comfort: 'comodidad y palcos',
+  academy: 'cantera',
+  catering: 'gastronomía',
+  shop: 'tienda',
+};
 
 function checkAdministration(g: Game, c: Club, inRecess: boolean): void {
   const cap = clubDebtCap(c);
@@ -777,6 +796,7 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
   for (const c of Object.values(g.clubs)) {
     if (w >= CALENDAR.leagueStart && w <= CALENDAR.leagueEnd) c.approval += APPROVAL.weeklyReversion * (APPROVAL.neutral - c.approval);
     weeklyRecurring(c, w);
+    pitchRecover(c);
     progressWorks(g, c);
     weeklyPlayers(g, c);
     if (c.manager.confidence < MANAGER.resignBelow) replaceManager(g, c, 'renunció: no tenía más confianza', true);
@@ -922,6 +942,9 @@ function beginClosing(g: Game, auto: boolean): void {
     if (c.sponsor?.kind === 'objective' && c.sponsor.target !== null && m.position <= c.sponsor.target) credit(c, 'sponsor', c.sponsor.bonus);
     const netBefore = ledgerIncome(c.ledger) - ledgerExpense(c.ledger);
     weeklyRecurring(c, CALENDAR.playoffFinal + 1, CALENDAR.recessWeeks);
+    // Receso: el césped se recupera y los lesionados siguen curándose esas 8 semanas.
+    pitchRecover(c, CALENDAR.recessWeeks);
+    for (const p of c.squad) p.injury = Math.max(0, p.injury - CALENDAR.recessWeeks);
     if (c.isUser) {
       tvMeritUser = merit;
       recessUser = ledgerIncome(c.ledger) - ledgerExpense(c.ledger) - netBefore;
@@ -1370,9 +1393,39 @@ export function startWorks(g: Game, kind: WorkKind): ActionResult {
   if (!q.available) return { ok: false, message: 'No se puede mejorar más.' };
   if (u.balance - q.cost < -clubDebtCap(u) * ECONOMY.spendFloorShare) return { ok: false, message: 'No alcanza la caja para esa obra.' };
   debit(u, 'works', q.cost);
-  u.stadium.works.push({ kind, weeksLeft: q.weeks, cost: q.cost, amount: q.amount });
+  u.stadium.works.push({ kind, weeksLeft: q.weeks, cost: q.cost, amount: q.amount, ...(q.opex !== undefined ? { opex: q.opex } : {}) });
   return { ok: true, message: `Obra iniciada: ${WORK_NAMES[kind]} (${q.weeks} semanas).` };
 }
+
+/** Cuidado del césped: cambia el costo semanal de mantenimiento y la recuperación semanal del campo. */
+export function setPitchCare(g: Game, care: PitchCare): ActionResult {
+  const u = userClub(g);
+  if (pitchCareOf(u) === care) return { ok: false, message: 'Ya es el cuidado actual.' };
+  u.stadium.pitchCare = care;
+  return { ok: true, message: `Cuidado del césped: ${PITCH_CARE_NAMES[care]}.` };
+}
+
+/** Resiembra: pago único que levanta el estado del campo. */
+export function reseedPitch(g: Game): ActionResult {
+  const u = userClub(g);
+  const q = reseedQuote(u);
+  if (!q.available) return { ok: false, message: 'El césped ya está en muy buen estado.' };
+  if (u.balance - q.cost < -clubDebtCap(u) * ECONOMY.spendFloorShare) return { ok: false, message: 'No alcanza la caja para resembrar.' };
+  debit(u, 'works', q.cost);
+  u.stadium.pitch = q.after;
+  return { ok: true, message: 'Césped resembrado.' };
+}
+
+/** Cierra la gastronomía o la tienda: vuelve al nivel base y deja de pagar su gasto semanal. Sin reintegro. */
+export function closeVenue(g: Game, kind: VenueKind): ActionResult {
+  const u = userClub(g);
+  if (venueOf(u, kind).level <= 0) return { ok: false, message: 'No hay nada que cerrar.' };
+  if (u.stadium.works.some((w) => w.kind === kind)) return { ok: false, message: 'Hay una obra en curso.' };
+  u.stadium[kind] = { level: 0, opex: 0 };
+  return { ok: true, message: `Cerraste la ${WORK_NAMES[kind]}: vuelve al nivel base.` };
+}
+
+export const PITCH_CARE_NAMES: Record<PitchCare, string> = { reducido: 'reducido', estandar: 'estándar', intensivo: 'intensivo' };
 
 export function takeLoan(g: Game, amount: number): ActionResult {
   const u = userClub(g);

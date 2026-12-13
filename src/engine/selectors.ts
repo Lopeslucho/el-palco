@@ -18,7 +18,7 @@ import {
   seasonTicketHolders,
   ticketPrice,
 } from './economy';
-import { bestXI } from './players';
+import { plannedXI } from './players';
 import { demandedWage, valueOf, windowBudgetPending } from './transfers';
 import { roundMoney, wRef } from './valuation';
 import { getFfpStatus } from './ffp';
@@ -301,7 +301,7 @@ export function getContractNegotiationPreview(g: Game, playerId: number): Contra
   const ask = demandedWage(p, u);
   const [ymin, ymax] = TIERS[u.tier].contractYears;
   const clause = TIERS[u.tier].paidTransfers ? roundMoney(valueOf(p, u) * PLAYERS.clauseFactor) : null;
-  const starter = bestXI(u).some((x) => x.player?.id === p.id);
+  const starter = plannedXI(u).some((x) => x.player?.id === p.id);
   const [r0, r1] = PLAYERS.noBonusesRaise;
   const defs: { id: ContractOptionPreview['id']; label: string; wage: number; bonuses: boolean; cut: boolean }[] = [
     { id: 'renew', label: 'Renovar', wage: ask, bonuses: true, cut: false },
@@ -387,7 +387,7 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
         if (o.id === 'accept') {
           c.cash = d.bid.amount;
           c.weeklyWages = -(p?.wage ?? 0);
-          const starter = p ? bestXI(u).some((x) => x.player?.id === p.id) : false;
+          const starter = p ? plannedXI(u).some((x) => x.player?.id === p.id) : false;
           c.reaction = p?.wantsOut ? 'El jugador se va contento.' : starter ? 'Se va un titular: al DT no le gusta.' : 'Sin drama.';
           const idol = p && !p.transferListed ? getIdolExitWarning(g, p.id) : null;
           if (idol) c.reaction = idol;

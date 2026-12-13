@@ -800,3 +800,80 @@ export const MANAGER_MARKET = {
   /** Capacitación diferida: se paga al empezar y termina en 1–2 semanas (si el DT se va antes, se pierde). */
   course: { weeks: [1, 2] as const },
 } as const;
+
+/* ------------------------------------------------------------------ */
+/* Bloque 2: lesiones, césped, gastronomía y tienda                    */
+/* ------------------------------------------------------------------ */
+/**
+ * Lesiones (simétricas para toda la liga): por titular y partido,
+ * `base × edad × (1 + fatigueK·fatiga del club) × (1 + pitchK·(pitchRef − césped)) × (1 − trainingK·(C − 50)/49)`.
+ * Con césped y DT estándar, ~4–7 lesiones por plantel en una temporada. Las semanas son de baja real (partidos que
+ * se pierde): leves 1–3 (75 %), medias 4–6 (19 %) y graves 8–16 (6 %).
+ */
+export const INJURIES = {
+  base: 0.0115,
+  /** [edad máxima del tramo, factor]: 31+ sube el riesgo. */
+  age: [
+    [23, 0.85],
+    [30, 1],
+    [33, 1.4],
+    [99, 1.75],
+  ] as ReadonlyArray<readonly [number, number]>,
+  /** Carga de partidos: fatiga del club (0–2,5 por copa y copa continental). */
+  fatigueK: 0.2,
+  /** Césped del estadio donde se juega (cancha neutral: factor 1). */
+  pitchRef: 0.6,
+  pitchK: 0.75,
+  /** Entrenamiento: coaching del DT (C 99 → −20 %, C 1 → +20 %). */
+  trainingK: 0.2,
+  weeks: [
+    [1, 30],
+    [2, 25],
+    [3, 20],
+    [4, 8],
+    [5, 6],
+    [6, 5],
+    [8, 3],
+    [10, 1.5],
+    [12, 1],
+    [16, 0.5],
+  ] as ReadonlyArray<readonly [number, number]>,
+  /** Arquero juvenil de emergencia (sin arqueros sanos): OVR mínimo de la división menos esto. */
+  emergencyKeeperGap: 6,
+  /** El DT y la IA planifican el plantel con los lesionados que vuelven en 6 semanas o menos (contador <= 7). */
+  planningHorizon: 7,
+} as const;
+
+/**
+ * Césped (0–1, todos los clubes): se gasta en cada partido de local y se recupera cada semana según el cuidado.
+ * El cuidado estándar ya está dentro de infraestructura y staff (la IA siempre lo usa): con él, la cancha arranca en
+ * 0,60, baja a ~0,50 al final de la liga y vuelve en el receso. Reducido ahorra y la cancha se hunde; intensivo cuesta
+ * y la mejora. Costo del cuidado: fracción de la infraestructura estándar semanal de la división.
+ */
+export const PITCH = {
+  start: 0.6,
+  min: 0.1,
+  max: 1,
+  wearPerHomeMatch: 0.03,
+  care: {
+    reducido: { recovery: 0.004, cost: -0.05 },
+    estandar: { recovery: 0.0115, cost: 0 },
+    intensivo: { recovery: 0.022, cost: 0.08 },
+  },
+  /** Resiembra: costo sobre el ingreso anual de la división; suma `gain` hasta `cap`. */
+  reseed: { cost: 0.012, gain: 0.35, cap: 0.9 },
+} as const;
+
+/**
+ * Gastronomía y tienda (solo el usuario; la IA no construye: su economía queda exacta). El nivel 0 es la economía
+ * actual: el consumo por asistente (gastronomía y palcos) y las camisetas. Cada nivel (hasta 3) suma `uplift` sobre
+ * ese ingreso base del club, con una inversión y un OpEx semanal fijo anclados a la división en que se construye:
+ * - Gastronomía: base de la división = asistencia media × consumo base × 19 partidos de local.
+ * - Tienda: base de la división = 10 % del bloque no-taquilla (camisetas estándar).
+ * OpEx = `opexFixed` + `opexShare` × base / 52 (se fija al construir: si el club desciende, lo sigue pagando).
+ * En N6 dan pérdida; la tienda recién rinde de N4 para arriba (payback de 2,5–4 temporadas).
+ */
+export const VENUES = {
+  catering: { levels: 3, uplift: 0.12, opexFixed: 100, opexShare: 0.05, investShare: 0.14, weeks: 6 },
+  shop: { levels: 3, uplift: 0.4, opexFixed: 80, opexShare: 0.13, investShare: 0.75, weeks: 10 },
+} as const;
