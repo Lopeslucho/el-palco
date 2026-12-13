@@ -131,7 +131,7 @@ export function ProposalSummary({ game, club, d }: { game: Game; club: Club; d: 
       <div className="mt-2 grid grid-cols-3 gap-1.5">
         {getProposalCostBreakdown(pr).map((f) => (
           <div key={f.label} className={`min-w-0 ${f.wide ? 'col-span-2' : ''}`}>
-            <Figure label={f.label} value={f.weekly ? fmtExactWeekly(f.amount) : f.amount === 0 ? fmtExact(0) : fmtMoney(f.amount)} sub={f.sub || undefined} />
+            <Figure label={f.label} value={f.weekly ? fmtExactWeekly(f.amount) : fmtExact(f.amount)} sub={f.sub || undefined} />
           </div>
         ))}
         <Figure
