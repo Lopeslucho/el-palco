@@ -14,15 +14,31 @@ export function windowName(week: number): string {
   return `Ventana de ${i === 0 ? 'verano' : 'invierno'} · Sem ${a}–${b}`;
 }
 
-/** Los 4 escalones como botones grandes (≥56 px). Al elegir, el DT pide sus refuerzos en el momento. */
+const BAR_H = ['h-1.5', 'h-2.5', 'h-3.5', 'h-[18px]'] as const;
+
+/** Escalera de 4 barras: cuántos escalones sube este presupuesto (Austeridad 1 … Alto 4). */
+function Steps({ level, on }: { level: number; on: boolean }) {
+  return (
+    <span aria-hidden className="flex h-[18px] w-[22px] shrink-0 items-end gap-[2px]">
+      {BAR_H.map((h, i) => (
+        <span key={h} className={`w-1 rounded-sm ${h} ${i < level ? (on ? 'bg-ink' : 'bg-dim') : 'bg-line'}`} />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * Los 4 escalones como botones grandes (≥56 px), de menor a mayor, con una escalera que marca el nivel. El estándar
+ * lleva su insignia; los que no se pueden elegir muestran el motivo. Al elegir, el DT pide sus refuerzos en el momento.
+ */
 export function BudgetTierList({ game, act, say, onPicked }: { game: Game; act: Act; say: Say; onPicked: (tier: BudgetTier) => void }) {
   const club = userClub(game);
   const paid = TIERS[club.tier].paidTransfers;
   const opts = getWindowBudgetOptions(game);
   let lastCap = -1;
   return (
-    <div className="space-y-1.5" role="radiogroup" aria-label="Presupuesto de la ventana">
-      {opts.map((o) => {
+    <div className="stagger space-y-1.5" role="radiogroup" aria-label="Presupuesto de la ventana">
+      {opts.map((o, i) => {
         const [lo, hi] = o.proposals;
         // La masa salarial se muestra solo cuando cambia respecto del escalón anterior (sin montos repetidos).
         const cap = o.wageCap !== lastCap ? `masa hasta ${fmtExactWeekly(o.wageCap)}` : 'misma masa';
@@ -30,38 +46,40 @@ export function BudgetTierList({ game, act, say, onPicked }: { game: Game; act: 
         // Sin traspasos pagos (N6–N5) el techo es £0 en todos: lo que cambia es la cantidad de pedidos y la masa salarial.
         const detail = paid ? `${lo}–${hi} pedidos · ${cap}` : `${o.tier === 'Austeridad' ? 'Solo un puesto flojo, sin costo' : 'Libres y cesiones'} · ${cap}`;
         return (
-          <button
-            key={o.tier}
-            type="button"
-            role="radio"
-            aria-checked={false}
-            disabled={!o.available}
-            onClick={() => {
-              say(act((g) => setWindowBudget(g, o.tier).message));
-              onPicked(o.tier);
-            }}
-            className={`flex min-h-[56px] w-full min-w-0 items-center gap-2 rounded-lg border px-3 text-left disabled:opacity-50 ${
-              o.standard ? 'border-ok bg-ok/10' : 'border-line bg-card'
-            }`}
-          >
-            <span className="min-w-0 flex-1">
-              <span className="flex min-w-0 items-center gap-1.5">
-                <span className="truncate text-sm font-bold text-ink">{o.tier}</span>
-                {o.standard && <Pill tone="good">Estándar</Pill>}
-              </span>
-              <span className={`block text-xs leading-snug tabular-nums ${o.available ? 'text-mute' : 'text-warn'}`}>{o.available ? detail : o.reason}</span>
-            </span>
-            {paid ? (
-              <span className="shrink-0 font-display text-base font-bold tabular-nums text-ink">{fmtExact(o.amount)}</span>
-            ) : (
-              <span className="shrink-0 text-right leading-tight">
-                <span className="block font-display text-base font-bold tabular-nums text-ink">
-                  {lo}–{hi}
+          <div key={o.tier}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={false}
+              disabled={!o.available}
+              onClick={() => {
+                say(act((g) => setWindowBudget(g, o.tier).message));
+                onPicked(o.tier);
+              }}
+              className={`surface flex min-h-[56px] w-full min-w-0 items-center gap-3 rounded-xl px-3 py-2 text-left active:border-accent/50 active:bg-raised disabled:opacity-55 ${
+                o.standard ? 'border-info/45 bg-info/[0.06]' : ''
+              }`}
+            >
+              <Steps level={i + 1} on={o.available} />
+              <span className="min-w-0 flex-1">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className={`truncate font-display text-[17px] font-bold uppercase leading-tight tracking-wide ${o.available ? 'text-ink' : 'text-mute'}`}>{o.tier}</span>
+                  {o.standard && <Pill tone="info">Estándar</Pill>}
                 </span>
-                <span className="block text-[11px] text-mute">pedidos</span>
+                <span className={`block text-xs leading-snug tabular-nums ${o.available ? 'text-mute' : 'font-semibold text-warn'}`}>{o.available ? detail : o.reason}</span>
               </span>
-            )}
-          </button>
+              {paid ? (
+                <span className={`shrink-0 font-display text-lg font-bold leading-none tabular-nums ${o.available ? 'text-ink' : 'text-mute'}`}>{fmtExact(o.amount)}</span>
+              ) : (
+                <span className="shrink-0 text-right leading-none">
+                  <span className={`block font-display text-lg font-bold tabular-nums ${o.available ? 'text-ink' : 'text-mute'}`}>
+                    {lo}–{hi}
+                  </span>
+                  <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.08em] text-mute">pedidos</span>
+                </span>
+              )}
+            </button>
+          </div>
         );
       })}
     </div>

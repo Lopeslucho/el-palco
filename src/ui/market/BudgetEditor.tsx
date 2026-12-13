@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { TRANSFERS, fmtMoney, userClub, setBudgets, wageRoom, weeklyWages, type Club } from '../../engine';
 import { Btn, Card, Stat, type Act, type Say } from '../kit';
 import { Change } from '../squad/PlayerActions';
+import { Meter } from '../finance/Bars';
+import { pct } from '../finance/format';
 
 /** Paso del selector: una décima de la potencia de 10 del valor (ej. £250 mil → £10 mil). */
 function stepFor(v: number): number {
@@ -58,6 +60,7 @@ export function BudgetEditor({ club, act, say }: { club: Club; act: Act; say: Sa
   const changed = wage !== club.wageBudget;
   const roomNow = wageRoom(club);
   const roomNext = wageRoom({ ...club, wageBudget: wage });
+  const used = wages / Math.max(1, wage);
 
   if (confirm && changed) {
     return (
@@ -91,9 +94,17 @@ export function BudgetEditor({ club, act, say }: { club: Club; act: Act; say: Sa
 
   return (
     <Card title="Tope de sueldos">
-      <div className="mb-3 grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         <Stat label="Masa salarial" value={`${fmtMoney(wages)}/sem`} />
         <Stat label="Margen" value={`${fmtMoney(roomNow)}/sem`} tone={roomNow < 0 ? 'bad' : undefined} />
+      </div>
+      {/* Cuánto del tope (el que se está editando) ya ocupa la masa salarial: se mueve al tocar − / +. */}
+      <div className="mb-3 mt-2.5" aria-label={`La masa salarial usa el ${pct(used)} del tope`}>
+        <Meter ratio={used} tone={used > 1 ? 'bad' : used >= 0.92 ? 'warn' : 'info'} />
+        <div className="mt-1 flex items-baseline justify-between gap-2 text-[11px] text-mute">
+          <span className="truncate">Masa salarial sobre el tope</span>
+          <b className={`shrink-0 tabular-nums ${used > 1 ? 'text-bad' : 'text-ink'}`}>{pct(used)}</b>
+        </div>
       </div>
       <BudgetField label="Tope de sueldos" value={wage} unit="/sem" onChange={setWage} />
       <p className="mt-2 text-xs leading-snug text-mute">El techo de traspasos y primas lo fija el presupuesto de la ventana, al abrir cada ventana.</p>

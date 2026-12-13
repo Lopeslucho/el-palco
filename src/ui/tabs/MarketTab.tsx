@@ -52,8 +52,8 @@ export function MarketTab({ game, act, say, goTo }: TabProps) {
           <div>
             <JumpTile
               title="Pedidos del DT"
-              value={pending ? 'Elegí presupuesto' : proposals > 0 ? plural(proposals, 'pedido', 'pedidos') : 'Sin pedidos'}
-              sub={pending ? 'Abre la ventana' : proposals > 0 ? 'Aprobar o vetar' : wb ? `Presupuesto ${wb.tier}` : 'Llegan en ventana'}
+              value={pending ? 'Presupuesto' : proposals > 0 ? plural(proposals, 'pedido', 'pedidos') : 'Sin pedidos'}
+              sub={pending ? 'Por elegir' : proposals > 0 ? 'Aprobar o vetar' : wb ? `Presupuesto ${wb.tier}` : 'Llegan en ventana'}
               tone={pending || proposals > 0 ? 'warn' : undefined}
               badge={proposals + (pending ? 1 : 0)}
               onClick={() => setSub(pending || proposals > 0 ? 'proposals' : 'noProposals')}

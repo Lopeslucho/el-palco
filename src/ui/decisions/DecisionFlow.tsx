@@ -3,7 +3,7 @@
  * central con el contexto y el dinero exacto una sola vez, y 2–5 botones grandes fijos abajo. Al elegir salta
  * directo al siguiente (sin popups de OK); tras el último vuelve a donde se abrió.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { isValidElement, useEffect, useState, type ReactNode } from 'react';
 import {
   TIERS,
   addNews,
@@ -19,29 +19,33 @@ import { NextIcon, PrimaryAction } from '../shell/PrimaryAction';
 import { fmtExact, fmtPrice, num, pct } from '../finance/format';
 import { OccupancyScenarios, PriceTags, TaquillaScreen, mult } from '../finance/PricingSimulator';
 import { BudgetTierList, windowName } from '../market/WindowBudget';
-import { BID_TONE, BidSummary, Figure, PROPOSAL_TONE, PlayerHead, ProposalSummary, proposalLabel } from '../market/MarketDecisions';
-import { POS_LABEL } from '../squad/helpers';
+import { BID_TONE, BidSummary, Figure, KIND_LABEL, PROPOSAL_TONE, PlayerHead, ProposalSummary, proposalLabel } from '../market/MarketDecisions';
 import { RenewalAsk, RenewalOptions } from '../squad/ContractPreview';
 import { OptionButton, optionViews, resolveWith } from './DecisionCard';
 import { flowItems, weeksText, type FlowItem } from './flow';
 
+/** Rótulo del encabezado de la tarjeta: contexto que el título no dice (nunca lo repite). */
 const TITLE: Partial<Record<Decision['kind'], string>> = {
-  sponsor: 'Sponsor principal',
-  naming: 'Naming del estadio',
+  sponsor: 'Camiseta',
+  naming: 'Contrato multianual',
   classicBonus: 'Premio de clásico',
   poaching: 'Te quieren robar al DT',
-  managerPick: 'Elegí al nuevo DT',
+  managerPick: 'Cuerpo técnico',
 };
+
+const norm = (x: string): string => x.toLocaleLowerCase('es').replace(/\s+/g, ' ').trim();
 
 /**
  * Tarjeta central del flujo: rótulo chico, título grande, contexto en tono bajo y el detalle. El aviso de urgencia
- * («vence esta semana») va dentro de su encabezado, a la derecha del rótulo (o del título si no hay rótulo).
+ * («vence esta semana») va dentro de su encabezado, a la derecha del rótulo.
  */
 function Panel({ eyebrow, title, sub, badge, children }: { eyebrow?: string; title?: string; sub?: ReactNode; badge?: ReactNode; children?: ReactNode }) {
   return (
-    <section className="surface min-w-0 rounded-2xl p-4">
+    <section className="surface relative min-w-0 overflow-hidden rounded-2xl p-4">
+      {/* Filete de luz arriba: la tarjeta del flujo se lee como el foco de la pantalla. */}
+      <span aria-hidden className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
       {(eyebrow || badge) && (
-        <div className="mb-1.5 flex min-w-0 items-center justify-between gap-2">
+        <div className="mb-2 flex min-h-[22px] min-w-0 items-center justify-between gap-2">
           {eyebrow ? <p className="label min-w-0 truncate">{eyebrow}</p> : <span />}
           {badge && <div className="shrink-0">{badge}</div>}
         </div>
@@ -134,7 +138,16 @@ export function DecisionFlow({
         <div aria-hidden className="flex-[3]" />
         <div key={item.key} data-flow-item={item.key} data-flow-block className="flex min-w-0 animate-enter-up flex-col gap-4">
           {body}
-          <div className="stagger space-y-1.5">{footer}</div>
+          {/* Cada botón va en su propio div: la entrada escalonada anima el envoltorio y no pisa el «active» del botón. */}
+          {Array.isArray(footer) ? (
+            <div className="stagger space-y-1.5">
+              {footer.map((f, i) => (
+                <div key={isValidElement(f) && f.key !== null ? f.key : i}>{f}</div>
+              ))}
+            </div>
+          ) : (
+            footer
+          )}
         </div>
         <div aria-hidden className="flex-[2]" />
       </div>
@@ -150,13 +163,13 @@ function renderItem(
   next: () => void,
   adjust: () => void,
   badge: ReactNode,
-): { body: ReactNode; footer: ReactNode } {
+): { body: ReactNode; footer: ReactNode | ReactNode[] } {
   const club = userClub(game);
   if (item.kind === 'pricing') {
     const sim = getPricingSimulation(game, club.pricing.p, club.pricing.d);
     return {
       body: (
-        <Panel title="Precios y abonos" badge={badge} sub="Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada.">
+        <Panel eyebrow="Taquilla" title="Precios y abonos" badge={badge} sub="Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada.">
           <div className="grid grid-cols-3 gap-1.5">
             <Figure label="Entrada" value={fmtPrice(sim.ticketPrice)} sub={mult(sim.p)} />
             <Figure label="Abono" value={fmtPrice(sim.seasonTicketPrice)} sub={`${pct(sim.d)} desc.`} />
@@ -168,32 +181,38 @@ function renderItem(
           </div>
         </Panel>
       ),
-      footer: (
-        <>
-          <BigButton
-            label="Fijar precios y vender abonos"
-            money={`+${fmtExact(sim.seasonTicketCash)}`}
-            onClick={() => {
-              say(
-                act((g) => {
-                  const r = confirmPricing(g);
-                  if (r.ok) addNews(g, r.message);
-                  return r.message;
-                }),
-              );
-              next();
-            }}
-          />
-          <BigButton tone="ghost" label="Ajustar precios ›" onClick={adjust} />
-        </>
-      ),
+      footer: [
+        <BigButton
+          key="sell"
+          label="Fijar precios y vender abonos"
+          money={`+${fmtExact(sim.seasonTicketCash)}`}
+          onClick={() => {
+            say(
+              act((g) => {
+                const r = confirmPricing(g);
+                if (r.ok) addNews(g, r.message);
+                return r.message;
+              }),
+            );
+            next();
+          }}
+        />,
+        <BigButton key="adjust" tone="ghost" label="Ajustar precios ›" onClick={adjust} />,
+      ],
     };
   }
 
   if (item.kind === 'budget') {
+    // «Ventana de verano» arriba (entra junto al aviso de vencimiento a 320 px) y las semanas al frente del contexto.
+    const [win, weeks] = windowName(game.week).split(' · ');
     return {
       body: (
-        <Panel title="Presupuesto de la ventana" badge={badge} sub={`${windowName(game.week)}. ${TIERS[club.tier].paidTransfers ? 'Con este techo el DT arma sus pedidos ahora.' : 'Sin traspasos pagos: el escalón fija cuántos refuerzos pide el DT y hasta qué masa salarial.'}`} />
+        <Panel
+          eyebrow={win}
+          title="Presupuesto de la ventana"
+          badge={badge}
+          sub={`${weeks}. ${TIERS[club.tier].paidTransfers ? 'Con este techo el DT arma sus pedidos ahora.' : 'Sin traspasos pagos: el escalón fija cuántos refuerzos pide el DT y hasta qué masa salarial.'}`}
+        />
       ),
       footer: <BudgetTierList game={game} act={act} say={say} onPicked={next} />,
     };
@@ -210,8 +229,8 @@ function renderItem(
   if (d.kind === 'proposal')
     return {
       body: (
-        <Panel badge={badge}>
-          <ProposalSummary game={game} club={club} d={d} />
+        <Panel eyebrow={KIND_LABEL[d.proposal.kind]} badge={badge}>
+          <ProposalSummary game={game} club={club} d={d} kindInHeader />
         </Panel>
       ),
       footer: views.map((o) => <OptionButton key={o.id} o={o} label={proposalLabel(d, o.id, o.label)} tone={PROPOSAL_TONE[o.id]} onClick={() => pick(o.id)} />),
@@ -220,7 +239,7 @@ function renderItem(
   if (d.kind === 'bid')
     return {
       body: (
-        <Panel badge={badge}>
+        <Panel eyebrow="Oferta recibida" badge={badge}>
           <BidSummary game={game} club={club} d={d} />
         </Panel>
       ),
@@ -231,21 +250,23 @@ function renderItem(
     const p = club.squad.find((x) => x.id === d.playerId);
     return {
       body: (
-        <Panel badge={badge}>
+        <Panel eyebrow="Termina contrato" badge={badge}>
           {p && (
             <PlayerHead
               ovr={p.ovr}
               pot={p.pot}
               name={p.name}
+              tier={club.tier}
+              pos={p.pos}
               line={
                 <>
-                  {POS_LABEL[p.pos]} · <span className="tabular-nums">{p.age}</span> años · {p.personality}
+                  <span className="tabular-nums">{p.age}</span> años · {p.personality}
                 </>
               }
             />
           )}
-          <div className="mt-2">
-            <RenewalAsk game={game} playerId={d.playerId} />
+          <div className="mt-2.5 rounded-xl bg-bg/50 px-2.5 py-1.5 ring-1 ring-inset ring-line/60">
+            <RenewalAsk game={game} playerId={d.playerId} wrap />
           </div>
           <p className="mt-1 text-[11px] text-mute">«Lo duda» depende del azar. Los años se definen al firmar.</p>
         </Panel>
@@ -256,7 +277,7 @@ function renderItem(
 
   const idolIds = new Set(d.kind === 'managerPick' ? d.candidates.filter((c) => c.kind === 'exIdolo').map((c) => c.id) : []);
   return {
-    body: <Panel eyebrow={TITLE[d.kind]} title={d.title} sub={d.body} badge={badge} />,
+    body: <Panel eyebrow={TITLE[d.kind] && norm(d.title) !== norm(TITLE[d.kind] ?? '') ? TITLE[d.kind] : undefined} title={d.title} sub={d.body} badge={badge} />,
     footer: views.map((o) => <OptionButton key={o.id} o={o} idol={idolIds.has(o.id)} onClick={() => pick(o.id)} />),
   };
 }

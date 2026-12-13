@@ -1,7 +1,11 @@
-import { fmtMoney, fmtWeekly, type InitialManagerCandidate, type InitialManagerProfile, type Manager } from '../../engine';
-import { Pill } from '../kit';
+import { fmtMoney, fmtWeekly, type Crest as CrestData, type InitialManagerCandidate, type InitialManagerProfile, type Manager } from '../../engine';
+import { Crest } from '../Crest';
+import { COLORS, tint } from '../kit';
+import { useEntered } from '../finance/Bars';
 
-const TONE: Record<InitialManagerProfile, 'good' | 'info' | 'warn'> = { Austero: 'good', Equilibrado: 'info', Exigente: 'warn' };
+/** Color de cada perfil (solo para estilos en línea): verde el que ahorra, azul el estándar, ámbar el caro. */
+const HUE: Record<InitialManagerProfile, string> = { Austero: COLORS.green, Equilibrado: COLORS.blue, Exigente: COLORS.amber };
+const HUE_TEXT: Record<InitialManagerProfile, string> = { Austero: 'text-ok', Equilibrado: 'text-info', Exigente: 'text-warn' };
 
 /** Una línea de trade-off por perfil (paciencia y exigencia), sin números. */
 const TRADE_OFF: Record<InitialManagerProfile, string> = {
@@ -26,50 +30,129 @@ function wageImpact(c: InitialManagerCandidate): { text: string; tone: string } 
     : { text: `+${fmtMoney(c.wageDelta)}/sem de gasto`, tone: 'text-warn' };
 }
 
-/** Elegir el primer DT: 3 tarjetas; un toque firma al candidato y empieza la carrera. */
-export function ManagerPick({ candidates, onBack, onPick }: { candidates: InitialManagerCandidate[]; onBack: () => void; onPick: (c: InitialManagerCandidate) => void }) {
+/** Barras finas de coaching, manejo de grupo y scouting (1–99); la del atributo fuerte va en tinta, el resto en gris. */
+function Attributes({ m, delay }: { m: Manager; delay: number }) {
+  const on = useEntered();
+  const best = Math.max(m.C, m.M, m.S);
+  const rows: [string, number][] = [
+    ['Coaching', m.C],
+    ['Grupo', m.M],
+    ['Scouting', m.S],
+  ];
+  return (
+    <span className="mt-2.5 grid grid-cols-3 gap-2.5">
+      {rows.map(([label, v], i) => (
+        <span key={label} className="block min-w-0">
+          <span className="flex items-baseline justify-between gap-1 text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-mute">
+            <span className="truncate">{label}</span>
+            <b className={`shrink-0 font-display text-[13px] tabular-nums ${v === best ? 'text-ink' : 'text-mute'}`}>{v}</b>
+          </span>
+          <span className="relative mt-1 block h-1 overflow-hidden rounded-full bg-bg">
+            <span
+              className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-300 ease-out-soft ${v === best ? 'bg-ink' : 'bg-dim'}`}
+              style={{ width: on ? `${Math.min(100, Math.max(2, v))}%` : 0, transitionDelay: `${delay + i * 50}ms` }}
+            />
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Carta de un candidato: perfil, nombre, nivel como insignia, atributos, sueldo y su trade-off. Un toque lo firma. */
+function CandidateCard({ c, index, onPick }: { c: InitialManagerCandidate; index: number; onPick: () => void }) {
+  const m = c.manager;
+  const hue = HUE[c.profile];
+  const impact = wageImpact(c);
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      aria-label={`Firmar a ${m.name}, ${c.profile}`}
+      className="surface relative block min-h-[44px] w-full min-w-0 overflow-hidden rounded-2xl p-3 text-left active:border-accent/50 active:bg-raised"
+    >
+      {/* Luz del perfil en la esquina y filete superior: cada carta tiene su color sin pintar el fondo entero. */}
+      <span aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: `radial-gradient(90% 80% at 100% 0%, ${tint(hue, 0.13)}, transparent 65%)` }} />
+      <span aria-hidden className="absolute inset-x-4 top-0 h-px" style={{ backgroundImage: `linear-gradient(90deg, transparent, ${tint(hue, 0.7)}, transparent)` }} />
+      <span className="relative flex min-w-0 items-start gap-3">
+        <span className="min-w-0 flex-1">
+          <span className={`flex items-center gap-1.5 text-[11px] font-bold uppercase leading-none tracking-[0.14em] ${HUE_TEXT[c.profile]}`}>
+            <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: hue }} />
+            {c.profile}
+          </span>
+          <span className="mt-1 block truncate font-display text-[22px] font-bold leading-tight text-ink">{m.name}</span>
+          <span className="block truncate text-xs leading-tight text-mute">
+            {m.style} · {mainQuality(m)}
+          </span>
+        </span>
+        <span
+          className="flex h-[52px] w-12 shrink-0 animate-pop flex-col items-center justify-center rounded-xl leading-none"
+          style={{ backgroundColor: tint(hue, 0.12), boxShadow: `inset 0 0 0 1px ${tint(hue, 0.35)}`, animationDelay: `${120 + index * 60}ms` }}
+        >
+          <b className="font-display text-[26px] font-extrabold tabular-nums text-ink">{c.rating}</b>
+          <span className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-mute">Nivel</span>
+        </span>
+      </span>
+      <span className="relative block">
+        <Attributes m={m} delay={160 + index * 60} />
+      </span>
+      <span className="relative mt-2.5 flex min-w-0 items-center gap-2 border-t border-line/70 pt-2">
+        <span className="flex min-w-0 flex-1 items-baseline gap-2">
+          <b className="shrink-0 font-display text-lg leading-none tabular-nums text-ink">{fmtWeekly(c.wage)}</b>
+          <span className={`min-w-0 truncate text-xs font-semibold tabular-nums ${impact.tone}`}>{impact.text}</span>
+        </span>
+        <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-raised text-mute ring-1 ring-inset ring-line">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m9 5 7 7-7 7" />
+          </svg>
+        </span>
+      </span>
+      <span className="relative mt-1 block truncate text-xs text-mute">{TRADE_OFF[c.profile]}</span>
+    </button>
+  );
+}
+
+/** Elegir el primer DT: 3 cartas de candidatos; un toque firma al candidato y empieza la carrera. */
+export function ManagerPick({
+  candidates,
+  onBack,
+  onPick,
+  club,
+}: {
+  candidates: InitialManagerCandidate[];
+  onBack: () => void;
+  onPick: (c: InitialManagerCandidate) => void;
+  /** Club que se está creando (escudo y nombre en la cabecera). */
+  club?: { name: string; crest: CrestData };
+}) {
   return (
     <>
-      <div className="flex min-w-0 flex-col items-start">
+      <div className="flex min-w-0 animate-enter items-center justify-between gap-2">
         <button
           type="button"
           onClick={onBack}
-          className="-ml-2 flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-info active:bg-white/10"
+          className="-ml-2 flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-1 rounded-xl px-2 text-sm font-semibold text-accent active:bg-white/10"
         >
           <span aria-hidden>←</span>
           <span>Volver</span>
         </button>
-        <h1 className="w-full min-w-0 font-display text-[22px] font-bold uppercase leading-none">Elegí tu primer DT</h1>
+        {club && (
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="min-w-0 truncate text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-mute">{club.name}</span>
+            <Crest crest={club.crest} size={28} />
+          </span>
+        )}
       </div>
-      <p className="-mt-1 text-xs text-mute">Sin prima de fichaje. Tocá uno para firmarlo y empezar.</p>
-      <ul className="flex flex-col gap-2">
-        {candidates.map((c) => {
-          const m = c.manager;
-          const impact = wageImpact(c);
-          return (
-            <li key={c.profile}>
-              <button
-                type="button"
-                onClick={() => onPick(c)}
-                aria-label={`Firmar a ${m.name}, ${c.profile}`}
-                className="block min-h-[44px] w-full min-w-0 rounded-xl border border-line bg-card px-3 py-2.5 text-left active:border-ok active:bg-ok/10"
-              >
-                <span className="flex min-w-0 items-center justify-between gap-2">
-                  <span className="min-w-0 truncate font-display text-lg font-bold leading-tight text-ink">{m.name}</span>
-                  <Pill tone={TONE[c.profile]}>{c.profile}</Pill>
-                </span>
-                <span className="mt-0.5 block truncate text-xs text-mute">
-                  Nivel <b className="tabular-nums text-ink">{c.rating}</b> · {m.style} · {mainQuality(m)}
-                </span>
-                <span className="mt-1 flex min-w-0 items-baseline justify-between gap-2 text-sm">
-                  <b className="shrink-0 tabular-nums text-ink">{fmtWeekly(c.wage)}</b>
-                  <span className={`min-w-0 truncate text-right text-xs tabular-nums ${impact.tone}`}>{impact.text}</span>
-                </span>
-                <span className="mt-0.5 line-clamp-2 block text-xs text-mute">{TRADE_OFF[c.profile]}</span>
-              </button>
-            </li>
-          );
-        })}
+      <div className="min-w-0 animate-enter-up">
+        <h1 className="font-display text-[28px] font-extrabold uppercase leading-none tracking-tight text-ink">Elegí tu primer DT</h1>
+        <p className="mt-1 text-xs text-mute">Sin prima de fichaje. Tocá uno para firmarlo y empezar.</p>
+      </div>
+      <ul className="stagger flex flex-col gap-2.5">
+        {candidates.map((c, i) => (
+          <li key={c.profile}>
+            <CandidateCard c={c} index={i} onPick={() => onPick(c)} />
+          </li>
+        ))}
       </ul>
     </>
   );

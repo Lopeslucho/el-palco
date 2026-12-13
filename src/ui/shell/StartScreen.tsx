@@ -175,7 +175,12 @@ export function StartScreen({ onStart, toast }: { onStart: (g: Game) => void; to
   if (pickingDt)
     return (
       <main className={shell} style={bg}>
-        <ManagerPick candidates={candidates} onBack={() => setPickingDt(false)} onPick={(c) => onStart(newCareer(seed, tier, identity, c))} />
+        <ManagerPick
+          candidates={candidates}
+          club={{ name, crest }}
+          onBack={() => setPickingDt(false)}
+          onPick={(c) => onStart(newCareer(seed, tier, identity, c))}
+        />
       </main>
     );
 

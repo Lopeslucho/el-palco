@@ -70,9 +70,11 @@ export interface OptionView {
 export function optionViews(game: Game, d: Decision): OptionView[] {
   const cons = getDecisionConsequences(game, d.id);
   const isDilemma = d.kind === 'dilemma';
+  // Dilemas y candidatos a DT abren la consecuencia con el monto («£50.000 · Del mercado · …»): va aparte, una vez.
+  const leadMoney = isDilemma || d.kind === 'managerPick';
   return d.options.map((o) => {
     const c = cons?.options.find((x) => x.id === o.id);
-    const note = poundsInText(qualitative(isDilemma ? withoutLeadingMoney(o.consequence) : o.consequence));
+    const note = poundsInText(qualitative(leadMoney ? withoutLeadingMoney(o.consequence) : o.consequence));
     const money = isDilemma
       ? [cashImpact(c?.cash ?? 0), c && c.weeklyWages !== 0 ? `Sueldos ${signed(c.weeklyWages, fmtExactWeekly)}` : ''].filter(Boolean).join(' · ')
       : [
@@ -129,7 +131,7 @@ export function OptionButton({ o, idol, onClick, tone, label }: { o: OptionView;
       className={`surface block min-h-[48px] w-full min-w-0 rounded-xl px-3.5 py-1.5 text-left active:bg-raised ${tone ?? ''}`}
     >
       <span className="flex min-w-0 items-baseline justify-between gap-2">
-        <span className="min-w-0 truncate text-[15px] font-semibold leading-tight text-ink">
+        <span className="line-clamp-2 min-w-0 text-[15px] font-semibold leading-tight text-ink">
           {label ?? o.label}
           {idol && <span className="ml-2 rounded bg-warn/15 px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase text-warn">Ídolo del club</span>}
         </span>
