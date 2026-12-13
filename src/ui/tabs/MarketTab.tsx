@@ -51,7 +51,7 @@ export function MarketTab({ game, act, say, goTo }: TabProps) {
         <div className="stagger grid grid-cols-2 gap-2 [&>*]:flex [&>*>button]:w-full">
           <div>
             <JumpTile
-              title="Pedidos del DT"
+              title="Pedidos DT"
               value={pending ? 'Presupuesto' : proposals > 0 ? plural(proposals, 'pedido', 'pedidos') : 'Sin pedidos'}
               sub={pending ? 'Por elegir' : proposals > 0 ? 'Aprobar o vetar' : wb ? `Presupuesto ${wb.tier}` : 'Llegan en ventana'}
               tone={pending || proposals > 0 ? 'warn' : undefined}
