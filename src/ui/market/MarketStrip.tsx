@@ -1,9 +1,12 @@
-import { PLAYERS, TIERS, activeWindowBudget, ffpTransferRoom, fmtMoney, fmtWeekly, getFfpStatus, loanOutCount, loansInCount, wageRoom, type Club, type Game } from '../../engine';
-import { Pill, Stat } from '../kit';
+import { PLAYERS, TIERS, WINDOW_BUDGET, activeWindowBudget, ffpTransferRoom, fmtMoney, fmtWeekly, getFfpStatus, loanOutCount, loansInCount, wageRoom, type Club, type Game } from '../../engine';
+import { Stat } from '../kit';
 import { plural } from '../squad/helpers';
 import { windowStatus } from './window';
 
-/** Franja superior del Mercado: lo que queda del presupuesto de la ventana (con aviso FFP), margen salarial, ventana y cupos de cesiones. */
+/**
+ * Franja superior del Mercado: estado de la ventana (con punto), cupos de cesiones, lo que queda del presupuesto
+ * de la ventana (con aviso FFP) y margen salarial. La caja no se repite: ya está en la barra superior.
+ */
 export function MarketStrip({ game, club }: { game: Game; club: Club }) {
   const w = windowStatus(game.week);
   const room = wageRoom(club);
@@ -11,44 +14,70 @@ export function MarketStrip({ game, club }: { game: Game; club: Club }) {
   const ffpRoom = ffpTransferRoom(game, club);
   const loansIn = club.squad.filter((p) => p.loanFrom).length;
   const pendingIn = loansInCount(game, club) - loansIn;
+  const out = loanOutCount(club);
   const status = w.open
     ? w.weeks === 0
-      ? 'cierra esta sem.'
-      : `cierra en ${plural(w.weeks + 1, 'sem.', 'sem.')}`
+      ? 'cierra esta semana'
+      : `cierra en ${plural(w.weeks + 1, 'semana', 'semanas')}`
     : w.window
-      ? `abre la sem. ${w.window[0]}`
-      : 'abre la sem. 1';
+      ? `abre la semana ${w.window[0]}`
+      : 'abre la semana 1';
   const paid = TIERS[club.tier].paidTransfers;
   const wb = activeWindowBudget(game, club);
   const paidFrom = ([6, 5, 4, 3, 2, 1] as const).find((t) => TIERS[t].paidTransfers) ?? 4;
   return (
-    <section className="min-w-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-2" aria-label="Resumen del mercado">
-      <div className="grid grid-cols-2 gap-1.5">
-        <Stat
-          label="Restante ventana"
-          value={wb ? fmtMoney(club.transferBudget) : '—'}
-          sub={restricted ? `FFP: gasto neto <= £0 · tope ${fmtMoney(ffpRoom)}` : wb ? `presupuesto ${wb.tier}${wb.chosen ? '' : ' (estándar)'}` : 'se elige al abrir la ventana'}
-          tone={restricted ? 'bad' : undefined}
-        />
+    <section className="surface min-w-0 animate-enter-up rounded-2xl p-3" aria-label="Resumen del mercado">
+      <div className="flex min-w-0 items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${w.open ? 'bg-ok ring-[3px] ring-ok/20' : 'bg-dim ring-[3px] ring-dim/20'}`} />
+          <div className="min-w-0">
+            <div className={`truncate font-display text-base font-bold uppercase leading-tight tracking-wide ${w.open ? 'text-ink' : 'text-mute'}`}>
+              {w.open ? 'Ventana abierta' : 'Ventana cerrada'}
+            </div>
+            <div className="truncate text-[11px] leading-tight text-mute">{status}</div>
+          </div>
+        </div>
+        <div className="shrink-0 text-right" aria-label={`Cesiones: entrantes ${loansIn} de ${PLAYERS.maxLoansIn}, salientes ${out} de ${PLAYERS.maxLoansOut}`}>
+          <div className="label">Cesiones</div>
+          <div className="text-xs tabular-nums text-mute">
+            Ent.{' '}
+            <b className={loansIn >= PLAYERS.maxLoansIn ? 'text-warn' : 'text-ink'}>
+              {loansIn}/{PLAYERS.maxLoansIn}
+            </b>
+            {pendingIn > 0 ? `+${pendingIn}` : ''} · Sal.{' '}
+            <b className={out >= PLAYERS.maxLoansOut ? 'text-warn' : 'text-ink'}>
+              {out}/{PLAYERS.maxLoansOut}
+            </b>
+          </div>
+        </div>
+      </div>
+      <div className="mt-2.5 grid grid-cols-2 gap-2">
+        {paid ? (
+          <Stat
+            label="Restante ventana"
+            value={wb ? fmtMoney(club.transferBudget) : '—'}
+            sub={restricted ? 'sanción FFP' : wb ? `presupuesto ${wb.tier}${wb.chosen ? '' : ' (estándar)'}` : 'se elige al abrir'}
+            tone={restricted ? 'bad' : undefined}
+          />
+        ) : (
+          // Sin traspasos pagos el techo es £0 siempre: lo que cuenta es el escalón y cuántos refuerzos pide el DT.
+          <Stat
+            label="Presupuesto"
+            value={wb ? wb.tier : '—'}
+            sub={wb ? `${WINDOW_BUDGET.proposals[wb.tier][0]}–${WINDOW_BUDGET.proposals[wb.tier][1]} pedidos${wb.chosen ? '' : ' (estándar)'}` : 'se elige al abrir'}
+          />
+        )}
         <Stat label="Margen salarial" value={fmtWeekly(room)} sub={`tope ${fmtMoney(club.wageBudget)}/sem`} tone={room <= 0 ? 'bad' : undefined} />
       </div>
-      <div className="mt-1.5 flex min-w-0 items-center justify-between gap-2 px-1 text-xs">
-        <span className="flex min-w-0 items-center gap-1.5">
-          <Pill tone={w.open ? 'good' : 'neutral'}>{w.open ? 'Abierta' : 'Cerrada'}</Pill>
-          <span className="min-w-0 truncate text-[#A1A1AA]">ventana · {status}</span>
-        </span>
-        <span className="shrink-0 tabular-nums text-[#A1A1AA]">
-          Ent.{' '}
-          <b className={loansIn >= PLAYERS.maxLoansIn ? 'text-[#F59E0B]' : 'text-[#F5F5F7]'}>
-            {loansIn}/{PLAYERS.maxLoansIn}
-          </b>
-          {pendingIn > 0 ? `+${pendingIn}` : ''} · Sal.{' '}
-          <b className={loanOutCount(club) >= PLAYERS.maxLoansOut ? 'text-[#F59E0B]' : 'text-[#F5F5F7]'}>
-            {loanOutCount(club)}/{PLAYERS.maxLoansOut}
-          </b>
-        </span>
-      </div>
-      {!paid && <p className="mt-1 truncate px-1 text-xs text-[#38BDF8]">Sin traspasos pagos: libres, cantera y cesiones. Se pagan desde {TIERS[paidFrom].code}.</p>}
+      {restricted ? (
+        <p className="mt-2 text-xs leading-snug text-bad">FFP: gasto neto en traspasos y primas &lt;= £0 esta temporada (margen {fmtMoney(ffpRoom)}).</p>
+      ) : (
+        !paid && (
+          <p className="mt-2 text-xs leading-snug text-info">
+            Sin traspasos pagos: libres, cantera y cesiones. Se pagan desde {TIERS[paidFrom].code}.
+          </p>
+        )
+      )}
     </section>
   );
 }

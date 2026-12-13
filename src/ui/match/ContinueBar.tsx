@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { CALENDAR, advanceWeek, skipToMatchday1, type Game, type SkipStop, type WeekReport } from '../../engine';
 import { Btn, type Act, type Say } from '../kit';
+import { NextIcon, PlayIcon, PrimaryAction } from '../shell/PrimaryAction';
 import { flowItems } from '../decisions/flow';
 import { hasUserMatch, nextEventLabel, primaryLabel } from './liveModel';
 
@@ -19,21 +20,6 @@ function skipMessage(stop: SkipStop, weeks: number, week: number): string {
   const where = weeks > 0 ? ` (avanzamos ${weeks} ${weeks === 1 ? 'semana' : 'semanas'}; estamos en la semana ${week})` : '';
   const todo = stop === 'proposal' || stop === 'bid' || stop === 'budget' ? ': resolvelo en Pendientes para seguir' : '';
   return `${STOP_TEXT[stop]}${where}${todo}.`;
-}
-
-/** Botón principal de 48 px con etiqueta de dos líneas. */
-function Primary({ onClick, children, sub, ariaLabel }: { onClick: () => void; children: ReactNode; sub?: string; ariaLabel?: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={ariaLabel}
-      className="flex min-h-[48px] w-full min-w-0 flex-col items-center justify-center rounded-lg bg-[#10B981] px-3 text-[#121212]"
-    >
-      <span className="block max-w-full truncate text-sm font-bold">{children}</span>
-      {sub && <span className="block max-w-full truncate text-[11px] font-medium tabular-nums">{sub}</span>}
-    </button>
-  );
 }
 
 /**
@@ -68,11 +54,12 @@ export function ContinueBar({ game, act, say, onReport, openFlow }: { game: Game
 
   let primary: ReactNode;
   let secondary: ReactNode = null;
+  let variant = items.length > 0 ? 'flow' : 'skip';
   if (items.length > 0) {
     primary = (
-      <Primary onClick={openFlow} sub={dueNow > 0 ? `${dueNow} ${dueNow === 1 ? 'vence' : 'vencen'} esta semana` : items[0]?.category}>
+      <PrimaryAction onClick={openFlow} sub={dueNow > 0 ? `${dueNow} ${dueNow === 1 ? 'vence' : 'vencen'} esta semana` : items[0]?.category}>
         Resolver pendientes ({items.length})
-      </Primary>
+      </PrimaryAction>
     );
     secondary = (
       <Btn tone="ghost" onClick={advance} ariaLabel={`${dueNow > 0 ? 'Avanzar igual: lo que vence se resuelve solo' : 'Avanzar'}: ${next}`}>
@@ -81,9 +68,9 @@ export function ContinueBar({ game, act, say, onReport, openFlow }: { game: Game
     );
   } else if (preseason) {
     primary = (
-      <Primary onClick={skip} sub={`Pretemporada · semana ${game.week} de ${CALENDAR.preseason[1]}`}>
+      <PrimaryAction onClick={skip} sub={`Pretemporada · semana ${game.week} de ${CALENDAR.preseason[1]}`}>
         Saltar a Fecha 1
-      </Primary>
+      </PrimaryAction>
     );
     secondary = (
       <Btn tone="ghost" onClick={advance}>
@@ -92,18 +79,22 @@ export function ContinueBar({ game, act, say, onReport, openFlow }: { game: Game
     );
   } else {
     const { title, sub } = primaryLabel(game);
+    variant = title;
     primary = (
-      <Primary onClick={advance} sub={sub} ariaLabel={sub ? `${title}. ${sub}` : title}>
+      <PrimaryAction onClick={advance} icon={title.startsWith('Jugar') ? <PlayIcon /> : <NextIcon />} sub={sub} ariaLabel={sub ? `${title}. ${sub}` : title}>
         {title}
-      </Primary>
+      </PrimaryAction>
     );
   }
 
   return (
-    <div className="z-20 shrink-0 border-t border-[#2C2C2E] bg-[#121212] px-3 py-1.5">
+    <div className="z-20 shrink-0 border-t border-line/70 bg-bg/90 px-3 py-1.5 backdrop-blur">
       <div className="flex min-w-0 items-center gap-2">
-        <div className="min-w-0 flex-1">{primary}</div>
-        {secondary && <div className="shrink-0">{secondary}</div>}
+        {/* La clave hace que el botón aparezca suave cuando cambia la acción (pendientes → jugar → avanzar). */}
+        <div key={variant} className="min-w-0 flex-1 animate-enter">
+          {primary}
+        </div>
+        {secondary && <div className="shrink-0 [&>button]:min-h-[48px]">{secondary}</div>}
       </div>
     </div>
   );

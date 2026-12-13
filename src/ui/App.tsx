@@ -102,8 +102,11 @@ export default function App() {
 
   return (
     <div
-      className="mx-auto flex h-[100vh] w-full supports-[height:100dvh]:h-dvh max-w-[480px] flex-col overflow-hidden bg-[#121212] text-[#F5F5F7]"
-      style={{ backgroundImage: `linear-gradient(180deg, ${tint(club.primary, 0.08)}, transparent 240px)` }}
+      className="mx-auto flex h-[100vh] w-full supports-[height:100dvh]:h-dvh max-w-[480px] flex-col overflow-hidden bg-bg text-ink"
+      style={{
+        // Luz de estadio con el color del club arriba y un halo azul noche que cae hacia el centro.
+        backgroundImage: `radial-gradient(140% 50% at 50% 0%, ${tint(club.primary, 0.12)}, transparent 70%), radial-gradient(90% 40% at 50% 30%, color-mix(in srgb, var(--color-info) 6%, transparent), transparent 70%)`,
+      }}
     >
       <Header game={game} onSettings={() => setOverlay('settings')} />
       {game.gameOver ? (
@@ -115,7 +118,7 @@ export default function App() {
           <ClosingWizard game={game} act={act} say={say} />
         </main>
       ) : (
-        <main data-view={tab} className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-3 pb-3 pt-3">
+        <main key={tab} data-view={tab} className="relative flex min-h-0 min-w-0 flex-1 animate-enter flex-col overflow-y-auto overflow-x-hidden px-3 pb-3 pt-3">
           {tab === 'club' && <ClubTab {...tabProps} />}
           {tab === 'plantel' && <SquadTab {...tabProps} />}
           {tab === 'mercado' && <MarketTab {...tabProps} />}
@@ -145,8 +148,13 @@ export default function App() {
       )}
       {live && <MatchTicker game={game} report={live} onClose={() => setLive(null)} />}
       {toast && (
-        <div role="status" className="fixed inset-x-0 top-3 z-[60] mx-auto w-[calc(100%-24px)] max-w-[456px] rounded-lg border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-2 text-sm shadow-lg">
-          {toast}
+        <div
+          key={toast}
+          role="status"
+          className="fixed inset-x-0 top-[calc(env(safe-area-inset-top)+8px)] z-[60] mx-auto flex w-[calc(100%-24px)] max-w-[456px] animate-enter-up items-start gap-2.5 rounded-xl border border-line bg-raised/95 px-3 py-2.5 text-sm leading-snug text-ink shadow-xl shadow-black/40 backdrop-blur"
+        >
+          <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-info" />
+          <span className="min-w-0">{toast}</span>
         </div>
       )}
     </div>

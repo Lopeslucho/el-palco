@@ -79,23 +79,27 @@ export function lastUserResults(game: Game): UserResult[] {
 export function ResultLine({ r }: { r: UserResult }) {
   return (
     <div className="min-w-0">
-    {r.giantKilling && (
-      <div className="mb-1 rounded-md bg-[#10B981]/15 px-2 py-1 font-display text-sm font-bold uppercase tracking-wider text-[#10B981]">Hazaña de copa</div>
-    )}
-    <div className="flex min-w-0 items-center gap-2 text-sm">
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[11px] uppercase tracking-wider text-[#A1A1AA]">{r.label}</span>
-        <span className="block truncate font-semibold text-[#F5F5F7]">
-          {r.homeName} <span className="font-display text-base tabular-nums">{r.hg}–{r.ag}</span> {r.awayName}
-          {r.pens && (
-            <span className="ml-1 text-xs font-normal tabular-nums text-[#F59E0B]">
-              ({r.pens.home}–{r.pens.away} pen.)
-            </span>
-          )}
+      {r.giantKilling && (
+        <div className="mb-1.5 animate-pop rounded-lg bg-ok/15 px-2 py-1 font-display text-sm font-bold uppercase tracking-wider text-ok">Hazaña de copa</div>
+      )}
+      <div className="flex min-w-0 items-center gap-2 text-sm">
+        <span className="min-w-0 flex-1">
+          <span className="label block truncate">{r.label}</span>
+          <span className="block truncate font-semibold text-ink">
+            {r.homeName}{' '}
+            <span className="mx-0.5 inline-block rounded-md bg-bg/70 px-1.5 font-display text-lg font-bold leading-snug tabular-nums ring-1 ring-inset ring-line">
+              {r.hg}–{r.ag}
+            </span>{' '}
+            {r.awayName}
+            {r.pens && (
+              <span className="ml-1 text-xs font-normal tabular-nums text-warn">
+                ({r.pens.home}–{r.pens.away} pen.)
+              </span>
+            )}
+          </span>
         </span>
-      </span>
-      <Pill tone={r.outcome.tone}>{r.outcome.label}</Pill>
-    </div>
+        <Pill tone={r.outcome.tone}>{r.outcome.label}</Pill>
+      </div>
     </div>
   );
 }
@@ -104,14 +108,14 @@ function Bar({ label, home, away }: { label: string; home: number; away: number 
   const total = Math.abs(home) + Math.abs(away) || 1;
   return (
     <div className="mb-1.5">
-      <div className="flex justify-between gap-2 text-[11px] tabular-nums text-[#A1A1AA]">
+      <div className="flex justify-between gap-2 text-[11px] tabular-nums text-mute">
         <span>{fmtDec(home)}</span>
         <span className="truncate uppercase tracking-wider">{label}</span>
         <span>{fmtDec(away)}</span>
       </div>
-      <div className="flex h-1.5 overflow-hidden rounded bg-[#2C2C2E]">
-        <div className="bg-[#10B981]" style={{ width: `${(100 * Math.abs(home)) / total}%` }} />
-        <div className="bg-[#38BDF8]" style={{ width: `${(100 * Math.abs(away)) / total}%` }} />
+      <div className="flex h-1.5 overflow-hidden rounded bg-line">
+        <div className="bg-ok" style={{ width: `${(100 * Math.abs(home)) / total}%` }} />
+        <div className="bg-info" style={{ width: `${(100 * Math.abs(away)) / total}%` }} />
       </div>
     </div>
   );
@@ -123,11 +127,11 @@ function EventLine({ e, align }: { e: MatchEvent; align: 'left' | 'right' }) {
   const injury = e.type === 'injury';
   const suffix = e.type === 'own_goal' ? ' (e.c.)' : injury ? ' (lesión)' : '';
   return (
-    <li className={`flex min-w-0 items-baseline gap-1 text-xs ${injury ? 'text-[#F59E0B]' : 'text-[#F5F5F7]'} ${align === 'right' ? 'flex-row-reverse text-right' : ''}`}>
+    <li className={`flex min-w-0 items-baseline gap-1 text-xs ${injury ? 'text-warn' : 'text-ink'} ${align === 'right' ? 'flex-row-reverse text-right' : ''}`}>
       <span aria-hidden className="shrink-0 text-[9px]">
         {injury ? '✚' : '●'}
       </span>
-      <span className="shrink-0 tabular-nums text-[#A1A1AA]">{minute(e.minute)}</span>
+      <span className="shrink-0 tabular-nums text-mute">{minute(e.minute)}</span>
       <span className="min-w-0 truncate">
         {e.playerName}
         {suffix}
@@ -185,7 +189,7 @@ export function ResultDetail({ game, r }: { game: Game; r: UserResult }) {
         <Bar label="Calidad XI" home={m.bars.home.base} away={m.bars.away.base} />
         <Bar label="Moral + forma" home={m.bars.home.moraleForm} away={m.bars.away.moraleForm} />
         <Bar label="Táctica + localía + físico" home={m.bars.home.tacticHomePhysical} away={m.bars.away.tacticHomePhysical} />
-        {m.attendance !== null && <div className="text-right text-[11px] tabular-nums text-[#A1A1AA]">{fmtInt(m.attendance)} espectadores</div>}
+        {m.attendance !== null && <div className="text-right text-[11px] tabular-nums text-mute">{fmtInt(m.attendance)} espectadores</div>}
       </div>
     );
   }
@@ -194,7 +198,7 @@ export function ResultDetail({ game, r }: { game: Game; r: UserResult }) {
   return (
     <div className="min-w-0">
       <Scorers events={t.events} />
-      <p className="text-xs text-[#A1A1AA]">
+      <p className="text-xs text-mute">
         Rival generado de OVR <span className="tabular-nums">{fmtDec(t.rivalOvr)}</span>, {t.neutral ? 'en cancha neutral' : t.home ? 'de local' : 'de visitante'}.
       </p>
     </div>

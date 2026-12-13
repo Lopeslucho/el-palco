@@ -49,7 +49,7 @@ export function BottomNav({ tab, onTab, badges }: { tab: Tab; onTab: (t: Tab) =>
   return (
     <nav
       aria-label="Secciones"
-      className="z-20 grid shrink-0 grid-cols-5 bg-[#121212] pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_#2C2C2E]"
+      className="z-20 grid shrink-0 grid-cols-5 border-t border-line/70 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
     >
       {TABS.map((t) => {
         const active = tab === t.id;
@@ -61,10 +61,11 @@ export function BottomNav({ tab, onTab, badges }: { tab: Tab; onTab: (t: Tab) =>
             onClick={() => onTab(t.id)}
             aria-current={active ? 'page' : undefined}
             aria-label={n > 0 ? `${t.label}: ${n} pendiente${n === 1 ? '' : 's'}` : t.label}
-            className={`relative flex h-14 min-w-0 flex-col items-center justify-center gap-1 ${active ? 'text-[#F5F5F7]' : 'text-[#A1A1AA] active:text-[#F5F5F7]'}`}
+            className={`relative flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 ${active ? 'text-accent' : 'text-mute active:text-ink'}`}
           >
-            {active && <span aria-hidden className="absolute inset-x-3 top-0 h-0.5 rounded-b bg-[#10B981]" />}
-            <span className="relative">
+            <span className="relative flex h-7 w-12 items-center justify-center">
+              {/* Indicador de pestaña activa: cápsula lima translúcida detrás del ícono. */}
+              {active && <span aria-hidden className="absolute inset-0 animate-pop rounded-full bg-accent/15 ring-1 ring-inset ring-accent/25" />}
               <svg
                 width="22"
                 height="22"
@@ -75,16 +76,17 @@ export function BottomNav({ tab, onTab, badges }: { tab: Tab; onTab: (t: Tab) =>
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden
+                className="relative"
               >
                 {ICONS[t.id]}
               </svg>
               {n > 0 && (
-                <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#EF4444] px-1 text-[10px] font-bold leading-none text-[#F5F5F7] tabular-nums">
+                <span className="absolute -top-1 right-0.5 flex h-4 min-w-4 items-center justify-center animate-pop rounded-full bg-bad px-1 text-[10px] font-bold leading-none text-bg tabular-nums ring-2 ring-card">
                   {n > 9 ? '9+' : n}
                 </span>
               )}
             </span>
-            <span className={`max-w-full truncate px-0.5 text-[10px] uppercase tracking-wide ${active ? 'font-bold' : 'font-semibold'}`}>{t.label}</span>
+            <span className={`max-w-full truncate px-0.5 text-[10px] uppercase tracking-[0.08em] ${active ? 'font-bold' : 'font-semibold'}`}>{t.label}</span>
           </button>
         );
       })}

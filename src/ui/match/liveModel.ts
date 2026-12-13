@@ -10,6 +10,7 @@ import {
   standings,
   userClub,
   type Bars,
+  type Comp,
   type Crest as CrestData,
   type Game,
   type MatchEvent,
@@ -19,18 +20,28 @@ import {
 
 export type Side = 'home' | 'away';
 
+
 export interface LiveSide {
   name: string;
   short: string;
   crest: CrestData;
   isUser: boolean;
+  /** Colores del club (datos del catálogo o de la portada): placas del marcador y barras del desglose. */
+  primary: string;
+  secondary: string;
 }
 
 export interface LiveGame {
   key: string;
+  /** Competencia (decide el texto del resultado: en el play-off ganar la final es ascender). */
+  comp: Comp;
+  /** Ronda tal como la nombra el motor ("Fecha 35", "Semifinal", "Final play-off", "Octavos de final"). */
+  round: string;
   /** Encabezado: "Liga · Fecha 35", "Copa Nacional · Semifinal"... */
   title: string;
-  /** Etiqueta corta para el relato cuando hay más de un partido. */
+  /** Encabezado corto para el marcador apretado (varios partidos): "Copa · Semifinal", "Continental · Octavos". */
+  short: string;
+  /** Etiqueta corta para el relato y el selector del desglose cuando hay más de un partido (única en la semana). */
   tag: string;
   home: LiveSide;
   away: LiveSide;
@@ -61,11 +72,39 @@ export function hasUserMatch(r: WeekReport, userId: string): boolean {
 
 function clubSide(g: Game, id: string): LiveSide {
   const c = g.clubs[id];
-  if (!c) return { name: id, short: id.slice(0, 3).toUpperCase(), crest: rivalCrest(id), isUser: false };
-  return { name: clubLabel(c), short: c.short, crest: c.crest, isUser: c.id === g.userId };
+  if (!c) {
+    const crest = rivalCrest(id);
+    return { name: id, short: id.slice(0, 3).toUpperCase(), crest, isUser: false, primary: crest.primary, secondary: crest.secondary };
+  }
+  return { name: clubLabel(c), short: c.short, crest: c.crest, isUser: c.id === g.userId, primary: c.primary, secondary: c.secondary };
 }
 
-/** Escudo geométrico neutro para un rival continental generado (no tiene identidad en la liga). */
+/**
+ * Colores de camiseta para los rivales continentales generados (no tienen identidad en la liga). Solo presentación:
+ * se eligen con un hash del nombre, así el mismo rival se ve siempre igual y el marcador no queda en gris.
+ */
+const RIVAL_KITS: readonly [string, string][] = [
+  ['#C8102E', '#FFFFFF'],
+  ['#0B3D91', '#FFFFFF'],
+  ['#FFD100', '#0B3D91'],
+  ['#00843D', '#FFFFFF'],
+  ['#6CABDD', '#FFFFFF'],
+  ['#7A263A', '#9BC4E2'],
+  ['#F18A00', '#1B1B1B'],
+  ['#FFFFFF', '#1B1B1B'],
+  ['#4B2E83', '#FFD100'],
+  ['#1B1B1B', '#C8102E'],
+];
+const RIVAL_SHAPES: readonly CrestData['shape'][] = ['escudo', 'circulo', 'rombo', 'hexagono', 'estandarte'];
+const RIVAL_PATTERNS: readonly CrestData['pattern'][] = ['liso', 'franjas', 'banda', 'mitades', 'chevron', 'cruz'];
+
+function nameHash(name: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 16777619) >>> 0;
+  return h;
+}
+
+/** Escudo geométrico de un rival continental generado: forma, diseño y colores fijos según su nombre. */
 function rivalCrest(name: string): CrestData {
   const initials = name
     .split(' ')
@@ -73,21 +112,37 @@ function rivalCrest(name: string): CrestData {
     .join('')
     .slice(0, 3)
     .toUpperCase();
-  return { shape: 'circulo', pattern: 'aros', emblem: 'ninguno', primary: '#3A3A3C', secondary: '#636366', initials };
+  const h = nameHash(name);
+  const [primary, secondary] = RIVAL_KITS[h % RIVAL_KITS.length] ?? ['#0B3D91', '#FFFFFF'];
+  const shape = RIVAL_SHAPES[(h >>> 4) % RIVAL_SHAPES.length] ?? 'circulo';
+  const pattern = RIVAL_PATTERNS[(h >>> 8) % RIVAL_PATTERNS.length] ?? 'liso';
+  return { shape, pattern, emblem: 'ninguno', primary, secondary, initials };
 }
 
-function compTitle(m: MatchResult): { title: string; tag: string } {
+/** Código de 3 letras del rival continental: la palabra más distintiva de su nombre ("Sporting Mirandel" → MIR). */
+function rivalShort(name: string): string {
+  const words = name.split(' ').filter((w) => w.length > 2 && !/^(FC|CF|AC|SC|AS|CD|SV|FK|NK|IF|BK|Sporting|Real|Atlético|Club|Racing|Dynamo|Dinamo)$/i.test(w));
+  const pick = words[0] ?? name.split(' ').pop() ?? 'RIV';
+  return pick.slice(0, 3).toUpperCase();
+}
+
+function compTitle(m: MatchResult): { title: string; short: string; tag: string } {
   switch (m.comp) {
     case 'Liga':
-      return { title: `Liga · ${m.round}`, tag: 'Liga' };
+      return { title: `Liga · ${m.round}`, short: `Liga · ${m.round}`, tag: 'Liga' };
     case 'Copa':
-      return { title: `Copa Nacional · ${m.round}`, tag: 'Copa' };
-    case 'Playoff':
-      return { title: `Play-off · ${m.round.replace(/ play-off$/i, '')}`, tag: 'Play-off' };
+      return { title: `Copa Nacional · ${m.round}`, short: `Copa · ${m.round}`, tag: 'Copa' };
+    case 'Playoff': {
+      const round = m.round.replace(/ play-off$/i, '');
+      return { title: `Play-off · ${round}`, short: `Play-off · ${round}`, tag: 'Play-off' };
+    }
     default:
-      return { title: m.round, tag: m.comp };
+      return { title: m.round, short: m.round, tag: m.comp };
   }
 }
+
+/** Ronda en pocas letras para distinguir dos partidos de la misma copa en la semana ("Semifinal", "Final"). */
+const roundTag = (round: string): string => round.replace(/ de final$/i, '').replace(/ play-off$/i, '');
 
 /** Partidos del usuario de la semana, en el orden en que se jugaron (la continental va antes que la liga). */
 export function liveGames(g: Game, r: WeekReport): LiveGame[] {
@@ -95,14 +150,25 @@ export function liveGames(g: Game, r: WeekReport): LiveGame[] {
   const tie = r.continental;
   if (tie && tie.clubId === g.userId) {
     const me = clubSide(g, g.userId);
-    const rival: LiveSide = { name: tie.rival, short: tie.rival.split(' ').pop()?.slice(0, 3).toUpperCase() ?? 'RIV', crest: rivalCrest(tie.rival), isUser: false };
+    const crest = rivalCrest(tie.rival);
+    const rival: LiveSide = {
+      name: tie.rival,
+      short: rivalShort(tie.rival),
+      crest,
+      isUser: false,
+      primary: crest.primary,
+      secondary: crest.secondary,
+    };
     // En la planilla el usuario figura como local si juega en casa o en cancha neutral.
     const userSide: Side = tie.home || tie.neutral ? 'home' : 'away';
     const ri = continentalRoundAt(r.week);
     const round = ri >= 0 ? (CONTINENTAL.rounds[ri] ?? 'Copa Continental') : 'Copa Continental';
     out.push({
       key: `cont-${r.season}-${r.week}`,
+      comp: 'Continental',
+      round,
       title: `Copa Continental · ${round}`,
+      short: `Continental · ${roundTag(round)}`,
       tag: 'Continental',
       home: userSide === 'home' ? me : rival,
       away: userSide === 'home' ? rival : me,
@@ -123,11 +189,14 @@ export function liveGames(g: Game, r: WeekReport): LiveGame[] {
   }
   r.matches.forEach((m, i) => {
     if (m.home !== g.userId && m.away !== g.userId) return;
-    const { title, tag } = compTitle(m);
+    const { title, short, tag } = compTitle(m);
     const knockout = m.comp !== 'Liga';
     out.push({
       key: `${m.comp}-${i}-${m.home}-${m.away}`,
+      comp: m.comp,
+      round: m.round,
       title,
+      short,
       tag,
       home: clubSide(g, m.home),
       away: clubSide(g, m.away),
@@ -146,6 +215,9 @@ export function liveGames(g: Game, r: WeekReport): LiveGame[] {
       league: m.comp === 'Liga',
     });
   });
+  // Semana 40: semifinal y final de copa el mismo día. Cada partido necesita una etiqueta propia.
+  const repeated = new Set(out.filter((lg, i) => out.findIndex((x) => x.tag === lg.tag) !== i).map((lg) => lg.tag));
+  for (const lg of out) if (repeated.has(lg.tag)) lg.tag = roundTag(lg.round);
   return out;
 }
 
@@ -174,15 +246,18 @@ export function clockLabel(minute: number): string {
   return minute > 90 ? `90+${minute - 90}'` : `${minute}'`;
 }
 
-/** Resultado del partido desde el punto de vista del usuario. */
-export function outcome(lg: LiveGame): { text: string; tone: 'good' | 'bad' | 'neutral' } {
+/** Resultado del partido desde el punto de vista del usuario (`withPens`: aclara "por penales" si los hubo). */
+export function outcome(lg: LiveGame, withPens = true): { text: string; tone: 'good' | 'bad' | 'neutral' } {
   const mine = lg.userSide === 'home' ? lg.hg : lg.ag;
   const theirs = lg.userSide === 'home' ? lg.ag : lg.hg;
   if (lg.knockout && lg.winner) {
     const won = lg.winner === lg.userSide;
-    const pens = lg.pens ? ' por penales' : '';
+    const pens = lg.pens && withPens ? ' por penales' : '';
+    // En el play-off la final no da una copa: da el ascenso.
+    if (lg.final && lg.comp === 'Playoff') return won ? { text: `¡Ascenso${pens}!`, tone: 'good' } : { text: `Perdimos la final${pens}`, tone: 'bad' };
     if (lg.final) return won ? { text: `¡Campeones${pens}!`, tone: 'good' } : { text: `Perdimos la final${pens}`, tone: 'bad' };
-    return won ? { text: `Avanzamos${pens}`, tone: 'good' } : { text: `Eliminados${pens}`, tone: 'bad' };
+    if (won) return { text: `${/^Semifinal/i.test(lg.round) ? 'A la final' : 'Avanzamos'}${pens}`, tone: 'good' };
+    return { text: `Eliminados${pens}`, tone: 'bad' };
   }
   if (mine > theirs) return { text: 'Victoria', tone: 'good' };
   if (mine < theirs) return { text: 'Derrota', tone: 'bad' };
@@ -246,7 +321,8 @@ export function nextEventLabel(g: Game): string {
 /** Etiqueta del botón principal fuera de la pretemporada y sin pendientes urgentes. */
 export function primaryLabel(g: Game): { title: string; sub?: string } {
   const p = weekPlan(g);
-  if (g.week >= CALENDAR.playoffFinal) return { title: 'Iniciar cierre de temporada', sub: p.playoff ? `Antes: ${p.playoff}` : 'Veredicto, contratos, cantera y resumen' };
+  if (g.week >= CALENDAR.playoffFinal)
+    return { title: 'Iniciar cierre de temporada', sub: p.playoff ? `Antes: ${p.playoff}` : 'Veredicto, contratos, cantera y resumen' };
   if (p.league) {
     const more = extras(p);
     return {

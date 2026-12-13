@@ -1,21 +1,37 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { CALENDAR, TIERS, activeWindowBudget, fmtMoney, loansOut, userClub, windowBudgetPending } from '../../engine';
-import { Empty, JumpRow, Screen, type TabProps } from '../kit';
+import { JumpTile, Screen, type TabProps } from '../kit';
 import { BudgetEditor } from '../market/BudgetEditor';
 import { MarketStrip } from '../market/MarketStrip';
 import { RecordsCard } from '../market/RecordsCard';
 import { TransferListCard } from '../market/TransferListCard';
 import { LoanedOutCard } from '../squad/LoanedOutCard';
+import { plural } from '../squad/helpers';
 import { DecisionFlow } from '../decisions/DecisionFlow';
 
 type Sub = 'proposals' | 'bids' | 'noProposals' | 'noBids' | 'listed' | 'budgets' | null;
 
 const WINDOWS = CALENDAR.windows.map(([a, b]) => `${a}–${b}`).join(' y ');
 
+/** Estado vacío de una subpantalla: ícono en un círculo, título y explicación corta. */
+function EmptyState({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
+  return (
+    <div className="flex animate-enter-up flex-col items-center px-4 pt-10 text-center">
+      <span aria-hidden className="surface flex h-16 w-16 items-center justify-center rounded-full text-mute">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          {icon}
+        </svg>
+      </span>
+      <h3 className="mt-4 font-display text-xl font-bold uppercase tracking-wide text-ink">{title}</h3>
+      <p className="mt-1.5 max-w-[30ch] text-sm leading-snug text-mute">{children}</p>
+    </div>
+  );
+}
+
 /**
- * Pestaña Mercado (100 % principal-agente, 0 scroll): franja con lo que queda del presupuesto de la ventana y filas
- * de salto a pedidos del DT (con la elección del presupuesto al abrir la ventana), ofertas recibidas, en venta y
- * cedidos, y sueldos y récords. El presidente nunca ficha directo.
+ * Pestaña Mercado (100 % principal-agente, 0 scroll): franja con lo que queda del presupuesto de la ventana y 2×2
+ * de saltos a pedidos del DT (con la elección del presupuesto al abrir la ventana), ofertas recibidas, salidas
+ * (en venta y cedidos) y sueldos y récords. El presidente nunca ficha directo.
  */
 export function MarketTab({ game, act, say, goTo }: TabProps) {
   const club = userClub(game);
@@ -28,28 +44,40 @@ export function MarketTab({ game, act, say, goTo }: TabProps) {
   const pending = windowBudgetPending(game);
   const wb = activeWindowBudget(game, club);
   const paid = TIERS[club.tier].paidTransfers;
-  const proposalsSub = pending
-    ? 'Elegí el presupuesto de la ventana'
-    : proposals > 0
-      ? 'Aprobar, contraofertar o vetar'
-      : wb
-        ? `Presupuesto ${wb.tier}${wb.chosen ? '' : ' (estándar)'} · sin pedidos pendientes`
-        : `Los arma al abrir cada ventana (semanas ${WINDOWS})`;
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 tabular-nums">
-      <MarketStrip game={game} club={club} />
-      <div className="space-y-2">
-        <JumpRow
-          title="Pedidos del DT"
-          sub={proposalsSub}
-          tone={pending ? 'warn' : undefined}
-          count={proposals + (pending ? 1 : 0)}
-          onClick={() => setSub(pending || proposals > 0 ? 'proposals' : 'noProposals')}
-        />
-        <JumpRow title="Ofertas recibidas" sub={bids > 0 ? 'Aceptar o rechazar, una por una' : 'Sin ofertas por tus jugadores'} count={bids} onClick={() => setSub(bids > 0 ? 'bids' : 'noBids')} />
-        <JumpRow title="En venta y cedidos" sub={`${listed} en venta · ${loaned} cedido${loaned === 1 ? '' : 's'}`} onClick={() => setSub('listed')} />
-        <JumpRow title="Sueldos y récords" sub="Tope de sueldos y récords del club" onClick={() => setSub('budgets')} />
+    <>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 tabular-nums">
+        <MarketStrip game={game} club={club} />
+        <div className="stagger grid grid-cols-2 gap-2 [&>*]:flex [&>*>button]:w-full">
+          <div>
+            <JumpTile
+              title="Pedidos DT"
+              value={pending ? 'Presupuesto' : proposals > 0 ? plural(proposals, 'pedido', 'pedidos') : 'Sin pedidos'}
+              sub={pending ? 'Por elegir' : proposals > 0 ? 'Aprobar o vetar' : wb ? `Presupuesto ${wb.tier}` : 'Llegan en ventana'}
+              tone={pending || proposals > 0 ? 'warn' : undefined}
+              badge={proposals + (pending ? 1 : 0)}
+              onClick={() => setSub(pending || proposals > 0 ? 'proposals' : 'noProposals')}
+            />
+          </div>
+          <div>
+            <JumpTile
+              title="Ofertas"
+              value={bids > 0 ? plural(bids, 'oferta', 'ofertas') : 'Sin ofertas'}
+              sub={bids > 0 ? 'Aceptar o rechazar' : 'Por tus jugadores'}
+              tone={bids > 0 ? 'warn' : undefined}
+              badge={bids}
+              onClick={() => setSub(bids > 0 ? 'bids' : 'noBids')}
+            />
+          </div>
+          <div>
+            <JumpTile title="Salidas" value={`${listed} en venta`} sub={plural(loaned, 'cedido', 'cedidos')} onClick={() => setSub('listed')} />
+          </div>
+          <div>
+            <JumpTile title="Sueldos" value="Tope del DT" sub="y récords del club" onClick={() => setSub('budgets')} />
+          </div>
+        </div>
       </div>
+
       {sub === 'proposals' || sub === 'bids' ? (
         <DecisionFlow
           game={game}
@@ -60,15 +88,35 @@ export function MarketTab({ game, act, say, goTo }: TabProps) {
           label={sub === 'proposals' ? 'Pedido' : 'Oferta'}
           backLabel="Mercado"
         />
-      ) : sub === 'noProposals' || sub === 'noBids' ? (
-        <Screen title={sub === 'noProposals' ? 'Pedidos del DT' : 'Ofertas recibidas'} onBack={back} backLabel="Mercado">
-          <Empty>
-            {sub === 'noProposals'
-              ? wb
-                ? `No hay pedidos pendientes. Presupuesto ${wb.tier} en esta ventana${paid ? `: quedan ${fmtMoney(club.transferBudget)} para traspasos y primas` : ''}.`
-                : `No hay pedidos pendientes. Al abrir cada ventana (semanas ${WINDOWS}) elegís el presupuesto y el DT arma sus pedidos.`
-              : 'No hay ofertas pendientes. Poner un jugador en venta desde su ficha atrae ofertas.'}
-          </Empty>
+      ) : sub === 'noProposals' ? (
+        <Screen title="Pedidos del DT" onBack={back} backLabel="Mercado">
+          <EmptyState
+            title="Sin pedidos"
+            icon={
+              <>
+                <circle cx="9" cy="8" r="3" />
+                <path d="M3.5 20c0-3.3 2.5-5.5 5.5-5.5s5.5 2.2 5.5 5.5M18 8v6M15 11h6" />
+              </>
+            }
+          >
+            {wb
+              ? `Presupuesto ${wb.tier} en esta ventana${paid ? `: quedan ${fmtMoney(club.transferBudget)} para traspasos y primas` : ''}.`
+              : `Al abrir cada ventana (semanas ${WINDOWS}) elegís el presupuesto y el DT arma sus pedidos.`}
+          </EmptyState>
+        </Screen>
+      ) : sub === 'noBids' ? (
+        <Screen title="Ofertas recibidas" onBack={back} backLabel="Mercado">
+          <EmptyState
+            title="Sin ofertas"
+            icon={
+              <>
+                <path d="M4 8h13l-3-3" />
+                <path d="M20 16H7l3 3" />
+              </>
+            }
+          >
+            Poner un jugador en venta desde su ficha atrae ofertas de otros clubes.
+          </EmptyState>
         </Screen>
       ) : null}
       {sub === 'listed' && (
@@ -83,6 +131,6 @@ export function MarketTab({ game, act, say, goTo }: TabProps) {
           <RecordsCard club={club} />
         </Screen>
       )}
-    </div>
+    </>
   );
 }

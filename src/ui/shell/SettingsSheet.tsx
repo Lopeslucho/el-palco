@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { CALENDAR, TIERS, userClub, type Game } from '../../engine';
 import { Btn, JumpRow, Screen, useMatchSpeed, type MatchSpeed } from '../kit';
 import { CloudBackup } from '../CloudBackup';
+import { Crest } from '../Crest';
 import { exportGame, importGame, loadGistCredentials, saveGame } from '../storage';
 import { seasonYears } from './format';
 
@@ -12,8 +13,8 @@ function NoticeLine({ notice }: { notice: Notice }) {
   return (
     <p
       role={notice.tone === 'error' ? 'alert' : 'status'}
-      className={`mt-2 line-clamp-2 rounded-lg border px-2 py-1.5 text-xs tabular-nums ${
-        notice.tone === 'error' ? 'border-[#EF4444]/40 bg-[#EF4444]/10 text-[#EF4444]' : 'border-[#10B981]/40 bg-[#10B981]/10 text-[#10B981]'
+      className={`mt-2 line-clamp-2 animate-enter-up rounded-xl border px-2.5 py-2 text-xs tabular-nums ${
+        notice.tone === 'error' ? 'border-bad/40 bg-bad/10 text-bad' : 'border-ok/40 bg-ok/10 text-ok'
       }`}
     >
       {notice.text}
@@ -22,7 +23,7 @@ function NoticeLine({ notice }: { notice: Notice }) {
 }
 
 function Label({ children }: { children: string }) {
-  return <h3 className="mb-1 font-display text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">{children}</h3>;
+  return <h3 className="label mb-1.5">{children}</h3>;
 }
 
 const SPEEDS: { id: MatchSpeed; label: string }[] = [
@@ -64,7 +65,7 @@ export function SettingsScreen({ game, onClose, onImport, onReset }: { game: Gam
   if (sub === 'gist')
     return (
       <Screen title="Respaldo en Gist" backLabel="Ajustes" onBack={() => setSub(null)}>
-        <p className="text-xs text-[#A1A1AA]">Gist privado de GitHub. El token y el ID se guardan solo en este dispositivo, nunca dentro de la partida.</p>
+        <p className="text-xs leading-snug text-mute">Gist privado de GitHub. El token y el ID se guardan solo en este dispositivo, nunca dentro de la partida.</p>
         <CloudBackup game={game} onReplace={onImport} alwaysOpen />
       </Screen>
     );
@@ -84,9 +85,12 @@ export function SettingsScreen({ game, onClose, onImport, onReset }: { game: Gam
           </div>
         }
       >
-        <div className="rounded-xl border border-[#EF4444]/50 bg-[#EF4444]/10 p-3">
-          <p className="font-display text-xl font-bold text-[#EF4444]">¿Abandonar a {club.name}?</p>
-          <p className="mt-1 text-sm tabular-nums text-[#F5F5F7]">
+        <div className="animate-enter-up rounded-2xl border border-bad/40 bg-bad/10 p-4">
+          <div className="flex items-center gap-3">
+            <Crest crest={club.crest} size={44} />
+            <p className="min-w-0 font-display text-2xl font-bold leading-tight text-bad">¿Abandonar a {club.name}?</p>
+          </div>
+          <p className="mt-2 text-sm leading-snug tabular-nums text-ink">
             Se borra el guardado automático (temporada {game.season}, semana {game.week}). Si querés conservarla, exportala antes.
           </p>
         </div>
@@ -95,15 +99,21 @@ export function SettingsScreen({ game, onClose, onImport, onReset }: { game: Gam
 
   return (
     <Screen title="Ajustes" onBack={onClose}>
-      <div className="space-y-4">
+      <div className="stagger space-y-4">
         <div>
           <Label>Partida</Label>
-          <p className="truncate text-sm tabular-nums text-[#F5F5F7]">
-            {club.name} · {TIERS[club.tier].code}
-          </p>
-          <p className="truncate text-xs tabular-nums text-[#A1A1AA]">
-            Temporada {game.season} ({seasonYears(game.year)}) · Sem {game.week}/{CALENDAR.weeks} · semilla {game.seed}
-          </p>
+          <div className="surface flex min-w-0 items-center gap-3 rounded-2xl p-3">
+            <Crest crest={club.crest} size={40} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-display text-lg font-bold leading-tight text-ink">
+                {club.name} <span className="text-mute">· {TIERS[club.tier].code}</span>
+              </p>
+              <p className="truncate text-xs tabular-nums text-mute">
+                Temporada {game.season} ({seasonYears(game.year)}) · Sem {game.week}/{CALENDAR.weeks}
+              </p>
+              <p className="truncate text-[11px] tabular-nums text-dim">Semilla {game.seed}</p>
+            </div>
+          </div>
           <div className="mt-2">
             <Btn
               full
@@ -122,7 +132,7 @@ export function SettingsScreen({ game, onClose, onImport, onReset }: { game: Gam
 
         <div>
           <Label>Velocidad de partido</Label>
-          <div role="radiogroup" aria-label="Velocidad de partido por defecto" className="grid grid-cols-2 gap-1 rounded-lg border border-[#2C2C2E] bg-[#1C1C1E] p-1">
+          <div role="radiogroup" aria-label="Velocidad de partido por defecto" className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-bg/60 p-1">
             {SPEEDS.map((s) => {
               const active = speed === s.id;
               return (
@@ -132,7 +142,7 @@ export function SettingsScreen({ game, onClose, onImport, onReset }: { game: Gam
                   role="radio"
                   aria-checked={active}
                   onClick={() => setSpeed(s.id)}
-                  className={`min-h-[44px] rounded-md text-sm font-semibold tabular-nums ${active ? 'bg-[#10B981] text-[#121212]' : 'text-[#A1A1AA]'}`}
+                  className={`min-h-[44px] rounded-lg text-sm font-semibold tabular-nums ${active ? 'bg-accent/15 text-accent ring-1 ring-inset ring-accent/50' : 'text-mute active:bg-raised'}`}
                 >
                   {s.label}
                 </button>
@@ -161,9 +171,13 @@ export function SettingsScreen({ game, onClose, onImport, onReset }: { game: Gam
           <NoticeLine notice={notice} />
         </div>
 
-        <Btn tone="ghost" full onClick={() => setSub('reset')}>
-          <span className="text-[#EF4444]">Nueva carrera…</span>
-        </Btn>
+        <button
+          type="button"
+          onClick={() => setSub('reset')}
+          className="min-h-[44px] w-full rounded-xl border border-bad/30 bg-bad/5 px-4 text-sm font-bold text-bad active:bg-bad/15"
+        >
+          Nueva carrera…
+        </button>
       </div>
     </Screen>
   );

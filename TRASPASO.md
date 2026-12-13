@@ -62,6 +62,6 @@ Simulador móvil de presidencia de un club del fútbol inglés **ficticio** (pir
 
 ## Próximos pasos
 
-1. Fase 3 publicada. Lo próximo lo definen el usuario y Gemini.
+1. Fase 3 publicada. Lo próximo lo define el usuario (Gemini es una de las fuentes de diseño, no la única).
 2. Resolver los pendientes menores de arriba.
-3. Fases siguientes: las define el usuario (con Gemini como diseñador). No inventar alcance; preguntar.
+3. Fases siguientes: las define el usuario (Gemini y otras fuentes aportan diseño). No inventar alcance; preguntar.

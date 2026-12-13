@@ -29,12 +29,12 @@ export function newsCategory(text: string): NewsCategory {
 
 /** Punto de color: alertas en rojo; el resto por tema. */
 function dotClass(text: string): string {
-  if (ALERT.test(text)) return 'bg-[#EF4444]';
+  if (ALERT.test(text)) return 'bg-bad';
   const cat = newsCategory(text);
-  return cat === 'partidos' ? 'bg-[#38BDF8]' : cat === 'mercado' ? 'bg-[#F59E0B]' : 'bg-[#A1A1AA]';
+  return cat === 'partidos' ? 'bg-info' : cat === 'mercado' ? 'bg-warn' : 'bg-mute';
 }
 
-const URGENCY_DOT: Record<Urgency, string> = { alta: 'bg-[#EF4444]', media: 'bg-[#F59E0B]', baja: 'bg-[#38BDF8]' };
+const URGENCY_DOT: Record<Urgency, string> = { alta: 'bg-bad', media: 'bg-warn', baja: 'bg-info' };
 
 interface Group {
   key: string;
@@ -100,8 +100,8 @@ export function NewsScreen({ game, onClose }: { game: Game; onClose: () => void 
     <Screen title="Noticias" backLabel="Club" onBack={onClose} scroll>
       {results.length > 0 && (
         <section aria-label="Último resultado" className="mb-3">
-          <h3 className="mb-1 font-display text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">Último resultado</h3>
-          <div className="space-y-2 rounded-lg border border-[#2C2C2E] bg-[#1C1C1E] px-2.5 py-2">
+          <h3 className="label mb-1.5">Último resultado</h3>
+          <div className="surface space-y-2.5 rounded-2xl px-3 py-2.5">
             {results.map((r) => (
               <ResultLine key={r.key} r={r} />
             ))}
@@ -110,19 +110,19 @@ export function NewsScreen({ game, onClose }: { game: Game; onClose: () => void 
       )}
       {alerts.length > 0 && (
         <section aria-label="Alertas y pendientes" className="mb-3">
-          <h3 className="mb-1 font-display text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">Alertas y pendientes</h3>
-          <ul className="divide-y divide-[#2C2C2E] overflow-hidden rounded-lg border border-[#2C2C2E] bg-[#121212]/50">
+          <h3 className="label mb-1.5">Alertas y pendientes</h3>
+          <ul className="surface divide-y divide-line overflow-hidden rounded-2xl">
             {alerts.map((a, i) => {
               const due = deadline(a.weeksLeft);
               return (
-                <li key={`${a.kind}:${a.decisionId ?? i}:${a.title}`} className="flex gap-2 px-2.5 py-2">
+                <li key={`${a.kind}:${a.decisionId ?? i}:${a.title}`} className="flex gap-2.5 px-3 py-2.5">
                   <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${URGENCY_DOT[a.urgency]}`} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="min-w-0 text-sm font-semibold text-[#F5F5F7]">{a.title}</span>
-                      {due && <span className={`shrink-0 text-[11px] font-semibold tabular-nums ${a.urgency === 'alta' ? 'text-[#EF4444]' : 'text-[#A1A1AA]'}`}>{due}</span>}
+                      <span className="min-w-0 text-sm font-semibold text-ink">{a.title}</span>
+                      {due && <span className={`shrink-0 text-[11px] font-semibold tabular-nums ${a.urgency === 'alta' ? 'text-bad' : 'text-mute'}`}>{due}</span>}
                     </div>
-                    <p className="text-[13px] leading-snug text-[#A1A1AA] tabular-nums break-words">{a.detail}</p>
+                    <p className="text-[13px] leading-snug text-mute tabular-nums break-words">{a.detail}</p>
                   </div>
                 </li>
               );
@@ -131,7 +131,7 @@ export function NewsScreen({ game, onClose }: { game: Game; onClose: () => void 
         </section>
       )}
 
-      <div role="group" aria-label="Filtrar noticias" className="sticky -top-3 z-10 -mx-3 mb-2 grid grid-cols-4 gap-1.5 bg-[#121212] px-3 py-1">
+      <div role="group" aria-label="Filtrar noticias" className="sticky -top-3 z-10 -mx-3 mb-2 grid grid-cols-4 gap-1.5 bg-bg/95 px-3 py-1.5 backdrop-blur">
         {FILTERS.map((f) => {
           const active = filter === f.id;
           return (
@@ -140,12 +140,12 @@ export function NewsScreen({ game, onClose }: { game: Game; onClose: () => void 
               type="button"
               aria-pressed={active}
               onClick={() => setFilter(f.id)}
-              className={`flex min-h-[44px] min-w-0 flex-col items-center justify-center rounded-full border px-1 text-xs font-semibold leading-tight ${
-                active ? 'border-[#10B981] bg-[#10B981]/15 text-[#F5F5F7]' : 'border-[#2C2C2E] bg-[#121212]/60 text-[#A1A1AA]'
+              className={`flex min-h-[44px] min-w-0 flex-col items-center justify-center rounded-xl border px-1 text-xs font-semibold leading-tight ${
+                active ? 'border-accent/50 bg-accent/15 text-accent' : 'border-line bg-card text-mute active:bg-raised'
               }`}
             >
               <span className="max-w-full truncate">{f.label}</span>
-              <span className={`text-[10px] tabular-nums ${active ? 'text-[#10B981]' : 'text-[#A1A1AA]'}`}>{counts[f.id]}</span>
+              <span className={`text-[10px] tabular-nums ${active ? 'text-accent/80' : 'text-dim'}`}>{counts[f.id]}</span>
             </button>
           );
         })}
@@ -154,15 +154,15 @@ export function NewsScreen({ game, onClose }: { game: Game; onClose: () => void 
       {groups.length === 0 ? (
         <Empty>{game.news.length === 0 ? 'Sin novedades todavía.' : 'No hay noticias de este tema.'}</Empty>
       ) : (
-        <div className="space-y-3">
+        <div key={filter} className="stagger space-y-3">
           {groups.map((grp) => (
             <section key={grp.key} aria-label={`Temporada ${grp.season}, semana ${grp.week}`}>
-              <h3 className="mb-1 font-display text-xs font-semibold uppercase tracking-wider text-[#A1A1AA] tabular-nums">
+              <h3 className="label mb-1.5 tabular-nums">
                 Temporada {grp.season} · Semana {grp.week}
               </h3>
-              <ul className="divide-y divide-[#2C2C2E] overflow-hidden rounded-lg border border-[#2C2C2E] bg-[#121212]/50">
+              <ul className="divide-y divide-line/70 overflow-hidden rounded-2xl border border-line bg-card/70">
                 {grp.items.map((n, i) => (
-                  <li key={`${grp.key}:${i}`} className="flex gap-2 px-2.5 py-2 text-sm leading-snug text-[#F5F5F7]">
+                  <li key={`${grp.key}:${i}`} className="flex gap-2.5 px-3 py-2.5 text-sm leading-snug text-ink">
                     <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${dotClass(n.text)}`} />
                     <span className="min-w-0 break-words tabular-nums">{n.text}</span>
                   </li>

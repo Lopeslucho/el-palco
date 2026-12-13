@@ -1,6 +1,7 @@
-import { fmtMoney, fmtWeekly, type Player } from '../../engine';
+import { fmtMoney, type Player, type Tier } from '../../engine';
 import { Pill } from '../kit';
-import { contractLabel, moraleQual, signedDelta, toneBg, toneText, POS_LABEL } from './helpers';
+import { OvrBadge, PosChip } from './chips';
+import { moraleQual, signedDelta, toneBg, toneText } from './helpers';
 
 export interface RowFlags {
   starter: boolean;
@@ -29,112 +30,83 @@ export function PlayerBadges({ p, flags }: { p: Player; flags: RowFlags }) {
   );
 }
 
-export function hasBadges(p: Player, flags: RowFlags): boolean {
-  return Boolean(p.isIdol) || p.injury > 0 || Boolean(p.loanFrom) || Boolean(p.transferListed) || flags.oversized || p.wantsOut || p.noRenew || (p.adaptLeft > 0 && p.adaptDelta !== 0);
-}
+const toneRing = { good: 'ring-ok/20', bad: 'ring-bad/20', warn: 'ring-warn/20', info: 'ring-info/20', none: 'ring-mute/20' } as const;
 
-/** Semáforo de moral (sin número). */
+/** Semáforo de moral (sin número), con halo suave. */
 export function MoraleDot({ morale }: { morale: number }) {
   const q = moraleQual(morale);
-  return <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${toneBg[q.tone ?? 'none']}`} role="img" aria-label={`Moral ${q.label.toLowerCase()}`} title={`Moral ${q.label.toLowerCase()}`} />;
+  const k = q.tone ?? 'none';
+  return (
+    <span
+      className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-[3px] ${toneBg[k]} ${toneRing[k]}`}
+      role="img"
+      aria-label={`Moral ${q.label.toLowerCase()}`}
+      title={`Moral ${q.label.toLowerCase()}`}
+    />
+  );
 }
 
-/** OVR con la diferencia del OVR efectivo (p. ej. «64 +1.5»). */
-export function OvrEff({ ovr, eff, big = false }: { ovr: number; eff: number; big?: boolean }) {
+/** Diferencia del OVR efectivo con el OVR (p. ej. «+1,5»), o nada si es igual. */
+export function EffDelta({ ovr, eff, className = '' }: { ovr: number; eff: number; className?: string }) {
   const d = eff - ovr;
-  return (
-    <span className="inline-flex shrink-0 items-baseline gap-0.5 tabular-nums">
-      <span className={`font-display font-bold leading-none ${big ? 'text-2xl' : 'text-lg'}`}>{ovr}</span>
-      {Math.abs(d) >= 0.05 && <span className={`text-[11px] font-semibold ${d > 0 ? toneText.good : toneText.bad}`}>{signedDelta(d)}</span>}
-    </span>
-  );
+  if (Math.abs(d) < 0.05) return null;
+  return <span className={`font-semibold tabular-nums ${d > 0 ? toneText.good : toneText.bad} ${className}`}>{signedDelta(d)}</span>;
 }
 
-/**
- * Tarjeta compacta de 2 líneas (≥58 px): puesto, nombre y edad, personalidad, OVR efectivo y moral;
- * debajo sueldo (rojo si es mal pago), años, valor y % de partidos. Estados extra en una tercera línea opcional.
- */
-export function PlayerRow({ p, flags, onOpen }: { p: Player; flags: RowFlags; onOpen: () => void }) {
-  const lastYear = p.years <= 1 && !p.loanFrom;
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="block min-h-[58px] w-full min-w-0 border-b border-[#2C2C2E]/60 py-2 text-left last:border-b-0"
-      aria-label={`Ficha de ${p.name}`}
-    >
-      <div className="flex min-w-0 items-center gap-2">
-        <span
-          className={`w-9 shrink-0 rounded px-1 py-0.5 text-center text-[11px] font-bold ${flags.starter ? 'bg-[#10B981]/15 text-[#10B981]' : 'bg-[#2C2C2E] text-[#A1A1AA]'}`}
-          title={flags.starter ? 'Titular' : 'Suplente'}
-        >
-          {POS_LABEL[p.pos]}
-        </span>
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[#F5F5F7]">
-          {p.name} <span className="font-normal tabular-nums text-[#A1A1AA]">{p.age}</span>
-        </span>
-        <span className="hidden shrink-0 text-[11px] text-[#A1A1AA] min-[350px]:inline">{p.personality}</span>
-        <OvrEff ovr={p.ovr} eff={flags.eff} />
-        <MoraleDot morale={p.morale} />
-      </div>
-      <div className="mt-1 flex min-w-0 items-center gap-x-2 pl-11 text-xs tabular-nums text-[#A1A1AA]">
-        {p.underpaid ? (
-          <span className="shrink-0 rounded bg-[#EF4444]/15 px-1 font-semibold text-[#EF4444]" title="Mal pago">
-            {fmtWeekly(p.wage)}
-          </span>
-        ) : (
-          <span className="shrink-0 text-[#F5F5F7]">{fmtWeekly(p.wage)}</span>
-        )}
-        <span className={`shrink-0 ${lastYear ? 'text-[#F59E0B]' : ''}`}>{p.loanFrom ? 'cedido' : contractLabel(p.years)}</span>
-        <span className="min-w-0 truncate">{fmtMoney(flags.value)}</span>
-        <span className="ml-auto shrink-0">{flags.appsPct === null ? '— PJ' : `${flags.appsPct} % PJ`}</span>
-      </div>
-      {hasBadges(p, flags) && (
-        <div className="mt-1 flex flex-wrap gap-1 pl-11">
-          <PlayerBadges p={p} flags={flags} />
-        </div>
-      )}
-    </button>
-  );
-}
-
-/**
- * Fila de lista de una línea con 5 datos: puesto (verde si es titular) | nombre · edad (+ÍDOLO) | OVR | moral |
- * sueldo semanal (rojo si es mal pago). Abre la ficha.
- */
 /** "Scott Ashby" → "S. Ashby": la lista entra a 320 px; el nombre completo va en la ficha. */
 function shortName(name: string): string {
   const parts = name.trim().split(/\s+/);
   return parts.length < 2 ? name : `${parts[0]!.charAt(0)}. ${parts.slice(1).join(' ')}`;
 }
 
-export function PlayerLine({ p, flags, onOpen }: { p: Player; flags: RowFlags; onOpen: () => void }) {
+const STATUS = {
+  idol: { cls: 'bg-warn/15 text-warn', label: 'Ídolo', path: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z' },
+  injury: { cls: 'bg-bad/15 text-bad', label: 'Lesionado', path: 'M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z' },
+  loan: { cls: 'bg-info/15 text-info', label: 'Cedido', path: 'M5 9h11l-3-3.5M19 15H8l3 3.5' },
+} as const;
+
+/** Ícono de estado de 16 px (la lista entra a 320 px): ídolo, lesión o cedido. El texto va en la ficha. */
+function StatusIcon({ kind }: { kind: keyof typeof STATUS }) {
+  const s = STATUS[kind];
+  const stroke = kind === 'loan';
+  return (
+    <span className={`flex h-4 w-4 shrink-0 items-center justify-center self-center rounded ${s.cls}`} title={s.label}>
+      <svg width="11" height="11" viewBox="0 0 24 24" aria-hidden fill={stroke ? 'none' : 'currentColor'} stroke={stroke ? 'currentColor' : 'none'} strokeWidth={stroke ? 2.6 : 0} strokeLinecap="round" strokeLinejoin="round">
+        <path d={s.path} />
+      </svg>
+    </span>
+  );
+}
+
+/**
+ * Fila de la lista con 5 datos: puesto (chip lleno si es titular, contorno si es suplente) | nombre · edad (ámbar si
+ * es su último año) y etiquetas | OVR como insignia de nivel | moral | sueldo semanal (rojo si es mal pago).
+ * Las columnas tienen el ancho de los encabezados de SquadTab. Abre la ficha.
+ */
+export function PlayerLine({ p, flags, tier, onOpen }: { p: Player; flags: RowFlags; tier: Tier; onOpen: () => void }) {
   const lastYear = p.years <= 1 && !p.loanFrom;
   return (
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`Ficha de ${p.name}`}
-      className="flex min-h-[48px] w-full min-w-0 items-center gap-2 border-b border-[#2C2C2E]/60 px-1 text-left last:border-b-0 active:bg-[#2C2C2E]"
+      aria-label={`Ficha de ${p.name}${flags.starter ? ', titular' : ''}${p.isIdol ? ', ídolo' : ''}${p.injury > 0 ? ', lesionado' : ''}${p.loanFrom ? ', cedido' : ''}`}
+      className="flex min-h-[52px] w-full min-w-0 items-center gap-2 px-2 text-left active:bg-raised"
     >
-      <span
-        className={`w-9 shrink-0 rounded px-1 py-0.5 text-center text-[11px] font-bold ${flags.starter ? 'bg-[#10B981]/15 text-[#10B981]' : 'bg-[#2C2C2E] text-[#A1A1AA]'}`}
-        title={flags.starter ? 'Titular' : 'Suplente'}
-      >
-        {POS_LABEL[p.pos]}
+      <PosChip pos={p.pos} starter={flags.starter} />
+      <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+        <span className={`min-w-0 truncate text-[15px] font-semibold leading-tight ${flags.starter ? 'text-ink' : 'text-ink/85'}`}>{shortName(p.name)}</span>
+        <span className={`shrink-0 text-xs tabular-nums ${lastYear ? 'font-semibold text-warn' : 'text-dim'}`} title={lastYear ? 'Último año de contrato' : undefined}>
+          {p.age}
+        </span>
+        {p.isIdol && <StatusIcon kind="idol" />}
+        {p.loanFrom && <StatusIcon kind="loan" />}
+        {p.injury > 0 && <StatusIcon kind="injury" />}
       </span>
-      <span className="flex min-w-0 flex-1 items-center gap-1">
-        <span className="min-w-0 truncate text-sm font-semibold text-[#F5F5F7]">{shortName(p.name)}</span>
-        <span className={`shrink-0 text-xs tabular-nums ${lastYear ? 'text-[#F59E0B]' : 'text-[#A1A1AA]'}`}>{p.age}</span>
-        {p.isIdol && <span className="shrink-0 rounded bg-[#F59E0B]/15 px-1 text-[9px] font-bold uppercase leading-4 text-[#F59E0B]">Ídolo</span>}
-        {p.loanFrom && <span className="shrink-0 rounded bg-[#38BDF8]/15 px-1 text-[9px] font-bold uppercase leading-4 text-[#38BDF8]">Cedido</span>}
-        {p.injury > 0 && <span className="shrink-0 rounded bg-[#EF4444]/15 px-1 text-[9px] font-bold uppercase leading-4 text-[#EF4444]">Lesión</span>}
-      </span>
-      <span className="w-10 shrink-0 text-right">
-        <OvrEff ovr={p.ovr} eff={flags.eff} />
-      </span>
+      <OvrBadge ovr={p.ovr} eff={flags.eff} tier={tier} />
       <MoraleDot morale={p.morale} />
-      <span className={`w-[60px] shrink-0 text-right text-xs tabular-nums ${p.underpaid ? 'font-semibold text-[#EF4444]' : 'text-[#F5F5F7]'}`}>{fmtMoney(p.wage)}</span>
+      <span className={`w-14 shrink-0 text-right text-[13px] font-semibold tabular-nums ${p.underpaid ? 'text-bad' : 'text-ink/90'}`} title={p.underpaid ? 'Mal pago' : undefined}>
+        {fmtMoney(p.wage)}
+      </span>
     </button>
   );
 }

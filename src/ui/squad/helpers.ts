@@ -1,7 +1,7 @@
 /**
  * Ayudas de presentación del Plantel y el Mercado: textos, tonos, etiquetas cualitativas y motivos de bloqueo.
  * Sin fórmulas económicas: las cifras salen siempre de funciones del motor.
- * Paleta: texto #F5F5F7 / #A1A1AA; semáforos solo #10B981, #F59E0B, #EF4444 y #38BDF8.
+ * Paleta: texto #F3F6FA / #95A3B5; semáforos solo #34D399, #FBBF24, #F87171 y #60A5FA.
  */
 import {
   CALENDAR,
@@ -40,28 +40,28 @@ export type Tone = 'good' | 'bad' | 'warn' | 'info' | undefined;
 type ToneKey = NonNullable<Tone> | 'none';
 
 export const toneText: Record<ToneKey, string> = {
-  good: 'text-[#10B981]',
-  bad: 'text-[#EF4444]',
-  warn: 'text-[#F59E0B]',
-  info: 'text-[#38BDF8]',
-  none: 'text-[#F5F5F7]',
+  good: 'text-ok',
+  bad: 'text-bad',
+  warn: 'text-warn',
+  info: 'text-info',
+  none: 'text-ink',
 };
 
 export const toneBg: Record<ToneKey, string> = {
-  good: 'bg-[#10B981]',
-  bad: 'bg-[#EF4444]',
-  warn: 'bg-[#F59E0B]',
-  info: 'bg-[#38BDF8]',
-  none: 'bg-[#A1A1AA]',
+  good: 'bg-ok',
+  bad: 'bg-bad',
+  warn: 'bg-warn',
+  info: 'bg-info',
+  none: 'bg-mute',
 };
 
 /** Caja de aviso tintada con un color de semáforo. */
 export const toneBox: Record<ToneKey, string> = {
-  good: 'border border-[#10B981]/40 bg-[#10B981]/10',
-  bad: 'border border-[#EF4444]/40 bg-[#EF4444]/10',
-  warn: 'border border-[#F59E0B]/40 bg-[#F59E0B]/10',
-  info: 'border border-[#38BDF8]/40 bg-[#38BDF8]/10',
-  none: 'border border-[#2C2C2E] bg-[#121212]',
+  good: 'border border-ok/40 bg-ok/10',
+  bad: 'border border-bad/40 bg-bad/10',
+  warn: 'border border-warn/40 bg-warn/10',
+  info: 'border border-info/40 bg-info/10',
+  none: 'border border-line bg-bg',
 };
 
 /* ------------------------------------------------------------------ */

@@ -1,6 +1,9 @@
 /**
- * Control segmentado (secciones de una pestaña o chips de división). Botones de 44 px como mínimo.
+ * Control segmentado (secciones de una pestaña o chips de división). Botones de 44 px como mínimo; cada segmento
+ * toma el ancho de su texto (los rótulos largos no se cortan) y una pastilla con filete lima se desliza al activo.
  */
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+
 export interface SegmentOption<T extends string | number> {
   id: T;
   label: string;
@@ -23,23 +26,61 @@ export function Segmented<T extends string | number>({
   options: SegmentOption<T>[];
   onChange: (v: T) => void;
 }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const buttons = useRef(new Map<T, HTMLButtonElement>());
+  const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
+  const [slide, setSlide] = useState(false);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const b = buttons.current.get(value);
+      setPill(b ? { x: b.offsetLeft, w: b.offsetWidth } : null);
+    };
+    measure();
+    const el = wrap.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [value, options.length]);
+
+  // La pastilla aparece en su lugar en el primer cuadro y recién después se desliza entre segmentos.
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setSlide(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  const dense = options.length >= 5;
   return (
-    <div role="group" aria-label={label} className={`mb-3 grid ${options.length >= 6 ? "gap-0 p-0" : "gap-1 p-1"} rounded-xl border border-[#2C2C2E] bg-[#1C1C1E]`} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div ref={wrap} role="group" aria-label={label} className="relative mb-3 flex shrink-0 gap-0.5 rounded-xl border border-line bg-card p-1">
+      {pill && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute bottom-1 left-0 top-1 rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] ${slide ? 'transition-[transform,width] duration-300 ease-out-soft' : ''}`}
+          style={{ width: pill.w, transform: `translateX(${pill.x}px)` }}
+        >
+          <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-accent" />
+        </span>
+      )}
       {options.map((o) => {
         const on = o.id === value;
         return (
           <button
             key={String(o.id)}
+            ref={(el) => {
+              if (el) buttons.current.set(o.id, el);
+              else buttons.current.delete(o.id);
+            }}
             type="button"
             aria-pressed={on}
             aria-label={o.ariaLabel}
             onClick={() => onChange(o.id)}
-            className={`relative min-h-[44px] min-w-0 rounded-lg px-1 font-semibold uppercase ${options.length >= 4 ? 'text-[11px] tracking-normal' : 'text-xs tracking-wide'} ${on ? 'bg-[#2C2C2E] text-white' : 'text-neutral-400'}`}
+            className={`relative min-h-[44px] min-w-[44px] flex-auto rounded-lg font-semibold uppercase ${dense ? 'px-1 text-[11px] tracking-normal' : 'px-2 text-xs tracking-[0.06em]'} ${on ? 'text-ink' : 'text-mute active:text-ink'}`}
           >
             <span className="block truncate">{o.label}</span>
-            {o.mark && <span aria-hidden="true" className="absolute inset-x-0 bottom-1 mx-auto h-1 w-1 rounded-full bg-emerald-400" />}
+            {o.mark && <span aria-hidden="true" className="absolute inset-x-0 top-1.5 mx-auto h-1 w-1 rounded-full bg-accent" />}
             {o.badge ? (
-              <span className="absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold tabular-nums text-white">
+              <span className="absolute right-0.5 top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-bad px-1 text-[10px] font-bold tabular-nums text-bg">
                 {o.badge}
               </span>
             ) : null}

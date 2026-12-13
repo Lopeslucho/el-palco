@@ -3,7 +3,7 @@
  * central con el contexto y el dinero exacto una sola vez, y 2–5 botones grandes fijos abajo. Al elegir salta
  * directo al siguiente (sin popups de OK); tras el último vuelve a donde se abrió.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { isValidElement, useEffect, useState, type ReactNode } from 'react';
 import {
   TIERS,
   addNews,
@@ -15,49 +15,81 @@ import {
   type Game,
 } from '../../engine';
 import { Pill, Screen, type Act, type Say } from '../kit';
+import { NextIcon, PrimaryAction } from '../shell/PrimaryAction';
 import { fmtExact, fmtPrice, num, pct } from '../finance/format';
 import { OccupancyScenarios, PriceTags, TaquillaScreen, mult } from '../finance/PricingSimulator';
 import { BudgetTierList, windowName } from '../market/WindowBudget';
-import { BID_TONE, BidSummary, Figure, PROPOSAL_TONE, PlayerHead, ProposalSummary, proposalLabel } from '../market/MarketDecisions';
-import { POS_LABEL } from '../squad/helpers';
+import { BID_TONE, BidSummary, Figure, KIND_LABEL, PROPOSAL_TONE, PlayerHead, ProposalSummary, proposalLabel } from '../market/MarketDecisions';
 import { RenewalAsk, RenewalOptions } from '../squad/ContractPreview';
 import { OptionButton, optionViews, resolveWith } from './DecisionCard';
 import { flowItems, weeksText, type FlowItem } from './flow';
 
+/** Rótulo del encabezado de la tarjeta: contexto que el título no dice (nunca lo repite). */
+const TITLE: Partial<Record<Decision['kind'], string>> = {
+  sponsor: 'Camiseta',
+  naming: 'Contrato multianual',
+  classicBonus: 'Premio de clásico',
+  poaching: 'Te quieren robar al DT',
+  managerPick: 'Cuerpo técnico',
+};
+
+const norm = (x: string): string => x.toLocaleLowerCase('es').replace(/\s+/g, ' ').trim();
+
 /**
- * Tarjeta del pendiente. El aviso de urgencia («vence esta semana») va dentro de su encabezado, a la derecha
- * del título (o arriba a la derecha si la tarjeta no tiene título).
+ * Tarjeta central del flujo: rótulo chico, título grande, contexto en tono bajo y el detalle. El aviso de urgencia
+ * («vence esta semana») va dentro de su encabezado, a la derecha del rótulo.
  */
-function Panel({ title, sub, badge, children }: { title?: string; sub?: ReactNode; badge?: ReactNode; children?: ReactNode }) {
+function Panel({ eyebrow, title, sub, badge, children }: { eyebrow?: string; title?: string; sub?: ReactNode; badge?: ReactNode; children?: ReactNode }) {
   return (
-    <section className="min-w-0 rounded-xl border border-[#2C2C2E] bg-[#1C1C1E] p-3">
-      {title ? (
-        <div className="flex min-w-0 items-start justify-between gap-2">
-          <h3 className="min-w-0 font-display text-xl font-bold leading-tight text-[#F5F5F7]">{title}</h3>
-          {badge && <div className="shrink-0 pt-0.5">{badge}</div>}
+    <section className="surface relative min-w-0 overflow-hidden rounded-2xl p-4">
+      {/* Filete de luz arriba: la tarjeta del flujo se lee como el foco de la pantalla. */}
+      <span aria-hidden className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
+      {(eyebrow || badge) && (
+        <div className="mb-2 flex min-h-[22px] min-w-0 items-center justify-between gap-2">
+          {eyebrow ? <p className="label min-w-0 truncate">{eyebrow}</p> : <span />}
+          {badge && <div className="shrink-0">{badge}</div>}
         </div>
-      ) : (
-        badge && <div className="mb-1 flex justify-end">{badge}</div>
       )}
-      {sub && <div className="mt-1 line-clamp-6 text-sm leading-snug text-[#A1A1AA]">{sub}</div>}
-      {children && <div className={title || sub ? 'mt-2' : ''}>{children}</div>}
+      {title && <h3 className="font-display text-[26px] font-bold leading-[1.05] text-ink">{title}</h3>}
+      {sub && <div className="mt-1.5 line-clamp-6 text-sm leading-snug text-mute">{sub}</div>}
+      {children && <div className={title || sub ? 'mt-3' : ''}>{children}</div>}
     </section>
   );
 }
 
-/** Botón principal grande del flujo (≥48 px) con su monto a la derecha. */
+/** Botón grande del flujo (≥48 px): el principal es lima con su monto a la derecha; el secundario, una superficie neutra. */
 function BigButton({ label, money, onClick, tone = 'primary' }: { label: string; money?: string; onClick: () => void; tone?: 'primary' | 'ghost' }) {
+  if (tone === 'primary') return <PrimaryAction onClick={onClick} money={money} icon={money ? undefined : <NextIcon />}>{label}</PrimaryAction>;
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-h-[48px] w-full min-w-0 items-center justify-between gap-2 rounded-lg px-3 text-sm font-bold ${
-        tone === 'primary' ? 'bg-[#10B981] text-[#121212]' : 'border border-[#2C2C2E] bg-[#1C1C1E] text-[#F5F5F7]'
-      }`}
+      className="flex min-h-[48px] w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-raised px-3.5 text-sm font-bold text-ink active:bg-line"
     >
       <span className="min-w-0 text-left leading-tight">{label}</span>
       {money && <span className="shrink-0 tabular-nums">{money}</span>}
     </button>
+  );
+}
+
+/** Avance del flujo: un segmento por pendiente (los resueltos en lima tenue, el actual en lima). */
+function Progress({ done, total }: { done: number; total: number }) {
+  if (total <= 1) return <span className="flex-1" />;
+  if (total > 12)
+    return (
+      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" aria-hidden>
+        <span className="block h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${((done + 1) / total) * 100}%` }} />
+      </span>
+    );
+  return (
+    <span className="flex flex-1 gap-1" aria-hidden>
+      {Array.from({ length: total }, (_, i) => (
+        <span
+          key={i}
+          className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i < done ? 'bg-accent/45' : i === done ? 'bg-accent shadow-[0_0_8px_var(--color-accent)]' : 'bg-line'}`}
+        />
+      ))}
+    </span>
   );
 }
 
@@ -92,17 +124,30 @@ export function DecisionFlow({
   if (item.kind === 'pricing' && adjust) return <TaquillaScreen game={game} act={act} say={say} backLabel="Pendiente" onBack={() => setAdjust(false)} />;
 
   const weeks = weeksText(item.weeksLeft);
+  const total = done + items.length;
   const badge = weeks ? <Pill tone={item.weeksLeft === 0 ? 'bad' : (item.weeksLeft ?? 9) <= 2 ? 'warn' : 'neutral'}>{weeks}</Pill> : null;
   const { body, footer } = renderItem(game, item, act, say, next, () => setAdjust(true), badge);
   // Tarjeta y botones forman un solo bloque (16 px entre ambos), apoyado en el centro-bajo de la pantalla:
-  // sin pie separado ni hueco negro entre el contexto y la decisión.
+  // sin pie separado ni hueco negro entre el contexto y la decisión. La clave reinicia la entrada escalonada.
   return (
-    <Screen title={`${label} ${done + 1}/${done + items.length}`} backLabel={backLabel} onBack={onClose} right={<Pill tone="info">{item.category}</Pill>}>
+    <Screen title={`${label} ${done + 1}/${total}`} backLabel={backLabel} onBack={onClose} right={<Pill tone="info">{item.category}</Pill>}>
       <div className="flex min-h-full min-w-0 flex-col">
+        <div className="flex min-h-[6px] items-center">
+          <Progress done={done} total={total} />
+        </div>
         <div aria-hidden className="flex-[3]" />
-        <div data-flow-item={item.key} data-flow-block className="flex min-w-0 flex-col gap-4">
+        <div key={item.key} data-flow-item={item.key} data-flow-block className="flex min-w-0 animate-enter-up flex-col gap-4">
           {body}
-          <div className="space-y-1.5">{footer}</div>
+          {/* Cada botón va en su propio div: la entrada escalonada anima el envoltorio y no pisa el «active» del botón. */}
+          {Array.isArray(footer) ? (
+            <div className="stagger space-y-1.5">
+              {footer.map((f, i) => (
+                <div key={isValidElement(f) && f.key !== null ? f.key : i}>{f}</div>
+              ))}
+            </div>
+          ) : (
+            footer
+          )}
         </div>
         <div aria-hidden className="flex-[2]" />
       </div>
@@ -118,13 +163,13 @@ function renderItem(
   next: () => void,
   adjust: () => void,
   badge: ReactNode,
-): { body: ReactNode; footer: ReactNode } {
+): { body: ReactNode; footer: ReactNode | ReactNode[] } {
   const club = userClub(game);
   if (item.kind === 'pricing') {
     const sim = getPricingSimulation(game, club.pricing.p, club.pricing.d);
     return {
       body: (
-        <Panel title="Precios y abonos" badge={badge} sub="Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada.">
+        <Panel eyebrow="Taquilla" title="Precios y abonos" badge={badge} sub="Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada.">
           <div className="grid grid-cols-3 gap-1.5">
             <Figure label="Entrada" value={fmtPrice(sim.ticketPrice)} sub={mult(sim.p)} />
             <Figure label="Abono" value={fmtPrice(sim.seasonTicketPrice)} sub={`${pct(sim.d)} desc.`} />
@@ -136,32 +181,38 @@ function renderItem(
           </div>
         </Panel>
       ),
-      footer: (
-        <>
-          <BigButton
-            label="Fijar precios y vender abonos"
-            money={`+${fmtExact(sim.seasonTicketCash)}`}
-            onClick={() => {
-              say(
-                act((g) => {
-                  const r = confirmPricing(g);
-                  if (r.ok) addNews(g, r.message);
-                  return r.message;
-                }),
-              );
-              next();
-            }}
-          />
-          <BigButton tone="ghost" label="Ajustar precios ›" onClick={adjust} />
-        </>
-      ),
+      footer: [
+        <BigButton
+          key="sell"
+          label="Fijar precios y vender abonos"
+          money={`+${fmtExact(sim.seasonTicketCash)}`}
+          onClick={() => {
+            say(
+              act((g) => {
+                const r = confirmPricing(g);
+                if (r.ok) addNews(g, r.message);
+                return r.message;
+              }),
+            );
+            next();
+          }}
+        />,
+        <BigButton key="adjust" tone="ghost" label="Ajustar precios ›" onClick={adjust} />,
+      ],
     };
   }
 
   if (item.kind === 'budget') {
+    // «Ventana de verano» arriba (entra junto al aviso de vencimiento a 320 px) y las semanas al frente del contexto.
+    const [win, weeks] = windowName(game.week).split(' · ');
     return {
       body: (
-        <Panel title="Presupuesto de la ventana" badge={badge} sub={`${windowName(game.week)}. ${TIERS[club.tier].paidTransfers ? 'Con este techo el DT arma sus pedidos ahora.' : 'Sin traspasos pagos: el escalón fija cuántos refuerzos pide el DT y hasta qué masa salarial.'}`} />
+        <Panel
+          eyebrow={win}
+          title="Presupuesto de la ventana"
+          badge={badge}
+          sub={`${weeks}. ${TIERS[club.tier].paidTransfers ? 'Con este techo el DT arma sus pedidos ahora.' : 'Sin traspasos pagos: el escalón fija cuántos refuerzos pide el DT y hasta qué masa salarial.'}`}
+        />
       ),
       footer: <BudgetTierList game={game} act={act} say={say} onPicked={next} />,
     };
@@ -178,8 +229,8 @@ function renderItem(
   if (d.kind === 'proposal')
     return {
       body: (
-        <Panel badge={badge}>
-          <ProposalSummary game={game} club={club} d={d} />
+        <Panel eyebrow={KIND_LABEL[d.proposal.kind]} badge={badge}>
+          <ProposalSummary game={game} club={club} d={d} kindInHeader />
         </Panel>
       ),
       footer: views.map((o) => <OptionButton key={o.id} o={o} label={proposalLabel(d, o.id, o.label)} tone={PROPOSAL_TONE[o.id]} onClick={() => pick(o.id)} />),
@@ -188,7 +239,7 @@ function renderItem(
   if (d.kind === 'bid')
     return {
       body: (
-        <Panel badge={badge}>
+        <Panel eyebrow="Oferta recibida" badge={badge}>
           <BidSummary game={game} club={club} d={d} />
         </Panel>
       ),
@@ -199,23 +250,25 @@ function renderItem(
     const p = club.squad.find((x) => x.id === d.playerId);
     return {
       body: (
-        <Panel badge={badge}>
+        <Panel eyebrow="Termina contrato" badge={badge}>
           {p && (
             <PlayerHead
               ovr={p.ovr}
               pot={p.pot}
               name={p.name}
+              tier={club.tier}
+              pos={p.pos}
               line={
                 <>
-                  {POS_LABEL[p.pos]} · <span className="tabular-nums">{p.age}</span> años · {p.personality}
+                  <span className="tabular-nums">{p.age}</span> años · {p.personality}
                 </>
               }
             />
           )}
-          <div className="mt-2">
-            <RenewalAsk game={game} playerId={d.playerId} />
+          <div className="mt-2.5 rounded-xl bg-bg/50 px-2.5 py-1.5 ring-1 ring-inset ring-line/60">
+            <RenewalAsk game={game} playerId={d.playerId} wrap />
           </div>
-          <p className="mt-1 text-[11px] text-[#A1A1AA]">«Lo duda» depende del azar. Los años se definen al firmar.</p>
+          <p className="mt-1 text-[11px] text-mute">«Lo duda» depende del azar. Los años se definen al firmar.</p>
         </Panel>
       ),
       footer: <RenewalOptions game={game} playerId={d.playerId} renewal={d} act={act} say={say} onDone={next} />,
@@ -224,7 +277,7 @@ function renderItem(
 
   const idolIds = new Set(d.kind === 'managerPick' ? d.candidates.filter((c) => c.kind === 'exIdolo').map((c) => c.id) : []);
   return {
-    body: <Panel title={d.title} sub={d.body} badge={badge} />,
+    body: <Panel eyebrow={TITLE[d.kind] && norm(d.title) !== norm(TITLE[d.kind] ?? '') ? TITLE[d.kind] : undefined} title={d.title} sub={d.body} badge={badge} />,
     footer: views.map((o) => <OptionButton key={o.id} o={o} idol={idolIds.has(o.id)} onClick={() => pick(o.id)} />),
   };
 }

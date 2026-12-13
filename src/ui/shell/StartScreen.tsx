@@ -16,6 +16,7 @@ import {
 import { Crest } from '../Crest';
 import { Btn, Stat, tint } from '../kit';
 import { ManagerPick } from './ManagerPick';
+import { PrimaryAction } from './PrimaryAction';
 import { CLUB_PALETTE, NAME_MAX, cleanName, deriveCode, deriveShort } from './clubIdentity';
 import { fmtInt } from './format';
 
@@ -54,10 +55,11 @@ function ColorButton({ slot, color, onOpen }: { slot: Slot; color: string; onOpe
       type="button"
       onClick={() => onOpen(slot)}
       aria-label={`Color ${label.toLowerCase()}: ${paletteName(color)}. Cambiar`}
-      className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-lg border border-white/15 bg-black/25 px-2 text-xs font-semibold text-[#F5F5F7] active:bg-white/10"
+      className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border border-white/10 bg-bg/40 px-2 text-xs font-semibold text-ink backdrop-blur active:bg-white/10"
     >
-      <span aria-hidden className="h-6 w-6 shrink-0 rounded-full border-2 border-white/40" style={{ backgroundColor: color }} />
-      <span className="truncate">{label}</span>
+      <span aria-hidden className="h-6 w-6 shrink-0 rounded-full border-2 border-white/40 shadow-md" style={{ backgroundColor: color }} />
+      <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+      <span aria-hidden className="shrink-0 pr-0.5 text-[10px] text-mute">▾</span>
     </button>
   );
 }
@@ -70,17 +72,18 @@ function ColorSheet({ slot, current, other, onPick, onClose }: { slot: Slot; cur
   }, [onClose]);
   const title = slot === 'primary' ? 'Color primario' : 'Color secundario';
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60" onClick={onClose}>
+    <div className="fixed inset-0 z-40 flex animate-enter items-end justify-center bg-bg/70 backdrop-blur-sm" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[480px] rounded-t-2xl border-t border-[#2C2C2E] bg-[#1C1C1E] px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3"
+        className="surface w-full max-w-[480px] animate-enter-up rounded-t-3xl border-b-0 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-2.5"
       >
-        <div className="mb-2">
-          <h2 className="font-display text-lg font-bold uppercase leading-tight">{title}</h2>
-          <p className="text-xs text-[#A1A1AA]">Si elegís el color del otro lado, se intercambian.</p>
+        <span aria-hidden className="mx-auto mb-2.5 block h-1 w-10 rounded-full bg-line" />
+        <div className="mb-3">
+          <h2 className="font-display text-xl font-bold uppercase leading-tight tracking-wide">{title}</h2>
+          <p className="text-xs text-mute">Si elegís el color del otro lado, se intercambian.</p>
         </div>
         <div className="grid grid-cols-7 gap-1.5">
           {CLUB_PALETTE.map((c) => {
@@ -94,12 +97,12 @@ function ColorSheet({ slot, current, other, onPick, onClose }: { slot: Slot; cur
                 aria-label={isOther ? `${c.name} (intercambia con el otro color)` : c.name}
                 title={c.name}
                 onClick={() => onPick(c.hex)}
-                className={`flex aspect-square min-h-[44px] min-w-0 items-center justify-center rounded-lg border-2 ${active ? 'border-[#10B981]' : 'border-[#2C2C2E]'}`}
+                className={`flex aspect-square min-h-[44px] min-w-0 items-center justify-center rounded-xl border-2 ${active ? 'border-accent bg-accent/10' : 'border-line bg-bg/40 active:bg-raised'}`}
               >
                 <span
                   aria-hidden
-                  className="flex h-7 w-7 items-center justify-center rounded-full border border-white/40 text-[11px] font-bold"
-                  style={{ backgroundColor: c.hex, color: c.hex === '#FFFFFF' || c.hex === '#FFD200' || c.hex === '#6CC24A' || c.hex === '#6CABDD' ? '#121212' : '#F5F5F7' }}
+                  className={`flex h-7 w-7 items-center justify-center rounded-full border border-white/40 text-[11px] font-bold shadow-md ${active ? 'animate-pop' : ''}`}
+                  style={{ backgroundColor: c.hex, color: c.hex === '#FFFFFF' || c.hex === '#FFD200' || c.hex === '#6CC24A' || c.hex === '#6CABDD' ? '#0A0E14' : '#F3F6FA' }}
                 >
                   {active ? '✓' : isOther ? '⇄' : ''}
                 </span>
@@ -165,112 +168,119 @@ export function StartScreen({ onStart, toast }: { onStart: (g: Game) => void; to
     el.style.height = `${el.scrollHeight}px`;
   }, [nameValue, nameSize]);
 
-  const shell = 'mx-auto flex min-h-[100vh] supports-[height:100dvh]:min-h-dvh w-full max-w-[480px] flex-col justify-center gap-3 overflow-x-hidden bg-[#121212] px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(16px,env(safe-area-inset-top))] text-[#F5F5F7] tabular-nums';
-  const bg = { backgroundImage: `linear-gradient(180deg, ${tint(primary, 0.18)}, transparent 320px)` };
+  const shell = 'mx-auto flex min-h-[100vh] supports-[height:100dvh]:min-h-dvh w-full max-w-[480px] flex-col justify-center gap-3 overflow-x-hidden bg-bg px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(16px,env(safe-area-inset-top))] text-ink tabular-nums';
+  // Luz de estadio teñida con el color elegido: cambia en vivo al tocar la paleta.
+  const bg = { backgroundImage: `radial-gradient(130% 55% at 50% 0%, ${tint(primary, 0.24)}, transparent 70%)` };
 
   if (pickingDt)
     return (
       <main className={shell} style={bg}>
-        <ManagerPick candidates={candidates} onBack={() => setPickingDt(false)} onPick={(c) => onStart(newCareer(seed, tier, identity, c))} />
+        <ManagerPick
+          candidates={candidates}
+          club={{ name, crest }}
+          onBack={() => setPickingDt(false)}
+          onPick={(c) => onStart(newCareer(seed, tier, identity, c))}
+        />
       </main>
     );
 
   return (
-    <main
-      className="mx-auto flex min-h-[100vh] supports-[height:100dvh]:min-h-dvh w-full max-w-[480px] flex-col justify-center gap-3 overflow-x-hidden bg-[#121212] px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(16px,env(safe-area-inset-top))] text-[#F5F5F7] tabular-nums"
-      style={{ backgroundImage: `linear-gradient(180deg, ${tint(primary, 0.18)}, transparent 320px)` }}
-    >
-      <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#10B981]">Simulador de presidencia</p>
-        <h1 className="whitespace-nowrap font-display text-[clamp(2.25rem,12vw,3rem)] font-bold uppercase leading-none tracking-tight">Chairman XI</h1>
-      </div>
+    <>
+      <main className={`stagger ${shell}`} style={bg}>
+        <div>
+          <p className="label tracking-[0.24em]">Simulador de presidencia</p>
+          <h1 className="whitespace-nowrap bg-gradient-to-b from-ink to-mute bg-clip-text pb-1 font-display text-[clamp(2.5rem,13vw,3.25rem)] font-extrabold uppercase leading-[0.9] tracking-tight text-transparent">
+            Chairman XI
+          </h1>
+        </div>
 
-      <section aria-label="Tu club" className="overflow-hidden rounded-xl border border-[#2C2C2E] bg-[#1C1C1E]">
-        <div className="p-3" style={{ background: `linear-gradient(135deg, ${tint(primary, 0.2)}, ${tint(secondary, 0.06)})` }}>
-          <div className="flex items-start gap-3">
-            <div className="shrink-0">
-              <Crest crest={crest} size={72} />
+        <section aria-label="Tu club" className="surface overflow-hidden rounded-2xl">
+          <div className="p-3.5" style={{ background: `linear-gradient(135deg, ${tint(primary, 0.26)}, ${tint(secondary, 0.06)} 70%)` }}>
+            <div className="flex items-start gap-3">
+              <div key={`${primary}${secondary}${code}${seed}`} className="shrink-0 animate-pop" style={{ filter: `drop-shadow(0 8px 18px ${tint(primary, 0.45)})` }}>
+                <Crest crest={crest} size={72} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex min-w-0 items-baseline gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-mute">
+                  <label htmlFor="club-name" className="shrink-0">
+                    Tu club
+                  </label>
+                  <span className="truncate">
+                    · {TIERS[club.tier].code} · {TIERS[club.tier].name}
+                  </span>
+                </div>
+                <div className="relative">
+                  <textarea
+                    ref={nameRef}
+                    id="club-name"
+                    rows={1}
+                    value={nameValue}
+                    maxLength={NAME_MAX}
+                    placeholder={club.name}
+                    autoComplete="off"
+                    spellCheck={false}
+                    enterKeyHint="done"
+                    onChange={(e) => setCustom((c) => ({ ...c, name: e.target.value.replace(/\n/g, ' ') }))}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        e.currentTarget.blur();
+                      }
+                    }}
+                    className={`block min-h-[44px] w-full min-w-0 resize-none overflow-hidden border-b border-dashed border-white/30 bg-transparent py-1 pr-7 font-display font-bold uppercase leading-tight text-ink outline-none [overflow-wrap:anywhere] placeholder:text-mute focus:border-solid focus:border-accent ${nameSize}`}
+                  />
+                  <svg aria-hidden viewBox="0 0 20 20" className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 fill-mute">
+                    <path d="M13.6 2.6a2 2 0 0 1 2.8 0l1 1a2 2 0 0 1 0 2.8l-9.7 9.7-4.2 1.1 1.1-4.2 9-9.4Zm-8 10.6-.5 1.7 1.7-.5 8.6-8.6-1.2-1.2-8.6 8.6Z" />
+                  </svg>
+                </div>
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 items-baseline gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
-                <label htmlFor="club-name" className="shrink-0">
-                  Tu club
-                </label>
-                <span className="truncate">
-                  · {TIERS[club.tier].code} · {TIERS[club.tier].name}
-                </span>
-              </div>
-              <div className="relative">
-                <textarea
-                  ref={nameRef}
-                  id="club-name"
-                  rows={1}
-                  value={nameValue}
-                  maxLength={NAME_MAX}
-                  placeholder={club.name}
-                  autoComplete="off"
-                  spellCheck={false}
-                  enterKeyHint="done"
-                  onChange={(e) => setCustom((c) => ({ ...c, name: e.target.value.replace(/\n/g, ' ') }))}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      e.currentTarget.blur();
-                    }
-                  }}
-                  className={`block min-h-[44px] w-full min-w-0 resize-none overflow-hidden border-b border-dashed border-white/30 bg-transparent py-1 pr-7 font-display font-bold uppercase leading-tight text-[#F5F5F7] outline-none [overflow-wrap:anywhere] placeholder:text-[#A1A1AA] focus:border-solid focus:border-[#10B981] ${nameSize}`}
-                />
-                <svg aria-hidden viewBox="0 0 20 20" className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 fill-[#A1A1AA]">
-                  <path d="M13.6 2.6a2 2 0 0 1 2.8 0l1 1a2 2 0 0 1 0 2.8l-9.7 9.7-4.2 1.1 1.1-4.2 9-9.4Zm-8 10.6-.5 1.7 1.7-.5 8.6-8.6-1.2-1.2-8.6 8.6Z" />
-                </svg>
-              </div>
+            <div className="mt-2 grid grid-cols-2 gap-1.5">
+              <ColorButton slot="primary" color={primary} onOpen={setSheet} />
+              <ColorButton slot="secondary" color={secondary} onOpen={setSheet} />
             </div>
           </div>
-          <div className="mt-2 grid grid-cols-2 gap-1.5">
-            <ColorButton slot="primary" color={primary} onOpen={setSheet} />
-            <ColorButton slot="secondary" color={secondary} onOpen={setSheet} />
+          <div className="grid grid-cols-2 gap-1.5 p-3.5 pt-2.5">
+            <Stat label="OVR del equipo" value={teamOvr(club).toFixed(1)} sub={`Rango ${TIERS[club.tier].ovrMin}–${TIERS[club.tier].ovrMax}`} />
+            <Stat label="Hinchada" value={fmtInt(club.fanbase)} sub="socios e hinchas" />
+            <Stat label="Caja inicial" value={fmtMoney(club.balance)} />
+            <Stat label="Estadio" value={fmtInt(club.stadium.capacity)} sub="lugares" />
           </div>
-        </div>
-        <div className="grid grid-cols-2 gap-1.5 p-3 pt-2">
-          <Stat label="OVR del equipo" value={teamOvr(club).toFixed(1)} sub={`Rango ${TIERS[club.tier].ovrMin}–${TIERS[club.tier].ovrMax}`} />
-          <Stat label="Hinchada" value={fmtInt(club.fanbase)} sub="socios e hinchas" />
-          <Stat label="Caja inicial" value={fmtMoney(club.balance)} />
-          <Stat label="Estadio" value={fmtInt(club.stadium.capacity)} sub="lugares" />
-        </div>
-      </section>
+        </section>
 
-      <Btn full onClick={() => setSeed(randomSeed())}>
-        ↻ Otro club
-      </Btn>
+        <Btn full onClick={() => setSeed(randomSeed())}>
+          ↻ Otro club
+        </Btn>
 
-      <fieldset className="min-w-0">
-        <legend className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">División inicial</legend>
-        <div className="grid grid-cols-6 gap-1">
-          {TIER_CHOICES.map((t) => {
-            const active = tier === t;
-            return (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={active}
-                aria-label={TIERS[t].name}
-                onClick={() => setTier(t)}
-                className={`min-h-[44px] min-w-0 rounded-lg border font-display text-sm font-bold tabular-nums ${
-                  active ? 'border-[#10B981] bg-[#10B981]/15 text-[#F5F5F7]' : 'border-[#2C2C2E] bg-[#1C1C1E] text-[#A1A1AA]'
-                }`}
-              >
-                {TIERS[t].code}
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
+        <fieldset className="min-w-0">
+          <legend className="label mb-1.5">División inicial</legend>
+          <div className="grid grid-cols-6 gap-1">
+            {TIER_CHOICES.map((t) => {
+              const active = tier === t;
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={TIERS[t].name}
+                  onClick={() => setTier(t)}
+                  className={`min-h-[44px] min-w-0 rounded-xl border font-display text-base font-bold tracking-wide tabular-nums ${
+                    active ? 'border-accent/60 bg-accent/15 text-accent' : 'border-line bg-card text-mute active:bg-raised'
+                  }`}
+                >
+                  {TIERS[t].code}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
 
-      <Btn tone="primary" full onClick={() => setPickingDt(true)}>
-        <span className="block truncate">Empezar con {name}</span>
-      </Btn>
+        <PrimaryAction tall onClick={() => setPickingDt(true)}>
+          Empezar con {name}
+        </PrimaryAction>
 
-      <p className="text-center text-[11px] text-[#A1A1AA] tabular-nums">Semilla {seed}</p>
+        <p className="text-center text-[11px] text-dim tabular-nums">Semilla {seed}</p>
+      </main>
 
       {sheet && (
         <ColorSheet
@@ -283,10 +293,10 @@ export function StartScreen({ onStart, toast }: { onStart: (g: Game) => void; to
       )}
 
       {toast && (
-        <div role="status" className="fixed inset-x-0 top-3 z-50 mx-auto w-[calc(100%-24px)] max-w-[456px] rounded-lg border border-[#2C2C2E] bg-[#1C1C1E] px-3 py-2 text-sm text-[#F59E0B] shadow-lg">
+        <div role="status" className="fixed inset-x-0 top-3 z-50 mx-auto w-[calc(100%-24px)] max-w-[456px] animate-enter-up rounded-xl border border-warn/40 bg-raised/95 px-3 py-2.5 text-sm text-warn shadow-xl shadow-black/40 backdrop-blur">
           {toast}
         </div>
       )}
-    </main>
+    </>
   );
 }
