@@ -16,6 +16,7 @@ async function crawl(S, label, depth = 2, seen = new Set(), log = console.log) {
   for (const b of bs) {
     const key = `${label}>${b.t}`;
     if (seen.has(key)) continue; seen.add(key);
+    if (process.env.TRACE) log('  >> click ' + key + ' scope=' + scope);
     const before = await p.locator(dlgSel).count();
     const txtBefore = await p.evaluate(() => document.body.innerText.length);
     try {

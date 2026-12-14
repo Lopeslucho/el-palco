@@ -1,0 +1,19 @@
+step0 S1 w1 tier4 bal=375000 hdr="NR N4 · — SEM 1/52 £375 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1247
+
+#0 Pendiente 1/4 :: CAMISETA / vence esta semana / Elegí el sponsor principal / Hay tres propuestas para la camiseta de 2026/27. / Marlo Motors / £295.500 por año / Contrato por 1 año: se renegocia el año que viene. / Corvex Telecom / £257.000 por año / Contrato fijo por 3 años, pase lo que pase. / Quarry & Finch / £205.500 por año / Contrato por 2 años, con premio por objetivo. / Premio de £115.500 por temporada si terminás 10° o mejor
+   BUTTONS: ["Marlo Motors £295.500 por año Contrato por 1 año: se renegocia el año que viene.","Corvex Telecom £257.000 por año Contrato fijo por 3 años, pase lo que pase.","Quarry & Finch £205.500 por año Contrato por 2 años, con premio por objetivo. Premio de £115.500 por temporada si terminás 10° o mejor."]
+  [360] S1w1 Pendiente 1/4 w1: ok
+   CLICK "Marlo Motors £295.500 por año Contrato por 1 año: se renegocia el año que viene." -> balance 375000 -> 375000 (diff 0)
+   TOAST: Firmaste con Marlo Motors: £295.500 por año.
+
+#1 Pendiente 2/4 :: TAQUILLA / vence esta semana / Precios y abonos / Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada. / ENTRADA / £15,00 / 1,00x / ABONO / £13,50 / 10 % desc. / ABONADOS / 1.411 / DEMANDA / Normal / HINCHADA / Justa / OCUPACIÓN DEL ESTADIO / Mala campaña / 47 % / Mitad de tabla / 59 % / Pelea arriba / 65 % / Fijar precios y vender abonos / +£361.922 / Ajustar precios ›
+   BUTTONS: ["Fijar precios y vender abonos +£361.922","Ajustar precios ›"]
+  [360] S1w1 Pendiente 2/4 w1: ok
+   CLICK "Ajustar precios ›" -> balance 375000 -> 375000 (diff 0)
+  non-flow dialog: Taquilla
+  [360] subscreen Taquilla: ok
+    TEXT: NR N4 · — SEM 1/52 £375 mil CAJA 55% ESTABLE NR NEWMERE RANGERS NEWMERE RANGERS N4 · LEAGUE TWO N4 · LEAGUE TWO LIGA · FECHA 1 · VISITANTE en 4 sem. YOR YORK OVR 57,4 VS NR NEWMERE RANGERS OVR 59,7 DIRECTOR TÉCNICO Aaron Parfitt Confianza firme ESTADIO Y OBRAS 5.810 lugares · nivel 3/6 PENDIENTES 3 3 por resolver 2 vencen esta semana NOTICIAS 2 2 sin leer Resultados y avisos Resolver pendientes (3) 2 vencen esta semana Avanzar CLUB PLANTEL 1 MERCADO 2 FINANZAS TABLA ← Pendiente TAQUILLA CAJA DE ABONOS HOY Sin vender £361.922 1.411 abonados de 5.810 lugares ENTRADA £15,00 · 1,00x − + Es el precio de referencia de N4 DESCUENTO DEL ABONO 10 % − + Abono £13,50 por partido · 19 de local DEMANDA Normal HINCHADA Justa OCUPACIÓN DEL ESTADIO Mala campaña 47 % Mitad de tabla 59 % Pelea arriba 65 % Fijar precios y vender abonos
+
+#2 Pendiente 2/4 :: TAQUILLA / vence esta semana / Precios y abonos / Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada. / ENTRADA / £15,00 / 1,00x / ABONO / £13,50 / 10 % desc. / ABONADOS / 1.411 / DEMANDA / Normal / HINCHADA / Justa / OCUPACIÓN DEL ESTADIO / Mala campaña / 47 % / Mitad de tabla / 59 % / Pelea arriba / 65 % / Fijar precios y vender abonos / +£361.922 / Ajustar precios ›
+   BUTTONS: ["Fijar precios y vender abonos +£361.922","Ajustar precios ›"]
+  [360] S1w1 Pendiente 2/4 w1: ok

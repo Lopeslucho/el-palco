@@ -237,3 +237,121 @@ step60 S1 w30 tier6 bal=25335 hdr="ASD N6 · 8° SEM 30/52 £25 mil CAJA 52% EST
 step61 S1 w30 tier6 bal=25335 hdr="ASD N6 · 8° SEM 30/52 £25 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1329
   primary: "Jugar Fecha 26 vs. Dagenham & Redbridge De local"
 step62 S1 w31 tier6 bal=26596 hdr="ASD N6 · 8° SEM 31/52 £27 mil CAJA 50% ESTABLE" closing=false over=false saveKB=1332
+step63 S1 w31 tier6 bal=26596 hdr="ASD N6 · 8° SEM 31/52 £27 mil CAJA 50% ESTABLE" closing=false over=false saveKB=1332
+
+#0 Pendiente 1/5 :: TERMINA CONTRATO / vence en 13 semanas / 34 / POT 34 / BEN TATE / ARQ / 33 años · Profesional / Cobra hoy £43/sem · margen £298/sem / Pide seguir con el mismo sueldo · 1–3 años / «Lo duda» depende del azar. Los años se definen al firmar. / Renovar / Acepta / Contento / → mismo sueldo · £0 · margen sin cambios / Renovar sin bonos / Acepta / Contento / → £47/sem · +£4 · margen £294 / Ofrecer 65 % / Lo duda / Conforme /
+   BUTTONS: ["Renovar Acepta Contento → mismo sueldo · £0 · margen sin cambios","Renovar sin bonos Acepta Contento → £47/sem · +£4 · margen £294","Ofrecer 65 % Lo duda Conforme → £28/sem · −£15 · margen £313","Dejar ir libera su sueldo Se va libre al final de la temporada."]
+  [320] S1w31 Pendiente 1/5 w31: ok
+   CLICK "Ofrecer 65 % Lo duda Conforme → £28/sem · −£15 · margen £313" -> balance 26595.78699692735 -> 26595.78699692735 (diff 0)
+   TOAST: Ben Tate renovó por 3 años a £28/sem.
+
+#1 Pendiente 2/5 :: TERMINA CONTRATO / vence en 13 semanas / 39 / POT 39 / WILL WILDE / DEF / 29 años · Profesional / Cobra hoy £88/sem · margen £313/sem / Pide seguir con el mismo sueldo · titular · 1–3 años / «Lo duda» depende del azar. Los años se definen al firmar. / Renovar / Acepta / Contento / → mismo sueldo · £0 · margen sin cambios / Renovar sin bonos / Acepta / Contento / → £96/sem · +£8 · margen £305 / Ofrecer 65 % / Lo duda 
+   BUTTONS: ["Renovar Acepta Contento → mismo sueldo · £0 · margen sin cambios","Renovar sin bonos Acepta Contento → £96/sem · +£8 · margen £305","Ofrecer 65 % Lo duda Dolido → £57/sem · −£31 · margen £344","Dejar ir libera su sueldo Se va libre al final de la temporada."]
+  [320] S1w31 Pendiente 2/5 w31: ok
+   CLICK "Renovar sin bonos Acepta Contento → £96/sem · +£8 · margen £305" -> balance 26595.78699692735 -> 26595.78699692735 (diff 0)
+   TOAST: Will Wilde renovó por 1 años a £96/sem.
+
+#2 Pendiente 3/5 :: TERMINA CONTRATO / vence en 13 semanas / 34 / POT 39 / ISAAC QUAYLE / DEF / 24 años · Leal / Cobra hoy £43/sem · margen £305/sem / Aceptaría cobrar menos · 1–3 años / «Lo duda» depende del azar. Los años se definen al firmar. / Renovar / Acepta / Contento / → £41/sem · −£2 · margen £307 / Renovar sin bonos / Acepta / Contento / → £45/sem · +£2 · margen £303 / Ofrecer 65 % / Acepta / Conforme / → £28/sem · −£15 · marg
+   BUTTONS: ["Renovar Acepta Contento → £41/sem · −£2 · margen £307","Renovar sin bonos Acepta Contento → £45/sem · +£2 · margen £303","Ofrecer 65 % Acepta Conforme → £28/sem · −£15 · margen £320","Dejar ir libera su sueldo Se va libre al final de la temporada."]
+  [320] S1w31 Pendiente 3/5 w31: ok
+   CLICK "Renovar Acepta Contento → £41/sem · −£2 · margen £307" -> balance 26595.78699692735 -> 26595.78699692735 (diff 0)
+   TOAST: Isaac Quayle renovó por 1 años a £41/sem.
+
+#3 Pendiente 4/5 :: TERMINA CONTRATO / vence en 13 semanas / 39 / POT 40 / NATHAN LACEY / DEL / 23 años · Profesional / Cobra hoy £88/sem · margen £307/sem / Pide seguir con el mismo sueldo · titular · 1–3 años / «Lo duda» depende del azar. Los años se definen al firmar. / Renovar / Acepta / Contento / → mismo sueldo · £0 · margen sin cambios / Renovar sin bonos / Acepta / Contento / → £96/sem · +£8 · margen £299 / Ofrecer 65 % / Lo dud
+   BUTTONS: ["Renovar Acepta Contento → mismo sueldo · £0 · margen sin cambios","Renovar sin bonos Acepta Contento → £96/sem · +£8 · margen £299","Ofrecer 65 % Lo duda Dolido → £57/sem · −£31 · margen £338","Dejar ir libera su sueldo Se va libre al final de la temporada."]
+  [320] S1w31 Pendiente 4/5 w31: ok
+   CLICK "Ofrecer 65 % Lo duda Dolido → £57/sem · −£31 · margen £338" -> balance 26595.78699692735 -> 26595.78699692735 (diff 0)
+   TOAST: Nathan Lacey rechazó la oferta y se irá libre.
+
+#4 Pendiente 5/5 :: TERMINA CONTRATO / vence en 13 semanas / 35 / POT 35 / SAM NASH / DEL / 31 años · Ambicioso / Cobra hoy £50/sem · margen £307/sem / Pide una suba · 1–3 años / «Lo duda» depende del azar. Los años se definen al firmar. / Renovar / Acepta / Contento / → £55/sem · +£5 · margen £302 / Renovar sin bonos / Acepta / Contento / → £60/sem · +£10 · margen £297 / Ofrecer 65 % / Rechaza / Conforme / → £32/sem · −£18 · margen £32
+   BUTTONS: ["Renovar Acepta Contento → £55/sem · +£5 · margen £302","Renovar sin bonos Acepta Contento → £60/sem · +£10 · margen £297","Ofrecer 65 % Rechaza Conforme → £32/sem · −£18 · margen £325","Dejar ir libera su sueldo Se va libre al final de la temporada."]
+  [320] S1w31 Pendiente 5/5 w31: ok
+   CLICK "Renovar sin bonos Acepta Contento → £60/sem · +£10 · margen £297" -> balance 26595.78699692735 -> 26595.78699692735 (diff 0)
+   TOAST: Sam Nash renovó por 2 años a £60/sem.
+  flow result done 5
+step64 S1 w31 tier6 bal=26596 hdr="ASD N6 · 8° SEM 31/52 £27 mil CAJA 50% ESTABLE" closing=false over=false saveKB=1330
+  primary: "Jugar Fecha 27 vs. Morecambe De visitante"
+[320] after "Jugar Fecha 27 vs. Morecambe D" S1w31: HSCROLL: span"Jugar Fecha 28 vs. Maidstone United" sw=234 cw=232
+    TRUNC: span"Jugar Fecha 28 vs. Maidstone United" => "Jugar Fecha 28 vs. Maidstone United"
+step65 S1 w32 tier6 bal=25030 hdr="ASD N6 · 8° SEM 32/52 £25 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1330
+step66 S1 w32 tier6 bal=25030 hdr="ASD N6 · 8° SEM 32/52 £25 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1330
+  primary: "Jugar Fecha 28 vs. Maidstone United De local"
+step67 S1 w33 tier6 bal=26290 hdr="ASD N6 · 11° SEM 33/52 £26 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1330
+step68 S1 w33 tier6 bal=26290 hdr="ASD N6 · 11° SEM 33/52 £26 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1330
+  primary: "Jugar Fecha 29 vs. Chelmsford City De local"
+step69 S1 w34 tier6 bal=27551 hdr="ASD N6 · 13° SEM 34/52 £28 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1330
+step70 S1 w34 tier6 bal=27551 hdr="ASD N6 · 13° SEM 34/52 £28 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1330
+  primary: "Jugar Fecha 30 vs. Chester De visitante"
+step71 S1 w35 tier6 bal=25985 hdr="ASD N6 · 14° SEM 35/52 £26 mil CAJA 45% ESTABLE" closing=false over=false saveKB=1331
+step72 S1 w35 tier6 bal=25985 hdr="ASD N6 · 14° SEM 35/52 £26 mil CAJA 45% ESTABLE" closing=false over=false saveKB=1331
+
+#0 Pendiente 1/1 :: DIRECCIÓN TÉCNICA / vence en 2 semanas / La hinchada pide la salida del DT / Una bandera en la tribuna local pide la renuncia de Scott Oakes. / Respaldarlo en público / £0 / DT fortalecido · Hinchada molesta / Silencio de la directiva / £0 / DT debilitado · Hinchada expectante / Recibir a los hinchas y escucharlos / £0 / Hinchada contenida · DT desautorizado
+   BUTTONS: ["Respaldarlo en público £0 DT fortalecido · Hinchada molesta","Silencio de la directiva £0 DT debilitado · Hinchada expectante","Recibir a los hinchas y escucharlos £0 Hinchada contenida · DT desautorizado"]
+  [320] S1w35 Pendiente 1/1 w35: ok
+   CLICK "Silencio de la directiva £0 DT debilitado · Hinchada expectante" -> balance 25984.786268467225 -> 25984.786268467225 (diff 0)
+   TOAST: La hinchada pide la salida del DT: Silencio de la directiva.
+  flow result done 1
+step73 S1 w35 tier6 bal=25985 hdr="ASD N6 · 14° SEM 35/52 £26 mil CAJA 45% ESTABLE" closing=false over=false saveKB=1331
+  primary: "Jugar Fecha 31 vs. Dover Athletic De local"
+[320] after "Jugar Fecha 31 vs. Dover Athle" S1w35: HSCROLL: span"Jugar Fecha 32 vs. Dorking Wanderers" sw=243 cw=232
+    TRUNC: span"Jugar Fecha 32 vs. Dorking Wanderers" => "Jugar Fecha 32 vs. Dorking Wanderers"
+step74 S1 w36 tier6 bal=27065 hdr="ASD N6 · 12° SEM 36/52 £27 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1330
+step75 S1 w36 tier6 bal=27065 hdr="ASD N6 · 12° SEM 36/52 £27 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1330
+  primary: "Jugar Fecha 32 vs. Dorking Wanderers De visitante"
+step76 S1 w37 tier6 bal=25500 hdr="ASD N6 · 13° SEM 37/52 £25 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1330
+step77 S1 w37 tier6 bal=25500 hdr="ASD N6 · 13° SEM 37/52 £25 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1330
+  primary: "Jugar Fecha 33 vs. Torquay United De local"
+[320] after "Jugar Fecha 33 vs. Torquay Uni" S1w37: HSCROLL: span"Jugar Fecha 34 vs. Scarborough Athletic" sw=257 cw=232
+    TRUNC: span"Jugar Fecha 34 vs. Scarborough Athletic" => "Jugar Fecha 34 vs. Scarborough Athletic"
+step78 S1 w38 tier6 bal=26760 hdr="ASD N6 · 13° SEM 38/52 £27 mil CAJA 45% ESTABLE" closing=false over=false saveKB=1330
+step79 S1 w38 tier6 bal=26760 hdr="ASD N6 · 13° SEM 38/52 £27 mil CAJA 45% ESTABLE" closing=false over=false saveKB=1330
+  primary: "Jugar Fecha 34 vs. Scarborough Athletic De visitante"
+step80 S1 w39 tier6 bal=25015 hdr="ASD N6 · 13° SEM 39/52 £25 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1333
+step81 S1 w39 tier6 bal=25015 hdr="ASD N6 · 13° SEM 39/52 £25 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1333
+  primary: "Jugar Fecha 35 vs. Southport De local"
+step82 S1 w40 tier6 bal=26095 hdr="ASD N6 · 12° SEM 40/52 £26 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1333
+step83 S1 w40 tier6 bal=26095 hdr="ASD N6 · 12° SEM 40/52 £26 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1333
+  primary: "Jugar Fecha 36 vs. Darlington De visitante"
+[320] after "Jugar Fecha 36 vs. Darlington " S1w40: HSCROLL: span"Jugar Fecha 37 vs. AFC Telford United" sw=240 cw=232
+    TRUNC: span"Jugar Fecha 37 vs. AFC Telford United" => "Jugar Fecha 37 vs. AFC Telford United"
+step84 S1 w41 tier6 bal=24529 hdr="ASD N6 · 13° SEM 41/52 £25 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1333
+step85 S1 w41 tier6 bal=24529 hdr="ASD N6 · 13° SEM 41/52 £25 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1333
+  primary: "Jugar Fecha 37 vs. AFC Telford United De local"
+step86 S1 w42 tier6 bal=25790 hdr="ASD N6 · 13° SEM 42/52 £26 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1333
+step87 S1 w42 tier6 bal=25790 hdr="ASD N6 · 13° SEM 42/52 £26 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1333
+  primary: "Jugar Fecha 38 vs. Truro City De local"
+step88 S1 w43 tier6 bal=27050 hdr="ASD N6 · 13° SEM 43/52 £27 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1333
+step89 S1 w43 tier6 bal=27050 hdr="ASD N6 · 13° SEM 43/52 £27 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1333
+  primary: "Avanzar semana Play-offs · sin partido"
+step90 S1 w44 tier6 bal=25102 hdr="ASD N6 · 13° SEM 44/52 £25 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1330
+  primary: "Iniciar cierre de temporada Veredicto, contratos, cantera y resumen"
+[320] after "Iniciar cierre de temporada Ve" S1w44: HSCROLL: section"ASD NATIONAL LEAGUE NORTH/SOUTH 13° DE 2" sw=334 cw=294
+step91 S1 w44 tier6 bal=15978 hdr="ASD N6 · 13° SEM 44/52 £16 mil CAJA 46% ESTABLE" closing=true over=false saveKB=1351
+  CLOSING S1 STEP_1_VERDICT bal=15978 buttons=["Premios de la división Goleador: Ollie Quayle ›","Cómo queda el club Aprobación: Estable · DT: confianza firme ›","Siguiente: Contratos Evolución, retiros y contratos vencidos"]
+[320] closing STEP_1_VERDICT: HSCROLL: section"ASD NATIONAL LEAGUE NORTH/SOUTH 13° DE 2" sw=334 cw=294
+[320] closing1 sub Premios: HSCROLL: section"ASD NATIONAL LEAGUE NORTH/SOUTH 13° DE 2" sw=334 cw=294
+[320] closing1 sub Cómo queda: HSCROLL: section"ASD NATIONAL LEAGUE NORTH/SOUTH 13° DE 2" sw=334 cw=294
+  CLOSING S1 STEP_2_SQUAD bal=15978 buttons=["39 OVR Nathan Lacey DEL · 24 años pide £88/sem Rechaza ›","Dejar libres restantes y seguir Se va 1 jugador · dejás de pagar £88/sem"]
+  renew sheet btns=["← Contratos","Renovar","Renovar","Renovar","Dejar libre · libera su sueldo"] -> picking 1
+  toast: Nathan Lacey rechazó la oferta y se fue libre.
+  CLOSING S1 STEP_2_SQUAD bal=15978 buttons=["Siguiente: Cantera Llega la camada juvenil"]
+  CLOSING S1 STEP_3_YOUTH bal=15978 buttons=["Subir","No","Subir","No","Subir","No","Subir","No","Faltan 4 por decidir Suben 0 · vuelven a inferiores 0 · plantel 21/25"]
+  CLOSING S1 STEP_4_SUMMARY bal=15978 buttons=["Trofeos y logros 0 trofeos · 1 logro nuevo ›","Empezar la temporada 2 National League North/South · pretemporada de 4 semanas"]
+[320] closing STEP_4_SUMMARY: HSCROLL: section"ASD TEMPORADA 1 (2026/27) · N6 · CERRADA" sw=334 cw=294
+[320] closing4 sub Trofeos: HSCROLL: section"ASD TEMPORADA 1 (2026/27) · N6 · CERRADA" sw=334 cw=294
+  closing done
+step92 S2 w1 tier6 bal=15978 hdr="ASD N6 · — SEM 1/52 £16 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1325
+
+#0 Pendiente 1/3 :: CAMISETA / vence esta semana / Elegí el sponsor principal / Hay tres propuestas para la camiseta de 2027/28. / Corvex Telecom / £17.000 por año / Contrato por 1 año: se renegocia el año que viene. / Aldwick Builders / £15.000 por año / Contrato fijo por 3 años, pase lo que pase. / Pemberley Foods / £12.000 por año / Contrato por 2 años, con premio por objetivo. / Premio de £6.700 por temporada si terminás 1° o mejor.
+   BUTTONS: ["Corvex Telecom £17.000 por año Contrato por 1 año: se renegocia el año que viene.","Aldwick Builders £15.000 por año Contrato fijo por 3 años, pase lo que pase.","Pemberley Foods £12.000 por año Contrato por 2 años, con premio por objetivo. Premio de £6.700 por temporada si terminás 1° o mejor."]
+  [320] S2w1 Pendiente 1/3 w1: ok
+   CLICK "Pemberley Foods £12.000 por año Contrato por 2 años, con premio por objetivo. Premio de £6.700 por temporada si terminás 1° o mejor." -> balance 15977.649754481718 -> 15977.649754481718 (diff 0)
+   TOAST: Firmaste con Pemberley Foods: £12.000 por año.
+
+#1 Pendiente 2/3 :: TAQUILLA / vence esta semana / Precios y abonos / Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada. / ENTRADA / £7,00 / 1,00x / ABONO / £6,30 / 10 % desc. / ABONADOS / 164 / DEMANDA / Normal / HINCHADA / Justa / OCUPACIÓN DEL ESTADIO / Mala campaña / 48 % / Mitad de tabla / 59 % / Pelea arriba / 65 % / Fijar precios y vender abonos / +£19.631 / Ajustar precios ›
+   BUTTONS: ["Fijar precios y vender abonos +£19.631","Ajustar precios ›"]
+  [320] S2w1 Pendiente 2/3 w1: ok
+   CLICK "Ajustar precios ›" -> balance 15977.649754481718 -> 15977.649754481718 (diff 0)
+  non-flow dialog: Taquilla
+  [320] subscreen Taquilla: ok
+    TEXT: ASD N6 · — SEM 1/52 £16 mil CAJA 46% ESTABLE ASD ATLÉTICO SPORTING DEPORT ATLÉTICO SPORTING DEPORT N6 · NATIONAL LEAGUE NORTH/SOUTH N6 · NATIONAL NORTH/SOUTH LIGA · FECHA 1 · LOCAL en 4 sem. ASD ATLÉTICO OVR 40,2 VS MOR MORECAMBE OVR 36,7 DIRECTOR TÉCNICO Scott Oakes Confianza firme ESTADIO Y OBRAS 667 lugares · nivel 1/6 PENDIENTES 2 2 por resolver 2 vencen esta semana NOTICIAS 38 38 sin leer Resultados y avisos Resolver pendientes (2) 2 vencen esta semana Avanzar CLUB PLANTEL 1 MERCADO 1 FINANZAS TABLA ← Pendiente TAQUILLA CAJA DE ABONOS HOY Sin vender £19.631 164 abonados de 667 lugares ENTRADA £7,00 · 1,00x − + Es el precio de referencia de N6 DESCUENTO DEL ABONO 10 % − + Abono £6,30 por partido · 19 de local DEMANDA Normal HINCHADA Justa OCUPACIÓN DEL ESTADIO Mala campaña 48 % Mitad de tabla 59 % Pelea arriba 65 % Fijar precios y vender abonos
