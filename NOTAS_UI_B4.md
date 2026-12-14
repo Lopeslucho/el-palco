@@ -9,7 +9,7 @@
 
 ## Verificacion visual (estado)
 - Fixtures generados con scratch-b4-ui/gen*.ts (JSON en scratchpad, no versionados). Script: scratch-b4-ui/shot.js (modos `pre` = Caja del partido en vivo, `post` = Noticias). Correr con NODE_PATH=$(npm root -g) y vite en 4360.
-- `pre` lanzado (360x800 y 320x700); `post` pendiente.
+- pre y post OK en 360x800 y 320x700 (sin scroll vertical fuera de Noticias, sin horizontal, controles >=44, sin errores de consola). tsc, npm test (185) y build verdes. Vite detenido.
 
 ## Proximo paso
-- Revisar resultados de `shot.js pre` y `post`, ajustar, correr tsc/npm test/npm run build, commit final, parar vite (PID en scratchpad/b4-ui/vite.pid).
+- Solo commit final.
