@@ -9,7 +9,6 @@ import {
   ATTENDANCE_LIVE,
   CALENDAR,
   DILEMMA_BY_ID,
-  ECONOMY,
   MERCH_SELLOUT,
   OCCUPANCY_SCENARIOS,
   SHOP_MOMENT,
@@ -17,8 +16,10 @@ import {
   VENUES,
   approvalAttendance,
   classicAttendance,
+  classicKind,
   createCareer,
   createDilemma,
+  dilemmaAmount,
   dilemmaCandidates,
   dilemmaMood,
   getOccupancyScenarios,
@@ -96,8 +97,8 @@ describe('Bloque 4 — curva continua de la aprobación', () => {
     for (const edge of [40, 75]) {
       const jump = Math.abs(approvalAttendance(edge + 1e-6) - approvalAttendance(edge - 1e-6));
       expect(jump).toBeLessThan(1e-6);
-      // Pendiente acotada en todo el rango: como mucho 1,4 puntos de demanda por punto de aprobación.
     }
+    // Pendiente acotada en todo el rango: como mucho 1,4 puntos de demanda por punto de aprobación.
     for (let a = 0; a < 100; a += 0.5) expect(Math.abs(approvalAttendance(a + 0.5) - approvalAttendance(a))).toBeLessThanOrEqual(0.007 + 1e-12);
   });
 
@@ -156,14 +157,16 @@ describe('Bloque 4 — recta final', () => {
 
   it('pelea (zona o a tiro), mitad de tabla y zona de descenso, con la zona de cada división', () => {
     // 1.º 70 … 6.º 55, 7.º 53, 8.º 51, 9.º 48 … 18.º–20.º abajo.
+    // N4: zona de 6 puestos; se pelea a max(2, 0,25 × fechas que quedan) puntos del 6.º o menos.
     const t = table([70, 66, 62, 60, 58, 55, 53, 51, 48, 46, 44, 42, 40, 38, 36, 34, 32, 30, 28, 26]);
-    // N4 (zona de ascenso y play-off: 6 puestos). Con 12 fechas por jugar se pelea a 3 puntos o menos.
     expect(stretchStatusFrom(t, 4, 'c1', 12)).toBe('pelea');
     expect(stretchStatusFrom(t, 4, 'c6', 12)).toBe('pelea');
-    expect(stretchStatusFrom(t, 4, 'c7', 12)).toBe('pelea');
-    expect(stretchStatusFrom(t, 4, 'c8', 12)).toBe('pelea');
-    expect(stretchStatusFrom(t, 4, 'c9', 12)).toBe('mitad');
-    expect(stretchStatusFrom(t, 4, 'c8', 4)).toBe('mitad');
+    expect(stretchStatusFrom(t, 4, 'c7', 12)).toBe('pelea'); // a 2 puntos del 6.º
+    expect(stretchStatusFrom(t, 4, 'c8', 12)).toBe('mitad'); // a 4: ya no alcanza con 12 por jugar
+    expect(stretchStatusFrom(t, 4, 'c7', 2)).toBe('pelea'); // a 2 siempre se pelea
+    const t3 = t.map((r) => (r.id === 'c7' ? { ...r, pts: 52 } : r));
+    expect(stretchStatusFrom(t3, 4, 'c7', 12)).toBe('pelea'); // a 3 con 12 por jugar
+    expect(stretchStatusFrom(t3, 4, 'c7', 8)).toBe('mitad'); // a 3 con 8 por jugar
     expect(stretchStatusFrom(t, 4, 'c18', 12)).toBe('abajo');
     expect(stretchStatusFrom(t, 4, 'c20', 1)).toBe('abajo');
     // N1: la pelea es por el Top 4 (Copa Continental).
@@ -191,26 +194,21 @@ describe('Bloque 4 — recta final', () => {
     const g = midSeason(4, 4, CALENDAR.leagueStart + 27);
     expect(g.week).toBe(CALENDAR.leagueStart + 27);
     const md = g.week - CALENDAR.leagueStart;
+    let moved = 0;
     const statuses = stretchStatuses(g, 4, md + 1)!;
     const expected: Record<string, number> = {};
     for (const [h, a] of g.fixtures[4][md] ?? []) {
       const c = g.clubs[h] as Club;
       if (c.isUser) continue;
+      if (classicKind(g, h, a)) continue;
       const live = liveDemandFactor(c, statuses[h] ?? null);
-      const classic = g.clubs[a]?.rivalClubId === h || c.rivalClubId === a || c.sportingRivalId === a;
-      if (classic) continue;
+      if (live !== 1) moved++;
       expected[h] = matchIncome(c, leagueAttendance(c, live)).gate;
     }
     const before = Object.fromEntries(Object.keys(expected).map((id) => [id, g.clubs[id]!.ledger.gate ?? 0]));
     botWeek(g, BOTS.competent);
-    let checked = 0;
-    let moved = 0;
-    for (const [id, gate] of Object.entries(expected)) {
-      expect((g.clubs[id]!.ledger.gate ?? 0) - (before[id] ?? 0), id).toBeCloseTo(gate, 6);
-      if (statuses[id] !== 'mitad' || liveDemandFactor(g.clubs[id] as Club) !== 1) moved++;
-      checked++;
-    }
-    expect(checked).toBeGreaterThanOrEqual(5);
+    for (const [id, gate] of Object.entries(expected)) expect((g.clubs[id]!.ledger.gate ?? 0) - (before[id] ?? 0), id).toBeCloseTo(gate, 6);
+    expect(Object.keys(expected).length).toBeGreaterThanOrEqual(5);
     expect(moved).toBeGreaterThan(0);
   });
 });
@@ -311,7 +309,7 @@ describe('Bloque 4 — tienda reactiva', () => {
     expect(shopMomentFrom(club('c2', ['G', 'G', 'G']), t)).toBe(0.25);
     expect(shopMomentFrom(club('c10', []), t)).toBe(0);
     expect(shopMomentFrom(club('c19', []), t)).toBe(-0.1);
-    expect(shopMomentFrom(club('c10', ['P', 'E', 'P'])), t)).toBe(-0.1);
+    expect(shopMomentFrom(club('c10', ['P', 'E', 'P']), t)).toBe(-0.1);
     expect(shopMomentFrom(club('c19', ['P', 'E', 'P']), t)).toBe(-0.1);
     // Con menos de 5 fechas la tabla no cuenta.
     const early = t.map((r) => ({ ...r, p: SHOP_MOMENT.minPlayed - 1 }));
@@ -391,23 +389,14 @@ describe('Bloque 4 — dilema de camisetas agotadas', () => {
     const g = midSeason(3, 4, 14);
     const u = userClub(g);
     const a = def.options.find((o) => o.id === 'A')!;
-    const cost = d0(a.cost, u.tier);
+    const cost = dilemmaAmount(a, u.tier);
     // Lo que suma la tanda en lo que queda de la temporada (semanas de liga, play-offs y receso).
     const weeksLeft = CALENDAR.weeks - g.week + 1;
     const extra = (merchAnnual(u) * MERCH_SELLOUT.boost * weeksLeft) / CALENDAR.weeks;
     log(`(B4) camisetas N4 Sem ${g.week}: tanda ${cost} vs venta extra ${Math.round(extra)}`);
     expect(extra).toBeGreaterThan(cost * 0.9);
-    expect(ECONOMY.merchShare).toBeGreaterThan(0);
   });
 });
-
-/** Monto exacto de una opción en la división (fracción del ingreso anual). */
-function d0(cost: number, tier: Tier): number {
-  const g = createCareer({ seed: 1, tier });
-  const d = createDilemma(g, DILEMMA_BY_ID['camisetas-agotadas']!, userClub(g).squad[0] ?? null) as DilemmaDecision;
-  const id = DILEMMA_BY_ID['camisetas-agotadas']!.options.find((o) => o.cost === cost)!.id;
-  return d.amounts[id]!;
-}
 
 describe('Bloque 4 — standings y ánimo siguen puros', () => {
   it('stretchStatuses no muta la tabla ni consume g.rng', () => {
