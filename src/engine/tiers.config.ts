@@ -444,6 +444,8 @@ export const TRANSFERS = {
   freeAgentTierReach: 3,
   proposalsPerWindow: [1, 3] as const,
   maxCounterRounds: 2,
+  /** Holgura (£/sem) al validar el tope de sueldos: las cesiones al 50 % redondean el sueldo del pedido hasta 0,5 por jugador. */
+  wageBudgetSlack: 1,
   counterFee: 0.85,
   counterWage: 0.9,
   askMin: 1,

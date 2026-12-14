@@ -1,4 +1,4 @@
-import { addNews, contractTerms, dilemmaCategoryOf, getDecisionConsequences, resolveDecision, type Decision, type Game } from '../../engine';
+import { addNews, contractTerms, dilemmaCategoryOf, getDecisionConsequences, resolveDecisionOutcome, type Decision, type Game } from '../../engine';
 import { Card, Pill, type Act, type Say } from '../kit';
 import { fmtExact, fmtExactWeekly } from '../match/money';
 import { weeksText, weeksTone } from './flow';
@@ -94,15 +94,20 @@ export function optionViews(game: Game, d: Decision): OptionView[] {
   });
 }
 
-/** Resuelve una decisión del motor sobre la copia del estado y deja la noticia. */
-export function resolveWith(act: Act, say: Say, decisionId: number, optionId: string): void {
-  say(
-    act((g) => {
-      const msg = resolveDecision(g, decisionId, optionId);
-      addNews(g, msg);
-      return msg;
-    }),
-  );
+/**
+ * Resuelve una decisión del motor sobre la copia del estado y deja la noticia. Devuelve `true` si la decisión se
+ * cerró y el flujo puede pasar a la siguiente; `false` si el pedido del DT quedó pendiente (no se pudo concretar o
+ * rechazaron la contraoferta): la tarjeta sigue en pantalla y el motivo sale en el aviso.
+ */
+export function resolveWith(act: Act, say: Say, decisionId: number, optionId: string): boolean {
+  const out = act((g) => {
+    const r = resolveDecisionOutcome(g, decisionId, optionId);
+    // Un pedido bloqueado no se anota en Noticias en cada intento: el aviso alcanza y el pedido sigue pendiente.
+    if (r.status !== 'blocked') addNews(g, r.message);
+    return r;
+  });
+  say(out?.message);
+  return out === undefined || out.status === 'closed';
 }
 
 /** Rótulo de contexto del encabezado de la tarjeta: el de la categoría en los dilemas, el del tipo en el resto. */
@@ -120,7 +125,7 @@ export function DecisionCard({ game, d, act, say }: { game: Game; d: Decision; a
       <p className="mb-2 mt-1 text-sm text-mute">{d.body}</p>
       <div className="space-y-2">
         {views.map((o) => (
-          <OptionButton key={o.id} o={o} idol={idolIds.has(o.id)} dense={views.length > 2} onClick={() => resolveWith(act, say, d.id, o.id)} />
+          <OptionButton key={o.id} o={o} idol={idolIds.has(o.id)} dense={views.length > 2} onClick={() => void resolveWith(act, say, d.id, o.id)} />
         ))}
       </div>
     </Card>

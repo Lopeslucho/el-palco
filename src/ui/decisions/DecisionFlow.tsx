@@ -264,8 +264,8 @@ function renderItem(
   const d = game.decisions.find((x) => x.id === item.decisionId);
   if (!d) return { body: null, footer: null };
   const pick = (id: string) => {
-    resolveWith(act, say, d.id, id);
-    next();
+    // Si el pedido no se pudo concretar sigue en pantalla con el aviso (toast): el flujo no avanza.
+    if (resolveWith(act, say, d.id, id)) next();
   };
   const views = optionViews(game, d);
 

@@ -100,6 +100,7 @@ import {
   inWindow,
   resolveBid,
   resolveProposal,
+  type ProposalStatus,
   resolveRenewal,
 } from './transfers';
 import { addDecision, addNews, addResult, clamp, club as getClub, fmtExact, fmtMoney, sortTable, standings, userClub } from './util';
@@ -1042,26 +1043,48 @@ function beginClosing(g: Game, auto: boolean): void {
   }
 }
 
-/** Paso 2 (plantel): evolución, retiros y vencimientos. Los cedidos se desarrollan afuera y vuelven; su contrato corre igual. */
-function closingSquad(g: Game, auto: boolean): void {
-  const cl = g.closing as ClosingState;
-  for (const c of Object.values(g.clubs)) {
+/**
+ * Repatria todas las cesiones antes de cualquier evolución: los salientes de cada club vuelven a su plantel y los
+ * entrantes (`loanFrom`) a su club de origen. Así el resultado no depende del orden de `g.clubs`.
+ */
+function repatriateLoans(g: Game): void {
+  const all = Object.values(g.clubs);
+  for (const c of all) {
     for (const p of loansOut(c)) {
       p.loanTo = null;
       delete p.loanCover;
       c.squad.push(p);
     }
     if (c.loanedOut) c.loanedOut = [];
+  }
+  for (const c of all) {
+    const stay: Player[] = [];
+    for (const p of c.squad) {
+      if (!p.loanFrom) {
+        stay.push(p);
+        continue;
+      }
+      const origin = g.clubs[p.loanFrom];
+      p.loanFrom = null;
+      p.loanShare = 1;
+      if (origin) origin.squad.push(p);
+    }
+    c.squad = stay;
+  }
+}
+
+/**
+ * Paso 2 (plantel): evolución, retiros y vencimientos. Los cedidos se desarrollan afuera y vuelven; su contrato corre igual.
+ * Dos pasadas: (1) todas las cesiones vuelven a su club; (2) evolución, retiros y contratos sobre los planteles completos,
+ * en el orden natural de `g.clubs` y del plantel.
+ */
+function closingSquad(g: Game, auto: boolean): void {
+  const cl = g.closing as ClosingState;
+  repatriateLoans(g);
+  for (const c of Object.values(g.clubs)) {
     if (c.isUser) idolSeasonEnd(g, c, cl.movements[c.id]);
     const keep: Player[] = [];
     for (const p of c.squad) {
-      if (p.loanFrom) {
-        const origin = g.clubs[p.loanFrom];
-        p.loanFrom = null;
-        p.loanShare = 1;
-        if (origin) origin.squad.push(p);
-        continue;
-      }
       developPlayer(g.rng, p, developmentCoach(c.manager), c.stadium.academy);
       if (retires(g.rng, p)) {
         if (c.isUser && p.isIdol) noteRetiredIdol(g, p);
@@ -1283,11 +1306,35 @@ export function skipToMatchday1(g: Game): { reports: WeekReport[]; stoppedBy: Sk
 /* ------------------------------------------------------------------ */
 export type ActionResult = { ok: true; message: string } | { ok: false; message: string };
 
-export function resolveDecision(g: Game, id: number, option: string): string {
+/**
+ * Resultado de resolver una decisión. `closed`: ya no está en `g.decisions`. `blocked`: solo los pedidos del DT
+ * (aprobar o contraofertar falló por una restricción recuperable: el pedido SIGUE en `g.decisions`, idéntico, y
+ * `message` dice por qué). `renegotiating`: rechazaron la contraoferta y el pedido sigue con la ronda siguiente.
+ */
+export interface DecisionOutcome {
+  message: string;
+  status: ProposalStatus;
+}
+
+export function resolveDecisionOutcome(g: Game, id: number, option: string): DecisionOutcome {
   const i = g.decisions.findIndex((d) => d.id === id);
-  if (i < 0) return 'La decisión ya no está.';
+  if (i < 0) return { message: 'La decisión ya no está.', status: 'closed' };
   const d = g.decisions[i] as Decision;
+  // Los pedidos del DT se quitan solo si la operación se cierra (o se veta, vence o se rompe la negociación).
+  if (d.kind === 'proposal') return resolveProposal(g, d, option);
   g.decisions.splice(i, 1);
+  return { message: resolveClosing(g, d, option), status: 'closed' };
+}
+
+/**
+ * Resuelve una decisión y devuelve el mensaje. Para saber si se cerró, mirar si `id` sigue en `g.decisions`
+ * (un pedido del DT que no se pudo concretar queda ahí), o usar `resolveDecisionOutcome`.
+ */
+export function resolveDecision(g: Game, id: number, option: string): string {
+  return resolveDecisionOutcome(g, id, option).message;
+}
+
+function resolveClosing(g: Game, d: Exclude<Decision, { kind: 'proposal' }>, option: string): string {
   const u = userClub(g);
   switch (d.kind) {
     case 'sponsor': {
@@ -1303,8 +1350,6 @@ export function resolveDecision(g: Game, id: number, option: string): string {
         return `El estadio lleva el nombre de ${d.offer.name}.`;
       }
       return 'Rechazaste el naming del estadio.';
-    case 'proposal':
-      return resolveProposal(g, d, option);
     case 'bid':
       return resolveBid(g, d, option);
     case 'renewal':

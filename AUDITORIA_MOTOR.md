@@ -16,13 +16,14 @@ Rama de trabajo: `claude/auditoria-motor` (sale de `main` 91f2a90). Origen: audi
 
 ## Estado
 - [x] Fase 1 — Críticos: contabilidad/FFP de préstamos y Copa Continental
-- [ ] Fase 2 — Críticos: mercado, pedidos del DT y cierre de temporada
+- [x] Fase 2 — Críticos: mercado, pedidos del DT y cierre de temporada
 - [ ] Fase 3 — Altos: exploits, economía IA y candados
 - [ ] Fase 4 — Medios: precisión contable, premios, césped, receso y `emergencyKeeper`
 - [ ] Fase 5 — Bajos y deuda técnica
 
 Registro de verificación por fase:
 - Fase 1 ✅: tsc OK · vitest 199/199 (20 archivos, 13 invariantes + 14 tests nuevos) · build OK · commit 1ecdaa3. Nota: el invariante 6 pasó de 2 a 4 semillas con la misma exigencia estricta (gana el bot de arbitraje en patrimonio y en ascensos); con 2 semillas el fix 1.2 lo empataba 8 a 8 por ruido de trayectoria. Con 4: ascensos 21 vs 17, patrimonio/ingreso 72,93 vs 61,26 (8 semillas: 43 vs 32). Autorizado por el usuario.
+- Fase 2 ✅: tsc OK · vitest 219/219 (22 archivos; 20 tests nuevos en `fase2Mercado.test.ts` y `fase2Cierre.test.ts`) · build OK · commit COMMIT_F2. Ningún invariante se movió. Notas: (2.1) `resolveDecisionOutcome` informa `closed`/`blocked`/`renegotiating` y la UI deja la tarjeta en pantalla si el pedido quedó trabado; los bots reintentan una vez por semana. (2.2) el tope de sueldos rige al aprobar o contraofertar pedidos del usuario (`executeSigning(..., wageCap)`); la IA no cambia; holgura de £1 (`TRANSFERS.wageBudgetSlack`) por el redondeo de las cesiones al 50 %.
 
 ---
 
@@ -37,15 +38,15 @@ Registro de verificación por fase:
   - Aceptación: escenarios con 2+ ingleses en semis/final (incluido el usuario) dan siempre exactamente 1 `cup.winner`; si el usuario gana la final conserva trofeo y logro; nunca hay 2 campeones el mismo año.
 
 ## FASE 2 — Críticos: mercado, pedidos del DT y cierre de temporada
-- [ ] **2.1 No borrar decisiones fallidas en `resolveDecision`** (`season.ts`, `transfers.ts`)
+- [x] **2.1 No borrar decisiones fallidas en `resolveDecision`** (`season.ts`, `transfers.ts`)
   - Bug: `resolveDecision` (`season.ts:1283`) hace `g.decisions.splice(i, 1)` antes de `resolveProposal`. Si aprobar/contraofertar falla (plantel 25/25, caja, techo de la ventana, cupo de cesiones, FFP), el pedido desaparece.
   - Fix: quitar la decisión solo si la operación se concreta (o se veta, vence o se rompe la negociación); si falla por una restricción recuperable, queda en `g.decisions` con un mensaje claro.
   - Aceptación: aprobar con 25/25 o superando el presupuesto deja el pedido en `g.decisions`.
-- [ ] **2.2 Contraoferta en cesiones y `wageBudget` real** (`transfers.ts`)
+- [x] **2.2 Contraoferta en cesiones y `wageBudget` real** (`transfers.ts`)
   - Bug 1: al contraofertar una cesión entrante (`transfers.ts:328-330, 368-378`), `executeSigning` ignora `prop.wage` (90 % negociado) y fija `loanShare = PLAYERS.loanWageShare` (0,5). Fix: `loanShare = prop.wage / player.wage`, acotado a `(0, 1]`, para que el gasto semanal coincida con lo acordado.
   - Bug 2: `executeSigning` no valida `weeklyWages(buyer) + wage <= buyer.wageBudget` ("Nunca rompe caja, FFP ni margen salarial"). Fix: validarlo para el usuario, con mensaje específico.
   - Aceptación: (a) la contraoferta aceptada en una cesión baja `weeklyWages` en el monto exacto prometido; (b) aprobar un pedido que excede `wageBudget` se rechaza y conserva la decisión.
-- [ ] **2.3 Orden de iteración de cesiones al cierre** (`season.ts`)
+- [x] **2.3 Orden de iteración de cesiones al cierre** (`season.ts`)
   - Bug: en `closingSquad` (`season.ts:1041-1079`) los `loanFrom` vuelven a `origin.squad` dentro del mismo `for` que corre `developPlayer`, `retires` y `years -= 1`; si el origen ya pasó, el jugador no evoluciona, no envejece ni descuenta contrato.
   - Fix: dos pasadas: (1) repatriar todos los `loanedOut` y `loanFrom` de todos los clubes; (2) evolución, retiros y vencimientos sobre los planteles completos.
   - Aceptación: un cedido del primer club de `g.clubs` al último (y viceversa) envejece +1, evoluciona y descuenta `years` igual.
