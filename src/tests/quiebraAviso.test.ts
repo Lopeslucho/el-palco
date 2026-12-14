@@ -19,8 +19,11 @@ describe('aviso previo de quiebra', () => {
   it('un club sano está en ok en toda la temporada (N6, N4, N2, N1)', () => {
     for (const tier of [6, 4, 2, 1] as Tier[]) {
       const g = createCareer({ seed: 3, tier });
+      const season = g.season;
       let guard = 0;
-      while (!g.closing && !g.gameOver && guard++ < 60) {
+      // Solo la primera temporada: con `auto` el cierre se resuelve dentro de advanceWeek y el bucle seguiría en la
+      // siguiente (ahí un club de N1 que descendió con sueldos de Premier cruza el tope de verdad).
+      while (!g.closing && !g.gameOver && g.season === season && guard++ < 60) {
         const f = getSolvencyForecast(g);
         expect(f.level, `N${tier} sem ${g.week}: ${f.summary}`).toBe('ok');
         expect(f.weeksToCap).toBeNull();

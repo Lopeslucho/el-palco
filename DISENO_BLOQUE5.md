@@ -1,6 +1,6 @@
 # Diseño del Bloque 5 — que el juego tenga sentido
 
-Estado: **borrador para aprobar**. No se toca código hasta que el usuario lo apruebe.
+Estado: **aprobado**. Fase 1 en curso (ver `RETOMAR.md`).
 Rama base: `claude/asistencia-y-furor` (el Bloque 4 se rehace dentro de la Fase 2).
 Reglas: una fase por vez, frenar al terminar cada una, `tsc` + `npm test` + `build` en verde, 13 invariantes intactos, constantes solo en `tiers.config.ts`, azar nuevo con sub-semillas (nunca mover `g.rng`), nada a `main` ni a Pages sin OK.
 
