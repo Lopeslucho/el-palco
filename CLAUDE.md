@@ -5,6 +5,21 @@ Simulador móvil de presidencia de un club en el fútbol inglés. Moneda en libr
 - **Club del usuario:** siempre ficticio (sorteado, o con el nombre y los colores que el jugador elige en la portada); ocupa el lugar del club real #20 de su división y hereda su clásico.
 - **Inventados:** jugadores, DT, sponsors, personas y rivales continentales. No usar nombres ni marcas reales fuera del catálogo de clubes.
 
+## Cómo trabaja Claude (leer siempre)
+
+- Respuestas breves y claras, en español. Preguntar ante dudas; decir si no se sabe algo o si el usuario se equivoca.
+- **Participar en las decisiones:** en cada pedido, antes de ejecutar, señalar en pocas líneas y con una recomendación concreta: una decisión mejor si la hay, fallos lógicos o matemáticos, exploits claros y problemas no previstos. El usuario decide.
+- Cambios grandes: diseñar antes de tocar código (plan corto, aprobación del usuario y recién ahí agentes).
+- Agentes rápidos y económicos: leer solo lo necesario, plazos cortos y simulaciones chicas; la calidad se controla en la revisión final.
+
+## Principios de diseño (anti-exploit)
+
+- Un rescate (préstamo, colecta, rebaja de sueldos, venta de urgencia, sponsor auxiliar) nunca debe convenir más que no haberlo necesitado; si no, conviene entrar en rojo a propósito.
+- Lo que se genera al avanzar la semana `w` recién se ve en `w+1`: todo plazo (`expires`) debe ser ≥ `w+1` (ofertas y pedidos del cierre de ventana).
+- Un botón que se toca en serie nunca confirma una decisión con opciones sin una elección explícita.
+- Toda ventaja que se retroalimenta (ganar → más plata → ganar más) lleva un contrapeso (expectativa, sueldos, precio).
+- Los números que ve el jugador salen del mismo código que usa el motor (selectores), nunca de fórmulas duplicadas.
+
 ## Arquitectura (innegociable)
 
 - Stack: Vite + React + TypeScript (`strict: true`) + Tailwind CSS + Vitest. Despliegue automático en GitHub Pages (`.github/workflows/deploy.yml`).
