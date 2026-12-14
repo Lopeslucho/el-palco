@@ -776,3 +776,70 @@
     TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
 [360] ffp:CLUB > Noticias > Mercado 2 (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
     TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:CLUB > Noticias > Club 4 (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp TAB PLANTEL: SCROLL: main[plantel]"OVR XI 79,5 MORAL Buena SUELDOS/SEM £458" sh=1262 ch=634
+    HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:PLANTEL > ARQ (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:PLANTEL > DEF (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:PLANTEL > MED (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:PLANTEL > DEL (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:PLANTEL > Alertas (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] squad16 landing: ok
+[360] ffp TAB MERCADO: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:MERCADO > PEDIDOS DT Sin pedidos Llegan en ventana => [Pedidos del DT]: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:MERCADO > OFERTAS Sin ofertas Por tus jugadores => [Ofertas recibidas]: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:MERCADO > SALIDAS 0 en venta 0 cedidos => [En venta y cedidos]: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:MERCADO > SUELDOS Tope del DT y récords del club (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp TAB FINANZAS: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:FINANZAS > RESULTADO Ingresos y egresos: › −£3.749.337 Temporada 1 => [Ingresos y egresos]: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:FINANZAS > Ingresos y egresos > SEMANA (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:FINANZAS > Ingresos y egresos > PROYECCIÓN (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:FINANZAS > TAQUILLA Taquilla y abonos: › £28,00 Ocupación 60 % => [Taquilla]: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:FINANZAS > SPONSORS Sponsors y préstamos: › Lumora Tech £5.290.000 por  => [Sponsors y préstamos]: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:FINANZAS > Sponsors y préstamos > Sponsor principal Lumora Tech · £5.290.000 por año › => [Sponsor principal]: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] CLUB > DIRECTOR TÉCNICO Charlie Bramley Confianza firme => [Director técnico]: ok
+[360] ffp:FINANZAS > CONTROL FFP › En regla Déficit: 0 % del límite => [Control FFP]: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp TAB TABLA: SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL MASA SAL" sh=1632 ch=634
+    HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:TABLA > COPA (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:TABLA > CONTINENTAL (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:TABLA > HISTORIAL (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:TABLA > N2 (inline): SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL RÉCORDS " sh=836 ch=634
+    HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:TABLA > N3 (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:TABLA > N4 (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] n1 TAB CLUB: ok
+[360] n1:CLUB > DIRECTOR TÉCNICO Luke Vane Confianza plena => [Director técnico]: ok
+[360] n1:CLUB > Director técnico > Mercado de DTs (inline): ok
+[360] n1:CLUB > ESTADIO Y OBRAS 62.651 lugares · nivel 6/6 => [Estadio y obras]: ok
+[360] n1:CLUB > Estadio y obras > ESTADIO 62.651 Césped 68 % › => [Estadio]: ok
+[360] n1:CLUB > Estadio y obras > Estadio > Tribunas 62.651 lugares · mejorar por £14,1 M › (inline): ok
+[360] n1:CLUB > Estadio y obras > Estadio > Césped 68 % · cuidado estándar › (inline): ok
+[360] n1:CLUB > NOTICIAS 14 14 sin leer Resultados y avisos => [Noticias]: SCROLL: div[allowed]"ÚLTIMO RESULTADO LIGA · FECHA 10 NEW 5–0" sh=1229 ch=704
