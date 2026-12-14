@@ -940,3 +940,34 @@
 [360] gameover_rel > VITRINA 0 trofeos Sin títulos : HSCROLL: section"PT TEMPORADA 1 · SEMANA 44 GAME OVER DES" sw=374 cw=334
 [360] gameover_rel > LOGROS 0/10 Sin logros: HSCROLL: section"PT TEMPORADA 1 · SEMANA 44 GAME OVER DES" sw=374 cw=334
 [360] gameover_rel > RÉCORDS — Goleadas, público y : HSCROLL: section"PT TEMPORADA 1 · SEMANA 44 GAME OVER DES" sw=374 cw=334
+[320] dt 320: ok
+[320] club 320: ok
+[320] S1w1 Pendiente 1/3 w1: ok
+[320] S1w1 Pendiente 2/3 w1: ok
+[320] subscreen Taquilla: ok
+[320] S1w1 Pendiente 2/3 w1: ok
+[320] subscreen Taquilla: ok
+[320] S1w1 Pendiente 2/3 w1: ok
+[320] S1w1 Pendiente 3/3 w1: ok
+[320] S1w1 Pendiente 4/5 w1: ok
+[320] S1w1 Pendiente 5/6 w1: ok
+[320] S1w1 Pendiente 6/6 w1: ok
+[320] auto pre-club S1w1: HSCROLL: span"Pretemporada · semana 1 de 4" sw=140 cw=120
+    TRUNC: span"Pretemporada · semana 1 de 4" => "Pretemporada · semana 1 de 4"
+[320] after "Saltar a Fecha 1 Pretemporada " S1w1: ok
+[320] S1w5 Pendiente 1/1 w5: ok
+[320] auto wk-club S1w5: HSCROLL: span"Jugar Fecha 1 vs. Maidenhead United" sw=237 cw=232
+    TRUNC: span"Jugar Fecha 1 vs. Maidenhead United" => "Jugar Fecha 1 vs. Maidenhead United"
+[320] after "Jugar Fecha 1 vs. Maidenhead U" S1w5: ok
+[320] after "Jugar Fecha 2 vs. South Shield" S1w6: ok
+[320] after "Jugar Fecha 3 vs. Macclesfield" S1w7: ok
+[320] S1w8 Pendiente 1/1 w8: ok
+[320] after "Jugar Fecha 4 vs. Chorley De l" S1w8: ok
+[320] after "Jugar Fecha 5 vs. Hereford De " S1w9: HSCROLL: p"También esta semana: Copa Nacional (riva" sw=276 cw=270
+    TRUNC: p"También esta semana: Copa Nacional (riva" => "También esta semana: Copa Nacional (rival por sorteo)"
+[320] after "Jugar Fecha 6 vs. Ebbsfleet Un" S1w10: HSCROLL: span"Jugar Fecha 7 vs. Dagenham & Redbridge" sw=264 cw=232
+    TRUNC: span"Jugar Fecha 7 vs. Dagenham & Redbridge" => "Jugar Fecha 7 vs. Dagenham & Redbridge"
+[320] after "Jugar Fecha 7 vs. Dagenham & R" S1w11: ok
+[320] after "Jugar Fecha 8 vs. Morecambe De" S1w12: ok
+[320] S1w13 Pendiente 1/1 w13: ok
+[320] after "Jugar Fecha 9 vs. Maidstone Un" S1w13: ok
