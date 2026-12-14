@@ -1,0 +1,22 @@
+const R=require('./summary.json');
+const f=x=>Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g,',');
+const pc=x=>(100*x).toFixed(1)+'%';
+for(const t of [6,4,2]){const T=R[t].groups.top4,M=R[t].groups.mid,A=R[t].ai;
+const row=(n,fn)=>`| ${n} | ${fn(T,A.top4)} | ${fn(M,A.mid)} |`;
+const m=(...ks)=>(o)=>ks.map(k=>f(o.m[k])).join(' / ');
+console.log(`\n### N${t}\n| Métrica (£ medias/temporada) | Top 4 | Mitad (8–12) |\n|---|---|---|`);
+console.log(row('n temporadas (semillas)',(o)=>`${o.n} (${o.seeds})`));
+console.log(row('Ocup. liga media [min–max] / pico medio',(o)=>`${pc(o.occMean)} [${pc(o.occMM[0])}–${pc(o.occMM[1])}] / ${pc(o.peakMean)}`));
+console.log(row('Capacidad / hinchada al inicio',(o)=>`${f(o.cap)} / ${f(o.fan)}`));
+console.log(row('Taquilla / Abonos / Consumo / Tienda',m('inc_Taquilla','inc_Abonos','inc_Consumo','inc_Tienda')));
+console.log(row('Sponsor+naming / TV fija / TV mérito',m('inc_Sponsor','inc_TVfija','inc_TVmerito')));
+console.log(row('Premios(dilemas) / Copa / Continental',m('inc_Premios','inc_Copa','inc_Continental')));
+console.log(row('INGRESO operativo',m('inc_opTotal')));
+console.log(row('Sueldos / Bonos',m('exp_wages','exp_bonuses')));
+console.log(row('DT / Infra+staff+césped (sin DT) / Obras / Curso DT',m('exp_DT','exp_infraSinDT','exp_works','exp_course')));
+console.log(row('Interés / Préstamos / Multas / Indemniz. rescisión / managerOut / Prima firma',m('exp_interest','exp_loans','exp_fines','exp_severance','exp_managerOut','exp_signing')));
+console.log(row('GASTO operativo (sin transfersOut/signing)',m('exp_opTotal')));
+console.log(row('RESULTADO op. [min–max] / sin rescisiones',(o)=>`${f(o.m.opNet)} [${f(o.mm.opNet[0])}, ${f(o.mm.opNet[1])}] / ${f(o.m.opNetExSev)}`));
+console.log(row('Caja al cierre / venta jugadores (transfersIn) / neto total ledger',(o)=>`${f(o.m.balance)} / ${f(o.m.inc_transfersIn)} / ${f(o.m.fullNet)}`));
+console.log(`| IA misma división (n club-temp.) | n ${A.top4.n}: ocup~${pc(A.top4.occMean)}, ingreso ${f(A.top4.m.inc_opTotal)}, gasto ${f(A.top4.m.exp_opTotal)}, res.op ${f(A.top4.m.opNet)} (sin resc. ${f(A.top4.m.opNetExSev)}) | n ${A.mid.n}: ocup~${pc(A.mid.occMean)}, ingreso ${f(A.mid.m.inc_opTotal)}, gasto ${f(A.mid.m.exp_opTotal)}, res.op ${f(A.mid.m.opNet)} (sin resc. ${f(A.mid.m.opNetExSev)}) |`);
+}

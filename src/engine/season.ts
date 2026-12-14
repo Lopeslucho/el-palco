@@ -66,8 +66,10 @@ import {
   pitchWear,
   reseedQuote,
   forcedReseedCost,
+  liveDemandFactor,
   venueOf,
 } from './economy';
+import { shopMoment, stretchStatuses } from './furor';
 import { aftermath, simulateMatch } from './match';
 import {
   bestXI,
@@ -386,6 +388,8 @@ export function startSeason(g: Game): void {
     c.worksApproval = 0;
     c.form = [];
     c.fatigue = 0;
+    // La tanda extra de camisetas (dilema) vale solo hasta el cierre de la temporada en que se compró.
+    delete c.merchBoost;
     for (const p of c.squad) {
       p.apps = 0;
       p.goals = 0;
@@ -490,12 +494,16 @@ function playLeague(g: Game, report: WeekReport): void {
   const live = startLiveMatchday(g, md + 1);
   for (const t of TIER_LIST) {
     const pairs = g.fixtures[t][md] ?? [];
+    // Bloque 4: la recta final se lee de la tabla ANTES de jugar la fecha (igual para todos los partidos de la división).
+    const stretch = stretchStatuses(g, t, md + 1);
     for (const [h, a] of pairs) {
       const home = getClub(g, h);
       const away = getClub(g, a);
+      // Furor de la tribuna con la racha previa al partido (mismas reglas para la IA y el usuario).
+      const furor = liveDemandFactor(home, stretch?.[h] ?? null);
       const { result, homeXI, awayXI } = simulateMatch(g, home, away, { comp: 'Liga', round: `Fecha ${md + 1}`, neutral: false, knockout: false });
       const classic = classicKind(g, h, a);
-      const inc = matchIncome(home, classic ? classicAttendance(home) : leagueAttendance(home));
+      const inc = matchIncome(home, classic ? classicAttendance(home, false, furor) : leagueAttendance(home, furor));
       credit(home, 'gate', inc.gate);
       credit(home, 'hospitality', inc.hospitality);
       result.attendance = inc.attendance;
@@ -802,7 +810,8 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
 
   for (const c of Object.values(g.clubs)) {
     if (w >= CALENDAR.leagueStart && w <= CALENDAR.leagueEnd) c.approval += APPROVAL.weeklyReversion * (APPROVAL.neutral - c.approval);
-    weeklyRecurring(c, w);
+    // Bloque 4: la tienda (si hay) sigue el momento deportivo de la semana.
+    weeklyRecurring(c, w, 1, shopMoment(g, c));
     pitchUpkeep(g, c); // tras los partidos de la semana: el piso se mira antes de recuperar
     pitchRecover(c);
     progressWorks(g, c);
