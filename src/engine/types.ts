@@ -324,6 +324,8 @@ export type LedgerKey =
   | 'continental'
   /** Fase 3: cláusula cobrada cuando otro club se lleva al DT. */
   | 'managerIn'
+  /** Bloque 5: colecta de la afición (rescate), ingreso operativo. */
+  | 'fanFund'
   /** Fase 3: gestión del DT (blindaje y contratación de un reemplazo). */
   | 'managerOut';
 
@@ -405,6 +407,14 @@ export interface Club {
    * como fracción del merchandising. Ausente = 0; se borra al empezar la temporada siguiente.
    */
   merchBoost?: number;
+  /** Bloque 5 · Fase 1: medidas de rescate ya usadas esta temporada (se vacía al empezar la siguiente). */
+  rescueUsed?: RescueKind[];
+  /** Bloque 5: presión de la hinchada por la colecta (múltiplo ≥ 1 de las caídas de aprobación por derrota) hasta el cierre. */
+  fanPressure?: number;
+  /** Bloque 5: parte de las camisetas cedida por el sponsor auxiliar (0–1) hasta el cierre. */
+  merchCut?: number;
+  /** Bloque 5: rebaja temporal de sueldos en curso: porcentaje, semanas que quedan y jugadores que aceptaron. */
+  wageCut?: { pct: number; weeksLeft: number; ids: number[] };
   /** Historial FFP (últimas temporadas). */
   ffpHistory: FfpSeason[];
   /** Temporada en la que rige la restricción de mercado por FFP grave (gasto neto en traspasos <= £0). */
