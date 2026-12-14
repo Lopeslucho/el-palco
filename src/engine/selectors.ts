@@ -7,7 +7,6 @@ import type { Club, Decision, Game, MatchResult, Player, RescueState, Result, So
 import {
   approvalAttendance,
   clampDiscount,
-  clubDebtCap,
   clampPrice,
   comfortFactor,
   elasticity,
@@ -30,6 +29,7 @@ import { DILEMMA_BY_ID, dilemmaAmount } from './dilemmas';
 import { getIdolExitWarning } from './soul';
 import { getLoanOutStatus } from './loans';
 import { exitNeeded } from './pedidoDt';
+import { computeRescueOptions, computeSolvencyForecast } from './rescue';
 
 /* ------------------------------------------------------------------ */
 /* Decisiones urgentes                                                 */
@@ -68,6 +68,11 @@ export function getUrgentDecisions(g: Game): UrgentItem[] {
       weeksLeft: u.adminWeeksLeft,
       urgency: 'alta',
     });
+  // Aviso previo de quiebra: solo sin alerta de administración (esa ya tiene su ítem).
+  if (u.adminWeeksLeft === null) {
+    const f = computeSolvencyForecast(g);
+    if (f.level !== 'ok') out.push({ kind: 'solvency', title: 'Riesgo de quiebra', detail: f.summary, weeksLeft: f.weeksToCap, urgency: f.level === 'rojo' ? 'alta' : 'media' });
+  }
   for (const d of g.decisions) {
     const left = Math.max(0, d.expires - g.week);
     out.push({ kind: 'decision', title: d.title, detail: d.body, weeksLeft: left, urgency: left === 0 ? 'alta' : left <= 2 ? 'media' : 'baja', decisionId: d.id });
@@ -501,16 +506,12 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
 /* ------------------------------------------------------------------ */
 /* Bloque 5 · Fase 1: aviso previo de quiebra y rescates               */
 /* ------------------------------------------------------------------ */
-/** Proyección semana a semana hasta el cierre más el receso. CONTRATO: implementación pendiente del motor. */
+/** Proyección semana a semana hasta el cierre más el receso (ver `rescue.ts`). Pura. */
 export function getSolvencyForecast(g: Game): SolvencyForecast {
-  const u = userClub(g);
-  const capBalance = -clubDebtCap(u);
-  const level = u.adminWeeksLeft !== null ? 'rojo' : u.balance < 0 ? 'amarillo' : 'ok';
-  return { level, weeksToCap: u.adminWeeksLeft !== null ? 0 : null, minBalance: u.balance, capBalance, crossesInRecess: false, adminWeeksLeft: u.adminWeeksLeft, summary: '' };
+  return computeSolvencyForecast(g);
 }
 
-/** Medidas de rescate disponibles según la situación del club. CONTRATO: implementación pendiente del motor. */
+/** Medidas de rescate disponibles según la situación del club (ver `rescue.ts`). Pura. */
 export function getRescueOptions(g: Game): RescueState {
-  const f = getSolvencyForecast(g);
-  return { mood: 'normal', open: f.level !== 'ok', options: [] };
+  return computeRescueOptions(g);
 }
