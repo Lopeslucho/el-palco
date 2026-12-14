@@ -301,7 +301,7 @@ describe('Auditoría 1.2 — Copa Continental con un solo campeón', () => {
           expect(cup.ties).toContain(t);
           const rival = g.clubs[t.rivalClubId] as Club;
           expect(t.rival).toBe(rival.displayName ?? rival.name);
-          expect(g.news.slice(-12).some((n) => n.includes('Copa Continental') && n.includes(CONTINENTAL.rounds[r] as string) && n.includes('derbi inglés'))).toBe(true);
+          expect(g.news.some((n) => n.week === CONTINENTAL.weeks[r] && n.text.includes('Copa Continental') && n.text.includes(CONTINENTAL.rounds[r] as string) && n.text.includes('derbi inglés') && n.text.includes(rival.displayName ?? rival.name))).toBe(true);
           const ev = t.events ?? [];
           const mineSide = t.home || t.neutral ? 'home' : 'away';
           const goals = (side: string): number => ev.filter((e) => (e.type === 'goal' || e.type === 'own_goal') && e.side === side).length;
@@ -313,9 +313,13 @@ describe('Auditoría 1.2 — Copa Continental con un solo campeón', () => {
   });
 
   it('cup.winner no se pisa: reabrir la final con un campeón ya coronado no lo cambia', () => {
-    const g = edition(21, 2, 0);
+    // Primera edición (de varias semillas de azar) que termina con un campeón inglés.
+    let g = edition(21, 5, 0);
+    for (let k = 1; k < 60 && !g.continentalCup?.winner; k++) {
+      g = edition(21, 5, k);
+      playAll(g);
+    }
     const cup = g.continentalCup as NonNullable<Game['continentalCup']>;
-    playAll(g);
     const winner = cup.winner;
     expect(winner).not.toBeNull();
     // Final repetida a mano con todos los clubes de nuevo en carrera.
