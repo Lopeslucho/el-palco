@@ -162,7 +162,8 @@ export function LoansScreen({ game, act, say, onBack, backLabel }: { game: Game;
                   <span className="min-w-0 truncate">
                     Intereses {fmtExact(loanWeeklyInterest(l))} · capital {fmtExact(loanWeeklyCapital(l))}
                   </span>
-                  <span className="shrink-0" aria-label={`Quedan ${num(l.weeksLeft)} semanas`}>
+                  <span className="shrink-0">
+                    <span className="sr-only">Quedan </span>
                     {num(l.weeksLeft)} sem.
                   </span>
                 </div>
