@@ -710,3 +710,69 @@
 [360] squad16:CLUB > Pendiente 1/3 > Quarry & Finch £15.500 por año Contrato fijo por 3 años, pas (inline): ok
 [360] squad16:CLUB > Pendiente 1/3 > Vantor Logistics £12.500 por año Contrato por 2 años, con pr (inline): ok
 [360] squad16:CLUB > NOTICIAS 1 1 sin leer Resultados y avisos => [Noticias]: ok
+[360] squad16:CLUB > Noticias > Partidos 0 (inline): ok
+[360] squad16:CLUB > Noticias > Mercado 0 (inline): ok
+[360] squad16:CLUB > Noticias > Club 2 (inline): ok
+[360] squad16 TAB PLANTEL: SCROLL: main[plantel]"OVR XI 38,6 MORAL Buena SUELDOS/SEM £1.1" sh=1050 ch=634
+[360] squad16:PLANTEL > ARQ (inline): ok
+[360] squad16:PLANTEL > DEF (inline): ok
+[360] squad16:PLANTEL > MED (inline): ok
+[360] squad16:PLANTEL > DEL (inline): ok
+[360] squad16:PLANTEL > Alertas 6 (inline): ok
+[360] squad16:PLANTEL > ARQ E. Nash 23 39 £88 => [Ficha del jugador]: ok
+[360] squad16:PLANTEL > ARQ H. Pemberton 26 34 £43 => [Ficha del jugador]: ok
+[360] squad16:PLANTEL > DEF H. Rook 20 39 £88 => [Ficha del jugador]: ok
+[360] squad16:PLANTEL > DEF A. Slater 21 39 £88 => [Ficha del jugador]: ok
+[360] squad16:PLANTEL > DEF T. Everitt 24 39 £88 => [Ficha del jugador]: ok
+[360] squad16:PLANTEL > DEF N. Lacey 35 39 £88 => [Ficha del jugador]: ok
+[360] squad16 TAB MERCADO: ok
+[360] squad16:MERCADO > PEDIDOS DT 1 Presupuesto Por elegir => [Pedido 1/2]: ok
+[360] squad16:MERCADO > Pedido 1/2 > Ajustar precios › (inline): ok
+[360] squad16:MERCADO > OFERTAS Sin ofertas Por tus jugadores => [Ofertas recibidas]: ok
+[360] squad16:MERCADO > SALIDAS 0 en venta 0 cedidos => [En venta y cedidos]: ok
+[360] squad16:MERCADO > SUELDOS Tope del DT y récords del club (inline): ok
+[360] squad16 TAB FINANZAS: ok
+[360] squad16:FINANZAS > RESULTADO Ingresos y egresos: › −£26.500 Temporada 1 => [Ingresos y egresos]: ok
+[360] gk noticias: SCROLL: div[allowed]"ÚLTIMO RESULTADO LIGA · FECHA 2 BEL 1–1 " sh=884 ch=704
+[360] squad16:FINANZAS > Ingresos y egresos > SEMANA (inline): ok
+[360] squad16:FINANZAS > Ingresos y egresos > PROYECCIÓN (inline): ok
+[360] gk after play: ok
+[360] squad16:FINANZAS > TAQUILLA Taquilla y abonos: 1 £7,00 Precios sin fijar => [Taquilla]: ok
+[360] squad16:FINANZAS > Taquilla > − (inline): ok
+[360] squad16:FINANZAS > Taquilla > + (inline): ok
+[360] squad16:FINANZAS > SPONSORS Sponsors y préstamos: › Halden Freight £17.500 por  => [Sponsors y préstamos]: ok
+[360] squad16:FINANZAS > Sponsors y préstamos > Sponsor principal Halden Freight · £17.500 por año › => [Sponsor principal]: ok
+[360] squad16:FINANZAS > PROYECCIÓN Proyección anual: › +£22 mil Margen operativo => [Ingresos y egresos]: ok
+[360] squad16 TAB TABLA: SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL MASA SAL" sh=1659 ch=634
+[360] squad16:TABLA > COPA (inline): ok
+[360] squad16:TABLA > CONTINENTAL (inline): ok
+[360] squad16:TABLA > HISTORIAL (inline): ok
+[360] squad16:TABLA > N2 (inline): SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL RÉCORDS " sh=836 ch=634
+[360] squad16:TABLA > N3 (inline): ok
+[360] squad16:TABLA > N4 (inline): ok
+[360] squad25 landing: ok
+[360] squad16 Pendiente 1/2 w1: ok
+[360] tribunas: ok
+[360] squad16 Pendiente 2/2 w1: ok
+[360] squad16 Pendiente 3/4 w1: ok
+[360] squad16 Pendiente 4/4 w1: ok
+[360] ffp TAB CLUB: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:CLUB > DIRECTOR TÉCNICO Marcus Dunmore Confianza firme => [Director técnico]: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:CLUB > Director técnico > Mercado de DTs (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:CLUB > ESTADIO Y OBRAS 29.953 lugares · nivel 5/6 => [Estadio y obras]: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:CLUB > Estadio y obras > ESTADIO 29.953 Césped 67 % › => [Estadio]: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:CLUB > Estadio y obras > Estadio > Tribunas 29.953 lugares · mejorar por £4,72 M › (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:CLUB > Estadio y obras > Estadio > Césped 67 % · cuidado estándar › (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:CLUB > NOTICIAS 6 6 sin leer Resultados y avisos => [Noticias]: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:CLUB > Noticias > Partidos 0 (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp:CLUB > Noticias > Mercado 2 (inline): HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
