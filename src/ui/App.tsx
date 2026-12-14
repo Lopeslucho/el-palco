@@ -217,7 +217,7 @@ export default function App() {
         <div
           key={toast}
           role="status"
-          className="fixed inset-x-0 top-[calc(env(safe-area-inset-top)+8px)] z-[60] mx-auto flex w-[calc(100%-24px)] max-w-[456px] animate-enter-up items-start gap-2.5 rounded-xl border border-line bg-raised/95 px-3 py-2.5 text-sm leading-snug text-ink shadow-xl shadow-black/40 backdrop-blur"
+          className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+8px)] z-[60] mx-auto flex w-[calc(100%-24px)] max-w-[456px] animate-enter-up items-start gap-2.5 rounded-xl border border-line bg-raised/95 px-3 py-2.5 text-sm leading-snug text-ink shadow-xl shadow-black/40 backdrop-blur"
         >
           <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-info" />
           <span className="min-w-0">{toast}</span>
