@@ -98,6 +98,12 @@ El Top 4 cobra un 40 % más por partido que la mitad de tabla. La zona baja toda
 - Opción nueva: contraofertar (pedir 15–25 % más).
 - Tope de 3 titulares vendidos por ventana. Vender un titular cuesta confianza del DT y vender un ídolo cuesta aprobación. Tras una venta, el DT pide un reemplazo.
 
+**Mercado según la necesidad de cada club (a evaluar con simulación).**
+- Ofertan los clubes que necesitan ese puesto y para los que el jugador sería titular o una mejora. La cantidad de ofertas depende de cuánta demanda haya, y el monto, de la necesidad y de la caja del comprador.
+- N6–N5: traspasos chicos ("compensación") entre clubes de la misma división y desde la de arriba, con un tope por jugador como % del ingreso anual. La IA también se mueve entre sí y eso aparece en las noticias.
+- Recomendación: en N6–N5 vos solo vendés. Comprar con plata sigue desbloqueándose al llegar a N4, porque es una meta del ascenso.
+- Vender a un rival directo lo refuerza (contrapeso natural); vender al clásico cuesta aprobación.
+
 ## Fase 4 — Rendimiento visible y dilemas con sentido
 
 **Estado del equipo (`getTeamReadiness`).** Separa dos cosas:
