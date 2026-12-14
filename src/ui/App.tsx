@@ -16,7 +16,7 @@ import { FinanceTab } from './tabs/FinanceTab';
 import { TableTab } from './tabs/TableTab';
 import { MatchTicker } from './match/MatchTicker';
 import { primaryLabel } from './match/liveModel';
-import { ClosingWizard } from './closing/ClosingWizard';
+import { ClosingGate } from './guide/ClosingGate';
 import { flowItems } from './decisions/flow';
 import { ActionDock } from './shell/ActionDock';
 import { runAdvance, runSkip, skipMessage, type AdvanceOutcome } from './shell/advance';
@@ -168,7 +168,7 @@ export default function App() {
         </main>
       ) : game.closing ? (
         <main data-view="closing" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-3 pt-3">
-          <ClosingWizard game={game} act={act} say={say} />
+          <ClosingGate game={game} act={act} say={say} />
         </main>
       ) : seq ? (
         <SequenceView

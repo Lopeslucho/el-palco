@@ -11,6 +11,7 @@ import { topAlert } from '../shell/alerts';
 import { Crest } from '../Crest';
 import { FitText } from '../FitText';
 import { tierVariants } from '../clubLabel';
+import { ObjectiveLine, ObjectiveScreen } from '../guide/Objective';
 
 /**
  * Pestaña Club (centro de mando, 0 scroll): escenario del estadio de noche con el nombre del club, próximo partido
@@ -19,7 +20,7 @@ import { tierVariants } from '../clubLabel';
  */
 export function ClubTab({ game, act, say, openFlow, openAlerts, openRescue }: TabProps) {
   const club = userClub(game);
-  const [screen, setScreen] = useState<'dt' | 'works' | null>(null);
+  const [screen, setScreen] = useState<'dt' | 'works' | 'objective' | null>(null);
   const dt = managerSummary(game);
   const works = worksSummary(club);
   const pending = flowItems(game);
@@ -63,6 +64,7 @@ export function ClubTab({ game, act, say, openFlow, openAlerts, openRescue }: Ta
         />
       </section>
       {forecast.level !== 'ok' && <RiskCard forecast={forecast} onClick={openRescue} />}
+      <ObjectiveLine game={game} onClick={() => setScreen('objective')} />
       <NextMatch game={game} />
       {/* Cada salto va envuelto: la animación escalonada no pisa la opacidad del botón deshabilitado. */}
       <div className="stagger grid shrink-0 grid-cols-2 gap-2 [&>div]:grid">
@@ -94,6 +96,7 @@ export function ClubTab({ game, act, say, openFlow, openAlerts, openRescue }: Ta
         </div>
       </div>
       {screen === 'dt' && <ManagerScreen game={game} act={act} say={say} onBack={() => setScreen(null)} />}
+      {screen === 'objective' && <ObjectiveScreen game={game} onBack={() => setScreen(null)} />}
       {screen === 'works' && <WorksScreen game={game} act={act} say={say} onBack={() => setScreen(null)} />}
     </div>
   );

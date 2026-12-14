@@ -1056,3 +1056,35 @@ export const RESCUE = {
   /** Sponsor auxiliar: caja, aprobación que cuesta y parte de las camisetas que se cede hasta el cierre de la temporada. */
   sponsor: { cash: { buena: 0.03, normal: 0.02 }, approvalHit: 3, merchCut: 0.15 },
 } as const;
+
+/* ------------------------------------------------------------------ */
+/* Objetivo de la temporada (`objective.ts`)                           */
+/* ------------------------------------------------------------------ */
+/**
+ * Qué se le pide al presidente según el puesto esperado (`Club.expectedRank`, ranking salarial de la división).
+ * Los cortes reflejan lo que ya hace el motor: ascenso directo al 1°–2°, play-off al 3°–6° (zona de pelea de la recta
+ * final), Copa Continental al Top 4 de N1 y descenso desde el 18° (`movements` en `season.ts`).
+ */
+export const OBJECTIVE = {
+  /** Puesto esperado hasta este: pelear el título (N1) o el ascenso directo (N2–N6). */
+  direct: 2,
+  /** Hasta este puesto esperado (N2–N6): entrar al play-off (3.º a 6.º). */
+  playoff: ATTENDANCE_LIVE.stretch.zonePromotion,
+  /** Hasta este puesto esperado (N1): Copa Continental (Top 4). */
+  continental: CONTINENTAL.leagueSlots,
+  /** Desde este puesto esperado: el objetivo es salvarse del descenso. */
+  survive: 15,
+  /** Primer puesto que desciende (`pos >= 18` en `movements`). */
+  relegationFrom: 18,
+  /** «En línea»: a lo sumo este número de puestos del esperado, para arriba o para abajo. */
+  onLine: 2,
+  /** Frases del objetivo (`{slots}`: plazas continentales; `{rank}`: puesto esperado). */
+  phrases: {
+    title: { long: 'Pelear el título', short: 'título' },
+    promotion: { long: 'Pelear el ascenso directo', short: 'ascenso directo' },
+    continental: { long: 'Clasificar a la Copa Continental (Top {slots})', short: 'Copa Continental' },
+    playoff: { long: 'Entrar al play-off de ascenso', short: 'play-off' },
+    mid: { long: 'Mitad de tabla, cerca del {rank}°', short: 'mitad de tabla' },
+    survive: { long: 'Salvarse del descenso', short: 'salvarse' },
+  },
+} as const;
