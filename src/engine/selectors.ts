@@ -2,10 +2,10 @@
  * Selectores puros para la UI: leen el Game y no lo mutan (ni consumen RNG).
  * Las cifras de dinero son exactas; las reacciones humanas (hinchas, jugadores, DT) son etiquetas cualitativas.
  */
-import { APPROVAL, CALENDAR, ECONOMY, MANAGER, OCCUPANCY_SCENARIOS, PLAYERS, PRICE_PERCEPTION, SOLD_OUT, TIERS, TRANSFERS, type Tier } from './tiers.config';
-import type { Club, Decision, Game, MatchResult, Player } from './types';
+import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, OCCUPANCY_SCENARIOS, PLAYERS, PRICE_PERCEPTION, SOLD_OUT, TIERS, TRANSFERS, type Tier } from './tiers.config';
+import type { Club, Decision, Game, MatchResult, Player, Result } from './types';
 import {
-  approvalBand,
+  approvalAttendance,
   clampDiscount,
   clampPrice,
   comfortFactor,
@@ -13,6 +13,7 @@ import {
   fanCeiling,
   leagueAttendance,
   leagueDemand,
+  liveDemandFactor,
   matchIncome,
   repFactor,
   seasonTicketHolders,
@@ -189,7 +190,7 @@ export function getPricingSimulation(g: Game, p: number, d?: number): PricingSim
   const price = ticketPrice(sim);
   const stPrice = price * (1 - pricing.d);
   const stCash = sold ? 0 : holders * stPrice * CALENDAR.homeGames;
-  const e = elasticity(pricing.p) * approvalBand(u.approval).attendance;
+  const e = elasticity(pricing.p) * approvalAttendance(u.approval);
   const fanMood: FanMood = e >= 1.05 ? 'Contentos' : e >= 0.95 ? 'Conformes' : e >= 0.75 ? 'Quejas' : 'Enojo';
   return {
     p: pricing.p,
@@ -238,9 +239,16 @@ export interface OccupancyScenario {
   attendance: number;
 }
 
+/** Forma sintética de un escenario: `streak` victorias seguidas (positivo) o partidos sin ganar (negativo). */
+function scenarioForm(streak: number): Result[] {
+  return streak >= 0 ? Array<Result>(streak).fill('G') : Array<Result>(-streak).fill('E');
+}
+
 /**
- * Tres escenarios de ocupación según cómo venga la campaña (la campaña mueve la aprobación, y la aprobación
- * mueve la demanda). Los abonados son los vendidos o, en la pretemporada, los que se venderían a este precio.
+ * Tres escenarios de ocupación según cómo venga la campaña: la aprobación (curva continua) y, desde el Bloque 4, el
+ * furor de la tribuna (racha típica de cada campaña y su situación en la recta final). La ocupación es el promedio de
+ * la temporada: fechas normales con la racha y las últimas fechas con la racha y la recta final. Los abonados son los
+ * vendidos o, en la pretemporada, los que se venderían a este precio. Llena (`full`) solo si se llena todo el año.
  */
 export function getOccupancyScenarios(g: Game, p?: number, d?: number): OccupancyScenario[] {
   const u = userClub(g);
@@ -249,12 +257,18 @@ export function getOccupancyScenarios(g: Game, p?: number, d?: number): Occupanc
   const sim: Club = { ...u, pricing };
   const holders = sold ? u.seasonTickets : seasonTicketHolders(sim);
   const cap = Math.max(1, u.stadium.capacity);
+  const stretchShare = ATTENDANCE_LIVE.stretch.matchdays / CALENDAR.matchdays;
   return (Object.keys(OCCUPANCY_SCENARIOS) as (keyof typeof OCCUPANCY_SCENARIOS)[]).map((key) => {
     const sc = OCCUPANCY_SCENARIOS[key];
-    const club: Club = { ...sim, approval: sc.approval, seasonTickets: holders };
-    const att = leagueAttendance(club);
-    const full = Math.max(leagueDemand(club), holders) >= cap;
-    return { key, label: sc.label, occupancy: full ? 1 : Math.min(1, att.attendance / cap), full, attendance: Math.min(att.attendance, cap) };
+    const club: Club = { ...sim, approval: sc.approval, seasonTickets: holders, form: scenarioForm(sc.streak) };
+    const phases = [liveDemandFactor(club), liveDemandFactor(club, sc.stretch)].map((live) => ({
+      att: Math.min(leagueAttendance(club, live).attendance, cap),
+      full: Math.max(leagueDemand(club, live), holders) >= cap,
+    }));
+    const [regular, stretch] = phases as [{ att: number; full: boolean }, { att: number; full: boolean }];
+    const full = regular.full && stretch.full;
+    const attendance = Math.round((1 - stretchShare) * regular.att + stretchShare * stretch.att);
+    return { key, label: sc.label, occupancy: full ? 1 : Math.min(1, attendance / cap), full, attendance: full ? Math.min(cap, u.stadium.capacity) : Math.min(cap, attendance) };
   });
 }
 

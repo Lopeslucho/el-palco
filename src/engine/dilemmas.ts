@@ -12,7 +12,7 @@
  * sub-semillas aisladas (`soulRng`), nunca de `g.rng`.
  */
 import { chance, int, pick, weighted, type RngState } from './rng';
-import { CALENDAR, PITCH, SOUL, TIERS, type Tier } from './tiers.config';
+import { CALENDAR, MERCH_SELLOUT, PITCH, SOUL, TIERS, type Tier } from './tiers.config';
 import type { Club, Decision, Game, LedgerKey, Player } from './types';
 import { INCOME_KEYS, credit, debit, pitchOf } from './economy';
 import { bestXI } from './players';
@@ -69,6 +69,8 @@ export interface DilemmaEffects {
   backManager?: boolean;
   /** Mejora del césped (fracción de estado, 0–1; tope de una resiembra). */
   pitch?: number;
+  /** Bloque 4: venta extra de camisetas hasta el cierre de la temporada (fracción del merchandising). */
+  merchBoost?: number;
 }
 
 export interface DilemmaOptionDef {
@@ -780,6 +782,28 @@ export const DILEMMAS: readonly DilemmaDef[] = [
     ],
   },
 
+  /* ---------------- Bloque 4: éxito en la tribuna ---------------- */
+  {
+    id: 'camisetas-agotadas',
+    category: 'INSTITUCIONAL',
+    mood: 'exito',
+    band: 'Transversal',
+    tiers: [1, 6],
+    title: 'Camisetas agotadas',
+    text: 'Con el equipo {position} en la tabla, la camiseta de {playerName} se agotó en la tienda y en los puestos de la cancha. El proveedor ofrece una tanda extra y el área comercial propone una edición limitada más cara.',
+    needs: 'key',
+    when: (c) => inLeague(c) && (c.position <= MERCH_SELLOUT.topZone || c.streak >= MERCH_SELLOUT.streak),
+    balanced: 'C',
+    options: [
+      opt('A', 'Encargar una tanda extra', 0.004, 'merch', ['Camisetas en toda la tribuna', 'Más venta hasta el cierre si la racha sigue', 'Plata por adelantado'], {
+        merchBoost: MERCH_SELLOUT.boost,
+        approval: 1,
+      }),
+      opt('B', 'Edición limitada más cara', -0.005, 'merch', ['Ingreso extra hoy', 'Hinchada molesta por el precio'], { approval: -4 }),
+      opt('C', 'Esperar la reposición normal', 0.001, 'merch', ['Sin riesgo de stock', 'Venta que se pierde', 'Hinchas sin camiseta'], { approval: -1 }),
+    ],
+  },
+
   /* ---------------- Bloque 3: crisis (zona baja o sin ganar) ---------------- */
   {
     id: 'declaraciones-dt',
@@ -1254,6 +1278,7 @@ export function resolveDilemma(g: Game, d: Extract<Decision, { kind: 'dilemma' }
   if (e.reputation) u.reputation = clamp(u.reputation + e.reputation, 0, 1);
   if (e.consumption) u.consumptionBoost = (u.consumptionBoost ?? 0) + e.consumption;
   if (e.pitch) u.stadium.pitch = Math.max(pitchOf(u), Math.min(PITCH.reseed.cap, pitchOf(u) + e.pitch));
+  if (e.merchBoost) u.merchBoost = Math.min(MERCH_SELLOUT.maxBoost, (u.merchBoost ?? 0) + e.merchBoost);
   if (e.backManager) g.soul.backedManager = { season: g.season, week: g.week, name: u.manager.name };
   if (e.protest && chance(rng, e.protest[0])) {
     u.approval = clamp(u.approval + e.protest[1], 0, 100);

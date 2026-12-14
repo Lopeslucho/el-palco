@@ -664,11 +664,15 @@ export const WINDOW_BUDGET = {
   standard: 'Medio' as BudgetTier,
 } as const;
 
-/** Escenarios de ocupación de la pretemporada: aprobación representativa de cada campaña. */
+/**
+ * Escenarios de ocupación de la pretemporada: aprobación representativa de cada campaña y, desde el Bloque 4, su
+ * contexto de tribuna: racha típica (`streak`: victorias seguidas si es positiva, partidos sin ganar si es negativa) y
+ * situación en la recta final (`stretch`). La ocupación es el promedio de la temporada (fechas normales + recta final).
+ */
 export const OCCUPANCY_SCENARIOS = {
-  mala: { label: 'Mala campaña', approval: 30 },
-  media: { label: 'Mitad de tabla', approval: 55 },
-  arriba: { label: 'Pelea arriba', approval: 80 },
+  mala: { label: 'Mala campaña', approval: 30, streak: -3, stretch: 'abajo' },
+  media: { label: 'Mitad de tabla', approval: 55, streak: 0, stretch: 'mitad' },
+  arriba: { label: 'Pelea arriba', approval: 80, streak: 2, stretch: 'pelea' },
 } as const;
 
 /** Percepción del precio de la entrada (p = entrada / referencia): techo de cada etiqueta. */
@@ -1001,4 +1005,16 @@ export const SHOP_MOMENT = {
   up: 0.15,
   maxUp: 0.25,
   down: 0.1,
+} as const;
+
+/**
+ * Dilema de camisetas agotadas (Bloque 4, ánimo de éxito): aparece en la liga con el club en el Top 4 o con 3+
+ * victorias seguidas. La tanda extra suma esta fracción a la venta de camisetas hasta el cierre de la temporada
+ * (`Club.merchBoost`, con tope `maxBoost`): conviene si la compra llega temprano y la racha sigue.
+ */
+export const MERCH_SELLOUT = {
+  topZone: 4,
+  streak: 3,
+  boost: 0.2,
+  maxBoost: 0.5,
 } as const;
