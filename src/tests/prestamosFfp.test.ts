@@ -208,7 +208,7 @@ describe('Auditoría 1.1 — préstamos: el capital devuelto no cuenta en el FFP
     }
     expect(snap(copy)).toBe(snap(g));
     const u = userClub(g);
-    expect(u.ledger.loanIn).toBeUndefined();
+    expect(u.ledger.loanIn).toBeGreaterThan(0);
     expect(u.ledger.loanCapital).toBeGreaterThan(0);
   });
 });
