@@ -113,3 +113,127 @@ step20 S1 w13 tier6 bal=29927 hdr="ASD N6 · 2° SEM 13/52 £30 mil CAJA 62% EST
 step21 S1 w13 tier6 bal=29927 hdr="ASD N6 · 2° SEM 13/52 £30 mil CAJA 62% ESTABLE" closing=false over=false saveKB=1323
   primary: "Jugar Fecha 9 vs. Maidstone United De visitante"
 step22 S1 w14 tier6 bal=28053 hdr="ASD N6 · 1° SEM 14/52 £28 mil CAJA 64% ESTABLE" closing=false over=false saveKB=1325
+step23 S1 w14 tier6 bal=28053 hdr="ASD N6 · 1° SEM 14/52 £28 mil CAJA 64% ESTABLE" closing=false over=false saveKB=1325
+  primary: "Jugar Fecha 10 vs. Chelmsford City De visitante"
+step24 S1 w15 tier6 bal=26179 hdr="ASD N6 · 1° SEM 15/52 £26 mil CAJA 65% ESTABLE" closing=false over=false saveKB=1326
+step25 S1 w15 tier6 bal=26179 hdr="ASD N6 · 1° SEM 15/52 £26 mil CAJA 65% ESTABLE" closing=false over=false saveKB=1326
+  primary: "Jugar Fecha 11 vs. Chester De local"
+step26 S1 w16 tier6 bal=27329 hdr="ASD N6 · 3° SEM 16/52 £27 mil CAJA 63% ESTABLE" closing=false over=false saveKB=1327
+step27 S1 w16 tier6 bal=27329 hdr="ASD N6 · 3° SEM 16/52 £27 mil CAJA 63% ESTABLE" closing=false over=false saveKB=1327
+
+#0 Pendiente 1/1 :: INSTITUCIONAL / vence en 2 semanas / Incidentes en la tribuna local / La liga investiga una agresión a un asistente del árbitro desde la tribuna local. / Invertir en seguridad / −£1.800 / Tribuna controlada · Gasto alto / Aceptar la sanción / −£720 / Multa de la liga · Reputación dañada
+   BUTTONS: ["Invertir en seguridad −£1.800 Tribuna controlada · Gasto alto","Aceptar la sanción −£720 Multa de la liga · Reputación dañada"]
+  [320] S1w16 Pendiente 1/1 w16: ok
+   CLICK "Aceptar la sanción −£720 Multa de la liga · Reputación dañada" -> balance 27329.30968334892 -> 26609.30968334892 (diff -720)
+   TOAST: Incidentes en la tribuna local: Aceptar la sanción.
+  flow result done 1
+step28 S1 w16 tier6 bal=26609 hdr="ASD N6 · 3° SEM 16/52 £27 mil CAJA 61% ESTABLE" closing=false over=false saveKB=1327
+  primary: "Jugar Fecha 12 vs. Dover Athletic De visitante"
+[320] after "Jugar Fecha 12 vs. Dover Athle" S1w16: HSCROLL: span"Jugar Fecha 13 vs. Dorking Wanderers" sw=243 cw=232
+    TRUNC: span"Jugar Fecha 13 vs. Dorking Wanderers" => "Jugar Fecha 13 vs. Dorking Wanderers"
+step29 S1 w17 tier6 bal=24933 hdr="ASD N6 · 4° SEM 17/52 £25 mil CAJA 61% ESTABLE" closing=false over=false saveKB=1328
+step30 S1 w17 tier6 bal=24933 hdr="ASD N6 · 4° SEM 17/52 £25 mil CAJA 61% ESTABLE" closing=false over=false saveKB=1328
+  primary: "Jugar Fecha 13 vs. Dorking Wanderers De local"
+step31 S1 w18 tier6 bal=26082 hdr="ASD N6 · 5° SEM 18/52 £26 mil CAJA 60% ESTABLE" closing=false over=false saveKB=1327
+step32 S1 w18 tier6 bal=26082 hdr="ASD N6 · 5° SEM 18/52 £26 mil CAJA 60% ESTABLE" closing=false over=false saveKB=1327
+  primary: "Jugar Fecha 14 vs. Torquay United De visitante"
+step33 S1 w19 tier6 bal=24405 hdr="ASD N6 · 5° SEM 19/52 £24 mil CAJA 58% ESTABLE" closing=false over=false saveKB=1328
+step34 S1 w19 tier6 bal=24405 hdr="ASD N6 · 5° SEM 19/52 £24 mil CAJA 58% ESTABLE" closing=false over=false saveKB=1328
+
+#0 Pendiente 1/1 :: DIRECCIÓN TÉCNICA / vence en 2 semanas / Ultimátum en conferencia / Tras 4 partidos sin ganar, la prensa pregunta si Elliot Carver sigue en el cargo. / Respaldar al DT / £0 / Confianza del DT en alza · Compromiso público · Hinchada escéptica / Todos bajo evaluación / £0 / Plantel con urgencia · Confianza del DT en picada / Plazo de tres fechas, sin respaldo total / £0 / DT en la cuerda floja · Plantel atento
+   BUTTONS: ["Respaldar al DT £0 Confianza del DT en alza · Compromiso público · Hinchada escéptica","Todos bajo evaluación £0 Plantel con urgencia · Confianza del DT en picada","Plazo de tres fechas, sin respaldo total £0 DT en la cuerda floja · Plantel atento"]
+  [320] S1w19 Pendiente 1/1 w19: ok
+   CLICK "Respaldar al DT £0 Confianza del DT en alza · Compromiso público · Hinchada escéptica" -> balance 24405.062087777613 -> 24405.062087777613 (diff 0)
+   TOAST: Ultimátum en conferencia: Respaldar al DT.
+  flow result done 1
+step35 S1 w19 tier6 bal=24405 hdr="ASD N6 · 5° SEM 19/52 £24 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1328
+  primary: "Jugar Fecha 15 vs. Scarborough Athletic De local"
+step36 S1 w20 tier6 bal=25554 hdr="ASD N6 · 5° SEM 20/52 £26 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1328
+step37 S1 w20 tier6 bal=25554 hdr="ASD N6 · 5° SEM 20/52 £26 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1328
+  primary: "Jugar Fecha 16 vs. Southport De visitante"
+step38 S1 w21 tier6 bal=23679 hdr="ASD N6 · 5° SEM 21/52 £24 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1328
+step39 S1 w21 tier6 bal=23679 hdr="ASD N6 · 5° SEM 21/52 £24 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1328
+  primary: "Jugar Fecha 17 vs. Darlington De local"
+[320] after "Jugar Fecha 17 vs. Darlington " S1w21: HSCROLL: span"Jugar Fecha 18 vs. AFC Telford United" sw=240 cw=232
+    TRUNC: span"Jugar Fecha 18 vs. AFC Telford United" => "Jugar Fecha 18 vs. AFC Telford United"
+step40 S1 w22 tier6 bal=24829 hdr="ASD N6 · 6° SEM 22/52 £25 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1328
+step41 S1 w22 tier6 bal=24829 hdr="ASD N6 · 6° SEM 22/52 £25 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1328
+  primary: "Jugar Fecha 18 vs. AFC Telford United De visitante"
+step42 S1 w23 tier6 bal=23152 hdr="ASD N6 · 6° SEM 23/52 £23 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1328
+step43 S1 w23 tier6 bal=23152 hdr="ASD N6 · 6° SEM 23/52 £23 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1328
+  primary: "Jugar Fecha 19 vs. Truro City De visitante"
+step44 S1 w24 tier6 bal=21277 hdr="ASD N6 · 6° SEM 24/52 £21 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1329
+step45 S1 w24 tier6 bal=21277 hdr="ASD N6 · 6° SEM 24/52 £21 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1329
+
+#0 Pendiente 1/3 :: PREMIO DE CLÁSICO / vence esta semana / Clásico con Maidenhead United / Esta semana jugamos de local ante Maidenhead United. El plantel pregunta si hay premio por ganarlo. / Prometer premio / £826 solo si ganan · Plantel motivado / Se paga solo si ganan. Plantel motivado. / Disciplina presupuestaria / £0 · Sin premio extra · Plantel sin estímulo / Sin premio extra.
+   BUTTONS: ["Prometer premio £826 solo si ganan · Plantel motivado Se paga solo si ganan. Plantel motivado.","Disciplina presupuestaria £0 · Sin premio extra · Plantel sin estímulo Sin premio extra."]
+  [320] S1w24 Pendiente 1/3 w24: ok
+   CLICK "Disciplina presupuestaria £0 · Sin premio extra · Plantel sin estímulo Sin premio extra." -> balance 21276.83412797624 -> 21276.83412797624 (diff 0)
+   TOAST: Sin premio extra para el partido con Maidenhead United.
+
+#1 Pendiente 2/3 :: VENTANA DE INVIERNO / vence esta semana / Presupuesto de la ventana / Sem 24–27. Sin traspasos pagos: el escalón fija cuántos refuerzos pide el DT y hasta qué masa salarial. / AUSTERIDAD / Solo un puesto flojo, sin costo · masa hasta £1.950/sem / 0–1 / PEDIDOS / BAJO / Libres y cesiones · misma masa / 1–2 / PEDIDOS / MEDIO / Estándar / Libres y cesiones · misma masa / 2–3 / PEDIDOS / ALTO / Libres y cesiones · masa h
+   BUTTONS: ["AUSTERIDAD Solo un puesto flojo, sin costo · masa hasta £1.950/sem 0–1 PEDIDOS","BAJO Libres y cesiones · misma masa 1–2 PEDIDOS","MEDIO Estándar Libres y cesiones · misma masa 2–3 PEDIDOS","ALTO Libres y cesiones · masa hasta £2.175/sem 3–4 PEDIDOS"]
+  [320] S1w24 Pendiente 2/3 w24: ok
+   CLICK "AUSTERIDAD Solo un puesto flojo, sin costo · masa hasta £1.950/sem 0–1 PEDIDOS" -> balance 21276.83412797624 -> 21276.83412797624 (diff 0)
+   TOAST: Presupuesto Austeridad: el DT no pide refuerzos esta ventana.
+
+#2 Pendiente 3/3 :: VESTUARIO / vence en 2 semanas / Un grande tienta al juvenil / Isaac Brook, surgido de la cantera, recibió un llamado de un club grande. La familia duda. / Primer contrato profesional / −£360 · Sueldos +£2/sem / Que decida él / £0 / Puede pedir irse · Cantera inquieta
+   BUTTONS: ["Primer contrato profesional −£360 · Sueldos +£2/sem","Que decida él £0 Puede pedir irse · Cantera inquieta"]
+  [320] S1w24 Pendiente 3/3 w24: ok
+   CLICK "Que decida él £0 Puede pedir irse · Cantera inquieta" -> balance 21276.83412797624 -> 21276.83412797624 (diff 0)
+   TOAST: Un grande tienta al juvenil: Que decida él.
+  flow result done 3
+step46 S1 w24 tier6 bal=21277 hdr="ASD N6 · 6° SEM 24/52 £21 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1328
+  primary: "Jugar Fecha 20 vs. Maidenhead United De local"
+step47 S1 w25 tier6 bal=24217 hdr="ASD N6 · 6° SEM 25/52 £24 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1329
+step48 S1 w25 tier6 bal=24217 hdr="ASD N6 · 6° SEM 25/52 £24 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1329
+
+#0 Pendiente 1/1 :: El DT sugiere una salida / vence en 2 semanas / 25 / POT 47 / ISAAC BROOK / DEF / 16 años · Leal / Juvenil sin minutos / Plantel 23/25 / SUELDO / £7/sem / VALOR / £4.188 / PLAZO / 3 años / Elliot Carver quiere que Isaac Brook sume minutos: tiene potencial y no entra en el XI. Sugiere buscarle una cesión. / Buscar cesión / Queda disponible para cesión: la confirmás desde su ficha, con destino y sueldo a la vista. / In
+   BUTTONS: ["Buscar cesión Queda disponible para cesión: la confirmás desde su ficha, con destino y sueldo a la vista. Interesado esta ventana: Dover (cubre el 39 % del sueldo).","Mantener en el plantel Sigue en el plantel. El DT lo acepta."]
+  [320] S1w25 Pendiente 1/1 w25: ok
+   CLICK "Mantener en el plantel Sigue en el plantel. El DT lo acepta." -> balance 24216.528089617535 -> 24216.528089617535 (diff 0)
+   TOAST: Isaac Brook sigue en el plantel.
+  flow result done 1
+step49 S1 w25 tier6 bal=24217 hdr="ASD N6 · 6° SEM 25/52 £24 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1328
+  primary: "Jugar Fecha 21 vs. South Shields De visitante"
+step50 S1 w26 tier6 bal=22342 hdr="ASD N6 · 6° SEM 26/52 £22 mil CAJA 57% ESTABLE" closing=false over=false saveKB=1329
+step51 S1 w26 tier6 bal=22342 hdr="ASD N6 · 6° SEM 26/52 £22 mil CAJA 57% ESTABLE" closing=false over=false saveKB=1329
+
+#0 Pendiente 1/1 :: TE QUIEREN ROBAR AL DT / vence en 2 semanas / Rotherham United quiere a Elliot Carver / Rotherham United, de la League Two, pidió permiso para negociar con nuestro DT. / Negar el permiso / £0 · DT muy dolido · No renueva hasta recomponer la relación / El DT queda muy dolido y no renueva hasta recomponer la relación. / Blindar el proyecto / Caja −£2.100 / Cobrar la cláusula y dejarlo ir / Caja +£3.600
+   BUTTONS: ["Negar el permiso £0 · DT muy dolido · No renueva hasta recomponer la relación El DT queda muy dolido y no renueva hasta recomponer la relación.","Blindar el proyecto Caja −£2.100","Cobrar la cláusula y dejarlo ir Caja +£3.600"]
+  [320] S1w26 Pendiente 1/1 w26: HSCROLL: p"TE QUIEREN ROBAR AL DT" sw=149 cw=144
+    TRUNC: p"TE QUIEREN ROBAR AL DT" => "Te quieren robar al DT"
+   CLICK "Cobrar la cláusula y dejarlo ir Caja +£3.600" -> balance 22341.540858276287 -> 25941.540858276287 (diff 3600)
+   TOAST: Elliot Carver se va a Rotherham United: cobraste £3.600 de compensación.
+
+#1 Pendiente 2/2 :: CUERPO TÉCNICO / vence en 4 semanas / Elegí al nuevo DT / Elegí al reemplazo en el mercado o confirmá al interino con su nivel. Sin castigo hasta la semana 2 con el interino. / Interino Scott Oakes · nivel 28 / Sem 1 de 5 / Ver los 3 candidatos / Confirmar a Scott Oakes (interino) / £0
+   BUTTONS: ["Ver los 3 candidatos","Confirmar a Scott Oakes (interino) £0"]
+  [320] S1w26 Pendiente 2/2 w26: ok
+   CLICK "Confirmar a Scott Oakes (interino) £0" -> balance 25941.540858276287 -> 25941.540858276287 (diff 0)
+   TOAST: Scott Oakes queda confirmado como DT (nivel 28) por 2 años.
+  flow result done 2
+step52 S1 w26 tier6 bal=25942 hdr="ASD N6 · 6° SEM 26/52 £26 mil CAJA 57% ESTABLE" closing=false over=false saveKB=1329
+  primary: "Jugar Fecha 22 vs. Macclesfield De local"
+step53 S1 w27 tier6 bal=27203 hdr="ASD N6 · 6° SEM 27/52 £27 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1329
+step54 S1 w27 tier6 bal=27203 hdr="ASD N6 · 6° SEM 27/52 £27 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1329
+  primary: "Jugar Fecha 23 vs. Chorley De visitante"
+step55 S1 w28 tier6 bal=25638 hdr="ASD N6 · 6° SEM 28/52 £26 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1330
+step56 S1 w28 tier6 bal=25638 hdr="ASD N6 · 6° SEM 28/52 £26 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1330
+
+#0 Pendiente 1/1 :: VESTUARIO / vence en 2 semanas / Indisciplina fuera de la cancha / Jack Mercer salió de madrugada dos días antes del partido y las fotos ya circulan. / Multa y una fecha afuera / £0 / Mensaje de disciplina · Jugador dolido / Charla privada y multa interna / £0 / Tema encaminado · Vestuario atento / Dejar que lo resuelva el DT / £0 / DT con autoridad · Presidente ausente
+   BUTTONS: ["Multa y una fecha afuera £0 Mensaje de disciplina · Jugador dolido","Charla privada y multa interna £0 Tema encaminado · Vestuario atento","Dejar que lo resuelva el DT £0 DT con autoridad · Presidente ausente"]
+  [320] S1w28 Pendiente 1/1 w28: ok
+   CLICK "Charla privada y multa interna £0 Tema encaminado · Vestuario atento" -> balance 25638.040494046225 -> 25638.040494046225 (diff 0)
+   TOAST: Indisciplina fuera de la cancha: Charla privada y multa interna.
+  flow result done 1
+step57 S1 w28 tier6 bal=25638 hdr="ASD N6 · 6° SEM 28/52 £26 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1330
+  primary: "Jugar Fecha 24 vs. Hereford De local"
+step58 S1 w29 tier6 bal=26899 hdr="ASD N6 · 8° SEM 29/52 £27 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1330
+step59 S1 w29 tier6 bal=26899 hdr="ASD N6 · 8° SEM 29/52 £27 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1330
+  primary: "Jugar Fecha 25 vs. Ebbsfleet United De visitante"
+[320] after "Jugar Fecha 25 vs. Ebbsfleet U" S1w29: HSCROLL: span"Jugar Fecha 26 vs. Dagenham & Redbridge" sw=272 cw=232
+    TRUNC: span"Jugar Fecha 26 vs. Dagenham & Redbridge" => "Jugar Fecha 26 vs. Dagenham & Redbridge"
+step60 S1 w30 tier6 bal=25335 hdr="ASD N6 · 8° SEM 30/52 £25 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1329
+step61 S1 w30 tier6 bal=25335 hdr="ASD N6 · 8° SEM 30/52 £25 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1329
+  primary: "Jugar Fecha 26 vs. Dagenham & Redbridge De local"
+step62 S1 w31 tier6 bal=26596 hdr="ASD N6 · 8° SEM 31/52 £27 mil CAJA 50% ESTABLE" closing=false over=false saveKB=1332

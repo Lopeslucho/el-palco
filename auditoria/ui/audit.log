@@ -971,3 +971,87 @@
 [320] after "Jugar Fecha 8 vs. Morecambe De" S1w12: ok
 [320] S1w13 Pendiente 1/1 w13: ok
 [320] after "Jugar Fecha 9 vs. Maidstone Un" S1w13: ok
+[320] after "Jugar Fecha 10 vs. Chelmsford " S1w14: ok
+[320] CLUB > DIRECTOR TÉCNICO Elliot Carver Confianza firme => [Director técnico]: ok
+[320] CLUB > Director técnico > Mercado de DTs (inline): ok
+[320] after "Jugar Fecha 11 vs. Chester De " S1w15: ok
+[320] CLUB > ESTADIO Y OBRAS 667 lugares · nivel 1/6 => [Estadio y obras]: ok
+[320] CLUB > Estadio y obras > ESTADIO 667 Césped 60 % › => [Estadio]: ok
+[320] CLUB > Estadio y obras > Estadio > Tribunas 667 lugares · mejorar por £27 mil › (inline): ok
+[320] CLUB > Estadio y obras > Estadio > Césped 60 % · cuidado estándar › (inline): HSCROLL: span"Obra: tribunas · 12 sem." sw=121 cw=118
+    TRUNC: span"Obra: tribunas · 12 sem." => "Obra: tribunas · 12 sem."
+[320] S1w16 Pendiente 1/1 w16: ok
+[320] CLUB > PENDIENTES 3 3 por resolver 3 vencen esta semana => [Pendiente 1/3]: HSCROLL: span"Obra: tribunas · 12 sem." sw=121 cw=118
+    TRUNC: span"Obra: tribunas · 12 sem." => "Obra: tribunas · 12 sem."
+[320] CLUB > Pendiente 1/3 > Marlo Motors £17.500 por año Contrato por 1 año: se renegoci (inline): HSCROLL: span"Obra: tribunas · 12 sem." sw=121 cw=118
+    TRUNC: span"Obra: tribunas · 12 sem." => "Obra: tribunas · 12 sem."
+[320] after "Jugar Fecha 12 vs. Dover Athle" S1w16: HSCROLL: span"Jugar Fecha 13 vs. Dorking Wanderers" sw=243 cw=232
+    TRUNC: span"Jugar Fecha 13 vs. Dorking Wanderers" => "Jugar Fecha 13 vs. Dorking Wanderers"
+[320] CLUB > Pendiente 1/3 > Kestle Cars £15.500 por año Contrato fijo por 3 años, pase l (inline): HSCROLL: span"Obra: tribunas · 12 sem." sw=121 cw=118
+    TRUNC: span"Obra: tribunas · 12 sem." => "Obra: tribunas · 12 sem."
+[320] CLUB > Pendiente 1/3 > Tessaline Energy £12.000 por año Contrato por 2 años, con pr (inline): HSCROLL: span"Obra: tribunas · 12 sem." sw=121 cw=118
+    TRUNC: span"Obra: tribunas · 12 sem." => "Obra: tribunas · 12 sem."
+[320] CLUB > NOTICIAS 1 1 sin leer Resultados y avisos => [Noticias]: HSCROLL: span"Obra: tribunas · 12 sem." sw=121 cw=118
+    TRUNC: span"Obra: tribunas · 12 sem." => "Obra: tribunas · 12 sem."
+[320] CLUB > Noticias > Partidos 0 (inline): HSCROLL: span"Obra: tribunas · 12 sem." sw=121 cw=118
+    TRUNC: span"Obra: tribunas · 12 sem." => "Obra: tribunas · 12 sem."
+[320] after "Jugar Fecha 13 vs. Dorking Wan" S1w17: ok
+[320] CLUB > Noticias > Mercado 0 (inline): HSCROLL: span"Obra: tribunas · 12 sem." sw=121 cw=118
+    TRUNC: span"Obra: tribunas · 12 sem." => "Obra: tribunas · 12 sem."
+[320] CLUB > Noticias > Club 2 (inline): HSCROLL: span"Obra: tribunas · 12 sem." sw=121 cw=118
+    TRUNC: span"Obra: tribunas · 12 sem." => "Obra: tribunas · 12 sem."
+[320] after "Jugar Fecha 14 vs. Torquay Uni" S1w18: ok
+[320] PLANTEL > ARQ (inline): HSCROLL: span"G. Pemberton" sw=88 cw=81
+    TRUNC: span"G. Pemberton" => "G. Pemberton"
+[320] PLANTEL > DEF (inline): SCROLL: main[plantel]"OVR XI 38,9 MORAL Buena SUELDOS/SEM £1.3" sh=626 ch=534
+[320] PLANTEL > MED (inline): SCROLL: main[plantel]"OVR XI 38,9 MORAL Buena SUELDOS/SEM £1.3" sh=573 ch=534
+[320] PLANTEL > DEL (inline): ok
+[320] PLANTEL > Alertas 5 (inline): ok
+[320] S1w19 Pendiente 1/1 w19: ok
+[320] PLANTEL > ARQ T. Pryce 24 39 £88 => [Ficha del jugador]: ok
+[320] PLANTEL > ARQ B. Tate 33 34 £43 => [Ficha del jugador]: ok
+[320] PLANTEL > ARQ G. Pemberton 16 27 £10 => [Ficha del jugador]: ok
+[320] after "Jugar Fecha 15 vs. Scarborough" S1w19: ok
+[320] PLANTEL > DEF S. Dunmore 22 39 £88 => [Ficha del jugador]: ok
+[320] PLANTEL > DEF H. Rook 22 39 £88 => [Ficha del jugador]: ok
+[320] after "Jugar Fecha 16 vs. Southport D" S1w20: ok
+[320] after "Jugar Fecha 17 vs. Darlington " S1w21: HSCROLL: span"Jugar Fecha 18 vs. AFC Telford United" sw=240 cw=232
+    TRUNC: span"Jugar Fecha 18 vs. AFC Telford United" => "Jugar Fecha 18 vs. AFC Telford United"
+[320] after "Jugar Fecha 18 vs. AFC Telford" S1w22: ok
+[320] after "Jugar Fecha 19 vs. Truro City " S1w23: ok
+[320] S1w24 Pendiente 1/3 w24: ok
+[320] MERCADO > PEDIDOS DT 1 Presupuesto Por elegir => [Pedido 1/2]: ok
+[320] MERCADO > Pedido 1/2 > Ajustar precios › (inline): ok
+[320] S1w24 Pendiente 2/3 w24: ok
+[320] MERCADO > OFERTAS Sin ofertas Por tus jugadores => [Ofertas recibidas]: ok
+[320] MERCADO > SALIDAS 0 en venta 0 cedidos => [En venta y cedidos]: ok
+[320] MERCADO > SUELDOS Tope del DT y récords del club (inline): SCROLL: main[plantel]"OVR XI 38,9 MORAL Buena SUELDOS/SEM £1.3" sh=573 ch=534
+[320] S1w24 Pendiente 3/3 w24: ok
+[320] FINANZAS > RESULTADO Ingresos y egresos: › −£26.500 Temporada 1 => [Ingresos y egresos]: ok
+[320] FINANZAS > Ingresos y egresos > SEMANA (inline): ok
+[320] FINANZAS > Ingresos y egresos > PROYECCIÓN (inline): ok
+[320] after "Jugar Fecha 20 vs. Maidenhead " S1w24: ok
+[320] FINANZAS > TAQUILLA Taquilla y abonos: 1 £7,00 Precios sin fijar => [Taquilla]: ok
+[320] S1w25 Pendiente 1/1 w25: ok
+[320] FINANZAS > Taquilla > − (inline): ok
+[320] FINANZAS > Taquilla > + (inline): ok
+[320] FINANZAS > SPONSORS Sponsors y préstamos: › Marlo Motors £17.500 por añ => [Sponsors y préstamos]: ok
+[320] FINANZAS > Sponsors y préstamos > Sponsor principal Marlo Motors · £17.500 por año › => [Sponsor principal]: ok
+[320] after "Jugar Fecha 21 vs. South Shiel" S1w25: ok
+[320] FINANZAS > PROYECCIÓN Proyección anual: › +£4.885 Margen operativo => [Ingresos y egresos]: ok
+[320] TABLA > COPA (inline): ok
+[320] TABLA > CONTINENTAL (inline): ok
+[320] TABLA > HISTORIAL (inline): SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL RÉCORDS " sh=605 ch=534
+[320] S1w26 Pendiente 1/1 w26: HSCROLL: p"TE QUIEREN ROBAR AL DT" sw=149 cw=144
+    TRUNC: p"TE QUIEREN ROBAR AL DT" => "Te quieren robar al DT"
+[320] TABLA > N2 (inline): SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL RÉCORDS " sh=886 ch=534
+[320] TABLA > N3 (inline): ok
+[320] TABLA > N4 (inline): ok
+[320] S1w26 Pendiente 2/2 w26: ok
+[320] after "Jugar Fecha 22 vs. Macclesfiel" S1w26: ok
+[320] after "Jugar Fecha 23 vs. Chorley De " S1w27: ok
+[320] S1w28 Pendiente 1/1 w28: ok
+[320] after "Jugar Fecha 24 vs. Hereford De" S1w28: ok
+[320] after "Jugar Fecha 25 vs. Ebbsfleet U" S1w29: HSCROLL: span"Jugar Fecha 26 vs. Dagenham & Redbridge" sw=272 cw=232
+    TRUNC: span"Jugar Fecha 26 vs. Dagenham & Redbridge" => "Jugar Fecha 26 vs. Dagenham & Redbridge"
+[320] after "Jugar Fecha 26 vs. Dagenham & " S1w30: ok
