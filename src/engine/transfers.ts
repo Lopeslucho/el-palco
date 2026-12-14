@@ -302,13 +302,62 @@ export function generateProposals(g: Game, club: Club): number {
   return made;
 }
 
+/**
+ * Parte del sueldo del jugador que paga el club en una cesión entrante. Un pedido aprobado tal cual cobra siempre
+ * `PLAYERS.loanWageShare`; una contraoferta fija el sueldo acordado (`prop.wage`, lo que paga el club por semana)
+ * y la parte sale de dividirlo por el sueldo completo del jugador, acotada a (0, 1].
+ */
+export function loanShareFor(prop: TransferProposal, player: Player): number {
+  if (player.wage <= 0 || prop.wage === Math.round(player.wage * PLAYERS.loanWageShare)) return PLAYERS.loanWageShare;
+  return Math.min(1, Math.max(prop.wage, 1) / player.wage);
+}
+
+/** Lo que el fichaje suma a la masa salarial semanal del club: el sueldo del pedido (en cesión, el que paga el club). */
+export const proposalWeeklyWage = (prop: TransferProposal): number => prop.wage;
+
+/** Por qué un fichaje no se concreta hoy. `fatal`: no se va a poder cerrar nunca (el jugador ya no está). */
+export interface SigningBlock {
+  message: string;
+  fatal: boolean;
+}
+
+/**
+ * Condiciones de `executeSigning`, con el motivo en castellano. Devuelve `null` si el fichaje entra.
+ * El tope de sueldos (`wageBudget`) solo rige al club del usuario: la IA ficha por otros caminos.
+ */
+export function signingBlock(g: Game, buyer: Club, prop: TransferProposal): SigningBlock | null {
+  const name = prop.player.name;
+  if (prop.fromClub) {
+    const seller = getClub(g, prop.fromClub);
+    if (!seller.squad.some((p) => p.id === prop.player.id))
+      return { message: `${name} ya no está disponible: ${seller.name} lo dio de baja del plantel.`, fatal: true };
+  }
+  const cost = prop.fee + prop.signingBonus;
+  if (buyer.squad.length >= PLAYERS.maxSquad)
+    return { message: `No hay lugar para ${name}: el plantel está completo (${PLAYERS.maxSquad}). Liberá un lugar y volvé a decidir.`, fatal: false };
+  if (prop.kind === 'loan' && buyer.squad.filter((p) => p.loanFrom).length >= PLAYERS.maxLoansIn)
+    return { message: `No entra otra cesión: ya hay ${PLAYERS.maxLoansIn} cedidos en el plantel.`, fatal: false };
+  const room = ffpTransferRoom(g, buyer);
+  if (cost > room)
+    return { message: `Sanción FFP: el gasto neto en traspasos de esta temporada no puede superar £0. Vendé antes de cerrar a ${name}.`, fatal: false };
+  if (!canSpend(buyer, cost))
+    return { message: `No alcanza la caja para cerrar a ${name}: el pago de ${fmtExact(cost)} pasaría el tope de deuda.`, fatal: false };
+  if (buyer.isUser) {
+    const now = weeklyWages(buyer);
+    const after = now + proposalWeeklyWage(prop);
+    if (after > buyer.wageBudget + TRANSFERS.wageBudgetSlack)
+      return {
+        message: `Supera el tope de sueldos: la masa salarial pasaría de ${fmtExactWeekly(now)} a ${fmtExactWeekly(after)} y el tope es ${fmtExactWeekly(buyer.wageBudget)}. Subí el tope en Mercado o liberá masa salarial.`,
+        fatal: false,
+      };
+  }
+  return null;
+}
+
 /** Ejecuta el fichaje (traspaso, libre o cesión). */
 export function executeSigning(g: Game, buyer: Club, prop: TransferProposal): boolean {
   const cost = prop.fee + prop.signingBonus;
-  if (!canSpend(buyer, cost) || buyer.squad.length >= PLAYERS.maxSquad) return false;
-  // Sanción FFP grave: el gasto neto en traspasos y primas de la temporada no puede pasar de £0.
-  if (cost > ffpTransferRoom(g, buyer)) return false;
-  if (prop.kind === 'loan' && buyer.squad.filter((p) => p.loanFrom).length >= PLAYERS.maxLoansIn) return false;
+  if (signingBlock(g, buyer, prop)) return false;
   let player = prop.player;
   if (prop.fromClub) {
     const seller = getClub(g, prop.fromClub);
@@ -327,7 +376,7 @@ export function executeSigning(g: Game, buyer: Club, prop: TransferProposal): bo
   buyer.transferBudget = Math.max(0, buyer.transferBudget - cost);
   if (prop.kind === 'loan') {
     player.loanFrom = prop.fromClub;
-    player.loanShare = PLAYERS.loanWageShare;
+    player.loanShare = loanShareFor(prop, player);
   } else {
     player.wage = prop.wage;
     player.years = prop.years;
@@ -350,52 +399,75 @@ export function executeSigning(g: Game, buyer: Club, prop: TransferProposal): bo
   return true;
 }
 
-export function resolveProposal(g: Game, d: Extract<Decision, { kind: 'proposal' }>, option: string): string {
+/**
+ * Qué pasó con el pedido tras decidir:
+ * - `closed`: ya no está en `g.decisions` (se concretó, se vetó, venció o se rompió la negociación).
+ * - `blocked`: falló por una restricción recuperable (plantel lleno, caja, techo de la ventana, cupo de cesiones,
+ *   FFP, tope de sueldos). El pedido SIGUE en `g.decisions`, idéntico (mismo id, ronda y opciones).
+ * - `renegotiating`: rechazaron la contraoferta; el pedido sigue con la ronda siguiente y las opciones nuevas.
+ */
+export type ProposalStatus = 'closed' | 'blocked' | 'renegotiating';
+export interface ProposalOutcome {
+  message: string;
+  status: ProposalStatus;
+}
+
+function dropDecision(g: Game, id: number): void {
+  const i = g.decisions.findIndex((x) => x.id === id);
+  if (i >= 0) g.decisions.splice(i, 1);
+}
+
+export function resolveProposal(g: Game, d: Extract<Decision, { kind: 'proposal' }>, option: string): ProposalOutcome {
   const club = getClub(g, g.userId);
   const prop = d.proposal;
   const m = club.manager;
+  const closed = (message: string): ProposalOutcome => {
+    dropDecision(g, d.id);
+    return { message, status: 'closed' };
+  };
+  const blocked = (message: string): ProposalOutcome => ({ message, status: 'blocked' });
+  // Falla recuperable: el pedido queda; si el jugador ya no está disponible, no hay nada que esperar y se cierra.
+  const fail = (b: SigningBlock): ProposalOutcome => (b.fatal ? closed(b.message) : blocked(b.message));
   if (option === 'veto') {
+    dropDecision(g, d.id);
     m.confidence = Math.max(0, m.confidence + MANAGER.vetoConfidence);
     const doubled = noteProposalForPromise(g, false) !== 0;
-    return `Vetaste el pedido de ${prop.player.name}.${doubled ? ' Rompe la promesa del blindaje: el DT lo siente el doble.' : ''}`;
+    return closed(`Vetaste el pedido de ${prop.player.name}.${doubled ? ' Rompe la promesa del blindaje: el DT lo siente el doble.' : ''}`);
   }
-  if (option === 'expire') return `Venció el pedido de ${prop.player.name}.`;
-  if (option === 'approve' || option === 'counter') {
-    const cost = option === 'counter' ? roundMoney(prop.fee * TRANSFERS.counterFee) + prop.signingBonus : prop.fee + prop.signingBonus;
-    if (club.windowBudget && cost > club.transferBudget + 0.5)
-      return `Supera el presupuesto restante de la ventana (${fmtExact(club.transferBudget)}): no se puede cerrar a ${prop.player.name}.`;
-  }
+  if (option === 'expire') return closed(`Venció el pedido de ${prop.player.name}.`);
+  if (option !== 'approve' && option !== 'counter') return blocked('Opción desconocida: el pedido sigue pendiente.');
+  const cost = option === 'counter' ? roundMoney(prop.fee * TRANSFERS.counterFee) + prop.signingBonus : prop.fee + prop.signingBonus;
+  if (club.windowBudget && cost > club.transferBudget + 0.5)
+    return blocked(`Supera el presupuesto restante de la ventana (${fmtExact(club.transferBudget)}): no se puede cerrar a ${prop.player.name}.`);
   if (option === 'counter') {
     const newFee = roundMoney(prop.fee * TRANSFERS.counterFee);
     const newWage = Math.round(prop.wage * TRANSFERS.counterWage);
     const sellerOk = prop.kind === 'transfer' ? chance(g.rng, TRANSFERS.counterSellerAccept) : true;
     const playerOk = acceptsWage(g, prop.player, newWage, prop.wage);
     if (sellerOk && playerOk) {
-      const ok = executeSigning(g, club, { ...prop, fee: newFee, wage: newWage });
-      if (ok) {
-        m.confidence = Math.min(100, m.confidence + MANAGER.approveConfidence);
-        noteProposalForPromise(g, true);
-        return `Contraoferta aceptada: ${prop.player.name} firma por ${fmtExactWeekly(newWage)}.`;
-      }
-      return `No alcanza la caja para cerrar a ${prop.player.name}.`;
+      // Aceptada por las dos partes pero imposible de cerrar hoy: se conserva el pedido ORIGINAL (misma ronda).
+      const deal = { ...prop, fee: newFee, wage: newWage };
+      const why = signingBlock(g, club, deal);
+      if (why) return fail(why);
+      if (!executeSigning(g, club, deal)) return blocked(`No se pudo cerrar a ${prop.player.name}: el pedido sigue pendiente.`);
+      dropDecision(g, d.id);
+      m.confidence = Math.min(100, m.confidence + MANAGER.approveConfidence);
+      noteProposalForPromise(g, true);
+      return { message: `Contraoferta aceptada: ${prop.player.name} firma por ${fmtExactWeekly(newWage)}.`, status: 'closed' };
     }
+    dropDecision(g, d.id);
     prop.round++;
-    if (prop.round >= TRANSFERS.maxCounterRounds) return `Se rompió la negociación por ${prop.player.name}.`;
+    if (prop.round >= TRANSFERS.maxCounterRounds) return { message: `Se rompió la negociación por ${prop.player.name}.`, status: 'closed' };
     g.decisions.push({ ...d, proposal: prop, options: proposalOptions(g, club, prop), body: `${d.body} Rechazaron tu contraoferta.` });
-    return `Rechazaron la contraoferta por ${prop.player.name}.`;
+    return { message: `Rechazaron la contraoferta por ${prop.player.name}.`, status: 'renegotiating' };
   }
-  const ok = executeSigning(g, club, prop);
-  if (!ok) {
-    if (club.squad.length >= PLAYERS.maxSquad) return `No hay lugar para ${prop.player.name}: el plantel está completo (${PLAYERS.maxSquad}).`;
-    if (prop.kind === 'loan' && club.squad.filter((p) => p.loanFrom).length >= PLAYERS.maxLoansIn)
-      return `No entra otra cesión: ya hay ${PLAYERS.maxLoansIn} cedidos en el plantel.`;
-    if (prop.fee + prop.signingBonus > ffpTransferRoom(g, club))
-      return `Sanción FFP: el gasto neto en traspasos de esta temporada no puede superar £0. Vendé antes de cerrar a ${prop.player.name}.`;
-    return `No alcanza la caja para cerrar a ${prop.player.name}.`;
-  }
+  const why = signingBlock(g, club, prop);
+  if (why) return fail(why);
+  if (!executeSigning(g, club, prop)) return blocked(`No se pudo cerrar a ${prop.player.name}: el pedido sigue pendiente.`);
+  dropDecision(g, d.id);
   m.confidence = Math.min(100, m.confidence + MANAGER.approveConfidence);
   noteProposalForPromise(g, true);
-  return `${prop.player.name} es nuevo jugador de ${club.name}.`;
+  return closed(`${prop.player.name} es nuevo jugador de ${club.name}.`);
 }
 
 /* ------------------------------------------------------------------ */
