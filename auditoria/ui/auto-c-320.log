@@ -672,3 +672,108 @@ step183 S3 w1 tier5 bal=8236 hdr="ASD N5 · — SEM 1/52 £8.236 CAJA 73% ESTABL
 #0 Pendiente 1/2 :: TAQUILLA / vence esta semana / Precios y abonos / Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada. / ENTRADA / £10,00 / 1,00x / ABONO / £9,00 / 10 % desc. / ABONADOS / 326 / DEMANDA / Normal / HINCHADA / Justa / OCUPACIÓN DEL ESTADIO / Mala campaña / 94 % / Mitad de tabla / 100 % · Llena / Pelea arriba / 100 % · Llena / Fijar precios y vender abonos / +£55.746 / Ajustar precios ›
    BUTTONS: ["Fijar precios y vender abonos +£55.746","Ajustar precios ›"]
   [320] S3w1 Pendiente 1/2 w1: ok
+   CLICK "Fijar precios y vender abonos +£55.746" -> balance 8236.039453818823 -> 63982.03945381883 (diff 55746)
+   TOAST: Vendiste 326 abonos: £56 mil en caja.
+
+#1 Pendiente 2/2 :: VENTANA DE VERANO / vence esta semana / Presupuesto de la ventana / Sem 1–4. Sin traspasos pagos: el escalón fija cuántos refuerzos pide el DT y hasta qué masa salarial. / AUSTERIDAD / Solo un puesto flojo, sin costo · masa hasta £1.950/sem / 0–1 / PEDIDOS / BAJO / Libres y cesiones · masa hasta £2.570/sem / 1–2 / PEDIDOS / MEDIO / Estándar / Libres y cesiones · masa hasta £3.810/sem / 2–3 / PEDIDOS / ALTO / Libres y
+   BUTTONS: ["AUSTERIDAD Solo un puesto flojo, sin costo · masa hasta £1.950/sem 0–1 PEDIDOS","BAJO Libres y cesiones · masa hasta £2.570/sem 1–2 PEDIDOS","MEDIO Estándar Libres y cesiones · masa hasta £3.810/sem 2–3 PEDIDOS","ALTO Libres y cesiones · masa hasta £4.740/sem 3–4 PEDIDOS"]
+  [320] S3w1 Pendiente 2/2 w1: ok
+   CLICK "MEDIO Estándar Libres y cesiones · masa hasta £3.810/sem 2–3 PEDIDOS" -> balance 63982.03945381883 -> 63982.03945381883 (diff 0)
+   TOAST: Presupuesto Medio: el DT no pide refuerzos esta ventana.
+  flow result done 2
+step184 S3 w1 tier5 bal=63982 hdr="ASD N5 · — SEM 1/52 £64 mil CAJA 75% ESTABLE" closing=false over=false saveKB=1352
+  primary: "Saltar a Fecha 1 Pretemporada · semana 1 de 4"
+step185 S3 w5 tier5 bal=41831 hdr="ASD N5 · — SEM 5/52 £42 mil CAJA 75% ESTABLE" closing=false over=false saveKB=1376
+  primary: "Jugar Fecha 1 vs. Torquay United De visitante"
+step186 S3 w6 tier5 bal=39853 hdr="ASD N5 · 11° SEM 6/52 £40 mil CAJA 73% ESTABLE" closing=false over=false saveKB=1386
+step187 S3 w6 tier5 bal=39853 hdr="ASD N5 · 11° SEM 6/52 £40 mil CAJA 73% ESTABLE" closing=false over=false saveKB=1386
+  primary: "Jugar Fecha 2 vs. Gateshead De local"
+step188 S3 w7 tier5 bal=44623 hdr="ASD N5 · 17° SEM 7/52 £45 mil CAJA 71% ESTABLE" closing=false over=false saveKB=1391
+step189 S3 w7 tier5 bal=44623 hdr="ASD N5 · 17° SEM 7/52 £45 mil CAJA 71% ESTABLE" closing=false over=false saveKB=1391
+
+#0 Pendiente 1/1 :: INSTITUCIONAL / vence en 2 semanas / El barrio pide la cancha / La escuelita del barrio pide usar la cancha tres tardes por semana para sus categorías infantiles. / Prestar la cancha / −£1.500 / Barrio agradecido · Césped más gastado / Negarse / £0 / Relación con el barrio dañada · Cancha protegida
+   BUTTONS: ["Prestar la cancha −£1.500 Barrio agradecido · Césped más gastado","Negarse £0 Relación con el barrio dañada · Cancha protegida"]
+  [320] S3w7 Pendiente 1/1 w7: ok
+   CLICK "Negarse £0 Relación con el barrio dañada · Cancha protegida" -> balance 44622.957616406246 -> 44622.957616406246 (diff 0)
+   TOAST: El barrio pide la cancha: Negarse.
+  flow result done 1
+step190 S3 w7 tier5 bal=44623 hdr="ASD N5 · 17° SEM 7/52 £45 mil CAJA 67% ESTABLE" closing=false over=false saveKB=1390
+  primary: "Jugar Fecha 3 vs. Carlisle United De visitante"
+step191 S3 w8 tier5 bal=42645 hdr="ASD N5 · 17° SEM 8/52 £43 mil CAJA 66% ESTABLE" closing=false over=false saveKB=1392
+step192 S3 w8 tier5 bal=42645 hdr="ASD N5 · 17° SEM 8/52 £43 mil CAJA 66% ESTABLE" closing=false over=false saveKB=1392
+  primary: "Jugar Fecha 4 vs. Yeovil Town De local"
+step193 S3 w9 tier5 bal=47275 hdr="ASD N5 · 17° SEM 9/52 £47 mil CAJA 67% ESTABLE" closing=false over=false saveKB=1394
+step194 S3 w9 tier5 bal=47275 hdr="ASD N5 · 17° SEM 9/52 £47 mil CAJA 67% ESTABLE" closing=false over=false saveKB=1394
+  primary: "Jugar Fecha 5 vs. Southend United De visitante"
+[320] after "Jugar Fecha 5 vs. Southend Uni" S3w9: HSCROLL: p"También esta semana: Copa Nacional (riva" sw=276 cw=270
+    TRUNC: p"También esta semana: Copa Nacional (riva" => "También esta semana: Copa Nacional (rival por sorteo)"
+step195 S3 w10 tier5 bal=45297 hdr="ASD N5 · 17° SEM 10/52 £45 mil CAJA 66% ESTABLE" closing=false over=false saveKB=1395
+step196 S3 w10 tier5 bal=45297 hdr="ASD N5 · 17° SEM 10/52 £45 mil CAJA 66% ESTABLE" closing=false over=false saveKB=1395
+  primary: "Jugar Fecha 6 vs. Solihull Moors De local · Copa Nacional"
+step197 S3 w11 tier5 bal=60074 hdr="ASD N5 · 18° SEM 11/52 £60 mil CAJA 65% ESTABLE" closing=false over=false saveKB=1399
+step198 S3 w11 tier5 bal=60074 hdr="ASD N5 · 18° SEM 11/52 £60 mil CAJA 65% ESTABLE" closing=false over=false saveKB=1399
+  primary: "Jugar Fecha 7 vs. Aldershot Town De local"
+step199 S3 w12 tier5 bal=64844 hdr="ASD N5 · 18° SEM 12/52 £65 mil CAJA 63% ESTABLE" closing=false over=false saveKB=1399
+step200 S3 w12 tier5 bal=64844 hdr="ASD N5 · 18° SEM 12/52 £65 mil CAJA 63% ESTABLE" closing=false over=false saveKB=1399
+  primary: "Jugar Fecha 8 vs. Hereford De visitante"
+step201 S3 w13 tier5 bal=62866 hdr="ASD N5 · 19° SEM 13/52 £63 mil CAJA 62% ESTABLE" closing=false over=false saveKB=1400
+step202 S3 w13 tier5 bal=62866 hdr="ASD N5 · 19° SEM 13/52 £63 mil CAJA 62% ESTABLE" closing=false over=false saveKB=1400
+
+#0 Pendiente 1/1 :: DIRECCIÓN TÉCNICA / vence en 2 semanas / Ultimátum en conferencia / Tras 4 partidos sin ganar, la prensa pregunta si Scott Oakes sigue en el cargo. / Respaldar al DT / £0 / Confianza del DT en alza · Compromiso público · Hinchada escéptica / Todos bajo evaluación / £0 / Plantel con urgencia · Confianza del DT en picada / Plazo de tres fechas, sin respaldo total / £0 / DT en la cuerda floja · Plantel atento
+   BUTTONS: ["Respaldar al DT £0 Confianza del DT en alza · Compromiso público · Hinchada escéptica","Todos bajo evaluación £0 Plantel con urgencia · Confianza del DT en picada","Plazo de tres fechas, sin respaldo total £0 DT en la cuerda floja · Plantel atento"]
+  [320] S3w13 Pendiente 1/1 w13: ok
+   CLICK "Respaldar al DT £0 Confianza del DT en alza · Compromiso público · Hinchada escéptica" -> balance 62865.70677720027 -> 62865.70677720027 (diff 0)
+   TOAST: Ultimátum en conferencia: Respaldar al DT.
+  flow result done 1
+step203 S3 w13 tier5 bal=62866 hdr="ASD N5 · 19° SEM 13/52 £63 mil CAJA 59% ESTABLE" closing=false over=false saveKB=1399
+  primary: "Jugar Fecha 9 vs. Kidderminster Harriers De local"
+step204 S3 w14 tier5 bal=67635 hdr="ASD N5 · 19° SEM 14/52 £68 mil CAJA 58% ESTABLE" closing=false over=false saveKB=1401
+step205 S3 w14 tier5 bal=67635 hdr="ASD N5 · 19° SEM 14/52 £68 mil CAJA 58% ESTABLE" closing=false over=false saveKB=1401
+  primary: "Jugar Fecha 10 vs. Crewe Alexandra De visitante"
+step206 S3 w15 tier5 bal=65657 hdr="ASD N5 · 20° SEM 15/52 £66 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1402
+step207 S3 w15 tier5 bal=65657 hdr="ASD N5 · 20° SEM 15/52 £66 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1402
+  primary: "Jugar Fecha 11 vs. Sutton United De local"
+[320] after "Jugar Fecha 11 vs. Sutton Unit" S3w15: HSCROLL: span"Jugar Fecha 12 vs. Forest Green Rovers" sw=251 cw=232
+    TRUNC: span"Jugar Fecha 12 vs. Forest Green Rovers" => "Jugar Fecha 12 vs. Forest Green Rovers"
+step208 S3 w16 tier5 bal=70427 hdr="ASD N5 · 20° SEM 16/52 £70 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1402
+step209 S3 w16 tier5 bal=70427 hdr="ASD N5 · 20° SEM 16/52 £70 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1402
+  primary: "Jugar Fecha 12 vs. Forest Green Rovers De visitante"
+step210 S3 w17 tier5 bal=68449 hdr="ASD N5 · 20° SEM 17/52 £68 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1404
+step211 S3 w17 tier5 bal=68449 hdr="ASD N5 · 20° SEM 17/52 £68 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1404
+
+#0 Pendiente 1/1 :: INSTITUCIONAL / vence en 2 semanas / Drenaje colapsado / Las lluvias rompieron el drenaje de la cancha. La liga exige repararlo antes de la próxima localía. / Reparar ya / −£15.000 / Cancha en condiciones · Caja resentida / Parche provisorio / £0 / Riesgo de lesiones · Hinchas molestos
+   BUTTONS: ["Reparar ya −£15.000 Cancha en condiciones · Caja resentida","Parche provisorio £0 Riesgo de lesiones · Hinchas molestos"]
+  [320] S3w17 Pendiente 1/1 w17: ok
+   CLICK "Parche provisorio £0 Riesgo de lesiones · Hinchas molestos" -> balance 68448.96845204628 -> 68448.96845204628 (diff 0)
+   TOAST: Drenaje colapsado: Parche provisorio.
+  flow result done 1
+step212 S3 w17 tier5 bal=68449 hdr="ASD N5 · 20° SEM 17/52 £68 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1404
+  primary: "Jugar Fecha 13 vs. Dagenham & Redbridge De local"
+[320] after "Jugar Fecha 13 vs. Dagenham & " S3w17: HSCROLL: span"Jugar Fecha 14 vs. Scunthorpe United" sw=241 cw=232
+    TRUNC: span"Jugar Fecha 14 vs. Scunthorpe United" => "Jugar Fecha 14 vs. Scunthorpe United"
+step213 S3 w18 tier5 bal=73079 hdr="ASD N5 · 19° SEM 18/52 £73 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1403
+step214 S3 w18 tier5 bal=73079 hdr="ASD N5 · 19° SEM 18/52 £73 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1403
+  primary: "Jugar Fecha 14 vs. Scunthorpe United De visitante"
+step215 S3 w19 tier5 bal=70961 hdr="ASD N5 · 18° SEM 19/52 £71 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1403
+step216 S3 w19 tier5 bal=70961 hdr="ASD N5 · 18° SEM 19/52 £71 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1403
+  primary: "Jugar Fecha 15 vs. FC Halifax Town De local"
+step217 S3 w20 tier5 bal=75591 hdr="ASD N5 · 17° SEM 20/52 £76 mil CAJA 57% ESTABLE" closing=false over=false saveKB=1404
+step218 S3 w20 tier5 bal=75591 hdr="ASD N5 · 17° SEM 20/52 £76 mil CAJA 57% ESTABLE" closing=false over=false saveKB=1404
+  primary: "Jugar Fecha 16 vs. Macclesfield De local"
+step219 S3 w21 tier5 bal=80360 hdr="ASD N5 · 17° SEM 21/52 £80 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1404
+step220 S3 w21 tier5 bal=80360 hdr="ASD N5 · 17° SEM 21/52 £80 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1404
+
+#0 Pendiente 1/1 :: INSTITUCIONAL / vence en 2 semanas / Incidentes en la tribuna local / La liga investiga una agresión a un asistente del árbitro desde la tribuna local. / Invertir en seguridad / −£7.500 / Tribuna controlada · Gasto alto / Aceptar la sanción / −£3.000 / Multa de la liga · Reputación dañada
+   BUTTONS: ["Invertir en seguridad −£7.500 Tribuna controlada · Gasto alto","Aceptar la sanción −£3.000 Multa de la liga · Reputación dañada"]
+  [320] S3w21 Pendiente 1/1 w21: ok
+   CLICK "Aceptar la sanción −£3.000 Multa de la liga · Reputación dañada" -> balance 80360.24677541728 -> 77360.24677541728 (diff -3000)
+   TOAST: Incidentes en la tribuna local: Aceptar la sanción.
+  flow result done 1
+step221 S3 w21 tier5 bal=77360 hdr="ASD N5 · 17° SEM 21/52 £77 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1404
+  primary: "Jugar Fecha 17 vs. Gillingham De visitante"
+step222 S3 w22 tier5 bal=75380 hdr="ASD N5 · 17° SEM 22/52 £75 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1404
+step223 S3 w22 tier5 bal=75380 hdr="ASD N5 · 17° SEM 22/52 £75 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1404
+  primary: "Jugar Fecha 18 vs. Boston United De local"
+step224 S3 w23 tier5 bal=80007 hdr="ASD N5 · 17° SEM 23/52 £80 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1405
+step225 S3 w23 tier5 bal=80007 hdr="ASD N5 · 17° SEM 23/52 £80 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1405
+  primary: "Jugar Fecha 19 vs. Wealdstone De visitante"

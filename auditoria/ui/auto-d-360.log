@@ -333,3 +333,128 @@ step96 S1 w44 tier4 bal=504160 hdr="NR N4 · 16° SEM 44/52 £504 mil CAJA 46% E
   CLOSING S1 STEP_4_SUMMARY bal=504160 buttons=["Trofeos y logros Sin títulos ni logros nuevos ›","Empezar la temporada 2 League Two · pretemporada de 4 semanas"]
 [360] closing STEP_4_SUMMARY: HSCROLL: section"NR TEMPORADA 1 (2026/27) · N4 · CERRADA " sw=374 cw=334
 [360] closing4 sub Trofeos: HSCROLL: section"NR TEMPORADA 1 (2026/27) · N4 · CERRADA " sw=374 cw=334
+  closing done
+step97 S2 w1 tier4 bal=504160 hdr="NR N4 · — SEM 1/52 £504 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1325
+
+#0 Pendiente 1/4 :: CAMISETA / vence esta semana / Elegí el sponsor principal / Hay tres propuestas para la camiseta de 2027/28. / Vantor Logistics / £283.500 por año / Contrato por 1 año: se renegocia el año que viene. / Marlo Motors / £246.500 por año / Contrato fijo por 3 años, pase lo que pase. / Vantor Logistics / £197.500 por año / Contrato por 2 años, con premio por objetivo. / Premio de £111.000 por temporada si terminás 3° o me
+   BUTTONS: ["Vantor Logistics £283.500 por año Contrato por 1 año: se renegocia el año que viene.","Marlo Motors £246.500 por año Contrato fijo por 3 años, pase lo que pase.","Vantor Logistics £197.500 por año Contrato por 2 años, con premio por objetivo. Premio de £111.000 por temporada si terminás 3° o mejor."]
+  [360] S2w1 Pendiente 1/4 w1: ok
+   CLICK "Vantor Logistics £283.500 por año Contrato por 1 año: se renegocia el año que viene." -> balance 504159.5639450565 -> 504159.5639450565 (diff 0)
+   TOAST: Firmaste con Vantor Logistics: £283.500 por año.
+
+#1 Pendiente 2/4 :: TAQUILLA / vence esta semana / Precios y abonos / Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada. / ENTRADA / £15,00 / 1,00x / ABONO / £13,50 / 10 % desc. / ABONADOS / 1.397 / DEMANDA / Normal / HINCHADA / Justa / OCUPACIÓN DEL ESTADIO / Mala campaña / 46 % / Mitad de tabla / 58 % / Pelea arriba / 64 % / Fijar precios y vender abonos / +£358.331 / Ajustar precios ›
+   BUTTONS: ["Fijar precios y vender abonos +£358.331","Ajustar precios ›"]
+  [360] S2w1 Pendiente 2/4 w1: ok
+   CLICK "Ajustar precios ›" -> balance 504159.5639450565 -> 504159.5639450565 (diff 0)
+  non-flow dialog: Taquilla
+  [360] subscreen Taquilla: ok
+    TEXT: NR N4 · — SEM 1/52 £504 mil CAJA 46% ESTABLE NR NEWMERE RANGERS NEWMERE RANGERS N4 · LEAGUE TWO N4 · LEAGUE TWO LIGA · FECHA 1 · VISITANTE en 4 sem. SND SOUTHEND OVR 53,5 VS NR NEWMERE RANGERS OVR 59,7 DIRECTOR TÉCNICO Ollie Mercer Confianza firme ESTADIO Y OBRAS 5.810 lugares · nivel 3/6 PENDIENTES 3 3 por resolver 2 vencen esta semana NOTICIAS 38 38 sin leer Resultados y avisos Resolver pendientes (3) 2 vencen esta semana Avanzar CLUB PLANTEL 1 MERCADO 2 FINANZAS TABLA ← Pendiente TAQUILLA CAJA DE ABONOS HOY Sin vender £358.331 1.397 abonados de 5.810 lugares ENTRADA £15,00 · 1,00x − + Es el precio de referencia de N4 DESCUENTO DEL ABONO 10 % − + Abono £13,50 por partido · 19 de local DEMANDA Normal HINCHADA Justa OCUPACIÓN DEL ESTADIO Mala campaña 46 % Mitad de tabla 58 % Pelea arriba 64 % Fijar precios y vender abonos
+
+#2 Pendiente 2/4 :: TAQUILLA / vence esta semana / Precios y abonos / Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada. / ENTRADA / £15,00 / 1,00x / ABONO / £13,50 / 10 % desc. / ABONADOS / 1.397 / DEMANDA / Normal / HINCHADA / Justa / OCUPACIÓN DEL ESTADIO / Mala campaña / 46 % / Mitad de tabla / 58 % / Pelea arriba / 64 % / Fijar precios y vender abonos / +£358.331 / Ajustar precios ›
+   BUTTONS: ["Fijar precios y vender abonos +£358.331","Ajustar precios ›"]
+  [360] S2w1 Pendiente 2/4 w1: ok
+   CLICK "Ajustar precios ›" -> balance 504159.5639450565 -> 504159.5639450565 (diff 0)
+  non-flow dialog: Taquilla
+  [360] subscreen Taquilla: ok
+    TEXT: NR N4 · — SEM 1/52 £504 mil CAJA 46% ESTABLE NR NEWMERE RANGERS NEWMERE RANGERS N4 · LEAGUE TWO N4 · LEAGUE TWO LIGA · FECHA 1 · VISITANTE en 4 sem. SND SOUTHEND OVR 53,5 VS NR NEWMERE RANGERS OVR 59,7 DIRECTOR TÉCNICO Ollie Mercer Confianza firme ESTADIO Y OBRAS 5.810 lugares · nivel 3/6 PENDIENTES 3 3 por resolver 2 vencen esta semana NOTICIAS 38 38 sin leer Resultados y avisos Resolver pendientes (3) 2 vencen esta semana Avanzar CLUB PLANTEL 1 MERCADO 2 FINANZAS TABLA ← Pendiente TAQUILLA CAJA DE ABONOS HOY Sin vender £358.331 1.397 abonados de 5.810 lugares ENTRADA £15,00 · 1,00x − + Es el precio de referencia de N4 DESCUENTO DEL ABONO 10 % − + Abono £13,50 por partido · 19 de local DEMANDA Normal HINCHADA Justa OCUPACIÓN DEL ESTADIO Mala campaña 46 % Mitad de tabla 58 % Pelea arriba 64 % Fijar precios y vender abonos
+
+#3 Pendiente 2/4 :: TAQUILLA / vence esta semana / Precios y abonos / Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada. / ENTRADA / £15,00 / 1,00x / ABONO / £13,50 / 10 % desc. / ABONADOS / 1.397 / DEMANDA / Normal / HINCHADA / Justa / OCUPACIÓN DEL ESTADIO / Mala campaña / 46 % / Mitad de tabla / 58 % / Pelea arriba / 64 % / Fijar precios y vender abonos / +£358.331 / Ajustar precios ›
+   BUTTONS: ["Fijar precios y vender abonos +£358.331","Ajustar precios ›"]
+  [360] S2w1 Pendiente 2/4 w1: ok
+   CLICK "Fijar precios y vender abonos +£358.331" -> balance 504159.5639450565 -> 862490.0639450565 (diff 358330.5)
+   TOAST: Vendiste 1.397 abonos: £358 mil en caja.
+
+#4 Pendiente 3/4 :: CONTRATO MULTIANUAL / vence en 3 semanas / Naming del estadio / Lumora Tech quiere ponerle nombre al estadio. / Aceptar / £94.500 por año / Contrato por 5 años. / A algunos hinchas no les gusta el nombre nuevo. / Rechazar / El estadio conserva su nombre. Vuelve a ofrecerse la próxima temporada.
+   BUTTONS: ["Aceptar £94.500 por año Contrato por 5 años. A algunos hinchas no les gusta el nombre nuevo.","Rechazar El estadio conserva su nombre. Vuelve a ofrecerse la próxima temporada."]
+  [360] S2w1 Pendiente 3/4 w1: ok
+   CLICK "Rechazar El estadio conserva su nombre. Vuelve a ofrecerse la próxima temporada." -> balance 862490.0639450565 -> 862490.0639450565 (diff 0)
+   TOAST: Rechazaste el naming del estadio.
+
+#5 Pendiente 4/4 :: VENTANA DE VERANO / vence esta semana / Presupuesto de la ventana / Sem 1–4. Con este techo el DT arma sus pedidos ahora. / AUSTERIDAD / 0–1 pedidos · masa hasta £35.265/sem / £0 / BAJO / 1–2 pedidos · misma masa / £125.000 / MEDIO / Estándar / 2–3 pedidos · masa hasta £40.300/sem / £300.000 / ALTO / 3–4 pedidos · masa hasta £44.950/sem / £550.000
+   BUTTONS: ["AUSTERIDAD 0–1 pedidos · masa hasta £35.265/sem £0","BAJO 1–2 pedidos · misma masa £125.000","MEDIO Estándar 2–3 pedidos · masa hasta £40.300/sem £300.000","ALTO 3–4 pedidos · masa hasta £44.950/sem £550.000"]
+  [360] S2w1 Pendiente 4/4 w1: ok
+   CLICK "BAJO 1–2 pedidos · misma masa £125.000" -> balance 862490.0639450565 -> 862490.0639450565 (diff 0)
+   TOAST: Presupuesto Bajo con £125.000 de techo: el DT pidió 1 refuerzo.
+
+#6 Pendiente 5/5 :: El DT pide fichar libre a / vence en 3 semanas / 61 / POT 61 / HARRY EVERITT / DEF / 30 años · Profesional / DEF del XI: 57 → 61 / Plantel 21 → 22/25 / AGENTE LIBRE + PRIMA / £34.000 / prima de firma / PLAZO / 1 año / Aprobar / Caja −£34.000 · Sueldos +£2.868/sem / Contraofertar · ronda 1/2 / Caja −£34.000 · Sueldos +£2.581/sem / Vetar / El DT pierde confianza.
+   BUTTONS: ["Aprobar Caja −£34.000 · Sueldos +£2.868/sem","Contraofertar · ronda 1/2 Caja −£34.000 · Sueldos +£2.581/sem","Vetar El DT pierde confianza."]
+  [360] S2w1 Pendiente 5/5 w1: ok
+   CLICK "Aprobar Caja −£34.000 · Sueldos +£2.868/sem" -> balance 862490.0639450565 -> 828490.0639450565 (diff -34000)
+   TOAST: Harry Everitt es nuevo jugador de Newmere Rangers.
+  flow result done 7
+step98 S2 w1 tier4 bal=828490 hdr="NR N4 · — SEM 1/52 £828 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1325
+  primary: "Saltar a Fecha 1 Pretemporada · semana 1 de 4"
+step99 S2 w4 tier4 bal=695721 hdr="NR N4 · — SEM 4/52 £696 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1356
+
+#0 Pendiente 1/3 :: INSTITUCIONAL / vence esta semana / Gira de pretemporada en el exterior / Un organizador ofrece una gira de amistosos en el exterior durante la pretemporada. / Aceptar la gira / +£37.500 / Ingreso extra · Plantel cansado al arrancar / Pretemporada en casa / £0 / Preparación tranquila · Ingreso que se pierde
+   BUTTONS: ["Aceptar la gira +£37.500 Ingreso extra · Plantel cansado al arrancar","Pretemporada en casa £0 Preparación tranquila · Ingreso que se pierde"]
+  [360] S2w4 Pendiente 1/3 w4: ok
+   CLICK "Pretemporada en casa £0 Preparación tranquila · Ingreso que se pierde" -> balance 695720.7062795258 -> 695720.7062795258 (diff 0)
+   TOAST: Gira de pretemporada en el exterior: Pretemporada en casa.
+
+#1 Pendiente 2/3 :: El DT sugiere una salida / vence esta semana / 51 / POT 74 / THEO QUAYLE / DEF / 16 años · Leal / Juvenil sin minutos / Plantel 22/25 / SUELDO / £298/sem / VALOR / £170 mil / PLAZO / 3 años / Ollie Mercer quiere que Theo Quayle sume minutos: tiene potencial y no entra en el XI. Sugiere buscarle una cesión. / Buscar cesión / Queda disponible para cesión: la confirmás desde su ficha, con destino y sueldo a la vista. / 
+   BUTTONS: ["Buscar cesión Queda disponible para cesión: la confirmás desde su ficha, con destino y sueldo a la vista. Interesado esta ventana: Scunthorpe (cubre el 37 % del sueldo).","Mantener en el plantel Sigue en el plantel. El DT lo acepta."]
+  [360] S2w4 Pendiente 2/3 w4: ok
+   CLICK "Buscar cesión Queda disponible para cesión: la confirmás desde su ficha, con destino y sueldo a la vista. Interesado esta ventana: Scunthorpe (cubre el 37 % del sueldo)." -> balance 695720.7062795258 -> 695720.7062795258 (diff 0)
+   TOAST: Theo Quayle queda disponible para cesión: confirmala desde su ficha (Ceder) mientras la ventana esté abierta.
+
+#2 Pendiente 3/3 :: OFERTA RECIBIDA / vence esta semana / 57 / CONNOR GARSIDE / DEF / Oferta de Shrewsbury (N4) / Suplente / VALOR DE MERCADO / £261 mil / OFERTA / VALOR / ×0,94 / por debajo / Aceptar / Caja +£245.000 · Sueldos −£1.112/sem / Rechazar / Sigue en el club. / Sin drama.
+   BUTTONS: ["Aceptar Caja +£245.000 · Sueldos −£1.112/sem","Rechazar Sigue en el club. Sin drama."]
+  [360] S2w4 Pendiente 3/3 w4: ok
+   CLICK "Rechazar Sigue en el club. Sin drama." -> balance 695720.7062795258 -> 695720.7062795258 (diff 0)
+   TOAST: Rechazaste la oferta por Connor Garside.
+  flow result done 3
+step100 S2 w4 tier4 bal=695721 hdr="NR N4 · — SEM 4/52 £696 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1355
+  primary: "Saltar a Fecha 1 Pretemporada · semana 4 de 4"
+step101 S2 w5 tier4 bal=651464 hdr="NR N4 · — SEM 5/52 £651 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1356
+  primary: "Jugar Fecha 1 vs. Southend United De visitante"
+step102 S2 w6 tier4 bal=616213 hdr="NR N4 · 13° SEM 6/52 £616 mil CAJA 45% ESTABLE" closing=false over=false saveKB=1368
+step103 S2 w6 tier4 bal=616213 hdr="NR N4 · 13° SEM 6/52 £616 mil CAJA 45% ESTABLE" closing=false over=false saveKB=1368
+
+#0 Pendiente 1/1 :: VESTUARIO / vence en 2 semanas / El vestuario reclama premios atrasados / Los referentes del plantel reclaman premios por objetivos que se prometieron la temporada pasada. / Pagar los premios / −£15.000 / Vestuario unido · Gasto extra / Negarse / £0 / Moral del plantel en baja · Caja intacta / Pagar la mitad y pactar el resto / −£7.500 / Acuerdo parcial · DT incómodo
+   BUTTONS: ["Pagar los premios −£15.000 Vestuario unido · Gasto extra","Negarse £0 Moral del plantel en baja · Caja intacta","Pagar la mitad y pactar el resto −£7.500 Acuerdo parcial · DT incómodo"]
+  [360] S2w6 Pendiente 1/1 w6: ok
+   CLICK "Negarse £0 Moral del plantel en baja · Caja intacta" -> balance 616213.3274849614 -> 616213.3274849614 (diff 0)
+   TOAST: El vestuario reclama premios atrasados: Negarse.
+  flow result done 1
+step104 S2 w6 tier4 bal=616213 hdr="NR N4 · 13° SEM 6/52 £616 mil CAJA 45% ESTABLE" closing=false over=false saveKB=1367
+  primary: "Jugar Fecha 2 vs. Mansfield Town De local"
+step105 S2 w7 tier4 bal=633855 hdr="NR N4 · 17° SEM 7/52 £634 mil CAJA 43% ESTABLE" closing=false over=false saveKB=1372
+step106 S2 w7 tier4 bal=633855 hdr="NR N4 · 17° SEM 7/52 £634 mil CAJA 43% ESTABLE" closing=false over=false saveKB=1372
+  primary: "Jugar Fecha 3 vs. Bristol Rovers De visitante"
+step107 S2 w8 tier4 bal=598604 hdr="NR N4 · 20° SEM 8/52 £599 mil CAJA 42% ESTABLE" closing=false over=false saveKB=1374
+step108 S2 w8 tier4 bal=598604 hdr="NR N4 · 20° SEM 8/52 £599 mil CAJA 42% ESTABLE" closing=false over=false saveKB=1374
+  primary: "Jugar Fecha 4 vs. Grimsby Town De local"
+step109 S2 w9 tier4 bal=615971 hdr="NR N4 · 20° SEM 9/52 £616 mil CAJA 40% CRISIS" closing=false over=false saveKB=1378
+step110 S2 w9 tier4 bal=615971 hdr="NR N4 · 20° SEM 9/52 £616 mil CAJA 40% CRISIS" closing=false over=false saveKB=1378
+
+#0 Pendiente 1/1 :: DIRECCIÓN TÉCNICA / vence en 2 semanas / La hinchada pide la salida del DT / Una bandera en la tribuna local pide la renuncia de Ollie Mercer. / Respaldarlo en público / £0 / DT fortalecido · Hinchada molesta / Silencio de la directiva / £0 / DT debilitado · Hinchada expectante / Recibir a los hinchas y escucharlos / £0 / Hinchada contenida · DT desautorizado
+   BUTTONS: ["Respaldarlo en público £0 DT fortalecido · Hinchada molesta","Silencio de la directiva £0 DT debilitado · Hinchada expectante","Recibir a los hinchas y escucharlos £0 Hinchada contenida · DT desautorizado"]
+  [360] S2w9 Pendiente 1/1 w9: ok
+   CLICK "Recibir a los hinchas y escucharlos £0 Hinchada contenida · DT desautorizado" -> balance 615970.973756712 -> 615970.973756712 (diff 0)
+   TOAST: La hinchada pide la salida del DT: Recibir a los hinchas y escucharlos.
+  flow result done 1
+step111 S2 w9 tier4 bal=615971 hdr="NR N4 · 20° SEM 9/52 £616 mil CAJA 43% ESTABLE" closing=false over=false saveKB=1377
+  primary: "Jugar Fecha 5 vs. Shrewsbury Town De visitante"
+step112 S2 w10 tier4 bal=576520 hdr="NR N4 · 19° SEM 10/52 £577 mil CAJA 45% ESTABLE" closing=false over=false saveKB=1379
+step113 S2 w10 tier4 bal=576520 hdr="NR N4 · 19° SEM 10/52 £577 mil CAJA 45% ESTABLE" closing=false over=false saveKB=1379
+  primary: "Jugar Fecha 6 vs. Cambridge United De local · Copa Nacional"
+step114 S2 w11 tier4 bal=663809 hdr="NR N4 · 15° SEM 11/52 £664 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1384
+step115 S2 w11 tier4 bal=663809 hdr="NR N4 · 15° SEM 11/52 £664 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1384
+  primary: "Jugar Fecha 7 vs. York City De visitante"
+step116 S2 w12 tier4 bal=624357 hdr="NR N4 · 11° SEM 12/52 £624 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1383
+step117 S2 w12 tier4 bal=624357 hdr="NR N4 · 11° SEM 12/52 £624 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1383
+  primary: "Jugar Fecha 8 vs. Tranmere Rovers De local"
+step118 S2 w13 tier4 bal=641999 hdr="NR N4 · 14° SEM 13/52 £642 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1385
+step119 S2 w13 tier4 bal=641999 hdr="NR N4 · 14° SEM 13/52 £642 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1385
+  primary: "Jugar Fecha 9 vs. Northampton Town De visitante"
+step120 S2 w14 tier4 bal=602548 hdr="NR N4 · 10° SEM 14/52 £603 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1387
+step121 S2 w14 tier4 bal=602548 hdr="NR N4 · 10° SEM 14/52 £603 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1387
+  primary: "Jugar Fecha 10 vs. Carlisle United De local"
+step122 S2 w15 tier4 bal=615989 hdr="NR N4 · 6° SEM 15/52 £616 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1388
+step123 S2 w15 tier4 bal=615989 hdr="NR N4 · 6° SEM 15/52 £616 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1388
+  primary: "Jugar Fecha 11 vs. Crewe Alexandra De local"
+step124 S2 w16 tier4 bal=633631 hdr="NR N4 · 7° SEM 16/52 £634 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1388
+step125 S2 w16 tier4 bal=633631 hdr="NR N4 · 7° SEM 16/52 £634 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1388
+  primary: "Jugar Fecha 12 vs. Chesterfield De visitante"
+step126 S2 w17 tier4 bal=594179 hdr="NR N4 · 6° SEM 17/52 £594 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1389

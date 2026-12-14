@@ -1277,3 +1277,59 @@
 [360] closing STEP_4_SUMMARY: HSCROLL: section"NR TEMPORADA 1 (2026/27) · N4 · CERRADA " sw=374 cw=334
 [360] closing4 sub Trofeos: HSCROLL: section"NR TEMPORADA 1 (2026/27) · N4 · CERRADA " sw=374 cw=334
 [320] S3w1 Pendiente 1/2 w1: ok
+[320] S3w1 Pendiente 2/2 w1: ok
+[360] S2w1 Pendiente 1/4 w1: ok
+[320] after "Saltar a Fecha 1 Pretemporada " S3w1: ok
+[360] S2w1 Pendiente 2/4 w1: ok
+[320] after "Jugar Fecha 1 vs. Torquay Unit" S3w5: ok
+[360] subscreen Taquilla: ok
+[360] S2w1 Pendiente 2/4 w1: ok
+[320] after "Jugar Fecha 2 vs. Gateshead De" S3w6: ok
+[360] subscreen Taquilla: ok
+[360] S2w1 Pendiente 2/4 w1: ok
+[320] S3w7 Pendiente 1/1 w7: ok
+[360] S2w1 Pendiente 3/4 w1: ok
+[320] after "Jugar Fecha 3 vs. Carlisle Uni" S3w7: ok
+[360] S2w1 Pendiente 4/4 w1: ok
+[320] after "Jugar Fecha 4 vs. Yeovil Town " S3w8: ok
+[360] S2w1 Pendiente 5/5 w1: ok
+[320] after "Jugar Fecha 5 vs. Southend Uni" S3w9: HSCROLL: p"También esta semana: Copa Nacional (riva" sw=276 cw=270
+    TRUNC: p"También esta semana: Copa Nacional (riva" => "También esta semana: Copa Nacional (rival por sorteo)"
+[360] after "Saltar a Fecha 1 Pretemporada " S2w1: ok
+[320] after "Jugar Fecha 6 vs. Solihull Moo" S3w10: ok
+[360] S2w4 Pendiente 1/3 w4: ok
+[320] after "Jugar Fecha 7 vs. Aldershot To" S3w11: ok
+[360] S2w4 Pendiente 2/3 w4: ok
+[360] S2w4 Pendiente 3/3 w4: ok
+[320] after "Jugar Fecha 8 vs. Hereford De " S3w12: ok
+[360] after "Saltar a Fecha 1 Pretemporada " S2w4: ok
+[320] S3w13 Pendiente 1/1 w13: ok
+[360] after "Jugar Fecha 1 vs. Southend Uni" S2w5: ok
+[320] after "Jugar Fecha 9 vs. Kidderminste" S3w13: ok
+[360] S2w6 Pendiente 1/1 w6: ok
+[320] after "Jugar Fecha 10 vs. Crewe Alexa" S3w14: ok
+[360] after "Jugar Fecha 2 vs. Mansfield To" S2w6: ok
+[320] after "Jugar Fecha 11 vs. Sutton Unit" S3w15: HSCROLL: span"Jugar Fecha 12 vs. Forest Green Rovers" sw=251 cw=232
+    TRUNC: span"Jugar Fecha 12 vs. Forest Green Rovers" => "Jugar Fecha 12 vs. Forest Green Rovers"
+[360] after "Jugar Fecha 3 vs. Bristol Rove" S2w7: ok
+[320] after "Jugar Fecha 12 vs. Forest Gree" S3w16: ok
+[360] after "Jugar Fecha 4 vs. Grimsby Town" S2w8: ok
+[320] S3w17 Pendiente 1/1 w17: ok
+[360] S2w9 Pendiente 1/1 w9: ok
+[320] after "Jugar Fecha 13 vs. Dagenham & " S3w17: HSCROLL: span"Jugar Fecha 14 vs. Scunthorpe United" sw=241 cw=232
+    TRUNC: span"Jugar Fecha 14 vs. Scunthorpe United" => "Jugar Fecha 14 vs. Scunthorpe United"
+[360] after "Jugar Fecha 5 vs. Shrewsbury T" S2w9: ok
+[320] after "Jugar Fecha 14 vs. Scunthorpe " S3w18: ok
+[360] after "Jugar Fecha 6 vs. Cambridge Un" S2w10: ok
+[320] after "Jugar Fecha 15 vs. FC Halifax " S3w19: ok
+[360] after "Jugar Fecha 7 vs. York City De" S2w11: ok
+[320] after "Jugar Fecha 16 vs. Macclesfiel" S3w20: ok
+[360] after "Jugar Fecha 8 vs. Tranmere Rov" S2w12: ok
+[320] S3w21 Pendiente 1/1 w21: ok
+[360] after "Jugar Fecha 9 vs. Northampton " S2w13: ok
+[360] after "Jugar Fecha 10 vs. Carlisle Un" S2w14: ok
+[320] after "Jugar Fecha 17 vs. Gillingham " S3w21: ok
+[360] after "Jugar Fecha 11 vs. Crewe Alexa" S2w15: ok
+[320] after "Jugar Fecha 18 vs. Boston Unit" S3w22: ok
+[360] after "Jugar Fecha 12 vs. Chesterfiel" S2w16: ok
+[320] after "Jugar Fecha 19 vs. Wealdstone " S3w23: ok
