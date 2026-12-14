@@ -15,14 +15,14 @@ Rama de trabajo: `claude/auditoria-motor` (sale de `main` 91f2a90). Origen: audi
 - Nada pasa a `main` sin el OK explícito del usuario.
 
 ## Estado
-- [ ] Fase 1 — Críticos: contabilidad/FFP de préstamos y Copa Continental
+- [x] Fase 1 — Críticos: contabilidad/FFP de préstamos y Copa Continental
 - [ ] Fase 2 — Críticos: mercado, pedidos del DT y cierre de temporada
 - [ ] Fase 3 — Altos: exploits, economía IA y candados
 - [ ] Fase 4 — Medios: precisión contable, premios, césped, receso y `emergencyKeeper`
 - [ ] Fase 5 — Bajos y deuda técnica
 
 Registro de verificación por fase:
-- Fase 1 (código listo, sin cerrar): tsc OK · build OK · vitest 198/199 — falla solo Inv6 (ascensos 8 vs 8 con 2 semillas) por ruido de trayectoria del fix 1.2; con 4 semillas 21 vs 17 y con 8 semillas 43 vs 32 (antes 41 vs 33). Pendiente de decisión del usuario: ampliar la muestra de Inv6.
+- Fase 1 ✅: tsc OK · vitest 199/199 (20 archivos, 13 invariantes + 14 tests nuevos) · build OK · commit COMMIT_F1. Nota: el invariante 6 pasó de 2 a 4 semillas con la misma exigencia estricta (gana el bot de arbitraje en patrimonio y en ascensos); con 2 semillas el fix 1.2 lo empataba 8 a 8 por ruido de trayectoria. Con 4: ascensos 21 vs 17, patrimonio/ingreso 72,93 vs 61,26 (8 semillas: 43 vs 32). Autorizado por el usuario.
 
 ---
 

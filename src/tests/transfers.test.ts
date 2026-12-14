@@ -36,7 +36,8 @@ describe('Invariante 6 — arbitraje supera al presupuesto £0 en N4–N2', () =
     let upArb = 0;
     let upZero = 0;
     for (const tier of [4, 3, 2] as Tier[]) {
-      for (const seed of [1, 2]) {
+      // 4 semillas (antes 2): con 2 un solo ascenso de diferencia por ruido de trayectoria daba vuelta la comparación.
+      for (const seed of [1, 2, 3, 4]) {
         const a = play(seed, tier, BOTS.arbitrage, 6);
         const z = play(seed, tier, BOTS.zero, 6);
         const rev = TIERS[tier].annualRevenue;
