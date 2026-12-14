@@ -608,3 +608,55 @@
 [360] admin finanzas: ok
 [360] estadio: ok
 [360] estadio>tribunas: ok
+[360] gk TAB CLUB: ok
+[360] gk:CLUB > DIRECTOR TÉCNICO Tom Birch Confianza firme => [Director técnico]: ok
+[360] gk:CLUB > Director técnico > Mercado de DTs (inline): ok
+[360] gk:CLUB > ESTADIO Y OBRAS 670 lugares · nivel 1/6 => [Estadio y obras]: ok
+[360] gk:CLUB > Estadio y obras > ESTADIO 670 Césped 62 % › => [Estadio]: ok
+[360] gk:CLUB > Estadio y obras > Estadio > Tribunas 670 lugares · mejorar por £27 mil › (inline): ok
+[360] gk:CLUB > Estadio y obras > Estadio > Césped 62 % · cuidado estándar › (inline): ok
+[360] gk:CLUB > PENDIENTES 1 1 por resolver 1 vence esta semana => [Pendiente 1/1]: ok
+[360] gk:CLUB > NOTICIAS 7 7 sin leer Resultados y avisos => [Noticias]: SCROLL: div[allowed]"ÚLTIMO RESULTADO LIGA · FECHA 2 BEL 1–1 " sh=884 ch=704
+[360] gk:CLUB > Noticias > Partidos 0 (inline): ok
+[360] gk:CLUB > Noticias > Mercado 3 (inline): ok
+[360] gk:CLUB > Noticias > Club 5 (inline): SCROLL: div[allowed]"ÚLTIMO RESULTADO LIGA · FECHA 2 BEL 1–1 " sh=744 ch=704
+[360] gk TAB PLANTEL: SCROLL: main[plantel]"OVR XI 37,9 MORAL Buena SUELDOS/SEM £1.4" sh=1368 ch=634
+[360] gk:PLANTEL > Todos (inline): SCROLL: main[plantel]"OVR XI 37,9 MORAL Buena SUELDOS/SEM £1.4" sh=1368 ch=634
+[360] gk:PLANTEL > ARQ (inline): ok
+[360] gk:PLANTEL > DEF (inline): ok
+[360] gk:PLANTEL > MED (inline): ok
+[360] gk:PLANTEL > DEL (inline): ok
+[360] gk:PLANTEL > Alertas 10 (inline): SCROLL: main[plantel]"OVR XI 37,9 MORAL Buena SUELDOS/SEM £1.4" sh=732 ch=634
+[360] gk:PLANTEL > ARQ I. Yates 34 6 39 £88 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 37,9 MORAL Buena SUELDOS/SEM £1.4" sh=732 ch=634
+[360] gk:PLANTEL > ARQ M. Farrow 28 6 35 £50 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 37,9 MORAL Buena SUELDOS/SEM £1.4" sh=732 ch=634
+[360] gk:PLANTEL > ARQ A. Mercer 17 6 28 £11 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 37,9 MORAL Buena SUELDOS/SEM £1.4" sh=732 ch=634
+[360] gk:PLANTEL > DEF E. Marsh 28 40 £101 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 37,9 MORAL Buena SUELDOS/SEM £1.4" sh=732 ch=634
+[360] gk:PLANTEL > DEF F. Crane 18 39 £88 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 37,9 MORAL Buena SUELDOS/SEM £1.4" sh=732 ch=634
+[360] gk:PLANTEL > DEF R. Bramley 23 39 £88 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 37,9 MORAL Buena SUELDOS/SEM £1.4" sh=732 ch=634
+[360] gk:PLANTEL > DEF O. Sefton 31 39 £88 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 37,9 MORAL Buena SUELDOS/SEM £1.4" sh=732 ch=634
+[360] gk:PLANTEL > DEF T. Dunmore 23 35 £50 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 37,9 MORAL Buena SUELDOS/SEM £1.4" sh=732 ch=634
+[360] gk:PLANTEL > DEF J. Stanway 24 34 £43 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 37,9 MORAL Buena SUELDOS/SEM £1.4" sh=732 ch=634
+[360] gk:PLANTEL > DEF J. Royle 27 34 £43 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 37,9 MORAL Buena SUELDOS/SEM £1.4" sh=732 ch=634
+[360] gk TAB MERCADO: ok
+[360] gk:MERCADO > PEDIDOS DT Sin pedidos Llegan en ventana => [Pedidos del DT]: ok
+[360] gk:MERCADO > OFERTAS Sin ofertas Por tus jugadores => [Ofertas recibidas]: ok
+[360] gk:MERCADO > SALIDAS 0 en venta 0 cedidos => [En venta y cedidos]: ok
+[360] gk:MERCADO > SUELDOS Tope del DT y récords del club (inline): ok
+[360] gk TAB FINANZAS: ok
+[360] gk:FINANZAS > RESULTADO Ingresos y egresos: › −£11.377 Temporada 1 => [Ingresos y egresos]: ok
+[360] gk:FINANZAS > Ingresos y egresos > SEMANA (inline): ok
+[360] gk:FINANZAS > Ingresos y egresos > PROYECCIÓN (inline): ok
+[360] gk:FINANZAS > TAQUILLA Taquilla y abonos: › £7,00 Ocupación 59 % => [Taquilla]: ok
+[360] gk:FINANZAS > SPONSORS Sponsors y préstamos: › Halden Freight £15.500 por  => [Sponsors y préstamos]: ok
+[360] gk:FINANZAS > Sponsors y préstamos > Sponsor principal Halden Freight · £15.500 por año › => [Sponsor principal]: ok
+[360] gk:FINANZAS > PROYECCIÓN Proyección anual: › +£4.313 Margen operativo => [Ingresos y egresos]: ok
+[360] gk TAB TABLA: SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL MASA SAL" sh=1719 ch=634
+[360] gk:TABLA > COPA (inline): ok
+[360] gk:TABLA > CONTINENTAL (inline): ok
+[360] gk:TABLA > HISTORIAL (inline): ok
+[360] gk:TABLA > N2 (inline): SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL RÉCORDS " sh=836 ch=634
+[360] gk:TABLA > N3 (inline): ok
+[360] gk:TABLA > N4 (inline): ok
+[360] squad25 TAB CLUB: ok
+[360] squad25:CLUB > DIRECTOR TÉCNICO Jordan Everitt Confianza firme => [Director técnico]: ok
+[360] squad25:CLUB > Director técnico > Mercado de DTs (inline): ok
