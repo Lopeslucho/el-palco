@@ -320,9 +320,11 @@ export interface SigningBlock {
 
 /**
  * Condiciones de `executeSigning`, con el motivo en castellano. Devuelve `null` si el fichaje entra.
- * El tope de sueldos (`wageBudget`) solo rige al club del usuario: la IA ficha por otros caminos.
+ * Con `wageCap`, además exige que la masa salarial más el sueldo del pedido no pase el tope de sueldos
+ * (`wageBudget`): rige solo al club del usuario al aprobar o contraofertar un pedido del DT (la IA ficha por
+ * otros caminos y los llamados directos al motor, como los tests de contabilidad, no lo piden).
  */
-export function signingBlock(g: Game, buyer: Club, prop: TransferProposal): SigningBlock | null {
+export function signingBlock(g: Game, buyer: Club, prop: TransferProposal, wageCap = false): SigningBlock | null {
   const name = prop.player.name;
   if (prop.fromClub) {
     const seller = getClub(g, prop.fromClub);
@@ -339,7 +341,7 @@ export function signingBlock(g: Game, buyer: Club, prop: TransferProposal): Sign
     return { message: `Sanción FFP: el gasto neto en traspasos no puede superar £0. Vendé antes de cerrar a ${name}.`, fatal: false };
   if (!canSpend(buyer, cost))
     return { message: `No alcanza la caja para cerrar a ${name}: ${fmtExact(cost)} pasarían el tope de deuda.`, fatal: false };
-  if (buyer.isUser) {
+  if (wageCap && buyer.isUser) {
     const now = weeklyWages(buyer);
     // `prop.wage` ya es lo que paga el club por semana (en una cesión, su parte del sueldo).
     const after = now + prop.wage;
@@ -352,10 +354,10 @@ export function signingBlock(g: Game, buyer: Club, prop: TransferProposal): Sign
   return null;
 }
 
-/** Ejecuta el fichaje (traspaso, libre o cesión). */
-export function executeSigning(g: Game, buyer: Club, prop: TransferProposal): boolean {
+/** Ejecuta el fichaje (traspaso, libre o cesión). `wageCap`: respetar el tope de sueldos (ver `signingBlock`). */
+export function executeSigning(g: Game, buyer: Club, prop: TransferProposal, wageCap = false): boolean {
   const cost = prop.fee + prop.signingBonus;
-  if (signingBlock(g, buyer, prop)) return false;
+  if (signingBlock(g, buyer, prop, wageCap)) return false;
   let player = prop.player;
   if (prop.fromClub) {
     const seller = getClub(g, prop.fromClub);
@@ -444,9 +446,9 @@ export function resolveProposal(g: Game, d: Extract<Decision, { kind: 'proposal'
     if (sellerOk && playerOk) {
       // Aceptada por las dos partes pero imposible de cerrar hoy: se conserva el pedido ORIGINAL (misma ronda).
       const deal = { ...prop, fee: newFee, wage: newWage };
-      const why = signingBlock(g, club, deal);
+      const why = signingBlock(g, club, deal, true);
       if (why) return fail(why);
-      if (!executeSigning(g, club, deal)) return blocked(`No se pudo cerrar a ${prop.player.name}: el pedido sigue pendiente.`);
+      if (!executeSigning(g, club, deal, true)) return blocked(`No se pudo cerrar a ${prop.player.name}: el pedido sigue pendiente.`);
       dropDecision(g, d.id);
       m.confidence = Math.min(100, m.confidence + MANAGER.approveConfidence);
       noteProposalForPromise(g, true);
@@ -458,9 +460,9 @@ export function resolveProposal(g: Game, d: Extract<Decision, { kind: 'proposal'
     g.decisions.push({ ...d, proposal: prop, options: proposalOptions(g, club, prop), body: `${d.body} Rechazaron tu contraoferta.` });
     return { message: `Rechazaron la contraoferta por ${prop.player.name}.`, status: 'renegotiating' };
   }
-  const why = signingBlock(g, club, prop);
+  const why = signingBlock(g, club, prop, true);
   if (why) return fail(why);
-  if (!executeSigning(g, club, prop)) return blocked(`No se pudo cerrar a ${prop.player.name}: el pedido sigue pendiente.`);
+  if (!executeSigning(g, club, prop, true)) return blocked(`No se pudo cerrar a ${prop.player.name}: el pedido sigue pendiente.`);
   dropDecision(g, d.id);
   m.confidence = Math.min(100, m.confidence + MANAGER.approveConfidence);
   noteProposalForPromise(g, true);

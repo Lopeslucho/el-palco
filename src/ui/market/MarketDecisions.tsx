@@ -78,7 +78,7 @@ export function approvalBlock(game: Game, club: Club, d: ProposalDecision): stri
   const pr = d.proposal;
   if (club.windowBudget && pr.fee + pr.signingBonus > club.transferBudget + 0.5)
     return `Supera el presupuesto restante de la ventana (${fmtExact(club.transferBudget)}).`;
-  return signingBlock(game, club, pr)?.message ?? null;
+  return signingBlock(game, club, pr, true)?.message ?? null;
 }
 
 export const PROPOSAL_TONE: Record<string, string> = { approve: 'border-ok/50', counter: 'border-line', veto: 'border-bad/40' };
