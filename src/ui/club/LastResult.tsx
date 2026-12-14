@@ -2,6 +2,7 @@ import { CONTINENTAL, continentalRoundAt, userClub, type ContinentalTie, type Ga
 import { Crest } from '../Crest';
 import { Pill } from '../kit';
 import { fmtDec, fmtInt } from './parts';
+import { SoldOutNote, soldOutOf } from './SoldOut';
 
 /** Partido del usuario en el último informe, normalizado (liga, copa, play-off o continental). */
 export interface UserResult {
@@ -18,6 +19,8 @@ export interface UserResult {
   week: number;
   /** Eliminamos en copa a un club 2+ divisiones arriba (Fase 3). */
   giantKilling: boolean;
+  /** Partido de local con las entradas agotadas (Bloque 4); null si no aplica. */
+  soldOut: { turnedAway: number } | null;
 }
 
 function outcomeOf(won: boolean | null): UserResult['outcome'] {
@@ -50,6 +53,7 @@ export function lastUserResults(game: Game): UserResult[] {
         m.comp === 'Copa' &&
         won === true &&
         feats.some((f) => f.season === report.season && f.round === m.round && f.opponent === game.clubs[m.home === me ? m.away : m.home]?.name),
+      soldOut: soldOutOf(m, m.home === me && !m.neutral),
     });
   });
   const t = report.continental;
@@ -70,6 +74,7 @@ export function lastUserResults(game: Game): UserResult[] {
       tie: t,
       week: report.week,
       giantKilling: false,
+      soldOut: null,
     });
   }
   return out;
@@ -100,6 +105,11 @@ export function ResultLine({ r }: { r: UserResult }) {
         </span>
         <Pill tone={r.outcome.tone}>{r.outcome.label}</Pill>
       </div>
+      {r.soldOut && (
+        <div className="mt-1.5">
+          <SoldOutNote turnedAway={r.soldOut.turnedAway} />
+        </div>
+      )}
     </div>
   );
 }

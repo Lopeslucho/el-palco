@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CONTINENTAL, TIMELINE, fmtDecimal, userClub, type Game, type WeekReport } from '../../engine';
 import { Crest } from '../Crest';
+import { SoldOutNote, soldOutOf } from '../club/SoldOut';
 import { Btn, readMatchSpeed, tint } from '../kit';
 import { Breakdown } from './Breakdown';
 import { Feed } from './Feed';
@@ -273,6 +274,7 @@ function RivalCard({ lg }: { lg: LiveGame }) {
 function WeekCash({ report, games }: { report: WeekReport; games: LiveGame[] }) {
   const net = report.income - report.expense;
   const att = games.find((g) => g.attendance !== null);
+  const sold = att && att.userSide === 'home' && !att.neutral ? soldOutOf(att, true) : null;
   return (
     <section className="surface max-h-full min-w-0 overflow-hidden rounded-2xl p-3" aria-label="Caja de la semana">
       <h2 className="label">Neto de la semana</h2>
@@ -289,9 +291,15 @@ function WeekCash({ report, games }: { report: WeekReport; games: LiveGame[] }) 
       </dl>
       {att && att.attendance !== null && (
         <p className="mt-3 text-xs tabular-nums text-mute">
-          Asistencia: <span className="font-display text-base font-bold text-ink">{att.attendance.toLocaleString('es-AR')}</span> espectadores
+          Asistencia: <span className="font-display text-base font-bold text-ink">{att.attendance.toLocaleString('es-AR')}</span>
+          {att.capacity !== undefined && att.userSide === 'home' && !att.neutral ? ` / ${att.capacity.toLocaleString('es-AR')}` : ''} espectadores
           {att.userSide === 'home' && !att.neutral ? ' en nuestra cancha' : ''}
         </p>
+      )}
+      {sold && (
+        <div className="mt-2">
+          <SoldOutNote turnedAway={sold.turnedAway} />
+        </div>
       )}
       <p className="mt-1 text-[11px] leading-snug text-mute">
         Todo el club: taquilla y palcos si jugamos de local, TV, sponsors y premios, menos sueldos y estructura.
