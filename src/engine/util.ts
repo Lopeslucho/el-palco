@@ -32,6 +32,20 @@ export function fmtExact(v: number): string {
 
 export const fmtExactWeekly = (v: number): string => `${fmtExact(v)}/sem`;
 
+/** Partidos de liga seguidos sin ganar al cierre de `Club.form` (máx. 5, su memoria). Dilemas y furor de la tribuna. */
+export function winlessRun(c: Club): number {
+  let n = 0;
+  for (let i = c.form.length - 1; i >= 0 && c.form[i] !== 'G'; i--) n++;
+  return n;
+}
+
+/** Victorias de liga seguidas al cierre de `Club.form` (máx. 5). Dilemas y furor de la tribuna. */
+export function winStreak(c: Club): number {
+  let n = 0;
+  for (let i = c.form.length - 1; i >= 0 && c.form[i] === 'G'; i--) n++;
+  return n;
+}
+
 export function userClub(g: Game): Club {
   const c = g.clubs[g.userId];
   if (!c) throw new Error('Club del usuario inexistente');

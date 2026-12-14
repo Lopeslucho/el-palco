@@ -930,3 +930,70 @@ export const VENUES = {
 export const SOLD_OUT = {
   share: 0.98,
 } as const;
+
+/**
+ * Asistencia viva (todos los clubes por igual, IA y usuario con la misma fórmula). La demanda de liga es
+ * `hinchada × E(p) × curvaAprobación × furor`, más la fidelidad de los abonados. El furor solo mueve la entrada suelta:
+ * los abonos se venden en la Sem 1 sin él.
+ */
+export const ATTENDANCE_LIVE = {
+  /**
+   * Curva continua de la aprobación (puntos [aprobación, multiplicador], interpolados y fijos fuera del rango). Reemplaza
+   * los escalones de las bandas (0,8 / 1,0 / 1,1) sin saltos en 40 ni en 75: coincide con ellos en el centro de cada
+   * banda (Crisis 30 → 0,8; Estable 45–65 → 1,0; Euforia 80+ → 1,1). El Boicot conserva su techo del 40 % de la hinchada.
+   */
+  approvalCurve: [
+    [30, 0.8],
+    [45, 1],
+    [65, 1],
+    [80, 1.1],
+  ] as ReadonlyArray<readonly [number, number]>,
+  /** Racha (memoria de `Club.form`, últimos 5): victorias seguidas suman demanda de forma progresiva. */
+  winStreak: [
+    [2, 0.06],
+    [3, 0.1],
+    [4, 0.13],
+    [5, 0.15],
+  ] as ReadonlyArray<readonly [number, number]>,
+  /** Partidos seguidos sin ganar restan demanda. */
+  winless: [
+    [3, -0.06],
+    [4, -0.08],
+    [5, -0.1],
+  ] as ReadonlyArray<readonly [number, number]>,
+  /** Recta final: últimas fechas de liga en las que la tabla mueve a la tribuna. */
+  stretch: {
+    matchdays: 12,
+    /** Zona de pelea: N1 el Top 4 (Copa Continental); N2–N6 los 6 primeros (ascenso directo y play-off). */
+    zoneTop: 4,
+    zonePromotion: 6,
+    /** Sigue en la pelea quien está a lo sumo max(gapMin, gapPerMatch × fechas que quedan) puntos del último de la zona. */
+    gapMin: 3,
+    gapPerMatch: 0.5,
+    /** Zona de descenso: los últimos N de la tabla. */
+    bottomZone: 3,
+    /** Demanda extra o perdida según la pelea: arriba, mitad de tabla sin nada en juego y zona de descenso. */
+    fighting: 0.15,
+    mid: -0.07,
+    bottom: -0.1,
+  },
+  /** Topes del multiplicador vivo total (racha × recta final). */
+  min: 0.8,
+  max: 1.35,
+} as const;
+
+/**
+ * Tienda reactiva (solo con Tienda construida): el momento deportivo multiplica el extra de la tienda (no las camisetas
+ * base). Arriba (Top 4) o en racha (3+ victorias): +15 % cada uno, tope +25 %. Mala racha (3+ sin ganar) o zona de
+ * descenso: −10 %. La tabla cuenta desde la fecha 5.
+ */
+export const SHOP_MOMENT = {
+  minPlayed: 5,
+  topZone: 4,
+  bottomZone: 3,
+  goodStreak: 3,
+  badWinless: 3,
+  up: 0.15,
+  maxUp: 0.25,
+  down: 0.1,
+} as const;

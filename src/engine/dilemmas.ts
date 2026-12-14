@@ -16,7 +16,7 @@ import { CALENDAR, PITCH, SOUL, TIERS, type Tier } from './tiers.config';
 import type { Club, Decision, Game, LedgerKey, Player } from './types';
 import { INCOME_KEYS, credit, debit, pitchOf } from './economy';
 import { bestXI } from './players';
-import { addDecision, clamp, club as getClub, fmtExact, fmtExactWeekly, fmtOrdinal, positionOf, standings, userClub } from './util';
+import { addDecision, clamp, club as getClub, fmtExact, fmtExactWeekly, fmtOrdinal, positionOf, standings, userClub, winStreak, winlessRun } from './util';
 import { soulRng } from './soulRng';
 import { roundMoney } from './valuation';
 
@@ -930,13 +930,6 @@ function semifinalAhead(c: DilemmaContext): boolean {
   return cupSemi || playoffSemi;
 }
 
-/** Partidos de liga seguidos sin ganar (últimos 5 como máximo). */
-export function winlessRun(c: Club): number {
-  let n = 0;
-  for (let i = c.form.length - 1; i >= 0 && c.form[i] !== 'G'; i--) n++;
-  return n;
-}
-
 export function inTiers(d: DilemmaDef, tier: Tier): boolean {
   return tier >= d.tiers[0] && tier <= d.tiers[1];
 }
@@ -984,13 +977,6 @@ function fill(text: string, ctx: DilemmaContext): string {
     .replaceAll('{position}', fmtOrdinal(ctx.position))
     .replaceAll('{streak}', String(ctx.streak))
     .replaceAll('{injured}', String(ctx.injured));
-}
-
-/** Victorias seguidas al cierre de `Club.form` (máx. 5). */
-export function winStreak(c: Club): number {
-  let n = 0;
-  for (let i = c.form.length - 1; i >= 0 && c.form[i] === 'G'; i--) n++;
-  return n;
 }
 
 /**
