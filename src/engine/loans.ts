@@ -44,7 +44,7 @@ export function loanWindow(week: number): number {
 }
 
 /** Titulares habituales: el mejor XI sin contar lesiones. */
-function usualStarters(c: Club): Set<number> {
+export function usualStarters(c: Club): Set<number> {
   const healthy = { ...c, squad: c.squad.map((p) => ({ ...p, injury: 0 })) };
   return new Set(bestXI(healthy).flatMap((s) => (s.player ? [s.player.id] : [])));
 }

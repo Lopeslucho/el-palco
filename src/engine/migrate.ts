@@ -188,6 +188,28 @@ function migrateDilemmas(g: Game): void {
   }
 }
 
+/** Bloque 5 · Fase 1: campos opcionales de los rescates; un valor inválido se descarta. */
+function migrateRescue(c: Club): void {
+  const k = c as Partial<Club> & Club;
+  const kinds: readonly string[] = ['prestamo', 'colecta', 'rebaja', 'venta', 'sponsor'];
+  if (k.rescueUsed !== undefined) {
+    const used = Array.isArray(k.rescueUsed) ? [...new Set(k.rescueUsed.filter((x) => kinds.includes(x)))] : [];
+    if (used.length > 0) k.rescueUsed = used;
+    else delete k.rescueUsed;
+  }
+  const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+  if (k.fanPressure !== undefined && !(num(k.fanPressure) && k.fanPressure > 1)) delete k.fanPressure;
+  else if (k.fanPressure !== undefined) k.fanPressure = Math.min(k.fanPressure, 3);
+  if (k.merchCut !== undefined && !(num(k.merchCut) && k.merchCut > 0)) delete k.merchCut;
+  else if (k.merchCut !== undefined) k.merchCut = Math.min(k.merchCut, 1);
+  const w = k.wageCut;
+  if (w !== undefined) {
+    const ok = w && num(w.pct) && w.pct > 0 && w.pct < 1 && num(w.weeksLeft) && w.weeksLeft > 0 && Array.isArray(w.ids) && w.ids.every(num);
+    if (!ok) delete k.wageCut;
+    else k.wageCut = { pct: w.pct, weeksLeft: Math.min(Math.round(w.weeksLeft), 52), ids: w.ids };
+  }
+}
+
 export function migrateGame(raw: Game): Game {
   const g = raw as Game & { version: number };
   let missingRival = false;
@@ -228,6 +250,7 @@ export function migrateGame(raw: Game): Game {
     if (k.merchBoost !== undefined && !(typeof k.merchBoost === 'number' && Number.isFinite(k.merchBoost) && k.merchBoost > 0)) delete k.merchBoost;
     else if (k.merchBoost !== undefined) k.merchBoost = Math.min(MERCH_SELLOUT.maxBoost, k.merchBoost);
   }
+  for (const c of Object.values(g.clubs)) migrateRescue(c);
   if (missingRival) assignRivals(g);
   const h = g as Partial<Game> & Game;
   h.closing ??= null;
