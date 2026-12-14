@@ -3,7 +3,7 @@
  */
 import { TIER_LIST } from './tiers.config';
 import type { Club, ClubRecords, Game, Player, SeasonRecord, SoulState, Trophy } from './types';
-import { CALENDAR, PITCH, SOUL, VENUES } from './tiers.config';
+import { CALENDAR, MERCH_SELLOUT, PITCH, SOUL, VENUES } from './tiers.config';
 import { TIERS } from './tiers.config';
 import { REAL_CLUBS, REAL_RIVALS } from './clubs.catalog';
 import { DILEMMA_BY_ID } from './dilemmas';
@@ -224,6 +224,9 @@ export function migrateGame(raw: Game): Game {
       if (!ok) delete st[kind];
     }
     st.works = st.works.filter((w) => (w.kind !== 'catering' && w.kind !== 'shop') || (typeof w.opex === 'number' && Number.isFinite(w.opex)));
+    // Bloque 4: tanda extra de camisetas (opcional, ausente = 0); un valor inválido se descarta y se recorta al tope.
+    if (k.merchBoost !== undefined && !(typeof k.merchBoost === 'number' && Number.isFinite(k.merchBoost) && k.merchBoost > 0)) delete k.merchBoost;
+    else if (k.merchBoost !== undefined) k.merchBoost = Math.min(MERCH_SELLOUT.maxBoost, k.merchBoost);
   }
   if (missingRival) assignRivals(g);
   const h = g as Partial<Game> & Game;
