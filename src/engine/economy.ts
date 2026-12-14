@@ -117,13 +117,13 @@ function stepValue(steps: ReadonlyArray<readonly [number, number]>, n: number): 
   return v;
 }
 
-/** Racha de la tribuna: +6 % a +15 % con 2–5 victorias seguidas; −6 % a −10 % con 3–5 partidos sin ganar. */
+/** Racha de la tribuna (`ATTENDANCE_LIVE`): +8 / +12 / +15 % con 2 / 3 / 4+ victorias seguidas; −6 / −8 / −10 % con 3 / 4 / 5 sin ganar. */
 export function streakDemand(club: Club): number {
   const w = winStreak(club);
   return w > 0 ? stepValue(ATTENDANCE_LIVE.winStreak, w) : stepValue(ATTENDANCE_LIVE.winless, winlessRun(club));
 }
 
-/** Recta final: +15 % peleando arriba, −7 % en mitad de tabla y −10 % en la zona de descenso (null: fuera de la recta). */
+/** Recta final (`ATTENDANCE_LIVE.stretch`): +18 % peleando arriba, −12 % sin nada en juego o en descenso (null: fuera de la recta). */
 export function stretchDemand(status: StretchStatus | null): number {
   const S = ATTENDANCE_LIVE.stretch;
   return status === 'pelea' ? S.fighting : status === 'mitad' ? S.mid : status === 'abajo' ? S.bottom : 0;

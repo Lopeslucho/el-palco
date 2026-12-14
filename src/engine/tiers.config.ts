@@ -948,12 +948,11 @@ export const ATTENDANCE_LIVE = {
     [65, 1],
     [80, 1.1],
   ] as ReadonlyArray<readonly [number, number]>,
-  /** Racha (memoria de `Club.form`, últimos 5): victorias seguidas suman demanda de forma progresiva. */
+  /** Racha (memoria de `Club.form`, últimos 5): victorias seguidas suman demanda de forma progresiva (tope +15 %). */
   winStreak: [
-    [2, 0.06],
-    [3, 0.1],
-    [4, 0.13],
-    [5, 0.15],
+    [2, 0.08],
+    [3, 0.12],
+    [4, 0.15],
   ] as ReadonlyArray<readonly [number, number]>,
   /** Partidos seguidos sin ganar restan demanda. */
   winless: [
@@ -967,19 +966,25 @@ export const ATTENDANCE_LIVE = {
     /** Zona de pelea: N1 el Top 4 (Copa Continental); N2–N6 los 6 primeros (ascenso directo y play-off). */
     zoneTop: 4,
     zonePromotion: 6,
-    /** Sigue en la pelea quien está a lo sumo max(gapMin, gapPerMatch × fechas que quedan) puntos del último de la zona. */
-    gapMin: 3,
-    gapPerMatch: 0.5,
+    /**
+     * Sigue en la pelea quien está a lo sumo max(gapMin, gapPerMatch × fechas que quedan, incluida la de hoy) puntos del
+     * último de la zona: 3 puntos con 12 fechas por jugar, 2 en las últimas 8.
+     */
+    gapMin: 2,
+    gapPerMatch: 0.25,
     /** Zona de descenso: los últimos N de la tabla. */
     bottomZone: 3,
-    /** Demanda extra o perdida según la pelea: arriba, mitad de tabla sin nada en juego y zona de descenso. */
-    fighting: 0.15,
-    mid: -0.07,
-    bottom: -0.1,
+    /**
+     * Demanda extra o perdida según la pelea: arriba +18 %; mitad de tabla sin nada en juego y zona de descenso −12 %
+     * (así el promedio de la liga queda en su lugar: medido −0,1 % a +0,4 % de asistencia).
+     */
+    fighting: 0.18,
+    mid: -0.12,
+    bottom: -0.12,
   },
-  /** Topes del multiplicador vivo total (racha × recta final). */
-  min: 0.8,
-  max: 1.35,
+  /** Topes de seguridad del multiplicador vivo total (racha × recta final: el rango real es 0,79–1,36). */
+  min: 0.75,
+  max: 1.4,
 } as const;
 
 /**
