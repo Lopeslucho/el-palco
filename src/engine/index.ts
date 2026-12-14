@@ -24,3 +24,4 @@ export * from './initialManager';
 export * from './pedidoDt';
 export * from './managerMarket';
 export * from './furor';
+export * from './objective';
