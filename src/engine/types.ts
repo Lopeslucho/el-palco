@@ -257,6 +257,10 @@ export interface GiantKilling {
   score: string;
 }
 
+/**
+ * Préstamo bancario de cuota fija. Cada cuota (`weekly`) se separa en capital (`principal / ECONOMY.loanWeeks`) e
+ * interés (el resto): ver `loanWeeklyCapital`. Sin campos nuevos: las partidas viejas se separan igual.
+ */
 export interface Loan {
   principal: number;
   weekly: number;
@@ -317,6 +321,7 @@ export type LedgerKey =
   | 'transfersOut'
   | 'signing'
   | 'severance'
+  /** Intereses de los préstamos bancarios (gasto operativo: cuenta en el resultado y en el FFP). */
   | 'loans'
   | 'fines'
   | 'works'
@@ -325,7 +330,11 @@ export type LedgerKey =
   /** Fase 3: cláusula cobrada cuando otro club se lleva al DT. */
   | 'managerIn'
   /** Fase 3: gestión del DT (blindaje y contratación de un reemplazo). */
-  | 'managerOut';
+  | 'managerOut'
+  /** Financiación (fuera de ingresos, egresos, resultado y FFP): capital recibido de un préstamo bancario. */
+  | 'loanIn'
+  /** Financiación (fuera de ingresos, egresos, resultado y FFP): capital devuelto en las cuotas del préstamo. */
+  | 'loanCapital';
 
 export type Ledger = Partial<Record<LedgerKey, number>>;
 
@@ -609,6 +618,8 @@ export interface WeekReport {
   news: string[];
   income: number;
   expense: number;
+  /** Capital de préstamos devuelto en la semana (sale de la caja, fuera de ingresos y egresos). Ausente = £0. */
+  loanCapital?: number;
   /** Fechas 34–38: datos para la tabla en vivo. */
   live?: LiveMatchday | null;
   /** Partido continental del usuario en la semana. */
