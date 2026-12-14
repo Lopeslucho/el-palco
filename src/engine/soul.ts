@@ -278,7 +278,7 @@ export function noteRetiredIdol(g: Game, p: Player): void {
 
 /** Taquilla completa extra del partido homenaje. */
 export function tributeIncome(c: Club): number {
-  const att = { attendance: c.stadium.capacity, holdersPresent: 0, walkups: c.stadium.capacity };
+  const att = { attendance: c.stadium.capacity, holdersPresent: 0, walkups: c.stadium.capacity, demand: c.stadium.capacity };
   const inc = matchIncome(c, att);
   return Math.round(inc.gate + inc.hospitality);
 }

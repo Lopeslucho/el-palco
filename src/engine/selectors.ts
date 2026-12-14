@@ -2,8 +2,8 @@
  * Selectores puros para la UI: leen el Game y no lo mutan (ni consumen RNG).
  * Las cifras de dinero son exactas; las reacciones humanas (hinchas, jugadores, DT) son etiquetas cualitativas.
  */
-import { APPROVAL, CALENDAR, ECONOMY, MANAGER, OCCUPANCY_SCENARIOS, PLAYERS, PRICE_PERCEPTION, TIERS, TRANSFERS, type Tier } from './tiers.config';
-import type { Club, Decision, Game, Player } from './types';
+import { APPROVAL, CALENDAR, ECONOMY, MANAGER, OCCUPANCY_SCENARIOS, PLAYERS, PRICE_PERCEPTION, SOLD_OUT, TIERS, TRANSFERS, type Tier } from './tiers.config';
+import type { Club, Decision, Game, MatchResult, Player } from './types';
 import {
   approvalBand,
   clampDiscount,
@@ -257,6 +257,30 @@ export function getOccupancyScenarios(g: Game, p?: number, d?: number): Occupanc
     return { key, label: sc.label, occupancy: full ? 1 : Math.min(1, att.attendance / cap), full, attendance: Math.min(att.attendance, cap) };
   });
 }
+
+/* ------------------------------------------------------------------ */
+/* Bloque 4: entradas agotadas                                         */
+/* ------------------------------------------------------------------ */
+export interface SoldOutInfo {
+  /** Estadio lleno: asistencia >= 98 % de la capacidad, o demanda sin tope por encima de la capacidad. */
+  soldOut: boolean;
+  /** Hinchas que se quedaron sin entrada: max(0, demanda − capacidad), redondeado. */
+  turnedAway: number;
+}
+
+/**
+ * ¿Se agotaron las entradas en este partido? Lee los campos opcionales `capacity` y `demand` del resultado (Bloque 4).
+ * Partidas viejas (sin esos campos), partidos sin taquilla (visitante o cancha neutral): no agotado, nadie afuera.
+ */
+export function soldOutInfo(r: Pick<MatchResult, 'attendance' | 'capacity' | 'demand'>): SoldOutInfo {
+  const cap = r.capacity;
+  if (r.attendance === null || cap === undefined || r.demand === undefined || !(cap > 0)) return { soldOut: false, turnedAway: 0 };
+  const turnedAway = Math.max(0, Math.round(r.demand - cap));
+  return { soldOut: r.attendance >= SOLD_OUT.share * cap || r.demand > cap, turnedAway };
+}
+
+/** Atajo de `soldOutInfo`: true si el partido agotó las entradas. */
+export const isSoldOut = (r: Pick<MatchResult, 'attendance' | 'capacity' | 'demand'>): boolean => soldOutInfo(r).soldOut;
 
 /* ------------------------------------------------------------------ */
 /* Negociación de contratos                                            */

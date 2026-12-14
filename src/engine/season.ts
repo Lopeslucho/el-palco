@@ -499,6 +499,8 @@ function playLeague(g: Game, report: WeekReport): void {
       credit(home, 'gate', inc.gate);
       credit(home, 'hospitality', inc.hospitality);
       result.attendance = inc.attendance;
+      result.capacity = home.stadium.capacity;
+      result.demand = inc.demand;
       recordTable(g, t, h, a, result.hg, result.ag);
       const before = home.isUser || away.isUser ? injurySnapshot(homeXI, awayXI) : null;
       const homeScorers = aftermath(g, home, homeXI, result.hg, result.ag, 'Liga', home);
@@ -527,6 +529,8 @@ function knockout(g: Game, h: Club, a: Club, comp: 'Copa' | 'Playoff', round: st
     credit(h, comp === 'Copa' ? 'cup' : 'gate', inc.gate);
     credit(h, 'hospitality', inc.hospitality);
     result.attendance = inc.attendance;
+    result.capacity = h.stadium.capacity;
+    result.demand = inc.demand;
   }
   const before = h.isUser || a.isUser ? injurySnapshot(homeXI, awayXI) : null;
   const venue = neutral ? null : h;

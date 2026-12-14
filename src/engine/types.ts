@@ -462,6 +462,13 @@ export interface MatchResult {
   lambdas: [number, number];
   bars: { home: Bars; away: Bars };
   attendance: number | null;
+  /**
+   * Bloque 4: capacidad física del estadio en ese partido (solo partidos de local con taquilla: liga, clásico y copa).
+   * Partidas viejas: ausente (`soldOutInfo` responde «no agotado»).
+   */
+  capacity?: number;
+  /** Bloque 4: demanda sin tope de capacidad (redondeada, incluye a los abonados). Ausente en partidas viejas. */
+  demand?: number;
   /** Línea de tiempo (solo partidos del usuario): la suma de goles por lado coincide con el marcador. */
   events?: MatchEvent[];
 }

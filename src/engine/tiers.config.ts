@@ -919,3 +919,14 @@ export const VENUES = {
   catering: { levels: 3, uplift: 0.12, opexFixed: 100, opexShare: 0.05, investShare: 0.14, weeks: 6 },
   shop: { levels: 3, uplift: 0.4, opexFixed: 80, opexShare: 0.13, investShare: 0.75, weeks: 10 },
 } as const;
+
+/* ------------------------------------------------------------------ */
+/* Bloque 4: asistencia viva, furor y entradas agotadas                */
+/* ------------------------------------------------------------------ */
+/**
+ * Entradas agotadas (UI): un partido de local se considera lleno cuando la asistencia llega a esta fracción de la
+ * capacidad física, o cuando la demanda sin tope la supera (los que se quedaron afuera).
+ */
+export const SOLD_OUT = {
+  share: 0.98,
+} as const;

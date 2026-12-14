@@ -117,6 +117,11 @@ export interface Attendance {
   attendance: number;
   holdersPresent: number;
   walkups: number;
+  /**
+   * Bloque 4: demanda sin el tope de capacidad (redondeada). Incluye a los abonados, que van siempre: nunca es menor
+   * que los abonados presentes. Si supera la capacidad del estadio, hubo gente que se quedó afuera.
+   */
+  demand: number;
 }
 
 /** Asistencia de liga: los abonados ocupan su lugar (van siempre); la entrada suelta es solo para el resto. */
@@ -131,6 +136,7 @@ export function leagueAttendance(club: Club): Attendance {
     attendance: Math.round(holdersPresent + walkups),
     holdersPresent: Math.round(holdersPresent),
     walkups: Math.round(walkups),
+    demand: Math.round(Math.max(demand, holdersPresent)),
   };
 }
 
@@ -143,7 +149,7 @@ export function classicAttendance(club: Club, cup = false): Attendance {
   const demand = club.fanbase * elasticity(club.pricing.p) * Math.max(1, approvalBand(club.approval).attendance) * SOUL.classic.demand;
   const holders = cup ? 0 : Math.min(club.seasonTickets, cap);
   const walkups = Math.max(0, Math.min(demand - holders, cap - holders));
-  return { attendance: Math.round(holders + walkups), holdersPresent: Math.round(holders), walkups: Math.round(walkups) };
+  return { attendance: Math.round(holders + walkups), holdersPresent: Math.round(holders), walkups: Math.round(walkups), demand: Math.round(Math.max(demand, holders)) };
 }
 
 /** Copa: el abono no cubre, todos pagan entrada. */
@@ -151,8 +157,9 @@ export function cupAttendance(club: Club): Attendance {
   const band = approvalBand(club.approval);
   let cap = club.stadium.capacity;
   if (band.attendanceCap !== null) cap = Math.min(cap, club.fanbase * band.attendanceCap);
-  const a = Math.round(Math.min(cap, club.fanbase * elasticity(club.pricing.p) * band.attendance));
-  return { attendance: a, holdersPresent: 0, walkups: a };
+  const demand = club.fanbase * elasticity(club.pricing.p) * band.attendance;
+  const a = Math.round(Math.min(cap, demand));
+  return { attendance: a, holdersPresent: 0, walkups: a, demand: Math.round(demand) };
 }
 
 export interface GateIncome extends Attendance {
