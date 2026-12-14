@@ -3,6 +3,7 @@ import { CALENDAR, TIERS, userClub, type Game } from '../../engine';
 import { Btn, JumpRow, Screen, useMatchSpeed, type MatchSpeed } from '../kit';
 import { CloudBackup } from '../CloudBackup';
 import { Crest } from '../Crest';
+import { useGuide } from '../guide/useGuide';
 import { exportGame, importGame, loadGistCredentials, saveGame } from '../storage';
 import { seasonYears } from './format';
 
@@ -45,6 +46,7 @@ export function SettingsScreen({ game, onClose, onImport, onReset }: { game: Gam
   const club = userClub(game);
   const file = useRef<HTMLInputElement>(null);
   const [speed, setSpeed] = useMatchSpeed();
+  const guide = useGuide(game);
   const [sub, setSub] = useState<Sub>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const linked = loadGistCredentials() !== null;
@@ -148,6 +150,41 @@ export function SettingsScreen({ game, onClose, onImport, onReset }: { game: Gam
                 </button>
               );
             })}
+          </div>
+        </div>
+
+        <div>
+          <Label>Consejos</Label>
+          <div role="radiogroup" aria-label="Consejos de cómo funciona cada sistema" className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-bg/60 p-1">
+            {[
+              { on: true, label: 'Sí' },
+              { on: false, label: 'No' },
+            ].map((o) => {
+              const active = guide.state.enabled === o.on;
+              return (
+                <button
+                  key={o.label}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => guide.setEnabled(o.on)}
+                  className={`min-h-[44px] rounded-lg text-sm font-semibold tabular-nums ${active ? 'bg-accent/15 text-accent ring-1 ring-inset ring-accent/50' : 'text-mute active:bg-raised'}`}
+                >
+                  {o.label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-2">
+            <Btn
+              full
+              onClick={() => {
+                guide.reset();
+                setNotice({ tone: 'ok', text: 'Listo: vas a ver de nuevo cada consejo la próxima vez que aparezca.' });
+              }}
+            >
+              Volver a ver los consejos
+            </Btn>
           </div>
         </div>
 
