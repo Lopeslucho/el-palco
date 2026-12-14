@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { approvalBand, getUrgentDecisions, userClub, type Game, type WeekReport } from '../engine';
+import { CALENDAR, approvalBand, getUrgentDecisions, managerSearchBlocker, userClub, type Game, type WeekReport } from '../engine';
 import { clearGame, loadGame, saveGame } from './storage';
 import { tabForUrgent, tint, type Act, type Say, type Tab } from './kit';
 import { Header } from './shell/Header';
 import { BottomNav } from './shell/BottomNav';
 import { NewsScreen } from './shell/NewsDrawer';
+import { AlertsScreen } from './shell/AlertsScreen';
 import { SettingsScreen } from './shell/SettingsSheet';
 import { StartScreen } from './shell/StartScreen';
 import { GameOver } from './shell/GameOver';
@@ -13,10 +14,15 @@ import { SquadTab } from './tabs/SquadTab';
 import { MarketTab } from './tabs/MarketTab';
 import { FinanceTab } from './tabs/FinanceTab';
 import { TableTab } from './tabs/TableTab';
-import { ContinueBar } from './match/ContinueBar';
 import { MatchTicker } from './match/MatchTicker';
+import { primaryLabel } from './match/liveModel';
 import { ClosingWizard } from './closing/ClosingWizard';
-import { DecisionFlow } from './decisions/DecisionFlow';
+import { flowItems } from './decisions/flow';
+import { ActionDock } from './shell/ActionDock';
+import { runAdvance, runSkip, skipMessage, type AdvanceOutcome } from './shell/advance';
+import { SequenceView } from './sequence/SequenceView';
+import type { Headline } from './sequence/headlines';
+import { RescueScreen } from './rescue/RescueScreen';
 
 /** Aplica una acción del motor sobre una copia: el estado de React nunca se muta. */
 function useGameState() {
@@ -56,11 +62,12 @@ function badgesFor(g: Game): Partial<Record<Tab, number>> {
   return out;
 }
 
-type Overlay = 'flow' | 'news' | 'settings' | null;
+type Overlay = 'alerts' | 'news' | 'rescue' | 'settings' | null;
 
 /**
  * Shell de pantallas fijas: barra superior de 48 px, área central que entra entera en el celular (0 scroll salvo
- * las listas), botón contextual de 48 px y 5 pestañas de 56 px. Las subpantallas tapan la zona inferior.
+ * las listas), el botón principal único de 56 px (ActionDock, siempre en el mismo lugar) y 5 pestañas de 56 px que
+ * nunca se ocultan en las secuencias. Las subpantallas sí tapan la zona inferior.
  */
 export default function App() {
   const { game, setGame, act } = useGameState();
@@ -69,9 +76,13 @@ export default function App() {
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [seenNews, setSeenNews] = useState('');
   const [live, setLive] = useState<WeekReport | null>(null);
+  /** Cola de pantallas de a una (pendientes + titulares de la semana); null = se ve la pestaña. */
+  const [seq, setSeq] = useState<{ extras: Headline[] } | null>(null);
+  /** Titulares que entran a la cola cuando termina el partido en vivo. */
+  const [afterLive, setAfterLive] = useState<{ extras: Headline[] } | null>(null);
   const closeOverlay = useCallback(() => setOverlay(null), []);
-  const closeFlow = useCallback(() => {
-    setOverlay(null);
+  const closeSeq = useCallback(() => {
+    setSeq(null);
     setTab('club');
   }, []);
 
@@ -92,13 +103,55 @@ export default function App() {
     setGame(null);
   };
   const club = userClub(game);
-  const openFlow = () => setOverlay('flow');
+  const openFlow = () => setSeq({ extras: [] });
+  const openAlerts = () => setOverlay('alerts');
+  const openRescue = () => setOverlay('rescue');
   const openNews = () => {
     setOverlay('news');
     setSeenNews(newsKey(game));
   };
-  const tabProps = { game, act, say, goTo: setTab, openFlow, openNews, unread: unreadCount(game, seenNews) };
+  const tabProps = { game, act, say, goTo: setTab, openFlow, openAlerts, openRescue, unread: unreadCount(game, seenNews) };
   const playing = !game.gameOver && !game.closing;
+
+  /** Reparte el resultado de avanzar: partido en vivo primero, después la cola (pendientes nuevos + titulares). */
+  const afterAdvance = (out: AdvanceOutcome | undefined, quiet: string) => {
+    if (!out) return;
+    if (out.blocked) {
+      say(out.blocked);
+      setSeq({ extras: [] });
+      return;
+    }
+    const others = out.headlines.filter((h) => h.kind !== 'resultado');
+    // Con partido en vivo, la pantalla del partido ya es el resultado: el titular suelto no suma un toque.
+    const extras = out.match && out.pending === 0 && others.length === 0 ? [] : out.headlines;
+    const opens = !out.closing && !out.over && (out.pending > 0 || extras.length > 0);
+    setSeq(null);
+    if (out.match && out.report) {
+      setAfterLive(opens ? { extras } : null);
+      setLive(out.report);
+    } else if (opens) setSeq({ extras });
+    else if (out.closing) say('Terminó la temporada: arranca el cierre en 4 pasos.');
+    else if (!out.over) say(quiet);
+  };
+  const advance = () => afterAdvance(runAdvance(game, act), `Semana ${game.week} sin novedades.`);
+  const skip = () => {
+    const out = runSkip(game, act);
+    if (!out) return;
+    if (!out.closing && !out.over && (out.pending > 0 || out.headlines.length > 0)) setSeq({ extras: out.headlines });
+    else say(skipMessage(out.stop ?? null, out.weeks ?? 0, out.week ?? 0));
+  };
+  const closeLive = () => {
+    setLive(null);
+    if (afterLive) setSeq(afterLive);
+    setAfterLive(null);
+  };
+  const pendingCount = flowItems(game).length;
+  const dock =
+    pendingCount > 0
+      ? { label: `Resolver pendientes (${pendingCount})`, onClick: openFlow }
+      : game.week < CALENDAR.leagueStart
+        ? { label: 'Saltar a Fecha 1', onClick: skip }
+        : { label: primaryLabel(game).title, onClick: advance };
 
   return (
     <div
@@ -117,23 +170,36 @@ export default function App() {
         <main data-view="closing" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-3 pt-3">
           <ClosingWizard game={game} act={act} say={say} />
         </main>
+      ) : seq ? (
+        <SequenceView
+          game={game}
+          act={act}
+          say={say}
+          extras={seq.extras}
+          onClose={closeSeq}
+          mustDecide={!!managerSearchBlocker(game)}
+          onAdvanceAnyway={advance}
+        />
       ) : (
-        <main key={tab} data-view={tab} className="relative flex min-h-0 min-w-0 flex-1 animate-enter flex-col overflow-y-auto overflow-x-hidden px-3 pb-3 pt-3">
-          {tab === 'club' && <ClubTab {...tabProps} />}
-          {tab === 'plantel' && <SquadTab {...tabProps} />}
-          {tab === 'mercado' && <MarketTab {...tabProps} />}
-          {tab === 'finanzas' && <FinanceTab {...tabProps} />}
-          {tab === 'tabla' && <TableTab {...tabProps} />}
-        </main>
-      )}
-      {playing && (
         <>
-          <ContinueBar game={game} act={act} say={say} onReport={setLive} openFlow={openFlow} />
-          <BottomNav tab={tab} onTab={setTab} badges={badgesFor(game)} />
+          <main key={tab} data-view={tab} className="relative flex min-h-0 min-w-0 flex-1 animate-enter flex-col overflow-y-auto overflow-x-hidden px-3 pb-3 pt-3">
+            {tab === 'club' && <ClubTab {...tabProps} />}
+            {tab === 'plantel' && <SquadTab {...tabProps} />}
+            {tab === 'mercado' && <MarketTab {...tabProps} />}
+            {tab === 'finanzas' && <FinanceTab {...tabProps} />}
+            {tab === 'tabla' && <TableTab {...tabProps} />}
+          </main>
+          <ActionDock label={dock.label} onClick={dock.onClick} />
         </>
       )}
-      {playing && overlay === 'flow' && <DecisionFlow game={game} act={act} say={say} onClose={closeFlow} />}
-      {overlay === 'news' && <NewsScreen game={game} onClose={closeOverlay} />}
+      {playing && (
+        <div className="shrink-0" inert={live ? true : undefined}>
+          <BottomNav tab={tab} onTab={setTab} badges={badgesFor(game)} />
+        </div>
+      )}
+      {overlay === 'alerts' && <AlertsScreen game={game} onClose={closeOverlay} onRescue={openRescue} onNews={openNews} unread={unreadCount(game, seenNews)} />}
+      {overlay === 'rescue' && <RescueScreen game={game} act={act} say={say} onBack={() => setOverlay(null)} backLabel="Club" />}
+      {overlay === 'news' && <NewsScreen game={game} onClose={() => setOverlay('alerts')} />}
       {overlay === 'settings' && (
         <SettingsScreen
           game={game}
@@ -146,7 +212,7 @@ export default function App() {
           onReset={reset}
         />
       )}
-      {live && <MatchTicker game={game} report={live} onClose={() => setLive(null)} />}
+      {live && <MatchTicker game={game} report={live} onClose={closeLive} />}
       {toast && (
         <div
           key={toast}

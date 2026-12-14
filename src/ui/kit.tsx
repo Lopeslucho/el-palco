@@ -20,9 +20,11 @@ export interface TabProps {
   goTo: (tab: Tab) => void;
   /** Lanza el flujo de decisiones uno por uno. */
   openFlow: () => void;
-  /** Abre la subpantalla de Noticias (y la marca como leída). */
-  openNews: () => void;
-  /** Noticias sin leer (para la insignia del botón Noticias en Club). */
+  /** Abre la subpantalla de Alertas (con el historial de noticias al pie). */
+  openAlerts: () => void;
+  /** Abre «Medidas de rescate» (desde la tarjeta de riesgo de Club o Finanzas → Solvencia). */
+  openRescue: () => void;
+  /** Noticias sin leer (para la fila del historial en Alertas). */
   unread: number;
 }
 
