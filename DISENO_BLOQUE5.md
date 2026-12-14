@@ -1,0 +1,131 @@
+# Diseño del Bloque 5 — que el juego tenga sentido
+
+Estado: **borrador para aprobar**. No se toca código hasta que el usuario lo apruebe.
+Rama base: `claude/asistencia-y-furor` (el Bloque 4 se rehace dentro de la Fase 2).
+Reglas: una fase por vez, frenar al terminar cada una, `tsc` + `npm test` + `build` en verde, 13 invariantes intactos, constantes solo en `tiers.config.ts`, azar nuevo con sub-semillas (nunca mover `g.rng`), nada a `main` ni a Pages sin OK.
+
+## Qué molesta hoy (diagnóstico con el código)
+
+| Tema | Qué pasa hoy |
+|---|---|
+| Cancha | El estadio nace con ~1,66 veces la hinchada. Lo que limita al puntero es la hinchada, no la capacidad: ocupación ~61 % arriba y ~59 % en la mitad. Casi no hay diferencia de plata por partido. |
+| Pedidos del DT | Todos salen juntos al elegir el presupuesto (Sem 1 y 24), con tope de 4. Las Sem 2–4 y 25–27 no traen nada. El scouting no cambia la cantidad. |
+| Ofertas por tus jugadores | Solo en N4–N1, 18 % por semana y solo por los 6 más valiosos. **Bug:** las de la Sem 4/27 se rechazan solas en el mismo avance (y bajan 10 de moral sin aviso si el jugador quería irse). |
+| Quiebra | La alerta aparece recién al cruzar el tope (4 semanas). No hay aviso previo. |
+| Noticias | Las novedades de una semana sin partido solo aparecen en un toast de 3 s; el tile casi no se usa. |
+| Botón de avanzar | Cambia de ancho y de texto según el estado, convive con un "Avanzar" secundario y desaparece dentro de los pendientes. |
+| Efectos invisibles | +1 de rendimiento ≈ +3,4 pp de victoria ≈ +0,10 pts/partido, pero nada de eso se muestra. La moral es la mayor pérdida (~1,7 de 2,5 posibles) y es invisible. |
+| Dilemas | 106 de 120 opciones están bien en plata; 14 no. Ninguna explica el "por qué" ni qué pasa en el juego. |
+
+## Fase 1 — Flujo, alertas y rescates
+
+**Botón fijo (`ActionDock`).** Un solo botón de 56 px, ancho completo, siempre en el mismo lugar encima de las 5 pestañas. Solo cambia el texto: Continuar / Jugar fecha X / Avanzar semana / Saltar a Fecha 1 / Iniciar cierre. Se elimina el "Avanzar" secundario. "Avanzar igual" pasa a un enlace chico arriba a la derecha, lejos del pulgar.
+
+**Pantalla por pantalla (`SequenceView`).** Al tocar el botón con novedades, se pasa por una cola: pendientes primero y después los titulares de la semana (máx. 4 por semana: alerta de caja, resultado, hito, lesión de titular, fichaje o venta). Cada tarjeta lleva una figura grande (escudos y marcador, cifra roja, monto) apoyada en el centro-bajo, para no dejar huecos. El resto va a "Otras novedades (N)".
+
+**Decisiones con opciones: elegir y confirmar.** El botón fijo dice "Elegí una opción" (deshabilitado) hasta que tocás una; después "Confirmar · opción". Así el apuro por avanzar nunca acepta, por ejemplo, una oferta por tu figura.
+
+**Tile "Alertas"** en lugar de "Noticias": muestra la alerta más grave o "Todo en orden". El historial queda al pie.
+
+**Aviso previo de quiebra (`getSolvencyForecast`).** Proyecta semana a semana hasta el cierre, incluido el receso de 8 semanas, los abonos de la Sem 1, la TV por mérito y las cuotas de préstamos.
+- Amarillo: cruzás el tope de deuda en 12 semanas o menos.
+- Rojo: en 4 o menos, o ya en alerta.
+- Aparece como tarjeta en Club, pendiente, color en la caja del encabezado y la línea "al ritmo actual cruzás el tope en N semanas".
+
+**Medidas de rescate (`RESCUE`).** Solo con aviso amarillo o rojo, cada una una vez por temporada. Lo que se ofrece depende de la situación: el último y en rojo tiene pocas salidas y caras; uno en buena racha tiene más y mejores. Cada medida trae su cláusula, que se muestra antes de confirmar:
+
+| Medida | Cuándo | Plata | Cláusula (lo que cuesta después) |
+|---|---|---|---|
+| Préstamo de emergencia | N4+ | Hasta 12–20 % del ingreso anual | Devolvés más: interés del 12 % (arriba) al 18 % (último), en cuotas. |
+| Colecta de la afición | Aprobación ≥ 45 | +1–2 % del ingreso (más con racha) | La hinchada exige más: sube la expectativa por una temporada y la aprobación cae el doble con las derrotas. |
+| Rebaja de sueldos (temporal) | Siempre | −10 a −20 % de la masa por 8 semanas | Con buena racha aceptan casi todos y la moral apenas cae (el ánimo lo justifica). Con racha intermedia o mala aceptan pocos (los Leales), los Ambiciosos se niegan o piden irse y la moral cae fuerte, con un efecto visible en el rendimiento. |
+| Venta de urgencia | Ventana abierta | Oferta inmediata al 70 % del valor | Perdés valor, el DT pierde confianza y, si es ídolo, la afición se enoja. |
+| Sponsor auxiliar | Mitad de tabla para arriba o racha de 3+ | +2–3 % del ingreso por 1 temporada | Marca mal vista (−3 de aprobación) o se queda con parte de las camisetas. |
+
+Las variables se afectan entre sí: la presión de la colecta o de la rebaja baja la moral, la moral baja el rendimiento, el rendimiento mueve la aprobación y la asistencia. Cada cláusula se muestra con número antes de confirmar.
+
+**El ánimo del club manda:** con buena racha todo es más accesible y las cláusulas son más suaves (se justifica por el ánimo, no por la economía); con racha intermedia, condiciones normales; con mala racha o último, pocas salidas y caras.
+
+Principio: la suma de un rescate nunca debe convenir más que no haberlo necesitado, para que nadie entre en rojo a propósito.
+
+**Arreglos incluidos:** las novedades de una semana sin partido dejan de perderse en el toast.
+
+## Fase 2 — Cancha llena (rehace el Bloque 4)
+
+Se conserva lo del Bloque 4: curva de aprobación continua, racha, recta final, tienda reactiva, dilema de camisetas e indicador ENTRADAS AGOTADAS.
+
+**Calibración medida con 15–20 semillas:**
+- Estadio inicial de 1,6 a **1,3 veces** la asistencia media de la división, que es ≈1,35 veces la hinchada. Los pisos fijos de `season.ts` pasan a `tiers.config.ts`.
+- Factor por posición en la tabla desde la fecha 6: 1,24 el 1° hasta 0,76 el 20°, con media 1. La media de cada liga queda a +0,7 % de su ancla.
+- Nota: con un estadio de solo 1,15 veces la hinchada se llenan todos por igual. La diferencia sale de la tabla, no de achicar más.
+
+| N4 (N2 parecido) | Top 4 | 5–12 | 13–17 | 18–20 |
+|---|---|---|---|---|
+| Hoy | 61 % · 0 % agotados · £41k/partido | 59 % · £32k | 59 % · £26k | 68 % · £22k |
+| Propuesta | **85 % · 32 % agotados · £48k** | 75 % · £34k | 68 % · £22k | 66 % · £16k |
+
+El Top 4 cobra un 40 % más por partido que la mitad de tabla. La zona baja todavía queda alta (66 %); si hace falta, se baja el factor del 20° a 0,70.
+
+**Taquilla visible:** la recaudación de cada partido de local aparece en el titular del resultado y en la pestaña Caja, junto con cuántos hinchas quedaron afuera.
+
+**Ampliaciones realistas:**
+
+| Obra | Butacas | Tiempo | Costo | Detalle |
+|---|---|---|---|---|
+| Chica | +15 % | 8 sem | por butaca | — |
+| Mediana | +35 % | 14 sem | por butaca, −5 % | — |
+| Grande | +75 % | 24 sem | por butaca, −10 % | Mientras dura la obra, −10 % de capacidad. |
+| Tribuna temporal | +20 % | 2 sem | alquiler por temporada | Para el ascenso. Se desarma sin reintegro. |
+
+- Más grande de lo necesario se puede, pero el mantenimiento crece con la capacidad (ya existe): un estadio vacío cuesta.
+- Cada obra muestra antes de confirmar el costo, el mantenimiento extra, la gente que quedó afuera esta temporada y el recupero estimado. Se puede financiar con préstamo (N4+).
+- La IA amplía con la misma lógica.
+
+**Ascenso:** la hinchada no se triplica. Hoy converge un 45 % hacia el techo nuevo, o sea unas 1,5–1,9 veces la primera temporada. A evaluar con números en esta fase: bajarlo a ~30 % (unas 1,3–1,6 veces) para que sea más realista y la ampliación se planifique.
+
+## Fase 3 — Mercado vivo
+
+**Pedidos del DT durante toda la ventana.**
+- Hay tandas en cada semana de ventana, con el presupuesto elegido como techo total; la Sem 1 lleva ~la mitad.
+- Sin tope de 4. La cantidad depende del DT: scouting, confianza, perfil Exigente ×1,3 o Austero ×0,7, y el estilo, que pesa por línea. La calidad depende del scouting.
+- Límites reales: plantel de 25, techo, masa salarial y 2 cesiones.
+- Cada pedido vence en 1–2 semanas. Si lo vetás, ese puesto queda libre una semana; desde el 3.er veto, el DT pide menos.
+
+**Ofertas por tus jugadores.**
+- Se arregla el bug de la Sem 4/27: todo plazo dura hasta `w+1` o más.
+- Llegan durante toda la ventana, por cualquier jugador (también suplentes y juveniles con potencial), de clubes de la misma división o de arriba.
+- En N6–N5 llegan ofertas de clubes de N4+, que son los que pueden pagar, valuadas en la división del comprador con descuento. Vos seguís sin poder comprar.
+- Opción nueva: contraofertar (pedir 15–25 % más).
+- Tope de 3 titulares vendidos por ventana. Vender un titular cuesta confianza del DT y vender un ídolo cuesta aprobación. Tras una venta, el DT pide un reemplazo.
+
+## Fase 4 — Rendimiento visible y dilemas con sentido
+
+**Estado del equipo (`getTeamReadiness`).** Separa dos cosas:
+- **Nivel del plantel** (OVR del XI), que se mejora con fichajes.
+- **Estado del equipo** en %: moral, forma, táctica, localía y físico frente al máximo alcanzable. Cada factor muestra número, signo, causa y qué hacer.
+- Arriba van las 3 mejoras más grandes, por ejemplo "Moral −1,7: pagá sueldos al día…".
+- Equivalencia visible: **1 punto ≈ +3,4 % de chance de ganar**.
+
+**Efectos con número.** Cada opción de dilema, obra, curso o cambio de estilo muestra "≈ −1,5 de rendimiento por ~3 semanas". La regla "política cualitativa" de CLAUDE.md pasa a "£ exactas y rendimiento en puntos con signo".
+
+**Dilemas.**
+- Una línea de "por qué" en las 120 opciones ("Hoy: …, Después: …") y un glosario de efectos.
+- 14 correcciones:
+  - Plata que falta, por ejemplo: refuerzos del DT, premios atrasados, entradas para la barra, prima de renovación.
+  - Plata que sobra, por ejemplo: una reunión o una investigación interna que hoy cobran caja.
+  - Efectos sin mecanismo: el plazo de tres fechas al DT, blindar al DT contra el robo, el césped que gasta la escuelita.
+- Al ser **todo interconectado**, cada efecto se traduce en algo jugable: moral → rendimiento, aprobación → asistencia y localía, confianza → renuncia o robo del DT.
+
+## Riesgos
+
+- Invariantes (sobre todo el 6 y el balance): correrlos completos en cada fase.
+- No mover `g.rng`: tandas, ofertas y rescates usan sub-semillas.
+- Partidas guardadas: campos nuevos opcionales; la capacidad vieja no se recalibra.
+- Pantallas: la barra fija y las pestañas restan unos 128 px de alto. Hay que medir Renovación, Presupuesto y Taquilla a 360×800 y 320×700.
+- Reglas de CLAUDE.md a reescribir: shell, flujo de decisiones, tile de Noticias y política cualitativa.
+
+## Decisiones abiertas
+
+1. Ascenso: ¿bajar la convergencia de la hinchada del 45 % al ~30 %? Recomiendo decidirlo con números en la Fase 2.
+2. ¿La obra grande reduce la capacidad mientras dura? Recomiendo que sí.
+3. ¿El orden de fases 1 → 4 está bien? Recomiendo empezar por la Fase 1, que es la que más cambia la sensación al jugar.
