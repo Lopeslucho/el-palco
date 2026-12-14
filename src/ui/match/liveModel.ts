@@ -58,6 +58,9 @@ export interface LiveGame {
   /** OVR del rival generado (copa continental). */
   rivalOvr: number | null;
   attendance: number | null;
+  /** Aforo y demanda previa al tope del partido (Bloque 4); ausentes en partidos sin taquilla y partidas viejas. */
+  capacity?: number;
+  demand?: number;
   neutral: boolean;
   userSide: Side;
   league: boolean;
@@ -210,6 +213,8 @@ export function liveGames(g: Game, r: WeekReport): LiveGame[] {
       bars: m.bars,
       rivalOvr: null,
       attendance: m.attendance,
+      capacity: m.capacity,
+      demand: m.demand,
       neutral: m.neutral,
       userSide: m.home === g.userId ? 'home' : 'away',
       league: m.comp === 'Liga',
