@@ -623,6 +623,8 @@ export interface WeekReport {
 export interface ContinentalTie {
   clubId: string;
   rival: string;
+  /** Derbi inglés: id del club rival real (ausente = rival generado). */
+  rivalClubId?: string;
   rivalOvr: number;
   home: boolean;
   neutral: boolean;
