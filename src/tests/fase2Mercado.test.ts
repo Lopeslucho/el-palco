@@ -22,6 +22,7 @@ import {
   weeklyWages,
   windowEnd,
   type Club,
+  type Decision,
   type Game,
   type Tier,
   type TransferProposal,
@@ -50,7 +51,7 @@ function freeAgent(g: Game, u: Club, wage = 4000): TransferProposal {
   return { kind: 'free', player: p, fromClub: null, fee: 0, wage, years: 2, signingBonus: 0, round: 0 };
 }
 
-function pend(g: Game, u: Club, prop: TransferProposal) {
+function pend(g: Game, u: Club, prop: TransferProposal): Extract<Decision, { kind: 'proposal' }> {
   return addDecision(g, {
     kind: 'proposal',
     proposal: prop,
@@ -59,7 +60,7 @@ function pend(g: Game, u: Club, prop: TransferProposal) {
     options: proposalOptions(g, u, prop),
     defaultOption: 'expire',
     expires: windowEnd(g.week),
-  });
+  }) as Extract<Decision, { kind: 'proposal' }>;
 }
 
 /** Cesión desde un club de la división de abajo (un suplente cualquiera). */
@@ -144,7 +145,6 @@ describe('2.1 Los pedidos fallidos no se pierden', () => {
     }
     const lp = loanProposal(g, u);
     const d = pend(g, u, lp);
-    // loanProposal saca al jugador de los candidatos repetidos: pide otro del mismo club
     const out = resolveDecisionOutcome(g, d.id, 'approve');
     expect(out.status).toBe('blocked');
     expect(out.message).toContain('cedidos');
