@@ -1174,3 +1174,47 @@
 [320] after "Jugar Fecha 16 vs. Macclesfiel" S2w20: HSCROLL: span"Jugar Fecha 17 vs. AFC Telford United" sw=240 cw=232
     TRUNC: span"Jugar Fecha 17 vs. AFC Telford United" => "Jugar Fecha 17 vs. AFC Telford United"
 [360] after "Jugar Fecha 13 vs. Colchester " S1w17: ok
+[320] after "Jugar Fecha 17 vs. AFC Telford" S2w21: ok
+[360] after "Jugar Fecha 14 vs. Northampton" S1w18: ok
+[320] after "Jugar Fecha 18 vs. Chester De " S2w22: ok
+[360] after "Jugar Fecha 15 vs. Swindon Tow" S1w19: ok
+[320] after "Jugar Fecha 19 vs. South Shiel" S2w23: ok
+[360] S1w20 Pendiente 1/1 w20: ok
+[320] S2w24 Pendiente 1/2 w24: ok
+[360] after "Jugar Fecha 16 vs. Walsall De " S1w20: ok
+[320] S2w24 Pendiente 2/2 w24: ok
+[360] after "Jugar Fecha 17 vs. Grimsby Tow" S1w21: ok
+[320] after "Jugar Fecha 20 vs. Morecambe D" S2w24: ok
+[360] after "Jugar Fecha 18 vs. Rochdale De" S1w22: ok
+[320] S2w25 Pendiente 1/1 w25: ok
+[360] after "Jugar Fecha 19 vs. Rotherham U" S1w23: ok
+[320] after "Jugar Fecha 21 vs. Altrincham " S2w25: ok
+[360] S1w24 Pendiente 1/1 w24: ok
+[320] S2w26 Pendiente 1/1 w26: ok
+[360] after "Jugar Fecha 20 vs. York City D" S1w24: ok
+[320] after "Jugar Fecha 22 vs. Maidenhead " S2w26: ok
+[360] S1w25 Pendiente 1/1 w25: ok
+[320] after "Jugar Fecha 23 vs. Dover Athle" S2w27: ok
+[360] after "Jugar Fecha 21 vs. Gillingham " S1w25: ok
+[320] after "Jugar Fecha 24 vs. Truro City " S2w28: ok
+[360] S1w26 Pendiente 1/2 w26: ok
+[320] S2w29 Pendiente 1/1 w29: ok
+[360] S1w26 Pendiente 2/2 w26: ok
+[320] after "Jugar Fecha 25 vs. Maidstone U" S2w29: ok
+[360] after "Jugar Fecha 22 vs. Bristol Rov" S1w26: ok
+[320] after "Jugar Fecha 26 vs. Southport D" S2w30: ok
+[360] S1w27 Pendiente 1/2 w27: ok
+[360] S1w27 Pendiente 2/2 w27: ok
+[320] S2w31 Pendiente 1/9 w31: ok
+[360] subscreen Mercado de DTs: ok
+[320] S2w31 Pendiente 2/9 w31: ok
+[360] S1w27 Pendiente 2/2 w27: ok
+[320] S2w31 Pendiente 3/9 w31: ok
+[360] after "Jugar Fecha 23 vs. Salford Cit" S1w27: ok
+[320] S2w31 Pendiente 4/9 w31: ok
+[360] after "Jugar Fecha 24 vs. Chesterfiel" S1w28: ok
+[320] S2w31 Pendiente 5/9 w31: ok
+[360] S1w29 Pendiente 1/2 w29: ok
+[320] S2w31 Pendiente 6/9 w31: ok
+[360] S1w29 Pendiente 2/2 w29: ok
+[320] S2w31 Pendiente 7/9 w31: ok

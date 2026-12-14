@@ -144,3 +144,108 @@ step32 S1 w17 tier4 bal=906527 hdr="NR N4 · 2° SEM 17/52 £907 mil CAJA 62% ES
   flow result done 1
 step33 S1 w17 tier4 bal=906527 hdr="NR N4 · 2° SEM 17/52 £907 mil CAJA 62% ESTABLE" closing=false over=false saveKB=1327
   primary: "Jugar Fecha 13 vs. Colchester United De local"
+step34 S1 w18 tier4 bal=927023 hdr="NR N4 · 5° SEM 18/52 £927 mil CAJA 60% ESTABLE" closing=false over=false saveKB=1327
+step35 S1 w18 tier4 bal=927023 hdr="NR N4 · 5° SEM 18/52 £927 mil CAJA 60% ESTABLE" closing=false over=false saveKB=1327
+  primary: "Jugar Fecha 14 vs. Northampton Town De local"
+step36 S1 w19 tier4 bal=947519 hdr="NR N4 · 6° SEM 19/52 £948 mil CAJA 58% ESTABLE" closing=false over=false saveKB=1327
+step37 S1 w19 tier4 bal=947519 hdr="NR N4 · 6° SEM 19/52 £948 mil CAJA 58% ESTABLE" closing=false over=false saveKB=1327
+  primary: "Jugar Fecha 15 vs. Swindon Town De visitante"
+step38 S1 w20 tier4 bal=914589 hdr="NR N4 · 9° SEM 20/52 £915 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1328
+step39 S1 w20 tier4 bal=914589 hdr="NR N4 · 9° SEM 20/52 £915 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1328
+
+#0 Pendiente 1/1 :: DIRECCIÓN TÉCNICA / vence en 2 semanas / Ultimátum en conferencia / Tras 4 partidos sin ganar, la prensa pregunta si Aaron Parfitt sigue en el cargo. / Respaldar al DT / £0 / Confianza del DT en alza · Compromiso público · Hinchada escéptica / Todos bajo evaluación / £0 / Plantel con urgencia · Confianza del DT en picada / Plazo de tres fechas, sin respaldo total / £0 / DT en la cuerda floja · Plantel atento
+   BUTTONS: ["Respaldar al DT £0 Confianza del DT en alza · Compromiso público · Hinchada escéptica","Todos bajo evaluación £0 Plantel con urgencia · Confianza del DT en picada","Plazo de tres fechas, sin respaldo total £0 DT en la cuerda floja · Plantel atento"]
+  [360] S1w20 Pendiente 1/1 w20: ok
+   CLICK "Plazo de tres fechas, sin respaldo total £0 DT en la cuerda floja · Plantel atento" -> balance 914588.7110258357 -> 914588.7110258357 (diff 0)
+   TOAST: Ultimátum en conferencia: Plazo de tres fechas, sin respaldo total.
+  flow result done 1
+step40 S1 w20 tier4 bal=914589 hdr="NR N4 · 9° SEM 20/52 £915 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1327
+  primary: "Jugar Fecha 16 vs. Walsall De local"
+step41 S1 w21 tier4 bal=935085 hdr="NR N4 · 11° SEM 21/52 £935 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1327
+step42 S1 w21 tier4 bal=935085 hdr="NR N4 · 11° SEM 21/52 £935 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1327
+  primary: "Jugar Fecha 17 vs. Grimsby Town De visitante"
+step43 S1 w22 tier4 bal=898194 hdr="NR N4 · 8° SEM 22/52 £898 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1327
+step44 S1 w22 tier4 bal=898194 hdr="NR N4 · 8° SEM 22/52 £898 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1327
+  primary: "Jugar Fecha 18 vs. Rochdale De local"
+step45 S1 w23 tier4 bal=918690 hdr="NR N4 · 10° SEM 23/52 £919 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1327
+step46 S1 w23 tier4 bal=918690 hdr="NR N4 · 10° SEM 23/52 £919 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1327
+  primary: "Jugar Fecha 19 vs. Rotherham United De visitante"
+step47 S1 w24 tier4 bal=885760 hdr="NR N4 · 12° SEM 24/52 £886 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1327
+step48 S1 w24 tier4 bal=885760 hdr="NR N4 · 12° SEM 24/52 £886 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1327
+
+#0 Pendiente 1/1 :: VENTANA DE INVIERNO / vence esta semana / Presupuesto de la ventana / Sem 24–27. Con este techo el DT arma sus pedidos ahora. / AUSTERIDAD / 0–1 pedidos · masa hasta £35.265/sem / £0 / BAJO / 1–2 pedidos · misma masa / £125.000 / MEDIO / Estándar / 2–3 pedidos · masa hasta £40.300/sem / £300.000 / ALTO / Falta confianza del DT / £550.000
+   BUTTONS: ["AUSTERIDAD 0–1 pedidos · masa hasta £35.265/sem £0","BAJO 1–2 pedidos · misma masa £125.000","MEDIO Estándar 2–3 pedidos · masa hasta £40.300/sem £300.000","ALTO Falta confianza del DT £550.000"]
+  [360] S1w24 Pendiente 1/1 w24: ok
+   CLICK "AUSTERIDAD 0–1 pedidos · masa hasta £35.265/sem £0" -> balance 885759.6539851736 -> 885759.6539851736 (diff 0)
+   TOAST: Presupuesto Austeridad con £0 de techo: el DT no pide refuerzos esta ventana.
+  flow result done 1
+step49 S1 w24 tier4 bal=885760 hdr="NR N4 · 12° SEM 24/52 £886 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1327
+  primary: "Jugar Fecha 20 vs. York City De local"
+step50 S1 w25 tier4 bal=906256 hdr="NR N4 · 13° SEM 25/52 £906 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1328
+step51 S1 w25 tier4 bal=906256 hdr="NR N4 · 13° SEM 25/52 £906 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1328
+
+#0 Pendiente 1/1 :: El DT sugiere una salida / vence en 2 semanas / 59 / POT 67 / RHYS STANWAY / ARQ / 21 años · Profesional / Juvenil sin minutos / Plantel 20/25 / SUELDO / £1.802/sem / VALOR / £390 mil / PLAZO / 4 años / Aaron Parfitt quiere que Rhys Stanway sume minutos: tiene potencial y no entra en el XI. Sugiere buscarle una cesión. / Buscar cesión / Queda disponible para cesión: la confirmás desde su ficha, con destino y sueldo a
+   BUTTONS: ["Buscar cesión Queda disponible para cesión: la confirmás desde su ficha, con destino y sueldo a la vista. Interesado esta ventana: Tranmere (cubre el 35 % del sueldo).","Mantener en el plantel Sigue en el plantel. El DT lo acepta."]
+  [360] S1w25 Pendiente 1/1 w25: ok
+   CLICK "Mantener en el plantel Sigue en el plantel. El DT lo acepta." -> balance 906255.8039809618 -> 906255.8039809618 (diff 0)
+   TOAST: Rhys Stanway sigue en el plantel.
+  flow result done 1
+step52 S1 w25 tier4 bal=906256 hdr="NR N4 · 13° SEM 25/52 £906 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1327
+  primary: "Jugar Fecha 21 vs. Gillingham De visitante"
+step53 S1 w26 tier4 bal=873326 hdr="NR N4 · 16° SEM 26/52 £873 mil CAJA 50% ESTABLE" closing=false over=false saveKB=1329
+step54 S1 w26 tier4 bal=873326 hdr="NR N4 · 16° SEM 26/52 £873 mil CAJA 50% ESTABLE" closing=false over=false saveKB=1329
+
+#0 Pendiente 1/2 :: OFERTA RECIBIDA / vence en 1 semana / 60 / ARCHIE YATES / MED / Oferta de Grimsby (N4) / Titular / VALOR DE MERCADO / £330 mil / OFERTA / VALOR / ×1,17 / por encima / Aceptar / Caja +£385.500 · Sueldos −£2.094/sem / Rechazar / Sigue en el club. / Sin drama.
+   BUTTONS: ["Aceptar Caja +£385.500 · Sueldos −£2.094/sem","Rechazar Sigue en el club. Sin drama."]
+  [360] S1w26 Pendiente 1/2 w26: ok
+   CLICK "Rechazar Sigue en el club. Sin drama." -> balance 873325.5454648425 -> 873325.5454648425 (diff 0)
+   TOAST: Rechazaste la oferta por Archie Yates.
+
+#1 Pendiente 2/2 :: VESTUARIO / vence en 2 semanas / Choque entre capitán y cuerpo técnico / En plena mala racha, Joe Cole discutió con Aaron Parfitt en el entrenamiento, delante de todo el plantel. El vestuario espera tu postura. / Respaldar al DT: multa y una fecha afuera / £0 / Autoridad del DT · Capitán sancionado / Respaldar al capitán / £0 / Autoridad del DT dañada · Vestuario dividido / Reunión de los tres para bajar el tono / −£
+   BUTTONS: ["Respaldar al DT: multa y una fecha afuera £0 Autoridad del DT · Capitán sancionado","Respaldar al capitán £0 Autoridad del DT dañada · Vestuario dividido","Reunión de los tres para bajar el tono −£7.500 Conflicto contenido · Ninguno queda conforme"]
+  [360] S1w26 Pendiente 2/2 w26: ok
+   CLICK "Respaldar al capitán £0 Autoridad del DT dañada · Vestuario dividido" -> balance 873325.5454648425 -> 873325.5454648425 (diff 0)
+   TOAST: Choque entre capitán y cuerpo técnico: Respaldar al capitán.
+  flow result done 2
+step55 S1 w26 tier4 bal=873326 hdr="NR N4 · 16° SEM 26/52 £873 mil CAJA 50% ESTABLE" closing=false over=false saveKB=1328
+  primary: "Jugar Fecha 22 vs. Bristol Rovers De local"
+step56 S1 w27 tier4 bal=893822 hdr="NR N4 · 15° SEM 27/52 £894 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1331
+step57 S1 w27 tier4 bal=893822 hdr="NR N4 · 15° SEM 27/52 £894 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1331
+
+#0 Pendiente 1/2 :: OFERTA RECIBIDA / vence esta semana / 60 / CHARLIE MERCER / DEL / Oferta de Gillingham (N4) / Titular / VALOR DE MERCADO / £292 mil / OFERTA / VALOR / ×0,88 / por debajo / Aceptar / Caja +£258.000 · Sueldos −£2.094/sem / Rechazar / El jugador se enoja: baja su moral.
+   BUTTONS: ["Aceptar Caja +£258.000 · Sueldos −£2.094/sem","Rechazar El jugador se enoja: baja su moral."]
+  [360] S1w27 Pendiente 1/2 w27: ok
+   CLICK "Rechazar El jugador se enoja: baja su moral." -> balance 893821.6954606307 -> 893821.6954606307 (diff 0)
+   TOAST: Rechazaste la oferta por Charlie Mercer.
+
+#1 Pendiente 2/2 :: CUERPO TÉCNICO / vence en 4 semanas / Elegí al nuevo DT / Elegí al reemplazo en el mercado o confirmá al interino con su nivel. Sin castigo hasta la semana 2 con el interino. / Interino Ollie Mercer · nivel 41 / Sem 1 de 5 / Ver los 4 candidatos / Confirmar a Ollie Mercer (interino) / £0
+   BUTTONS: ["Ver los 4 candidatos","Confirmar a Ollie Mercer (interino) £0"]
+  [360] S1w27 Pendiente 2/2 w27: ok
+   CLICK "Ver los 4 candidatos" -> balance 893821.6954606307 -> 893821.6954606307 (diff 0)
+  non-flow dialog: Mercado de DTs
+  [360] subscreen Mercado de DTs: ok
+    TEXT: NR N4 · 15° SEM 27/52 £894 mil CAJA 49% ESTABLE NR NEWMERE RANGERS NEWMERE RANGERS N4 · LEAGUE TWO N4 · LEAGUE TWO LIGA · FECHA 23 · VISITANTE al continuar SAL SALFORD OVR 60,1 VS NR NEWMERE RANGERS OVR 59,6 DIRECTOR TÉCNICO Ollie Mercer Interino · sem 1 de 5 ESTADIO Y OBRAS 5.810 lugares · nivel 3/6 PENDIENTES 1 1 por resolver Resolver uno por uno NOTICIAS 21 21 sin leer Resultados y avisos Resolver pendientes (1) Nuevo DT Avanzar 1 CLUB PLANTEL MERCADO FINANZAS TABLA ← Pendiente MERCADO DE DTS Interino Ollie Mercer · nivel 41 Sem 1 de 5 NORTHAMPTON · DIRECTO Jack Wilde 55 NIVEL COACHING 55 GRUPO 53 SCOUTING 58 £4.096/semNormal Comp. £75.000 LIBRE · DIRECTO Oliver Bramley 49 NIVEL COACHING 54 GRUPO 50 SCOUTING 42 £3.200/semNormal Sin compensación FOREST GREEN · DIRECTO Max Hurst 49 NIVEL COACHING 44 GRUPO 56 SCOUTING 48 £3.936/semImpaciente Comp. £51.000 LIBRE · DIRECTO Harry Pryce 45 NIVEL COACHING 45 GRUPO 42 SCOUTING 47 £2.624/semNormal Sin compensación Si no elegís, al cerrar la Sem 31 se contrata al mejor que la caja permite. Se renueva en 2 sem.. Confirmar al interino (nivel 41)
+
+#2 Pendiente 2/2 :: CUERPO TÉCNICO / vence en 4 semanas / Elegí al nuevo DT / Elegí al reemplazo en el mercado o confirmá al interino con su nivel. Sin castigo hasta la semana 2 con el interino. / Interino Ollie Mercer · nivel 41 / Sem 1 de 5 / Ver los 4 candidatos / Confirmar a Ollie Mercer (interino) / £0
+   BUTTONS: ["Ver los 4 candidatos","Confirmar a Ollie Mercer (interino) £0"]
+  [360] S1w27 Pendiente 2/2 w27: ok
+   CLICK "Confirmar a Ollie Mercer (interino) £0" -> balance 893821.6954606307 -> 893821.6954606307 (diff 0)
+   TOAST: Ollie Mercer queda confirmado como DT (nivel 41) por 2 años.
+  flow result done 3
+step58 S1 w27 tier4 bal=893822 hdr="NR N4 · 15° SEM 27/52 £894 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1328
+  primary: "Jugar Fecha 23 vs. Salford City De visitante"
+step59 S1 w28 tier4 bal=860891 hdr="NR N4 · 15° SEM 28/52 £861 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1329
+step60 S1 w28 tier4 bal=860891 hdr="NR N4 · 15° SEM 28/52 £861 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1329
+  primary: "Jugar Fecha 24 vs. Chesterfield De visitante"
+step61 S1 w29 tier4 bal=827961 hdr="NR N4 · 16° SEM 29/52 £828 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1330
+step62 S1 w29 tier4 bal=827961 hdr="NR N4 · 16° SEM 29/52 £828 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1330
+
+#0 Pendiente 1/2 :: PREMIO DE CLÁSICO / vence esta semana / Clásico con Exeter City / Esta semana jugamos de local ante Exeter City. El plantel pregunta si hay premio por ganarlo. / Prometer premio / £16.500 solo si ganan · Plantel motivado / Se paga solo si ganan. Plantel motivado. / Disciplina presupuestaria / £0 · Sin premio extra · Plantel sin estímulo / Sin premio extra.
+   BUTTONS: ["Prometer premio £16.500 solo si ganan · Plantel motivado Se paga solo si ganan. Plantel motivado.","Disciplina presupuestaria £0 · Sin premio extra · Plantel sin estímulo Sin premio extra."]
+  [360] S1w29 Pendiente 1/2 w29: ok
+   CLICK "Disciplina presupuestaria £0 · Sin premio extra · Plantel sin estímulo Sin premio extra." -> balance 827961.178428392 -> 827961.178428392 (diff 0)
+   TOAST: Sin premio extra para el partido con Exeter City.
+
+#1 Pendiente 2/2 :: PRENSA / vence en 2 semanas / La figura critica a la directiva / Con el equipo 16.º en la tabla, Joe Cole cuestionó en una entrevista la gestión del club y el armado del plantel. / Multarlo y apartarlo / £0 / Autoridad presidencial · Figura enojada · Una fecha sin él / Dejarlo pasar / £0 / Vestuario tranquilo · Autoridad dañada / Charla a solas y disculpa interna / £0 / Conflicto contenido · Figura incómoda
+   BUTTONS: ["Multarlo y apartarlo £0 Autoridad presidencial · Figura enojada · Una fecha sin él","Dejarlo pasar £0 Vestuario tranquilo · Autoridad dañada","Charla a solas y disculpa interna £0 Conflicto contenido · Figura incómoda"]
+  [360] S1w29 Pendiente 2/2 w29: ok
