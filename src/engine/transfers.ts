@@ -312,9 +312,6 @@ export function loanShareFor(prop: TransferProposal, player: Player): number {
   return Math.min(1, Math.max(prop.wage, 1) / player.wage);
 }
 
-/** Lo que el fichaje suma a la masa salarial semanal del club: el sueldo del pedido (en cesión, el que paga el club). */
-export const proposalWeeklyWage = (prop: TransferProposal): number => prop.wage;
-
 /** Por qué un fichaje no se concreta hoy. `fatal`: no se va a poder cerrar nunca (el jugador ya no está). */
 export interface SigningBlock {
   message: string;
@@ -334,20 +331,21 @@ export function signingBlock(g: Game, buyer: Club, prop: TransferProposal): Sign
   }
   const cost = prop.fee + prop.signingBonus;
   if (buyer.squad.length >= PLAYERS.maxSquad)
-    return { message: `No hay lugar para ${name}: el plantel está completo (${PLAYERS.maxSquad}). Liberá un lugar y volvé a decidir.`, fatal: false };
+    return { message: `No hay lugar para ${name}: el plantel está completo (${PLAYERS.maxSquad}). Liberá un lugar.`, fatal: false };
   if (prop.kind === 'loan' && buyer.squad.filter((p) => p.loanFrom).length >= PLAYERS.maxLoansIn)
     return { message: `No entra otra cesión: ya hay ${PLAYERS.maxLoansIn} cedidos en el plantel.`, fatal: false };
   const room = ffpTransferRoom(g, buyer);
   if (cost > room)
-    return { message: `Sanción FFP: el gasto neto en traspasos de esta temporada no puede superar £0. Vendé antes de cerrar a ${name}.`, fatal: false };
+    return { message: `Sanción FFP: el gasto neto en traspasos no puede superar £0. Vendé antes de cerrar a ${name}.`, fatal: false };
   if (!canSpend(buyer, cost))
-    return { message: `No alcanza la caja para cerrar a ${name}: el pago de ${fmtExact(cost)} pasaría el tope de deuda.`, fatal: false };
+    return { message: `No alcanza la caja para cerrar a ${name}: ${fmtExact(cost)} pasarían el tope de deuda.`, fatal: false };
   if (buyer.isUser) {
     const now = weeklyWages(buyer);
-    const after = now + proposalWeeklyWage(prop);
+    // `prop.wage` ya es lo que paga el club por semana (en una cesión, su parte del sueldo).
+    const after = now + prop.wage;
     if (after > buyer.wageBudget + TRANSFERS.wageBudgetSlack)
       return {
-        message: `Supera el tope de sueldos: la masa salarial pasaría de ${fmtExactWeekly(now)} a ${fmtExactWeekly(after)} y el tope es ${fmtExactWeekly(buyer.wageBudget)}. Subí el tope en Mercado o liberá masa salarial.`,
+        message: `Supera el tope de sueldos: ${fmtExactWeekly(now)} → ${fmtExactWeekly(after)}, tope ${fmtExactWeekly(buyer.wageBudget)}.`,
         fatal: false,
       };
   }
@@ -429,7 +427,6 @@ export function resolveProposal(g: Game, d: Extract<Decision, { kind: 'proposal'
   // Falla recuperable: el pedido queda; si el jugador ya no está disponible, no hay nada que esperar y se cierra.
   const fail = (b: SigningBlock): ProposalOutcome => (b.fatal ? closed(b.message) : blocked(b.message));
   if (option === 'veto') {
-    dropDecision(g, d.id);
     m.confidence = Math.max(0, m.confidence + MANAGER.vetoConfidence);
     const doubled = noteProposalForPromise(g, false) !== 0;
     return closed(`Vetaste el pedido de ${prop.player.name}.${doubled ? ' Rompe la promesa del blindaje: el DT lo siente el doble.' : ''}`);
