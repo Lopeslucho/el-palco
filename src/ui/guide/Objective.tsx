@@ -45,9 +45,9 @@ export function ObjectiveLine({ game, onClick }: { game: Game; onClick: () => vo
 function figures(o: SeasonObjective) {
   return (
     <div className="grid grid-cols-3 gap-1.5">
-      <Figure label="Esperado" value={`${o.expectedRank}°`} sub="Ranking salarial" />
-      <Figure label="Puesto hoy" value={o.position !== null ? `${o.position}° ${o.status ? STATUS_MARK[o.status] : ''}` : '—'} sub={o.position !== null ? undefined : 'Antes de la fecha 1'} />
-      <Figure label="Estado" value={o.status ? STATUS_TEXT[o.status] : 'Sin jugar'} sub={o.status ? `en línea: ±${OBJECTIVE.onLine}` : undefined} />
+      <Figure label="Esperado" value={`${o.expectedRank}°`} />
+      <Figure label="Puesto hoy" value={o.position !== null ? `${o.position}° ${o.status ? STATUS_MARK[o.status] : ''}` : '—'} />
+      <Figure label="Estado" value={o.status ? STATUS_TEXT[o.status] : 'Sin jugar'} />
     </div>
   );
 }
@@ -63,6 +63,9 @@ export function ObjectiveCard({ game }: { game: Game }) {
           Si terminara hoy: {signed(o.ifEndedToday.approval)} pts de aprobación y {signed(o.ifEndedToday.confidence)} de confianza del DT.
         </p>
       )}
+      <p className="mt-2 text-[11px] leading-snug text-mute">
+        Esperado: el puesto que te da el ranking salarial de la división. En línea: a ±{OBJECTIVE.onLine} puestos.
+      </p>
       <p className="label mt-3">Qué está en juego al cierre</p>
       <ul className="mt-1 space-y-1 text-xs leading-snug text-mute">
         {o.stakes.map((s) => (

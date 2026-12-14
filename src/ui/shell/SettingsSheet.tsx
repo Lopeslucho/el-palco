@@ -24,7 +24,7 @@ function NoticeLine({ notice }: { notice: Notice }) {
 }
 
 function Label({ children }: { children: string }) {
-  return <h3 className="label mb-1.5">{children}</h3>;
+  return <h3 className="label mb-1">{children}</h3>;
 }
 
 const SPEEDS: { id: MatchSpeed; label: string }[] = [
@@ -47,6 +47,7 @@ export function SettingsScreen({ game, onClose, onImport, onReset }: { game: Gam
   const file = useRef<HTMLInputElement>(null);
   const [speed, setSpeed] = useMatchSpeed();
   const guide = useGuide(game);
+  const [reseen, setReseen] = useState(false);
   const [sub, setSub] = useState<Sub>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const linked = loadGistCredentials() !== null;
@@ -101,7 +102,7 @@ export function SettingsScreen({ game, onClose, onImport, onReset }: { game: Gam
 
   return (
     <Screen title="Ajustes" onBack={onClose}>
-      <div className="stagger space-y-4">
+      <div className="stagger space-y-3">
         <div>
           <Label>Partida</Label>
           <div className="surface flex min-w-0 items-center gap-3 rounded-2xl p-3">
@@ -180,10 +181,10 @@ export function SettingsScreen({ game, onClose, onImport, onReset }: { game: Gam
               full
               onClick={() => {
                 guide.reset();
-                setNotice({ tone: 'ok', text: 'Listo: vas a ver de nuevo cada consejo la próxima vez que aparezca.' });
+                setReseen(true);
               }}
             >
-              Volver a ver los consejos
+              {reseen ? 'Listo: se verán de nuevo ✓' : 'Volver a ver los consejos'}
             </Btn>
           </div>
         </div>
