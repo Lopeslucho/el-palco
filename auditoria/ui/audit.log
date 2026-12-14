@@ -886,3 +886,26 @@
 [360] squad16 landing: ok
 [360] CLUB > DIRECTOR TÉCNICO Charlie Bramley Confianza firme => [Director técnico]: ok
 [360] squad16 landing: ok
+[360] interim flow: ok
+[360] mercado DT: ok
+[360] old TAB CLUB: ok
+[360] old:CLUB > DIRECTOR TÉCNICO Harry Ingram Confianza firme => [Director técnico]: ok
+[360] old:CLUB > Director técnico > Mercado de DTs (inline): ok
+[360] old:CLUB > ESTADIO Y OBRAS 659 lugares · nivel 1/6 => [Estadio y obras]: ok
+[360] old:CLUB > Estadio y obras > ESTADIO 659 Césped 60 % › => [Estadio]: ok
+[360] old:CLUB > Estadio y obras > Estadio > Tribunas 659 lugares · mejorar por £26 mil › (inline): ok
+[360] old:CLUB > Estadio y obras > Estadio > Césped 60 % · cuidado estándar › (inline): ok
+[360] old:CLUB > PENDIENTES 1 1 por resolver 1 vence esta semana => [Pendiente 1/1]: ok
+[360] old:CLUB > NOTICIAS 5 5 sin leer Resultados y avisos => [Noticias]: ok
+[360] old:CLUB > Noticias > Partidos 0 (inline): ok
+[360] old:CLUB > Noticias > Mercado 1 (inline): ok
+[360] old:CLUB > Noticias > Club 4 (inline): ok
+[360] old TAB PLANTEL: SCROLL: main[plantel]"OVR XI 40,1 MORAL Buena SUELDOS/SEM £1.6" sh=1368 ch=634
+[360] old:PLANTEL > ARQ (inline): ok
+[360] old:PLANTEL > DEF (inline): ok
+[360] old:PLANTEL > MED (inline): ok
+[360] old:PLANTEL > DEL (inline): ok
+[360] old:PLANTEL > Alertas 3 (inline): ok
+[360] old:PLANTEL > ARQ A. Denton 22 40 £101 => [Ficha del jugador]: ok
+[360] old:PLANTEL > ARQ I. Marsh 34 36 £58 => [Ficha del jugador]: ok
+[360] old:PLANTEL > ARQ J. Ashby 17 29 £13 => [Ficha del jugador]: ok
