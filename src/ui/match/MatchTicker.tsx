@@ -271,7 +271,9 @@ function RivalCard({ lg }: { lg: LiveGame }) {
 
 /** Movimiento de caja del club en la semana (todo el club, no solo la taquilla). */
 function WeekCash({ report, games }: { report: WeekReport; games: LiveGame[] }) {
-  const net = report.income - report.expense;
+  // La devolución de capital de un préstamo sale de la caja, pero no es gasto: va en su propio renglón.
+  const capital = report.loanCapital ?? 0;
+  const net = report.income - report.expense - capital;
   const att = games.find((g) => g.attendance !== null);
   return (
     <section className="surface max-h-full min-w-0 overflow-hidden rounded-2xl p-3" aria-label="Caja de la semana">
@@ -286,6 +288,12 @@ function WeekCash({ report, games }: { report: WeekReport; games: LiveGame[] }) 
           <dt className="min-w-0 text-mute">Gastos</dt>
           <dd className="shrink-0 font-display text-lg font-bold">{fmtExact(-report.expense)}</dd>
         </div>
+        {capital >= 0.5 && (
+          <div className="flex min-h-[36px] items-center justify-between gap-2 rounded-xl bg-bg/50 px-3">
+            <dt className="min-w-0 truncate text-mute">Devolución de capital</dt>
+            <dd className="shrink-0 font-display text-lg font-bold">{fmtExact(-capital)}</dd>
+          </div>
+        )}
       </dl>
       {att && att.attendance !== null && (
         <p className="mt-3 text-xs tabular-nums text-mute">
