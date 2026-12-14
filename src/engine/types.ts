@@ -684,6 +684,7 @@ export interface ClosingState {
     promoted: boolean;
     relegated: boolean;
     tvMerit: number;
+    /** Movimiento de caja de las 8 semanas del receso (incluye el capital de préstamos devuelto). */
     recess: number;
     ffp: FfpVerdict | null;
   } | null;
