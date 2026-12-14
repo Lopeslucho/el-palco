@@ -138,3 +138,13 @@ El Top 4 cobra un 40 % más por partido que la mitad de tabla. La zona baja toda
 1. Ascenso: **decidido por el usuario** — el crecimiento del público al ascender depende del éxito del club (puesto final, racha y forma del ascenso) y se calibra con los números del juego en la Fase 2; se prueba jugando.
 2. Obras: **decidido por el usuario** — toda ampliación saca capacidad mientras dura la obra.
 3. ¿El orden de fases 1 → 4 está bien? Recomiendo empezar por la Fase 1, que es la que más cambia la sensación al jugar.
+
+## Feedback del usuario jugando la vista previa de la Fase 1 (2026-12-14)
+
+Cada punto lleva tests que lo prueben.
+
+1. **Dilemas sin impacto estimado.** "Vestuario agradecido", "Capitán dolido", "Entrenamiento reducido · Plantel incómodo" no dicen cuánto. Quiere un estimado (no hace falta exacto) y cómo están el equipo y el club antes → después de decidir. Va a la Fase 4 (deltas visibles y "Estado del equipo"). Propuesta de Claude: hacer la Fase 4 antes que la 3.
+   - **Bug (arreglar ya):** en "El capitán veterano pide un año más", la opción "Extenderle un año" muestra "/sem un año más" y £0. El filtro de montos de `DecisionCard` borró el sueldo. Extender compromete sueldo: mostrar "£X/sem por un año más".
+2. **Economía: terminó 6° en N6 con −£35.079** sin gastar todo lo permitido; espera que ir bien deje más plata. Lectura inicial (a medir): N6 está calibrado para empatar con sueldos estándar (ingreso £120k contra ~£114k de costos estándar). El margen del presupuesto Alto (+45 % de sueldos ≈ £35k/año en N6) alcanza para explicar la pérdida, y un 6° casi no cobra más que un 10°. Va a la Fase 2: medir el resultado según el puesto final y que ir bien rinda (taquilla por posición y sponsors ligados al rendimiento: bono por objetivos, y otro sponsor que ofrece más y paga la rescisión para quedarse con el lugar). Test: con gasto estándar, pelear arriba deja caja positiva.
+3. **Venta del DT (robo) sin sentido.** Lo que cobró ≈ lo que gastó para traer otro, así que no convenía vender a un DT bueno. Va a la Fase 3: la compensación la paga un club 1–2 divisiones arriba; escalarla con el ingreso del comprador para que vender deje plata pero cueste calidad y continuidad. Test: cobrar y traer un reemplazo de nivel parecido deja saldo positivo, y quedarse tiene valor deportivo.
+4. **Dilema "Aumento en el alquiler del predio":** encrucijada donde sí o sí se pierde. Revisarlo en contexto. Regla propuesta: cada dilema tiene al menos una opción con algo para ganar; los de pérdida pura son raros y solo con contexto (p. ej. ánimo de crisis). Va a la Fase 4. Test: ningún dilema de relleno tiene todas las opciones solo negativas.

@@ -10,6 +10,8 @@ Archivo único de traspaso entre sesiones. Se lee primero y se actualiza (corto)
 
 ## Estado al 2026-12-14
 
+- **Pausa:** el usuario pidió frenar y retomar a las 18:11 (hora de Argentina). Hay un recordatorio programado.
+
 - **`main` (juego publicado):** hasta el Bloque 3 (`91f2a90`). Candado: nada a `main` ni a Pages sin OK explícito del usuario.
 - **Rama de trabajo: `claude/bloque5`**. Incluye el Bloque 4 (asistencia viva y furor, `claude/asistencia-y-furor`), que se rehace en la Fase 2.
 - **Bloque 5** (diseño aprobado en `DISENO_BLOQUE5.md`; una fase por vez y frenar al terminar cada una):
@@ -21,13 +23,14 @@ Archivo único de traspaso entre sesiones. Se lee primero y se actualiza (corto)
 
 ## Próximo paso (aprobado por el usuario el 2026-12-14, antes de la Fase 2)
 
-1. **Dividir archivos gigantes** (`season.ts` 1.580 líneas, `dilemmas.ts` 1.326) en módulos por tema, sin cambiar nada del comportamiento (mismo JSON de partida byte a byte). Objetivo: que los agentes lean menos.
-2. **Enseñanza y metas claras** (lo decide Claude; después lo prueba el usuario):
+1. ~~Dividir archivos gigantes~~ **HECHO** (`season*.ts`, `dilemma*.ts`; partida idéntica byte a byte en 18 casos; 254/254).
+2. **Enseñanza y metas claras** (lo decide Claude; después lo prueba el usuario). **EN PAUSA:** el agente se detuvo a mitad de trabajo cuando el usuario pidió frenar; lo hecho está en la rama `claude/b5-guia` (18 archivos, sin verificar). Retomar: continuar ese trabajo, verificar y unir.
    - **Objetivo de la temporada:** `getSeasonObjective(g)` puro, a partir de `expectedRank` (ranking salarial): frase según el puesto esperado, estado actual (por encima / en línea / por debajo) y qué está en juego (aprobación y confianza del DT al cierre, con los números de `APPROVAL.positionK` y `MANAGER.seasonConfidenceK`). Se ve en Club y como pantalla de la Sem 1 en la secuencia.
    - **Primeras veces:** la primera vez de cada sistema en la carrera (precios y abonos, sponsor, presupuesto de ventana, pedido del DT, oferta por un jugador, dilema, riesgo de quiebra, cierre), una pantalla corta "Cómo funciona" en la secuencia, con lo que más pesa. Una sola vez por carrera; se apaga o se repone en Ajustes.
-3. **Tests más rápidos** sin perder cobertura (partir los archivos de simulación más lentos para que corran en paralelo).
-4. **Ramas viejas:** las locales ya unidas se borraron. Borrar las remotas desde acá da 403 (política del proxy); el usuario puede borrarlas en GitHub → Branches. Unidas en `main`: 22; unidas en `claude/bloque5`: `asistencia-y-furor`, `b4-ui`, `b5-f1-motor`, `b5-f1-ui`. No borrar: `main`, `claude/bloque5`, auditoría (`auditoria-*`, `am-*`) y `b3-motor`, `b3-ui`, `dilemas-contextuales` (tienen commits fuera de `main`).
-5. Después: Fase 2 (estadio lleno), si el usuario la aprueba.
+3. ~~Tests más rápidos~~ **HECHO** en lo posible: el ritmo de dilemas pasó a `dilemasRitmo.test.ts`. El resto depende de 3 tests largos (13–17 s cada uno); acortarlos sería probar menos.
+4. **Feedback del usuario jugando la Fase 1:** ver el final de `DISENO_BLOQUE5.md` (dilemas sin impacto estimado, bug "/sem", economía −£35k siendo 6°, venta del DT, dilema del predio). Arreglar ya el bug "/sem". Propuesta de orden: Fase 2 → Fase 4 → Fase 3.
+5. **Ramas viejas:** las locales ya unidas se borraron. Borrar las remotas desde acá da 403 (política del proxy); el usuario puede borrarlas en GitHub → Branches. Unidas en `main`: 22; unidas en `claude/bloque5`: `asistencia-y-furor`, `b4-ui`, `b5-f1-motor`, `b5-f1-ui`. No borrar: `main`, `claude/bloque5`, auditoría (`auditoria-*`, `am-*`) y `b3-motor`, `b3-ui`, `dilemas-contextuales` (tienen commits fuera de `main`).
+6. Después: Fase 2 (estadio lleno), si el usuario la aprueba.
 
 ## Datos útiles
 
