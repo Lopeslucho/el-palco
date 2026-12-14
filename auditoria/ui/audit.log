@@ -563,3 +563,48 @@
 [360] admin:TABLA > N3 (inline): ok
 [360] admin:TABLA > N4 (inline): ok
 [360] admin Pendiente 1/1 w6: ok
+[360] boycott TAB CLUB: ok
+[360] boycott:CLUB > DIRECTOR TÉCNICO Jake Dunmore Confianza firme => [Director técnico]: ok
+[360] boycott:CLUB > Director técnico > Mercado de DTs (inline): ok
+[360] boycott:CLUB > ESTADIO Y OBRAS 660 lugares · nivel 1/6 => [Estadio y obras]: ok
+[360] boycott:CLUB > Estadio y obras > ESTADIO 660 Césped 65 % › => [Estadio]: ok
+[360] boycott:CLUB > Estadio y obras > Estadio > Tribunas 660 lugares · mejorar por £26 mil › (inline): ok
+[360] boycott:CLUB > Estadio y obras > Estadio > Césped 65 % · cuidado estándar › (inline): ok
+[360] boycott:CLUB > NOTICIAS 7 7 sin leer Resultados y avisos => [Noticias]: ok
+[360] boycott:CLUB > Noticias > Partidos 0 (inline): ok
+[360] boycott:CLUB > Noticias > Mercado 1 (inline): ok
+[360] boycott:CLUB > Noticias > Club 5 (inline): ok
+[360] boycott TAB PLANTEL: SCROLL: main[plantel]"OVR XI 40,1 MORAL Buena SUELDOS/SEM £1.6" sh=1368 ch=634
+[360] boycott:PLANTEL > ARQ (inline): ok
+[360] boycott:PLANTEL > DEF (inline): ok
+[360] boycott:PLANTEL > MED (inline): ok
+[360] boycott:PLANTEL > DEL (inline): ok
+[360] boycott:PLANTEL > Alertas 5 (inline): ok
+[360] boycott:PLANTEL > ARQ A. Dunmore 17 41 £117 => [Ficha del jugador]: ok
+[360] boycott:PLANTEL > ARQ L. Walsh 25 37 £66 => [Ficha del jugador]: ok
+[360] boycott:PLANTEL > ARQ I. Kemp 16 28 £11 => [Ficha del jugador]: ok
+[360] boycott:PLANTEL > DEF S. Ashby 34 41 £117 => [Ficha del jugador]: ok
+[360] boycott:PLANTEL > DEF D. Hollis 22 40 £101 => [Ficha del jugador]: ok
+[360] boycott TAB MERCADO: ok
+[360] boycott:MERCADO > PEDIDOS DT Sin pedidos Llegan en ventana => [Pedidos del DT]: ok
+[360] boycott:MERCADO > OFERTAS Sin ofertas Por tus jugadores => [Ofertas recibidas]: ok
+[360] boycott:MERCADO > SALIDAS 0 en venta 0 cedidos => [En venta y cedidos]: ok
+[360] boycott:MERCADO > SUELDOS Tope del DT y récords del club (inline): ok
+[360] boycott TAB FINANZAS: ok
+[360] boycott:FINANZAS > RESULTADO Ingresos y egresos: › −£17.185 Temporada 1 => [Ingresos y egresos]: ok
+[360] boycott:FINANZAS > Ingresos y egresos > SEMANA (inline): ok
+[360] boycott:FINANZAS > Ingresos y egresos > PROYECCIÓN (inline): ok
+[360] boycott:FINANZAS > TAQUILLA Taquilla y abonos: › £7,00 Ocupación 24 % => [Taquilla]: ok
+[360] boycott:FINANZAS > SPONSORS Sponsors y préstamos: › Marlo Motors £15.000 por añ => [Sponsors y préstamos]: ok
+[360] boycott:FINANZAS > Sponsors y préstamos > Sponsor principal Marlo Motors · £15.000 por año › => [Sponsor principal]: ok
+[360] boycott:FINANZAS > PROYECCIÓN Proyección anual: › −£54 mil Margen operativo => [Ingresos y egresos]: ok
+[360] boycott TAB TABLA: SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL MASA SAL" sh=1815 ch=634
+[360] boycott:TABLA > COPA (inline): ok
+[360] boycott:TABLA > CONTINENTAL (inline): ok
+[360] boycott:TABLA > HISTORIAL (inline): ok
+[360] boycott:TABLA > N2 (inline): SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL RÉCORDS " sh=836 ch=634
+[360] boycott:TABLA > N3 (inline): ok
+[360] boycott:TABLA > N4 (inline): ok
+[360] admin finanzas: ok
+[360] estadio: ok
+[360] estadio>tribunas: ok
