@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { addNews, contractTerms, dilemmaCategoryOf, getDecisionConsequences, resolveDecision, type Decision, type Game } from '../../engine';
 import { Card, Pill, type Act, type Say } from '../kit';
 import { fmtExact, fmtExactWeekly } from '../match/money';
@@ -127,18 +128,11 @@ export function DecisionCard({ game, d, act, say }: { game: Game; d: Decision; a
   );
 }
 
-/**
- * Botón grande (≥48 px) de una opción: rótulo, dinero exacto una sola vez y la señal cualitativa en una línea.
- * Con `dense` (tres opciones) la señal cualitativa se corta en un renglón para que todo entre sin scroll.
- */
-export function OptionButton({ o, idol, onClick, tone, label, dense }: { o: OptionView; idol?: boolean; onClick: () => void; tone?: string; label?: string; dense?: boolean }) {
+/** Contenido de una opción: rótulo, dinero exacto una sola vez y la señal cualitativa. Con `dense` (tres opciones) se compacta. */
+function OptionContent({ o, idol, label, dense }: { o: OptionView; idol?: boolean; label?: string; dense?: boolean }) {
   const inline = o.money.length <= 16;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`surface block min-h-[48px] w-full min-w-0 rounded-xl px-3.5 py-1.5 text-left active:bg-raised ${tone ?? ''}`}
-    >
+    <>
       <span className="flex min-w-0 items-baseline justify-between gap-2">
         <span className="line-clamp-2 min-w-0 text-[15px] font-semibold leading-tight text-ink">
           {label ?? o.label}
@@ -146,7 +140,8 @@ export function OptionButton({ o, idol, onClick, tone, label, dense }: { o: Opti
         </span>
         {o.money && inline && <span className="shrink-0 font-display text-base font-bold leading-tight tabular-nums text-ink">{o.money}</span>}
       </span>
-      {o.money && !inline && <span className="block font-display text-[15px] font-bold leading-tight tabular-nums text-ink">
+      {o.money && !inline && (
+        <span className="block font-display text-[15px] font-bold leading-tight tabular-nums text-ink">
           {/* Cada tramo («Caja −£X», «Sueldos +£Y/sem») queda entero: el corte de línea solo cae en el separador. */}
           {o.money.split(' · ').map((part, i) => (
             <span key={i}>
@@ -154,9 +149,75 @@ export function OptionButton({ o, idol, onClick, tone, label, dense }: { o: Opti
               <span className="whitespace-nowrap">{part}</span>
             </span>
           ))}
-        </span>}
-      {o.note && <span className="mt-0.5 line-clamp-2 block text-xs leading-snug text-mute">{o.note}</span>}
+        </span>
+      )}
+      {o.note && <span className={`mt-0.5 block text-xs leading-snug text-mute ${dense ? 'line-clamp-1' : 'line-clamp-2'}`}>{o.note}</span>}
       {o.reaction && <span className={`mt-0.5 block text-xs leading-snug text-info ${dense ? 'line-clamp-1' : 'line-clamp-2'}`}>{o.reaction}</span>}
+    </>
+  );
+}
+
+/** Botón grande (≥48 px) de una opción que se resuelve al tocarla (tarjeta de la bandeja). */
+export function OptionButton({ o, idol, onClick, tone, label, dense }: { o: OptionView; idol?: boolean; onClick: () => void; tone?: string; label?: string; dense?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} className={`surface block min-h-[48px] w-full min-w-0 rounded-xl px-3.5 py-1.5 text-left active:bg-raised ${tone ?? ''}`}>
+      <OptionContent o={o} idol={idol} label={label} dense={dense} />
+    </button>
+  );
+}
+
+/**
+ * Fila seleccionable de una opción (flujo de Pendientes): tocarla solo la marca (anillo lima); la decisión se confirma
+ * con el botón fijo de abajo. Nunca llega preseleccionada.
+ */
+export function OptionRow({
+  o,
+  selected,
+  onSelect,
+  idol,
+  label,
+  dense,
+  tone,
+}: {
+  o: OptionView;
+  selected: boolean;
+  onSelect: () => void;
+  idol?: boolean;
+  label?: string;
+  dense?: boolean;
+  tone?: string;
+}) {
+  return <SelectRow selected={selected} onSelect={onSelect} tone={tone}><OptionContent o={o} idol={idol} label={label} dense={dense} /></SelectRow>;
+}
+
+/** Caja seleccionable común (radio): anillo lima y fondo tenue al elegirla. */
+export function SelectRow({
+  selected,
+  onSelect,
+  children,
+  tone,
+  disabled,
+  className = '',
+}: {
+  selected: boolean;
+  onSelect: () => void;
+  children: ReactNode;
+  tone?: string;
+  disabled?: boolean;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      disabled={disabled}
+      onClick={onSelect}
+      className={`surface block min-h-[48px] w-full min-w-0 rounded-xl px-3.5 py-1.5 text-left transition-[background-color,box-shadow] duration-150 disabled:opacity-55 ${
+        selected ? 'bg-accent/10 ring-2 ring-inset ring-accent' : `active:bg-raised ${tone ?? ''}`
+      } ${className}`}
+    >
+      {children}
     </button>
   );
 }
