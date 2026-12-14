@@ -30,8 +30,13 @@
 - scratch-b4/run2.ts (plantilla; run_old.ts / run_new.ts salen con sed: __ENGINE__ y __TAG__), rec.ts, sur.js, grid*.js, decomp.js.
 - Scratch real: /tmp/claude-0/s/262312946873/scratchpad/b4/.
 
+## Resultados finales (150 semillas, scratch-b4/tabla_final.md, an.js)
+- Top4 ocupación 61,1→66,2 % (N6), 60,7→65,7 (N4), 60,7→66,1 (N2); pico medio 93/88/88 %, máx. 100 %; agotados 2,5/1,4/1,3 % de
+  los partidos de local. Mid 59,9→59,3 / 59,4→58,5 / 60,5→59,3. Asistencia media de liga +0,01/+0,26/+0,04 %; taquilla+consumo de liga
+  +0,05/+0,41/+0,12 %. Abonos N6 idénticos al viejo (ab_new.txt). Tienda: N6 pérdida (−£3.059/temp), N4 recupero 3,37 (estático),
+  realizado 2,83 Top4 / 3,42 mitad / 3,97 abajo / 3,41 media. Gastronomía N4 2,52; N6 pérdida.
+- Tests: asistenciaFuror.test.ts 20/20; suite completa antes de los tests nuevos 185/185.
+
 ## Próximo paso
-1. Diagnóstico completo 150 semillas viejo vs nuevo (run_old.ts / run_new.ts, 4 procesos) y tabla Antes/Después (analizador nuevo).
-2. Medir abonos N6 0/10/20 % y gastronomía/tienda (venueProjection N6/N4 + tienda con momento).
-3. Tests src/tests/asistenciaFuror.test.ts.
-4. Docs CLAUDE.md / RESUMEN.md; tsc / test / build; commit final; borrar NOTAS y scratch-b4 NO (lo hace el coordinador).
+1. Docs CLAUDE.md (sección Bloque 4, bandas de aprobación, escenarios, tienda, 50 plantillas) y RESUMEN.md (sección 18 Bloque 4 + próximos pasos).
+2. npx tsc --noEmit, npm test (totales), npm run build; commit final con el mensaje pedido; SubagentHandback.
