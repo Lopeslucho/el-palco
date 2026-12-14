@@ -1,12 +1,14 @@
 import { pick, range, type RngState } from './rng';
 import {
   APPROVAL_BANDS,
+  ATTENDANCE_LIVE,
   CALENDAR,
   ECONOMY,
   INJURIES,
   MANAGER,
   PITCH,
   SEASON_TICKET_CURVE,
+  SHOP_MOMENT,
   SOUL,
   TIERS,
   VENUES,
@@ -15,6 +17,7 @@ import {
 } from './tiers.config';
 import type { Club, Contract, Ledger, LedgerKey, PitchCare, VenueKind } from './types';
 import { weeklyWages } from './players';
+import { clamp, winStreak, winlessRun } from './util';
 import { roundMoney } from './valuation';
 
 /* ------------------------------------------------------------------ */
@@ -76,19 +79,59 @@ export function seasonTicketConversion(pst: number): number {
   return 1 + coreShare * (core - 1) + (1 - coreShare) * (convenience - 1) + dealShare * deals;
 }
 
-/** Asistencia extra por abonado de más (fidelidad) según la aprobación: interpolación de `loyaltyByApproval`. */
-export function seasonTicketLoyalty(approval: number): number {
-  const pts = SEASON_TICKET_CURVE.loyaltyByApproval;
+/** Interpolación lineal por tramos de puntos [x, y] ordenados por x; fija fuera del rango (en un ancla devuelve su y exacto). */
+export function interpolate(pts: ReadonlyArray<readonly [number, number]>, x: number): number {
   const first = pts[0] as readonly [number, number];
   const last = pts[pts.length - 1] as readonly [number, number];
-  if (approval <= first[0]) return first[1];
-  if (approval >= last[0]) return last[1];
+  if (x <= first[0]) return first[1];
+  if (x >= last[0]) return last[1];
   for (let i = 1; i < pts.length; i++) {
-    const [a1, l1] = pts[i] as readonly [number, number];
-    const [a0, l0] = pts[i - 1] as readonly [number, number];
-    if (approval <= a1) return l0 + ((l1 - l0) * (approval - a0)) / (a1 - a0);
+    const [x1, y1] = pts[i] as readonly [number, number];
+    const [x0, y0] = pts[i - 1] as readonly [number, number];
+    if (x <= x1) return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
   }
   return last[1];
+}
+
+/** Asistencia extra por abonado de más (fidelidad) según la aprobación: interpolación de `loyaltyByApproval`. */
+export function seasonTicketLoyalty(approval: number): number {
+  return interpolate(SEASON_TICKET_CURVE.loyaltyByApproval, approval);
+}
+
+/* ------------------------------------------------------------------ */
+/* Bloque 4: asistencia viva (curva de aprobación, racha y recta final) */
+/* ------------------------------------------------------------------ */
+/**
+ * Multiplicador de la demanda por aprobación: curva continua (`ATTENDANCE_LIVE.approvalCurve`), sin saltos en 40 ni
+ * en 75. Coincide con las bandas viejas en el centro de cada una (30 → 0,8; 45–65 → 1,0; 80 → 1,1).
+ */
+export const approvalAttendance = (approval: number): number => interpolate(ATTENDANCE_LIVE.approvalCurve, approval);
+
+/** Situación en la recta final de la liga: peleando arriba, mitad de tabla sin nada en juego o zona de descenso. */
+export type StretchStatus = 'pelea' | 'mitad' | 'abajo';
+
+/** Valor de una escala [umbral, valor] para `n` (el del mayor umbral alcanzado; 0 si no llega al primero). */
+function stepValue(steps: ReadonlyArray<readonly [number, number]>, n: number): number {
+  let v = 0;
+  for (const [min, val] of steps) if (n >= min) v = val;
+  return v;
+}
+
+/** Racha de la tribuna: +6 % a +15 % con 2–5 victorias seguidas; −6 % a −10 % con 3–5 partidos sin ganar. */
+export function streakDemand(club: Club): number {
+  const w = winStreak(club);
+  return w > 0 ? stepValue(ATTENDANCE_LIVE.winStreak, w) : stepValue(ATTENDANCE_LIVE.winless, winlessRun(club));
+}
+
+/** Recta final: +15 % peleando arriba, −7 % en mitad de tabla y −10 % en la zona de descenso (null: fuera de la recta). */
+export function stretchDemand(status: StretchStatus | null): number {
+  const S = ATTENDANCE_LIVE.stretch;
+  return status === 'pelea' ? S.fighting : status === 'mitad' ? S.mid : status === 'abajo' ? S.bottom : 0;
+}
+
+/** Furor de la tribuna (multiplicador de la demanda de liga): racha × recta final, con topes. */
+export function liveDemandFactor(club: Club, stretch: StretchStatus | null = null): number {
+  return clamp((1 + streakDemand(club)) * (1 + stretchDemand(stretch)), ATTENDANCE_LIVE.min, ATTENDANCE_LIVE.max);
 }
 
 /** Abonados: hinchada × cuota × E(p_std) × C(p·(1−d)) × multiplicador de aprobación (p_std: abono estándar). */
@@ -104,11 +147,12 @@ export function seasonTicketHolders(club: Club): number {
  * respecto de los que habría con el descuento estándar, al mismo precio de entrada, suma (o resta) la fidelidad de la
  * aprobación actual (`seasonTicketLoyalty`) de
  * asistencia: es el hincha que con abono va a todos los partidos y sin abono iría solo a algunos. Con el descuento
- * estándar no cambia nada (la IA y las anclas quedan exactas).
+ * estándar no cambia nada (la IA y las anclas quedan exactas). `live` es el furor de la tribuna (`liveDemandFactor`).
  */
-export function leagueDemand(club: Club): number {
+export function leagueDemand(club: Club, live = 1): number {
   const { p, d } = club.pricing;
-  const base = club.fanbase * elasticity(p) * approvalBand(club.approval).attendance;
+  // Bloque 4: curva continua de aprobación y furor de la tribuna (racha y recta final; 1 = sin contexto).
+  const base = club.fanbase * elasticity(p) * approvalAttendance(club.approval) * live;
   const standardHolders = (club.seasonTickets * seasonTicketConversion(p * (1 - ECONOMY.defaultDiscount))) / seasonTicketConversion(p * (1 - d));
   return Math.max(0, base + seasonTicketLoyalty(club.approval) * (club.seasonTickets - standardHolders));
 }
@@ -124,12 +168,15 @@ export interface Attendance {
   demand: number;
 }
 
-/** Asistencia de liga: los abonados ocupan su lugar (van siempre); la entrada suelta es solo para el resto. */
-export function leagueAttendance(club: Club): Attendance {
+/**
+ * Asistencia de liga: los abonados ocupan su lugar (van siempre); la entrada suelta es solo para el resto. `live` (furor
+ * de la tribuna) mueve solo la entrada suelta; nunca pasa la capacidad ni el techo del Boicot.
+ */
+export function leagueAttendance(club: Club, live = 1): Attendance {
   const band = approvalBand(club.approval);
   let cap = club.stadium.capacity;
   if (band.attendanceCap !== null) cap = Math.min(cap, club.fanbase * band.attendanceCap);
-  const demand = leagueDemand(club);
+  const demand = leagueDemand(club, live);
   const holdersPresent = Math.min(club.seasonTickets, cap);
   const walkups = Math.max(0, Math.min(demand - club.seasonTickets, cap - holdersPresent));
   return {
@@ -142,11 +189,11 @@ export function leagueAttendance(club: Club): Attendance {
 
 /**
  * Fase 3: semana de clásico. Ignora la penalización de Crisis/Boicot y la demanda empuja fuerte
- * hasta la capacidad del estadio. En copa (`cup`) el abono no cubre.
+ * hasta la capacidad del estadio. En copa (`cup`) el abono no cubre. Bloque 4: el furor solo suma (sin castigo).
  */
-export function classicAttendance(club: Club, cup = false): Attendance {
+export function classicAttendance(club: Club, cup = false, live = 1): Attendance {
   const cap = club.stadium.capacity;
-  const demand = club.fanbase * elasticity(club.pricing.p) * Math.max(1, approvalBand(club.approval).attendance) * SOUL.classic.demand;
+  const demand = club.fanbase * elasticity(club.pricing.p) * Math.max(1, approvalAttendance(club.approval)) * SOUL.classic.demand * Math.max(1, live);
   const holders = cup ? 0 : Math.min(club.seasonTickets, cap);
   const walkups = Math.max(0, Math.min(demand - holders, cap - holders));
   return { attendance: Math.round(holders + walkups), holdersPresent: Math.round(holders), walkups: Math.round(walkups), demand: Math.round(Math.max(demand, holders)) };
@@ -157,7 +204,7 @@ export function cupAttendance(club: Club): Attendance {
   const band = approvalBand(club.approval);
   let cap = club.stadium.capacity;
   if (band.attendanceCap !== null) cap = Math.min(cap, club.fanbase * band.attendanceCap);
-  const demand = club.fanbase * elasticity(club.pricing.p) * band.attendance;
+  const demand = club.fanbase * elasticity(club.pricing.p) * approvalAttendance(club.approval);
   const a = Math.round(Math.min(cap, demand));
   return { attendance: a, holdersPresent: 0, walkups: a, demand: Math.round(demand) };
 }
@@ -196,8 +243,12 @@ export function namingBase(tier: Tier): number {
   return TIERS[tier].namingEnabled ? TIERS[tier].nonGateBlock * ECONOMY.namingShare : 0;
 }
 
-/** Camisetas: 10 % × Hinchada/Base × factorAprobación × factorReputación. */
-export function merchAnnual(club: Club): number {
+/**
+ * Camisetas: 10 % × Hinchada/Base × factorAprobación × factorReputación × ídolos × tienda. Bloque 4: `moment` (momento
+ * deportivo, `SHOP_MOMENT`) multiplica solo el extra de la tienda construida; `merchBoost` es la tanda extra del dilema
+ * de camisetas agotadas (vale hasta el cierre de la temporada).
+ */
+export function merchAnnual(club: Club, moment = 0): number {
   const t = TIERS[club.tier];
   return (
     t.nonGateBlock *
@@ -206,9 +257,14 @@ export function merchAnnual(club: Club): number {
     approvalBand(club.approval).merch *
     repFactor(club.reputation) *
     idolMerchFactor(club) *
-    venueFactor(club, 'shop')
+    shopFactor(club, moment) *
+    (1 + (club.merchBoost ?? 0))
   );
 }
+
+/** Factor de la tienda con el momento deportivo: 1 + nivel × uplift × (1 + momento). Sin tienda, 1 (no hay extra que mover). */
+export const shopFactor = (club: Club, moment = 0): number =>
+  1 + venueOf(club, 'shop').level * VENUES.shop.uplift * (1 + clamp(moment, -SHOP_MOMENT.down, SHOP_MOMENT.maxUp));
 
 /* ------------------------------------------------------------------ */
 /* Bloque 2: césped, gastronomía y tienda                              */
@@ -469,12 +525,12 @@ export function weeklyCommercial(club: Club): number {
   return ((club.sponsor?.annual ?? 0) + (club.naming?.annual ?? 0)) / CALENDAR.weeks + merchAnnual(club) / CALENDAR.weeks;
 }
 
-/** Ingresos y costos recurrentes de una semana (sin taquilla). */
-export function weeklyRecurring(club: Club, week: number, weeks = 1): void {
+/** Ingresos y costos recurrentes de una semana (sin taquilla). `shopMoment`: momento deportivo para la tienda. */
+export function weeklyRecurring(club: Club, week: number, weeks = 1, shopMoment = 0): void {
   if (week >= CALENDAR.leagueStart && week <= CALENDAR.leagueEnd) credit(club, 'tv', tvFixedPerMatchday(club.tier) * weeks);
   credit(club, 'sponsor', ((club.sponsor?.annual ?? 0) / CALENDAR.weeks) * weeks);
   credit(club, 'naming', ((club.naming?.annual ?? 0) / CALENDAR.weeks) * weeks);
-  credit(club, 'merch', (merchAnnual(club) / CALENDAR.weeks) * weeks);
+  credit(club, 'merch', (merchAnnual(club, shopMoment) / CALENDAR.weeks) * weeks);
   debit(club, 'wages', weeklyWages(club) * weeks);
   debit(club, 'infra', infraWeekly(club) * weeks);
   let loanPay = 0;

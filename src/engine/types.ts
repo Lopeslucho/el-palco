@@ -400,6 +400,11 @@ export interface Club {
   sportingRivalApart: number;
   /** Fase 3: suba permanente del consumo por espectador (palcos corporativos). */
   consumptionBoost?: number;
+  /**
+   * Bloque 4: venta extra de camisetas hasta el cierre de la temporada (tanda extra del dilema de camisetas agotadas),
+   * como fracción del merchandising. Ausente = 0; se borra al empezar la temporada siguiente.
+   */
+  merchBoost?: number;
   /** Historial FFP (últimas temporadas). */
   ffpHistory: FfpSeason[];
   /** Temporada en la que rige la restricción de mercado por FFP grave (gasto neto en traspasos <= £0). */
