@@ -24,6 +24,18 @@ function withoutLeadingMoney(text: string): string {
   return text.replace(/^[+−-]?£[\d.,]+\s*(?:·\s*)?/, '').trim();
 }
 
+/**
+ * Consecuencia de un dilema: «monto · etiqueta · …» (ver `optionConsequence`). El primer tramo va en la línea de
+ * dinero y se saca entero (también "£2.400 + +£50/sem"), salvo un sueldo comprometido que esa línea no muestra:
+ * extender un contrato no cambia la masa salarial ("£450/sem un año más").
+ */
+function dilemmaNote(text: string, wagesShown: boolean): string {
+  const [lead = '', ...tags] = text.split(' · ');
+  if (!lead.includes('£')) return text.trim();
+  if (!wagesShown && lead.includes('/sem')) return text.trim();
+  return tags.join(' · ').trim();
+}
+
 /** Quita las frases que repiten montos en libras (la tarjeta ya los muestra en la línea de dinero). */
 function withoutMoneySentences(text: string): string {
   return text
@@ -75,7 +87,9 @@ export function optionViews(game: Game, d: Decision): OptionView[] {
   const leadMoney = isDilemma || d.kind === 'managerPick';
   return d.options.map((o) => {
     const c = cons?.options.find((x) => x.id === o.id);
-    const note = poundsInText(qualitative(leadMoney ? withoutLeadingMoney(o.consequence) : o.consequence));
+    const wagesShown = !!c && c.weeklyWages !== 0;
+    const lead = isDilemma ? dilemmaNote(o.consequence, wagesShown) : leadMoney ? withoutLeadingMoney(o.consequence) : o.consequence;
+    const note = poundsInText(qualitative(lead));
     const money = isDilemma
       ? [cashImpact(c?.cash ?? 0), c && c.weeklyWages !== 0 ? `Sueldos ${signed(c.weeklyWages, fmtExactWeekly)}` : ''].filter(Boolean).join(' · ')
       : [
@@ -90,7 +104,8 @@ export function optionViews(game: Game, d: Decision): OptionView[] {
     // Sponsor y naming: la duración y la condición salen siempre del contrato ofrecido (también en partidas
     // guardadas con textos viejos), así ninguna oferta queda mostrando solo el monto anual.
     const terms = d.kind === 'sponsor' ? d.offers[Number(o.id)] : d.kind === 'naming' && o.id === 'accept' ? d.offer : undefined;
-    const text = terms ? contractTerms(terms) : money ? withoutMoneySentences(note) : note;
+    // En los dilemas el monto ya salió con el primer tramo; lo que queda con £ es el sueldo comprometido, que se ve.
+    const text = terms ? contractTerms(terms) : money && !isDilemma ? withoutMoneySentences(note) : note;
     return { id: o.id, label: o.label, money, note: text, reaction: reaction && !text.includes(reaction) && !reaction.includes(text) ? reaction : '' };
   });
 }

@@ -10,7 +10,6 @@ Archivo único de traspaso entre sesiones. Se lee primero y se actualiza (corto)
 
 ## Estado al 2026-12-14
 
-- **Pausa:** el usuario pidió frenar y retomar a las 18:11 (hora de Argentina). Hay un recordatorio programado.
 
 - **`main` (juego publicado):** hasta el Bloque 3 (`91f2a90`). Candado: nada a `main` ni a Pages sin OK explícito del usuario.
 - **Rama de trabajo: `claude/bloque5`**. Incluye el Bloque 4 (asistencia viva y furor, `claude/asistencia-y-furor`), que se rehace en la Fase 2.
@@ -28,9 +27,9 @@ Archivo único de traspaso entre sesiones. Se lee primero y se actualiza (corto)
    - **Objetivo de la temporada:** `getSeasonObjective(g)` puro, a partir de `expectedRank` (ranking salarial): frase según el puesto esperado, estado actual (por encima / en línea / por debajo) y qué está en juego (aprobación y confianza del DT al cierre, con los números de `APPROVAL.positionK` y `MANAGER.seasonConfidenceK`). Se ve en Club y como pantalla de la Sem 1 en la secuencia.
    - **Primeras veces:** la primera vez de cada sistema en la carrera (precios y abonos, sponsor, presupuesto de ventana, pedido del DT, oferta por un jugador, dilema, riesgo de quiebra, cierre), una pantalla corta "Cómo funciona" en la secuencia, con lo que más pesa. Una sola vez por carrera; se apaga o se repone en Ajustes.
 3. ~~Tests más rápidos~~ **HECHO** en lo posible: el ritmo de dilemas pasó a `dilemasRitmo.test.ts`. El resto depende de 3 tests largos (13–17 s cada uno); acortarlos sería probar menos.
-4. **Feedback del usuario jugando la Fase 1:** ver el final de `DISENO_BLOQUE5.md` (dilemas sin impacto estimado, bug "/sem", economía −£35k siendo 6°, venta del DT, dilema del predio). Arreglar ya el bug "/sem". Propuesta de orden: Fase 2 → Fase 4 → Fase 3.
+4. **Feedback del usuario jugando la Fase 1:** ver el final de `DISENO_BLOQUE5.md` (dilemas sin impacto estimado, bug "/sem", economía −£35k siendo 6°, venta del DT, dilema del predio). Arreglar ya el bug "/sem". **Orden decidido (usuario, 2026-12-14): Fase 2 → Fase 4 → Fase 3**, "como Claude crea conveniente"; al terminar cada tanda, pasar el link de la vista previa.
 5. **Ramas viejas:** las locales ya unidas se borraron. Borrar las remotas desde acá da 403 (política del proxy); el usuario puede borrarlas en GitHub → Branches. Unidas en `main`: 22; unidas en `claude/bloque5`: `asistencia-y-furor`, `b4-ui`, `b5-f1-motor`, `b5-f1-ui`. No borrar: `main`, `claude/bloque5`, auditoría (`auditoria-*`, `am-*`) y `b3-motor`, `b3-ui`, `dilemas-contextuales` (tienen commits fuera de `main`).
-6. Después: Fase 2 (estadio lleno), si el usuario la aprueba.
+6. Después: Fase 2 (estadio lleno + feedback de economía y sponsors por rendimiento), frenar al terminarla con link; luego Fase 4 y Fase 3.
 
 ## Datos útiles
 
