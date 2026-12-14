@@ -249,3 +249,87 @@ step62 S1 w29 tier4 bal=827961 hdr="NR N4 · 16° SEM 29/52 £828 mil CAJA 47% E
 #1 Pendiente 2/2 :: PRENSA / vence en 2 semanas / La figura critica a la directiva / Con el equipo 16.º en la tabla, Joe Cole cuestionó en una entrevista la gestión del club y el armado del plantel. / Multarlo y apartarlo / £0 / Autoridad presidencial · Figura enojada · Una fecha sin él / Dejarlo pasar / £0 / Vestuario tranquilo · Autoridad dañada / Charla a solas y disculpa interna / £0 / Conflicto contenido · Figura incómoda
    BUTTONS: ["Multarlo y apartarlo £0 Autoridad presidencial · Figura enojada · Una fecha sin él","Dejarlo pasar £0 Vestuario tranquilo · Autoridad dañada","Charla a solas y disculpa interna £0 Conflicto contenido · Figura incómoda"]
   [360] S1w29 Pendiente 2/2 w29: ok
+   CLICK "Multarlo y apartarlo £0 Autoridad presidencial · Figura enojada · Una fecha sin él" -> balance 827961.178428392 -> 827961.178428392 (diff 0)
+   TOAST: La figura critica a la directiva: Multarlo y apartarlo.
+  flow result done 2
+step63 S1 w29 tier4 bal=827961 hdr="NR N4 · 16° SEM 29/52 £828 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1329
+  primary: "Jugar Fecha 25 vs. Exeter City De local"
+step64 S1 w30 tier4 bal=878062 hdr="NR N4 · 16° SEM 30/52 £878 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1329
+step65 S1 w30 tier4 bal=878062 hdr="NR N4 · 16° SEM 30/52 £878 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1329
+  primary: "Jugar Fecha 26 vs. Oldham Athletic De visitante"
+step66 S1 w31 tier4 bal=841170 hdr="NR N4 · 14° SEM 31/52 £841 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1330
+step67 S1 w31 tier4 bal=841170 hdr="NR N4 · 14° SEM 31/52 £841 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1330
+
+#0 Pendiente 1/1 :: TERMINA CONTRATO / vence en 13 semanas / 62 / POT 62 / RYAN ASHBY / ARQ / 29 años · Leal / Cobra hoy £3.042/sem · margen £2.258/sem / Aceptaría cobrar menos · titular · 2–4 años · cláusula £528.000 / «Lo duda» depende del azar. Los años se definen al firmar. / Renovar / Acepta / Contento / → £2.629/sem · −£413 · margen £2.671 / Renovar sin bonos / Acepta / Contento / → £2.853/sem · −£189 · margen £2.447 / Con rebaja 
+   BUTTONS: ["Renovar Acepta Contento → £2.629/sem · −£413 · margen £2.671","Renovar sin bonos Acepta Contento → £2.853/sem · −£189 · margen £2.447","Con rebaja por descenso Acepta Contento → £2.708/sem · −£334 · margen £2.592 Si descendemos: £2.166/sem (−20 %)","Ofrecer 65 % Acepta Dolido → £1.799/sem · −£1.243 · margen £3.501","Dejar ir libera su sueldo Se va libre al final de la temporada."]
+  [360] S1w31 Pendiente 1/1 w31: ok
+   CLICK "Renovar Acepta Contento → £2.629/sem · −£413 · margen £2.671" -> balance 841170.4297019204 -> 841170.4297019204 (diff 0)
+   TOAST: Ryan Ashby renovó por 4 años a £2.629/sem.
+  flow result done 1
+step68 S1 w31 tier4 bal=841170 hdr="NR N4 · 14° SEM 31/52 £841 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1329
+  primary: "Jugar Fecha 27 vs. Shrewsbury Town De local"
+step69 S1 w32 tier4 bal=862080 hdr="NR N4 · 14° SEM 32/52 £862 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1329
+step70 S1 w32 tier4 bal=862080 hdr="NR N4 · 14° SEM 32/52 £862 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1329
+  primary: "Jugar Fecha 28 vs. Barnet De visitante"
+step71 S1 w33 tier4 bal=825651 hdr="NR N4 · 14° SEM 33/52 £826 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1329
+step72 S1 w33 tier4 bal=825651 hdr="NR N4 · 14° SEM 33/52 £826 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1329
+  primary: "Jugar Fecha 29 vs. Port Vale De local"
+step73 S1 w34 tier4 bal=846560 hdr="NR N4 · 13° SEM 34/52 £847 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1330
+step74 S1 w34 tier4 bal=846560 hdr="NR N4 · 13° SEM 34/52 £847 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1330
+  primary: "Jugar Fecha 30 vs. Tranmere Rovers De visitante"
+step75 S1 w35 tier4 bal=814043 hdr="NR N4 · 12° SEM 35/52 £814 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1329
+step76 S1 w35 tier4 bal=814043 hdr="NR N4 · 12° SEM 35/52 £814 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1329
+  primary: "Jugar Fecha 31 vs. Crewe Alexandra De local"
+step77 S1 w36 tier4 bal=831041 hdr="NR N4 · 12° SEM 36/52 £831 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1330
+step78 S1 w36 tier4 bal=831041 hdr="NR N4 · 12° SEM 36/52 £831 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1330
+
+#0 Pendiente 1/1 :: INSTITUCIONAL / vence en 2 semanas / Aniversario de la fundación / Se cumple un nuevo aniversario del club. La comisión propone un acto con exjugadores en el estadio. / Gran celebración / −£20.000 / Hinchada emocionada · Gasto alto / Acto sencillo / −£2.500 / Hinchada fría · Gasto mínimo
+   BUTTONS: ["Gran celebración −£20.000 Hinchada emocionada · Gasto alto","Acto sencillo −£2.500 Hinchada fría · Gasto mínimo"]
+  [360] S1w36 Pendiente 1/1 w36: ok
+   CLICK "Acto sencillo −£2.500 Hinchada fría · Gasto mínimo" -> balance 831040.8026570464 -> 828540.8026570464 (diff -2500)
+   TOAST: Aniversario de la fundación: Acto sencillo.
+  flow result done 1
+step79 S1 w36 tier4 bal=828541 hdr="NR N4 · 12° SEM 36/52 £829 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1330
+  primary: "Jugar Fecha 32 vs. Colchester United De visitante"
+step80 S1 w37 tier4 bal=796024 hdr="NR N4 · 13° SEM 37/52 £796 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1330
+step81 S1 w37 tier4 bal=796024 hdr="NR N4 · 13° SEM 37/52 £796 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1330
+  primary: "Jugar Fecha 33 vs. Northampton Town De visitante"
+step82 S1 w38 tier4 bal=763506 hdr="NR N4 · 12° SEM 38/52 £764 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1330
+step83 S1 w38 tier4 bal=763506 hdr="NR N4 · 12° SEM 38/52 £764 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1330
+  primary: "Jugar Fecha 34 vs. Swindon Town De local"
+step84 S1 w39 tier4 bal=780504 hdr="NR N4 · 11° SEM 39/52 £781 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1333
+step85 S1 w39 tier4 bal=780504 hdr="NR N4 · 11° SEM 39/52 £781 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1333
+
+#0 Pendiente 1/1 :: DIRECCIÓN TÉCNICA / vence en 2 semanas / Tientan al ayudante de campo / Un club de una división superior quiere llevarse a la mano derecha de Ollie Mercer. / Retenerlo con un aumento / −£10.000 / Cuerpo técnico estable · Costo de staff / Dejarlo ir / £0 / DT molesto · Entrenamientos resentidos
+   BUTTONS: ["Retenerlo con un aumento −£10.000 Cuerpo técnico estable · Costo de staff","Dejarlo ir £0 DT molesto · Entrenamientos resentidos"]
+  [360] S1w39 Pendiente 1/1 w39: ok
+   CLICK "Dejarlo ir £0 DT molesto · Entrenamientos resentidos" -> balance 780504.1556205959 -> 780504.1556205959 (diff 0)
+   TOAST: Tientan al ayudante de campo: Dejarlo ir.
+  flow result done 1
+step86 S1 w39 tier4 bal=780504 hdr="NR N4 · 11° SEM 39/52 £781 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1333
+  primary: "Jugar Fecha 35 vs. Walsall De visitante"
+step87 S1 w40 tier4 bal=747987 hdr="NR N4 · 13° SEM 40/52 £748 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1333
+step88 S1 w40 tier4 bal=747987 hdr="NR N4 · 13° SEM 40/52 £748 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1333
+  primary: "Jugar Fecha 36 vs. Grimsby Town De local"
+step89 S1 w41 tier4 bal=768896 hdr="NR N4 · 13° SEM 41/52 £769 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1333
+step90 S1 w41 tier4 bal=768896 hdr="NR N4 · 13° SEM 41/52 £769 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1333
+  primary: "Jugar Fecha 37 vs. Rochdale De visitante"
+step91 S1 w42 tier4 bal=736379 hdr="NR N4 · 16° SEM 42/52 £736 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1333
+step92 S1 w42 tier4 bal=736379 hdr="NR N4 · 16° SEM 42/52 £736 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1333
+  primary: "Jugar Fecha 38 vs. Rotherham United De local"
+step93 S1 w43 tier4 bal=757288 hdr="NR N4 · 16° SEM 43/52 £757 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1333
+step94 S1 w43 tier4 bal=757288 hdr="NR N4 · 16° SEM 43/52 £757 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1333
+  primary: "Avanzar semana Play-offs · sin partido"
+step95 S1 w44 tier4 bal=715765 hdr="NR N4 · 16° SEM 44/52 £716 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1330
+  primary: "Iniciar cierre de temporada Veredicto, contratos, cantera y resumen"
+[360] after "Iniciar cierre de temporada Ve" S1w44: HSCROLL: section"NR LEAGUE TWO 16° DE 20 · PUESTO FINAL D" sw=374 cw=334
+step96 S1 w44 tier4 bal=504160 hdr="NR N4 · 16° SEM 44/52 £504 mil CAJA 46% ESTABLE" closing=true over=false saveKB=1350
+  CLOSING S1 STEP_1_VERDICT bal=504160 buttons=["Premios de la división Goleador: Marcus Cotton ›","Cómo queda el club Aprobación: Estable · DT: confianza firme ›","Siguiente: Contratos Evolución, retiros y contratos vencidos"]
+[360] closing STEP_1_VERDICT: HSCROLL: section"NR LEAGUE TWO 16° DE 20 · PUESTO FINAL D" sw=374 cw=334
+[360] closing1 sub Premios: HSCROLL: section"NR LEAGUE TWO 16° DE 20 · PUESTO FINAL D" sw=374 cw=334
+[360] closing1 sub Cómo queda: HSCROLL: section"NR LEAGUE TWO 16° DE 20 · PUESTO FINAL D" sw=374 cw=334
+  CLOSING S1 STEP_2_SQUAD bal=504160 buttons=["Siguiente: Cantera Llega la camada juvenil"]
+  CLOSING S1 STEP_3_YOUTH bal=504160 buttons=["Subir","No","Subir","No","Subir","No","Subir","No","Faltan 4 por decidir Suben 0 · vuelven a inferiores 0 · plantel 19/25"]
+  CLOSING S1 STEP_4_SUMMARY bal=504160 buttons=["Trofeos y logros Sin títulos ni logros nuevos ›","Empezar la temporada 2 League Two · pretemporada de 4 semanas"]
+[360] closing STEP_4_SUMMARY: HSCROLL: section"NR TEMPORADA 1 (2026/27) · N4 · CERRADA " sw=374 cw=334
+[360] closing4 sub Trofeos: HSCROLL: section"NR TEMPORADA 1 (2026/27) · N4 · CERRADA " sw=374 cw=334

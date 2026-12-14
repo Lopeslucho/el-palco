@@ -1218,3 +1218,62 @@
 [320] S2w31 Pendiente 6/9 w31: ok
 [360] S1w29 Pendiente 2/2 w29: ok
 [320] S2w31 Pendiente 7/9 w31: ok
+[320] S2w31 Pendiente 8/9 w31: ok
+[360] after "Jugar Fecha 25 vs. Exeter City" S1w29: ok
+[320] S2w31 Pendiente 9/9 w31: ok
+[360] after "Jugar Fecha 26 vs. Oldham Athl" S1w30: ok
+[320] after "Jugar Fecha 27 vs. Woking De l" S2w31: HSCROLL: span"Jugar Fecha 28 vs. Dagenham & Redbridge" sw=272 cw=232
+    TRUNC: span"Jugar Fecha 28 vs. Dagenham & Redbridge" => "Jugar Fecha 28 vs. Dagenham & Redbridge"
+[360] S1w31 Pendiente 1/1 w31: ok
+[320] after "Jugar Fecha 28 vs. Dagenham & " S2w32: ok
+[360] after "Jugar Fecha 27 vs. Shrewsbury " S1w31: ok
+[320] after "Jugar Fecha 29 vs. Chorley De " S2w33: ok
+[360] after "Jugar Fecha 28 vs. Barnet De v" S1w32: ok
+[320] after "Jugar Fecha 30 vs. AFC Fylde D" S2w34: ok
+[360] after "Jugar Fecha 29 vs. Port Vale D" S1w33: ok
+[320] S2w35 Pendiente 1/1 w35: ok
+[360] after "Jugar Fecha 30 vs. Tranmere Ro" S1w34: ok
+[320] after "Jugar Fecha 31 vs. Chelmsford " S2w35: ok
+[360] after "Jugar Fecha 31 vs. Crewe Alexa" S1w35: ok
+[320] after "Jugar Fecha 32 vs. Darlington " S2w36: ok
+[360] S1w36 Pendiente 1/1 w36: ok
+[320] after "Jugar Fecha 33 vs. Ebbsfleet U" S2w37: HSCROLL: span"Jugar Fecha 34 vs. Scarborough Athletic" sw=257 cw=232
+    TRUNC: span"Jugar Fecha 34 vs. Scarborough Athletic" => "Jugar Fecha 34 vs. Scarborough Athletic"
+[360] after "Jugar Fecha 32 vs. Colchester " S1w36: ok
+[320] after "Jugar Fecha 34 vs. Scarborough" S2w38: ok
+[360] after "Jugar Fecha 33 vs. Northampton" S1w37: ok
+[320] after "Jugar Fecha 35 vs. Macclesfiel" S2w39: HSCROLL: span"Jugar Fecha 36 vs. AFC Telford United" sw=240 cw=232
+    TRUNC: span"Jugar Fecha 36 vs. AFC Telford United" => "Jugar Fecha 36 vs. AFC Telford United"
+[360] after "Jugar Fecha 34 vs. Swindon Tow" S1w38: ok
+[320] after "Jugar Fecha 36 vs. AFC Telford" S2w40: ok
+[360] S1w39 Pendiente 1/1 w39: ok
+[320] after "Jugar Fecha 37 vs. Chester De " S2w41: ok
+[360] after "Jugar Fecha 35 vs. Walsall De " S1w39: ok
+[320] after "Jugar Fecha 38 vs. South Shiel" S2w42: ok
+[360] after "Jugar Fecha 36 vs. Grimsby Tow" S1w40: ok
+[320] after "Avanzar semana Play-offs · sin" S2w43: ok
+[360] after "Jugar Fecha 37 vs. Rochdale De" S1w41: ok
+[320] after "Iniciar cierre de temporada Ve" S2w44: HSCROLL: section"ASD NATIONAL LEAGUE NORTH/SOUTH 1° DE 20" sw=334 cw=294
+[320] closing STEP_1_VERDICT: HSCROLL: section"ASD NATIONAL LEAGUE NORTH/SOUTH 1° DE 20" sw=334 cw=294
+[360] after "Jugar Fecha 38 vs. Rotherham U" S1w42: ok
+[320] closing1 sub Premios: HSCROLL: section"ASD NATIONAL LEAGUE NORTH/SOUTH 1° DE 20" sw=334 cw=294 | div"Atlético Sporting Deport · 39 PJ · 26 go" sw=185 cw=167
+    TRUNC: div"Atlético Sporting Deport · 39 PJ · 26 go" => "Atlético Sporting Deport · 39 PJ · 26 goles"
+[320] closing1 sub Cómo queda: HSCROLL: section"ASD NATIONAL LEAGUE NORTH/SOUTH 1° DE 20" sw=334 cw=294
+[360] after "Avanzar semana Play-offs · sin" S1w43: ok
+[320] closing STEP_2_SQUAD: ok
+[320] after mgr: ok
+[360] after "Iniciar cierre de temporada Ve" S1w44: HSCROLL: section"NR LEAGUE TWO 16° DE 20 · PUESTO FINAL D" sw=374 cw=334
+[360] closing STEP_1_VERDICT: HSCROLL: section"NR LEAGUE TWO 16° DE 20 · PUESTO FINAL D" sw=374 cw=334
+[320] closing STEP_3_YOUTH: ok
+[360] closing1 sub Premios: HSCROLL: section"NR LEAGUE TWO 16° DE 20 · PUESTO FINAL D" sw=374 cw=334
+[360] closing1 sub Cómo queda: HSCROLL: section"NR LEAGUE TWO 16° DE 20 · PUESTO FINAL D" sw=374 cw=334
+[320] closing3 decided: ok
+[360] closing STEP_2_SQUAD: ok
+[320] closing STEP_4_SUMMARY: HSCROLL: section"ASD TEMPORADA 2 (2027/28) · N6 · CERRADA" sw=334 cw=294
+[320] closing4 sub Trofeos: HSCROLL: section"ASD TEMPORADA 2 (2027/28) · N6 · CERRADA" sw=334 cw=294 | span"Campeón de la National League North/Sout" sw=262 cw=240 | span"Ascenso desde la National League North/S" sw=278 cw=240
+    TRUNC: span"Campeón de la National League North/Sout" => "Campeón de la National League North/South" | span"Ascenso desde la National League North/S" => "Ascenso desde la National League North/South"
+[360] closing STEP_3_YOUTH: ok
+[360] closing3 decided: ok
+[360] closing STEP_4_SUMMARY: HSCROLL: section"NR TEMPORADA 1 (2026/27) · N4 · CERRADA " sw=374 cw=334
+[360] closing4 sub Trofeos: HSCROLL: section"NR TEMPORADA 1 (2026/27) · N4 · CERRADA " sw=374 cw=334
+[320] S3w1 Pendiente 1/2 w1: ok
