@@ -13,19 +13,21 @@ Archivo único de traspaso entre sesiones. Se lee primero y se actualiza (corto)
 - **`main` (juego publicado):** hasta el Bloque 3 (`91f2a90`). Candado: nada a `main` ni a Pages sin OK explícito del usuario.
 - **Rama de trabajo: `claude/bloque5`**. Incluye el Bloque 4 (asistencia viva y furor, `claude/asistencia-y-furor`), que se rehace en la Fase 2.
 - **Bloque 5** (diseño aprobado en `DISENO_BLOQUE5.md`; una fase por vez y frenar al terminar cada una):
-  - **Fase 1 — flujo, alertas y rescates:**
-    - Motor hecho y unido: `rescue.ts` (aviso previo de quiebra y 5 rescates), tests `quiebraAviso` y `rescates`. Arreglo de las ofertas de la última semana de ventana.
-    - UI en curso en la rama `claude/b5-f1-ui`: botón fijo `ActionDock`, `SequenceView` pantalla por pantalla, elegir + confirmar, tile Alertas y pantalla de rescates.
+  - **Fase 1 — flujo, alertas y rescates: TERMINADA** (2026-12-14, 254/254 tests). Motor `rescue.ts` (aviso previo de quiebra y 5 rescates) + UI (botón fijo `ActionDock`, `SequenceView`, elegir + confirmar, Alertas, pantalla de rescates). Vista previa privada: https://claude.ai/artifact/Q5VT27UEpBAKz4UDFEw9JW. Falta que el usuario la pruebe.
   - **Fase 2 — estadio lleno** (rehace el Bloque 4): capacidad ≈ 1,35 × hinchada, factor por posición, taquilla por partido visible, ampliaciones chica/mediana/grande/tribuna temporal que restan capacidad durante la obra, hinchada al ascender según el éxito (lo calibra Claude).
   - **Fase 3 — mercado vivo:** pedidos del DT en toda la ventana según su calidad, ofertas por cualquier jugador (compradores de N4+ para N6–N5), contraoferta, mercado por necesidad.
   - **Fase 4 — rendimiento y dilemas:** "Nivel del plantel" (escala global) vs "Estado del equipo" (relativo a su máximo), deltas visibles en las opciones, el "por qué" de cada opción y 14 correcciones de dinero.
 - **Otra línea abierta — auditoría del motor:** rama `claude/auditoria-motor`, plan en su `AUDITORIA_MOTOR.md`. La Fase 3 espera que el usuario diga "seguí". Pregunta abierta: sumar los hallazgos del anexo como Fase 6.
 
-## Próximo paso
+## Próximo paso (aprobado por el usuario el 2026-12-14, antes de la Fase 2)
 
-1. Unir `claude/b5-f1-ui` en `claude/bloque5`. Sus cambios a `CLAUDE.md` van a la skill `reglas-ui`.
-2. Verificar: `tsc`, `npm run test:q`, `build`, y en navegador a 360×800 y 320×700: sin scroll, y el botón fijo en el mismo lugar en todas las pantallas.
-3. Publicar la vista previa privada (artifact), dar un informe breve y frenar. Después sigue la Fase 2, si el usuario lo aprueba.
+1. **Dividir archivos gigantes** (`season.ts` 1.580 líneas, `dilemmas.ts` 1.326) en módulos por tema, sin cambiar nada del comportamiento (mismo JSON de partida byte a byte). Objetivo: que los agentes lean menos.
+2. **Enseñanza y metas claras** (lo decide Claude; después lo prueba el usuario):
+   - **Objetivo de la temporada:** `getSeasonObjective(g)` puro, a partir de `expectedRank` (ranking salarial): frase según el puesto esperado, estado actual (por encima / en línea / por debajo) y qué está en juego (aprobación y confianza del DT al cierre, con los números de `APPROVAL.positionK` y `MANAGER.seasonConfidenceK`). Se ve en Club y como pantalla de la Sem 1 en la secuencia.
+   - **Primeras veces:** la primera vez de cada sistema en la carrera (precios y abonos, sponsor, presupuesto de ventana, pedido del DT, oferta por un jugador, dilema, riesgo de quiebra, cierre), una pantalla corta "Cómo funciona" en la secuencia, con lo que más pesa. Una sola vez por carrera; se apaga o se repone en Ajustes.
+3. **Tests más rápidos** sin perder cobertura (partir los archivos de simulación más lentos para que corran en paralelo).
+4. **Ramas viejas:** las locales ya unidas se borraron. Borrar las remotas desde acá da 403 (política del proxy); el usuario puede borrarlas en GitHub → Branches. Unidas en `main`: 22; unidas en `claude/bloque5`: `asistencia-y-furor`, `b4-ui`, `b5-f1-motor`, `b5-f1-ui`. No borrar: `main`, `claude/bloque5`, auditoría (`auditoria-*`, `am-*`) y `b3-motor`, `b3-ui`, `dilemas-contextuales` (tienen commits fuera de `main`).
+5. Después: Fase 2 (estadio lleno), si el usuario la aprueba.
 
 ## Datos útiles
 

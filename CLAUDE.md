@@ -11,6 +11,8 @@ Simulador móvil de presidencia de un club en el fútbol inglés. Moneda en libr
 - **Participar en las decisiones:** en cada pedido, antes de ejecutar, señalar en pocas líneas y con una recomendación concreta: una decisión mejor si la hay, fallos lógicos o matemáticos, exploits claros y problemas no previstos. El usuario decide.
 - Cambios grandes: diseñar antes de tocar código (plan corto, aprobación del usuario y recién ahí agentes).
 - Agentes rápidos y económicos: leer solo lo necesario, plazos cortos y simulaciones chicas; la calidad se controla en la revisión final.
+- **Nada queda solo en el chat:** cada acuerdo, decisión o forma de trabajar que se hable se anota en el momento donde corresponde (regla general → este archivo; regla de un tema → su skill; estado y pendientes → `RETOMAR.md`) y se sube a la rama. Al compactar la conversación se pierde lo que no esté escrito.
+- **Pregunta ≠ pedido:** si el usuario pregunta (p. ej. "¿qué cambiarías?"), solo se responde; se aplica únicamente lo que pide aplicar.
 - **Criterio de costo (del usuario):** la misma calidad, al menor costo de tokens y lo más rápido posible. Claude decide cómo lograrlo. Sin herramientas extra que haya que instalar en cada sesión (p. ej. Serena): el repo es chico y alcanza con `mapa-del-codigo` y búsqueda.
 - **Candado:** nunca merge ni push a `main` (publica en GitHub Pages) sin el OK explícito del usuario. Se trabaja en ramas `claude/<tema>`.
 - Gemini es una de las fuentes de diseño: si el usuario pasa sus prompts, seguirlos; un "resumen para Gemini" lleva tests, pantallas, verificación a 360 px y decisiones de diseño.
