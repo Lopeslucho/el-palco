@@ -22,16 +22,16 @@ Rama de trabajo: `claude/auditoria-motor` (sale de `main` 91f2a90). Origen: audi
 - [ ] Fase 5 — Bajos y deuda técnica
 
 Registro de verificación por fase:
-- (vacío)
+- Fase 1 (código listo, sin cerrar): tsc OK · build OK · vitest 198/199 — falla solo Inv6 (ascensos 8 vs 8 con 2 semillas) por ruido de trayectoria del fix 1.2; con 4 semillas 21 vs 17 y con 8 semillas 43 vs 32 (antes 41 vs 33). Pendiente de decisión del usuario: ampliar la muestra de Inv6.
 
 ---
 
 ## FASE 1 — Críticos: contabilidad/FFP de préstamos y Copa Continental
-- [ ] **1.1 Préstamos bancarios y FFP** (`season.ts`, `economy.ts`, `ffp.ts`, `types.ts`)
+- [x] **1.1 Préstamos bancarios y FFP** (`season.ts`, `economy.ts`, `ffp.ts`, `types.ts`)
   - Bug: `takeLoan` (`season.ts:1452-1462`) suma `principal` a `u.balance` fuera del `ledger`, pero `weeklyRecurring` (`economy.ts:480`) debita la cuota completa (capital + interés) en `ledger.loans`, que entra en `EXPENSE_KEYS` y en `ffpSeasonNet` (`ffp.ts:13`). En N1 un préstamo de £30M genera ~£15M/año de pérdida fantasma en FFP y puede disparar una sanción grave sin gastar una libra.
   - Fix: separar en la cuota el **interés** (cuenta en FFP y en el resultado operativo) de la **amortización de capital** (flujo de caja que baja `balance` sin inflar el déficit FFP ni el resultado). La proyección financiera y `getFfpStatus` reflejan solo el interés como costo FFP.
   - Aceptación: tomar el préstamo máximo en N1/N2 y simular 1 temporada sin otros gastos no genera déficit FFP por el capital devuelto; solo el interés real computa en `ffpSeasonNet`.
-- [ ] **1.2 Copa Continental: un solo campeón** (`continental.ts`, `achievements.ts`)
+- [x] **1.2 Copa Continental: un solo campeón** (`continental.ts`, `achievements.ts`)
   - Bug: en la Final (`continental.ts:67-128`) cada club inglés vivo juega su propia final contra un rival generado y cada uno sobreescribe `cup.winner`. Si el usuario gana primero y un club IA después, el usuario pierde el trofeo y el logro "Rey del continente".
   - Fix: un único campeón por edición. Si 2+ clubes ingleses llegan a instancias decisivas, se cruzan entre sí con un cuadro coherente; `cup.winner` nunca se sobreescribe.
   - Aceptación: escenarios con 2+ ingleses en semis/final (incluido el usuario) dan siempre exactamente 1 `cup.winner`; si el usuario gana la final conserva trofeo y logro; nunca hay 2 campeones el mismo año.

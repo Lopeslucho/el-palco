@@ -50,8 +50,10 @@ import {
   clubDebtCap,
   fanCeiling,
   leagueAttendance,
+  ledgerCash,
   ledgerExpense,
   ledgerIncome,
+  loanWeeklyPayment,
   matchIncome,
   namingOffer,
   severanceCost,
@@ -763,7 +765,7 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
   const report: WeekReport = { season: g.season, week: g.week, matches: [], news: [], income: 0, expense: 0 };
   if (g.gameOver) return report;
   const u = userClub(g);
-  const before = { inc: ledgerIncome(u.ledger), exp: ledgerExpense(u.ledger) };
+  const before = { inc: ledgerIncome(u.ledger), exp: ledgerExpense(u.ledger), capital: u.ledger.loanCapital ?? 0 };
   const lastNews = g.news[g.news.length - 1];
   if (g.closing) {
     if (!opts.auto) return report;
@@ -815,6 +817,9 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
 
   report.income = ledgerIncome(u.ledger) - before.inc;
   report.expense = ledgerExpense(u.ledger) - before.exp;
+  // Capital de préstamos devuelto: sale de la caja pero no es egreso (si el libro se reinició, no se informa).
+  const capital = (u.ledger.loanCapital ?? 0) - before.capital;
+  if (capital > 0) report.loanCapital = capital;
   if (w >= CALENDAR.playoffFinal) {
     beginClosing(g, opts.auto === true);
     if (opts.auto) runClosingAuto(g);
@@ -944,14 +949,15 @@ function beginClosing(g: Game, auto: boolean): void {
     const merit = tvMerit(c.tier, m.position);
     credit(c, 'tvMerit', merit);
     if (c.sponsor?.kind === 'objective' && c.sponsor.target !== null && m.position <= c.sponsor.target) credit(c, 'sponsor', c.sponsor.bonus);
-    const netBefore = ledgerIncome(c.ledger) - ledgerExpense(c.ledger);
+    const cashBefore = ledgerCash(c.ledger);
     weeklyRecurring(c, CALENDAR.playoffFinal + 1, CALENDAR.recessWeeks);
     // Receso: el césped se recupera y los lesionados siguen curándose esas 8 semanas.
     pitchRecover(c, CALENDAR.recessWeeks);
     for (const p of c.squad) p.injury = Math.max(0, p.injury - CALENDAR.recessWeeks);
     if (c.isUser) {
       tvMeritUser = merit;
-      recessUser = ledgerIncome(c.ledger) - ledgerExpense(c.ledger) - netBefore;
+      // Movimiento de caja del receso: cuotas completas de los préstamos incluidas (capital e intereses).
+      recessUser = ledgerCash(c.ledger) - cashBefore;
     }
     let a = c.approval + APPROVAL.positionK * (c.expectedRank - m.position);
     if (m.promoted) a += APPROVAL.promotion;
@@ -979,6 +985,7 @@ function beginClosing(g: Game, auto: boolean): void {
     if (m.promoted) c.stats.promotions++;
     if (m.relegated) c.stats.relegations++;
     if (m.position === 1) c.stats.titles++;
+    // Resultado de la temporada: sin el capital de préstamos (recibido o devuelto), que es financiación.
     const net = ledgerIncome(c.ledger) - ledgerExpense(c.ledger);
     c.seasonNet.push(net);
     if (c.seasonNet.length > FFP.window) c.seasonNet.shift();
@@ -1455,9 +1462,10 @@ export function takeLoan(g: Game, amount: number): ActionResult {
   const max = TIERS[u.tier].annualRevenue * ECONOMY.loanMaxRatio - u.loans.reduce((s, l) => s + l.weekly * l.weeksLeft, 0);
   const principal = Math.min(amount, max);
   if (principal <= 0) return { ok: false, message: 'El banco no presta más.' };
-  const weekly = (principal * (1 + ECONOMY.loanAnnualRate * (ECONOMY.loanWeeks / CALENDAR.weeks))) / ECONOMY.loanWeeks;
+  const weekly = loanWeeklyPayment(principal);
   u.loans.push({ principal, weekly, weeksLeft: ECONOMY.loanWeeks });
-  u.balance += principal;
+  // El capital recibido es financiación: entra en la caja, no en los ingresos ni en el FFP.
+  credit(u, 'loanIn', principal);
   return { ok: true, message: `Préstamo de ${fmtMoney(principal)}: ${fmtMoney(weekly)} por semana durante 2 años.` };
 }
 

@@ -246,14 +246,14 @@ function RivalCard({ lg }: { lg: LiveGame }) {
           <Crest crest={rival.crest} size={52} />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="label truncate">Rival generado</div>
+          <div className="label truncate">{lg.derby ? 'Derbi inglés' : 'Rival generado'}</div>
           <div className="truncate font-display text-lg font-bold uppercase leading-tight">{rival.name}</div>
           <div className="flex min-w-0 items-baseline gap-1.5">
             <span className="font-display text-[34px] font-bold leading-none tabular-nums text-ink">{fmtOvr(lg.rivalOvr ?? 0)}</span>
             <span className="label">OVR</span>
           </div>
         </div>
-        {range && (
+        {range && !lg.derby && (
           <div className="shrink-0 rounded-xl bg-bg/60 px-2.5 py-1.5 text-center ring-1 ring-inset ring-line">
             <div className="label">Ronda</div>
             <div className="font-display text-base font-bold leading-tight tabular-nums">
@@ -263,7 +263,9 @@ function RivalCard({ lg }: { lg: LiveGame }) {
         )}
       </div>
       <p className="mt-3 text-[11px] leading-snug text-mute">
-        Los rivales de la Copa Continental se generan con un OVR del rango de cada ronda: estos partidos no traen el desglose de 3 barras.
+        {lg.derby
+          ? 'Dos clubes de la liga inglesa se cruzan: es un partido entre equipos reales, con su OVR actual.'
+          : 'Los rivales de la Copa Continental se generan con un OVR del rango de cada ronda: estos partidos no traen el desglose de 3 barras.'}
       </p>
     </div>
   );
@@ -271,7 +273,9 @@ function RivalCard({ lg }: { lg: LiveGame }) {
 
 /** Movimiento de caja del club en la semana (todo el club, no solo la taquilla). */
 function WeekCash({ report, games }: { report: WeekReport; games: LiveGame[] }) {
-  const net = report.income - report.expense;
+  // La devolución de capital de un préstamo sale de la caja, pero no es gasto: va en su propio renglón.
+  const capital = report.loanCapital ?? 0;
+  const net = report.income - report.expense - capital;
   const att = games.find((g) => g.attendance !== null);
   return (
     <section className="surface max-h-full min-w-0 overflow-hidden rounded-2xl p-3" aria-label="Caja de la semana">
@@ -286,6 +290,12 @@ function WeekCash({ report, games }: { report: WeekReport; games: LiveGame[] }) 
           <dt className="min-w-0 text-mute">Gastos</dt>
           <dd className="shrink-0 font-display text-lg font-bold">{fmtExact(-report.expense)}</dd>
         </div>
+        {capital >= 0.5 && (
+          <div className="flex min-h-[36px] items-center justify-between gap-2 rounded-xl bg-bg/50 px-3">
+            <dt className="min-w-0 truncate text-mute">Devolución de capital</dt>
+            <dd className="shrink-0 font-display text-lg font-bold">{fmtExact(-capital)}</dd>
+          </div>
+        )}
       </dl>
       {att && att.attendance !== null && (
         <p className="mt-3 text-xs tabular-nums text-mute">

@@ -1,8 +1,9 @@
 /**
  * Ingresos vs. Egresos de la temporada: resultado como cifra protagonista, barra partida ingresos/egresos y dos
  * columnas de barras horizontales con la misma escala (crecen al entrar), más una vista de tabla accesible.
+ * El capital de un préstamo (recibido y devuelto) es financiación: se muestra aparte, fuera del resultado.
  */
-import { EXPENSE_KEYS, INCOME_KEYS, fmtMoney, ledgerExpense, ledgerIncome, type Ledger, type LedgerKey } from '../../engine';
+import { EXPENSE_KEYS, FINANCING_KEYS, INCOME_KEYS, fmtMoney, ledgerExpense, ledgerIncome, type Ledger, type LedgerKey } from '../../engine';
 import { Empty } from '../kit';
 import { HeroFigure, SplitMeter, TONE_BG, useEntered } from './Bars';
 import { LEDGER_LABELS, fmtExact, pct, signedExact } from './format';
@@ -57,6 +58,37 @@ function BarColumn({ title, rows, total, max, tone }: { title: string; rows: Row
   );
 }
 
+/**
+ * Capital del préstamo de la temporada (recibido y devuelto): mueve la caja pero queda fuera del resultado. Un solo
+ * renglón, y solo si hubo movimiento (el detalle va en la tabla, en «Fuera del resultado»).
+ */
+function LoanCapitalStrip({ ledger }: { ledger: Ledger }) {
+  const received = ledger.loanIn ?? 0;
+  const repaid = ledger.loanCapital ?? 0;
+  if (received < 0.5 && repaid < 0.5) return null;
+  return (
+    <div
+      className="mt-1 flex items-baseline justify-between gap-2 text-[11px] tabular-nums"
+      aria-label={`Capital del préstamo, fuera del resultado: recibido ${fmtExact(received)}, devuelto ${fmtExact(repaid)}.`}
+    >
+      <span className="min-w-0 truncate text-mute">
+        {received >= 0.5 ? (
+          <>
+            Préstamo <span className="font-semibold text-ink">{signedExact(received)}</span>
+          </>
+        ) : (
+          'Fuera del resultado'
+        )}
+      </span>
+      {repaid >= 0.5 && (
+        <span className="shrink-0 text-mute">
+          Capital devuelto <span className="font-semibold text-ink">{signedExact(-repaid)}</span>
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function LedgerChart({ ledger, season, onTable }: { ledger: Ledger; season: number; onTable: () => void }) {
   const income = rowsOf(ledger, INCOME_KEYS);
   const expense = rowsOf(ledger, EXPENSE_KEYS);
@@ -78,6 +110,7 @@ export function LedgerChart({ ledger, season, onTable }: { ledger: Ledger; seaso
             Egresos <span className="font-semibold text-ink">{fmtExact(totalOut)}</span>
           </span>
         </div>
+        <LoanCapitalStrip ledger={ledger} />
       </div>
       {empty ? (
         <Empty>Todavía no hay movimientos en esta temporada.</Empty>
@@ -129,8 +162,33 @@ export function LedgerTable({ ledger, season }: { ledger: Ledger; season: number
           <td className={`py-1.5 text-right ${net >= 0 ? 'text-ok' : 'text-bad'}`}>{signedExact(net)}</td>
           <td />
         </tr>
+        <FinancingRows ledger={ledger} />
       </tbody>
     </table>
+  );
+}
+
+/** Financiación (capital del préstamo recibido y devuelto): mueve la caja, pero no entra en el resultado ni en el FFP. */
+function FinancingRows({ ledger }: { ledger: Ledger }) {
+  const rows = FINANCING_KEYS.map((k) => ({ key: k, label: LEDGER_LABELS[k], value: (k === 'loanCapital' ? -1 : 1) * (ledger[k] ?? 0) })).filter((r) => Math.abs(r.value) >= 0.5);
+  if (rows.length === 0) return null;
+  return (
+    <>
+      <tr className="border-t border-line">
+        <th scope="rowgroup" colSpan={3} className="label pt-2 text-left">
+          Fuera del resultado
+        </th>
+      </tr>
+      {rows.map((r) => (
+        <tr key={r.key}>
+          <th scope="row" className="truncate py-0.5 text-left font-normal text-mute">
+            {r.label}
+          </th>
+          <td className="py-0.5 text-right">{signedExact(r.value)}</td>
+          <td />
+        </tr>
+      ))}
+    </>
   );
 }
 

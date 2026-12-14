@@ -211,6 +211,8 @@ export const CONTINENTAL = {
   /** Semanas fijas: octavos, cuartos, semifinal y final (sin choque con la Copa Nacional). */
   weeks: [13, 19, 25, 37] as const,
   rounds: ['Octavos de final', 'Cuartos de final', 'Semifinal', 'Final'] as const,
+  /** Cruces del cuadro de 16 por ronda: si hay más ingleses vivos que cruces, se enfrentan entre sí (derbis). */
+  bracketTies: [8, 4, 2, 1] as const,
   /** OVR de los rivales continentales generados por ronda. */
   rivalOvr: [[87, 90], [90, 93], [92, 95], [94, 96]] as const,
   /** Premios: clasificación (semana 1) y un escalón por cada ronda ganada (octavos, cuartos, semis, final). Campeón: £26,5M. */
