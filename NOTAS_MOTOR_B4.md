@@ -38,5 +38,5 @@
 - Tests: asistenciaFuror.test.ts 20/20; suite completa antes de los tests nuevos 185/185.
 
 ## Próximo paso
-1. Docs CLAUDE.md (sección Bloque 4, bandas de aprobación, escenarios, tienda, 50 plantillas) y RESUMEN.md (sección 18 Bloque 4 + próximos pasos).
-2. npx tsc --noEmit, npm test (totales), npm run build; commit final con el mensaje pedido; SubagentHandback.
+1. HECHO: CLAUDE.md (sección Bloque 4 + líneas viejas ajustadas) y RESUMEN.md (sección 18 Bloque 4, 19 próximos pasos).
+2. EN CURSO: npx tsc --noEmit, npm test (esperado 205 tests, 19 archivos), npm run build; commit final con el mensaje pedido; SubagentHandback.
