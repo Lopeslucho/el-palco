@@ -22,7 +22,7 @@ import {
   type RescueOption,
   type Tier,
 } from '../engine';
-import { forceLevel, rescueGame, setMood, type Mood } from './rescueHelpers';
+import { forceLevel, rescueGame, type Mood } from './rescueHelpers';
 
 const opt = (g: Game, kind: RescueKind): RescueOption => getRescueOptions(g).options.find((o) => o.kind === kind) as RescueOption;
 const clone = (g: Game): Game => JSON.parse(JSON.stringify(g)) as Game;
