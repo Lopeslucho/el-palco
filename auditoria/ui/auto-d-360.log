@@ -458,3 +458,104 @@ step124 S2 w16 tier4 bal=633631 hdr="NR N4 · 7° SEM 16/52 £634 mil CAJA 48% E
 step125 S2 w16 tier4 bal=633631 hdr="NR N4 · 7° SEM 16/52 £634 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1388
   primary: "Jugar Fecha 12 vs. Chesterfield De visitante"
 step126 S2 w17 tier4 bal=594179 hdr="NR N4 · 6° SEM 17/52 £594 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1389
+step127 S2 w17 tier4 bal=594179 hdr="NR N4 · 6° SEM 17/52 £594 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1389
+  primary: "Jugar Fecha 13 vs. Barnsley De local"
+step128 S2 w18 tier4 bal=611821 hdr="NR N4 · 6° SEM 18/52 £612 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1389
+step129 S2 w18 tier4 bal=611821 hdr="NR N4 · 6° SEM 18/52 £612 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1389
+  primary: "Jugar Fecha 14 vs. Rochdale De visitante"
+step130 S2 w19 tier4 bal=576570 hdr="NR N4 · 7° SEM 19/52 £577 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1389
+step131 S2 w19 tier4 bal=576570 hdr="NR N4 · 7° SEM 19/52 £577 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1389
+  primary: "Jugar Fecha 15 vs. Oldham Athletic De local"
+step132 S2 w20 tier4 bal=590011 hdr="NR N4 · 6° SEM 20/52 £590 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1390
+step133 S2 w20 tier4 bal=590011 hdr="NR N4 · 6° SEM 20/52 £590 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1390
+  primary: "Jugar Fecha 16 vs. Harrogate Town De visitante"
+step134 S2 w21 tier4 bal=554760 hdr="NR N4 · 8° SEM 21/52 £555 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1390
+step135 S2 w21 tier4 bal=554760 hdr="NR N4 · 8° SEM 21/52 £555 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1390
+  primary: "Jugar Fecha 17 vs. Swindon Town De local"
+step136 S2 w22 tier4 bal=568202 hdr="NR N4 · 7° SEM 22/52 £568 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1390
+step137 S2 w22 tier4 bal=568202 hdr="NR N4 · 7° SEM 22/52 £568 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1390
+  primary: "Jugar Fecha 18 vs. Port Vale De visitante"
+step138 S2 w23 tier4 bal=532951 hdr="NR N4 · 7° SEM 23/52 £533 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1390
+step139 S2 w23 tier4 bal=532951 hdr="NR N4 · 7° SEM 23/52 £533 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1390
+  primary: "Jugar Fecha 19 vs. Salford City De local"
+step140 S2 w24 tier4 bal=550592 hdr="NR N4 · 8° SEM 24/52 £551 mil CAJA 45% ESTABLE" closing=false over=false saveKB=1390
+step141 S2 w24 tier4 bal=550592 hdr="NR N4 · 8° SEM 24/52 £551 mil CAJA 45% ESTABLE" closing=false over=false saveKB=1390
+
+#0 Pendiente 1/2 :: VENTANA DE INVIERNO / vence esta semana / Presupuesto de la ventana / Sem 24–27. Con este techo el DT arma sus pedidos ahora. / AUSTERIDAD / 0–1 pedidos · masa hasta £35.265/sem / £0 / BAJO / 1–2 pedidos · misma masa / £125.000 / MEDIO / Estándar / 2–3 pedidos · masa hasta £40.300/sem / £300.000 / ALTO / 3–4 pedidos · masa hasta £44.950/sem / £550.000
+   BUTTONS: ["AUSTERIDAD 0–1 pedidos · masa hasta £35.265/sem £0","BAJO 1–2 pedidos · misma masa £125.000","MEDIO Estándar 2–3 pedidos · masa hasta £40.300/sem £300.000","ALTO 3–4 pedidos · masa hasta £44.950/sem £550.000"]
+  [360] S2w24 Pendiente 1/2 w24: ok
+   CLICK "AUSTERIDAD 0–1 pedidos · masa hasta £35.265/sem £0" -> balance 550592.3333982828 -> 550592.3333982828 (diff 0)
+   TOAST: Presupuesto Austeridad con £0 de techo: el DT no pide refuerzos esta ventana.
+
+#1 Pendiente 2/2 :: VESTUARIO / vence en 2 semanas / Positivo por un medicamento recetado / El control antidopaje dio positivo para Charlie Mercer por un medicamento que le habían recetado. / Defenderlo con abogados / −£15.000 / Costos legales · Puede zafar / Aceptar la suspensión / £0 / Cuatro semanas sin él · Tema cerrado
+   BUTTONS: ["Defenderlo con abogados −£15.000 Costos legales · Puede zafar","Aceptar la suspensión £0 Cuatro semanas sin él · Tema cerrado"]
+  [360] S2w24 Pendiente 2/2 w24: ok
+   CLICK "Aceptar la suspensión £0 Cuatro semanas sin él · Tema cerrado" -> balance 550592.3333982828 -> 550592.3333982828 (diff 0)
+   TOAST: Positivo por un medicamento recetado: Aceptar la suspensión.
+  flow result done 2
+step142 S2 w24 tier4 bal=550592 hdr="NR N4 · 8° SEM 24/52 £551 mil CAJA 45% ESTABLE" closing=false over=false saveKB=1390
+  primary: "Jugar Fecha 20 vs. Southend United De local"
+step143 S2 w25 tier4 bal=568234 hdr="NR N4 · 9° SEM 25/52 £568 mil CAJA 43% ESTABLE" closing=false over=false saveKB=1391
+step144 S2 w25 tier4 bal=568234 hdr="NR N4 · 9° SEM 25/52 £568 mil CAJA 43% ESTABLE" closing=false over=false saveKB=1391
+
+#0 Pendiente 1/1 :: El DT sugiere una salida / vence en 2 semanas / 48 / POT 63 / JAMIE HOLLIS / DEF / 18 años · Leal / Juvenil sin minutos / Plantel 22/25 / SUELDO / £189/sem / VALOR / £114 mil / PLAZO / 3 años / Ollie Mercer quiere que Jamie Hollis sume minutos: tiene potencial y no entra en el XI. Sugiere buscarle una cesión. / Buscar cesión / Queda disponible para cesión: la confirmás desde su ficha, con destino y sueldo a la vista.
+   BUTTONS: ["Buscar cesión Queda disponible para cesión: la confirmás desde su ficha, con destino y sueldo a la vista. Interesado esta ventana: Morecambe (cubre el 40 % del sueldo).","Mantener en el plantel Sigue en el plantel. El DT lo acepta."]
+  [360] S2w25 Pendiente 1/1 w25: ok
+   CLICK "Mantener en el plantel Sigue en el plantel. El DT lo acepta." -> balance 568233.8708513823 -> 568233.8708513823 (diff 0)
+   TOAST: Jamie Hollis sigue en el plantel.
+  flow result done 1
+step145 S2 w25 tier4 bal=568234 hdr="NR N4 · 9° SEM 25/52 £568 mil CAJA 43% ESTABLE" closing=false over=false saveKB=1391
+  primary: "Jugar Fecha 21 vs. Mansfield Town De visitante"
+step146 S2 w26 tier4 bal=532983 hdr="NR N4 · 11° SEM 26/52 £533 mil CAJA 42% ESTABLE" closing=false over=false saveKB=1391
+step147 S2 w26 tier4 bal=532983 hdr="NR N4 · 11° SEM 26/52 £533 mil CAJA 42% ESTABLE" closing=false over=false saveKB=1391
+  primary: "Jugar Fecha 22 vs. Bristol Rovers De local"
+step148 S2 w27 tier4 bal=550624 hdr="NR N4 · 13° SEM 27/52 £551 mil CAJA 41% ESTABLE" closing=false over=false saveKB=1391
+step149 S2 w27 tier4 bal=550624 hdr="NR N4 · 13° SEM 27/52 £551 mil CAJA 41% ESTABLE" closing=false over=false saveKB=1391
+  primary: "Jugar Fecha 23 vs. Grimsby Town De visitante"
+step150 S2 w28 tier4 bal=515374 hdr="NR N4 · 13° SEM 28/52 £515 mil CAJA 41% ESTABLE" closing=false over=false saveKB=1392
+step151 S2 w28 tier4 bal=515374 hdr="NR N4 · 13° SEM 28/52 £515 mil CAJA 41% ESTABLE" closing=false over=false saveKB=1392
+
+#0 Pendiente 1/1 :: DIRECCIÓN TÉCNICA / vence en 2 semanas / Ultimátum en conferencia / Tras 5 partidos sin ganar, la prensa pregunta si Ollie Mercer sigue en el cargo. / Respaldar al DT / £0 / Confianza del DT en alza · Compromiso público · Hinchada escéptica / Todos bajo evaluación / £0 / Plantel con urgencia · Confianza del DT en picada / Plazo de tres fechas, sin respaldo total / £0 / DT en la cuerda floja · Plantel atento
+   BUTTONS: ["Respaldar al DT £0 Confianza del DT en alza · Compromiso público · Hinchada escéptica","Todos bajo evaluación £0 Plantel con urgencia · Confianza del DT en picada","Plazo de tres fechas, sin respaldo total £0 DT en la cuerda floja · Plantel atento"]
+  [360] S2w28 Pendiente 1/1 w28: ok
+   CLICK "Respaldar al DT £0 Confianza del DT en alza · Compromiso público · Hinchada escéptica" -> balance 515373.5558257068 -> 515373.5558257068 (diff 0)
+   TOAST: Ultimátum en conferencia: Respaldar al DT.
+  flow result done 1
+step152 S2 w28 tier4 bal=515374 hdr="NR N4 · 13° SEM 28/52 £515 mil CAJA 38% CRISIS" closing=false over=false saveKB=1391
+  primary: "Jugar Fecha 24 vs. Shrewsbury Town De local"
+step153 S2 w29 tier4 bal=513771 hdr="NR N4 · 10° SEM 29/52 £514 mil CAJA 39% CRISIS" closing=false over=false saveKB=1391
+step154 S2 w29 tier4 bal=513771 hdr="NR N4 · 10° SEM 29/52 £514 mil CAJA 39% CRISIS" closing=false over=false saveKB=1391
+  primary: "Jugar Fecha 25 vs. Cambridge United De visitante"
+step155 S2 w30 tier4 bal=478245 hdr="NR N4 · 13° SEM 30/52 £478 mil CAJA 38% CRISIS" closing=false over=false saveKB=1391
+step156 S2 w30 tier4 bal=478245 hdr="NR N4 · 13° SEM 30/52 £478 mil CAJA 38% CRISIS" closing=false over=false saveKB=1391
+  primary: "Jugar Fecha 26 vs. York City De local"
+step157 S2 w31 tier4 bal=476643 hdr="NR N4 · 12° SEM 31/52 £477 mil CAJA 39% CRISIS" closing=false over=false saveKB=1395
+step158 S2 w31 tier4 bal=476643 hdr="NR N4 · 12° SEM 31/52 £477 mil CAJA 39% CRISIS" closing=false over=false saveKB=1395
+
+#0 Pendiente 1/4 :: TERMINA CONTRATO / vence en 13 semanas / 60 / POT 63 / ARCHIE YATES / MED / 25 años · Leal / Cobra hoy £2.094/sem · margen £263/sem / Pide una suba · titular · 2–4 años · cláusula £567.000 / «Lo duda» depende del azar. Los años se definen al firmar. / Renovar / Acepta / Contento / → £2.387/sem · +£293 · margen −£30 / Renovar sin bonos / Acepta / Contento / → £2.590/sem · +£496 · margen −£233 / Con rebaja por descenso
+   BUTTONS: ["Renovar Acepta Contento → £2.387/sem · +£293 · margen −£30","Renovar sin bonos Acepta Contento → £2.590/sem · +£496 · margen −£233","Con rebaja por descenso Acepta Contento → £2.459/sem · +£365 · margen −£102 Si descendemos: £1.967/sem (−20 %)","Ofrecer 65 % Rechaza Dolido → £1.361/sem · −£733 · margen £996","Dejar ir libera su sueldo Se va libre al final de la temporada."]
+  [360] S2w31 Pendiente 1/4 w31: ok
+   CLICK "Renovar sin bonos Acepta Contento → £2.590/sem · +£496 · margen −£233" -> balance 476642.73183034104 -> 476642.73183034104 (diff 0)
+   TOAST: Archie Yates renovó por 2 años a £2.590/sem.
+
+#1 Pendiente 2/4 :: TERMINA CONTRATO / vence en 13 semanas / 60 / POT 60 / ARCHIE AINSLEY / MED / 27 años · Ambicioso / Cobra hoy £1.802/sem · margen −£233/sem / Pide una suba · titular · 2–4 años · cláusula £506.500 / «Lo duda» depende del azar. Los años se definen al firmar. / Renovar / Acepta / Contento / → £2.764/sem · +£962 · margen −£1.195 / Renovar sin bonos / Acepta / Contento / → £2.999/sem · +£1.197 · margen −£1.430 / Con reba
+   BUTTONS: ["Renovar Acepta Contento → £2.764/sem · +£962 · margen −£1.195","Renovar sin bonos Acepta Contento → £2.999/sem · +£1.197 · margen −£1.430","Con rebaja por descenso Acepta Contento → £2.847/sem · +£1.045 · margen −£1.278 Si descendemos: £2.278/sem (−20 %)","Ofrecer 65 % Rechaza Dolido → £1.361/sem · −£441 · margen £208","Dejar ir libera su sueldo Se va libre al final de la temporada."]
+  [360] S2w31 Pendiente 2/4 w31: ok
+   CLICK "Renovar Acepta Contento → £2.764/sem · +£962 · margen −£1.195" -> balance 476642.73183034104 -> 476642.73183034104 (diff 0)
+   TOAST: Archie Ainsley renovó por 4 años a £2.764/sem.
+
+#2 Pendiente 3/4 :: TERMINA CONTRATO / vence en 13 semanas / 56 / POT 60 / JAMIE FLETCHER / DEL / 28 años · Profesional / Cobra hoy £1.306/sem · margen −£1.195/sem / Pide una suba · 2–4 años · cláusula £345.500 / «Lo duda» depende del azar. Los años se definen al firmar. / Renovar / Acepta / Contento / → £1.334/sem · +£28 · margen −£1.223 / Renovar sin bonos / Acepta / Contento / → £1.448/sem · +£142 · margen −£1.337 / Con rebaja por de
+   BUTTONS: ["Renovar Acepta Contento → £1.334/sem · +£28 · margen −£1.223","Renovar sin bonos Acepta Contento → £1.448/sem · +£142 · margen −£1.337","Con rebaja por descenso Acepta Contento → £1.374/sem · +£68 · margen −£1.263 Si descendemos: £1.099/sem (−20 %)","Ofrecer 65 % Rechaza Conforme → £723/sem · −£583 · margen −£612","Dejar ir libera su sueldo Se va libre al final de la temporada."]
+  [360] S2w31 Pendiente 3/4 w31: ok
+   CLICK "Con rebaja por descenso Acepta Contento → £1.374/sem · +£68 · margen −£1.263 Si descendemos: £1.099/sem (−20 %)" -> balance 476642.73183034104 -> 476642.73183034104 (diff 0)
+   TOAST: Jamie Fletcher renovó por 3 años a £1.374/sem.
+
+#3 Pendiente 4/4 :: TERMINA CONTRATO / vence en 13 semanas / 61 / POT 61 / HARRY EVERITT / DEF / 30 años · Profesional / Cobra hoy £2.868/sem · margen −£1.263/sem / Pide una suba · titular · 2–4 años · cláusula £462.500 / «Lo duda» depende del azar. Los años se definen al firmar. / Renovar / Acepta / Contento / → £2.889/sem · +£21 · margen −£1.284 / Renovar sin bonos / Acepta / Contento / → £3.134/sem · +£266 · margen −£1.529 / Con reba
+   BUTTONS: ["Renovar Acepta Contento → £2.889/sem · +£21 · margen −£1.284","Renovar sin bonos Acepta Contento → £3.134/sem · +£266 · margen −£1.529","Con rebaja por descenso Acepta Contento → £2.975/sem · +£107 · margen −£1.370 Si descendemos: £2.380/sem (−20 %)","Ofrecer 65 % Rechaza Dolido → £1.565/sem · −£1.303 · margen £40","Dejar ir libera su sueldo Se va libre al final de la temporada."]
+  [360] S2w31 Pendiente 4/4 w31: ok
+   CLICK "Renovar sin bonos Acepta Contento → £3.134/sem · +£266 · margen −£1.529" -> balance 476642.73183034104 -> 476642.73183034104 (diff 0)
+   TOAST: Harry Everitt renovó por 2 años a £3.134/sem.
+  flow result done 4
+step159 S2 w31 tier4 bal=476643 hdr="NR N4 · 12° SEM 31/52 £477 mil CAJA 39% CRISIS" closing=false over=false saveKB=1392
+  primary: "Jugar Fecha 27 vs. Tranmere Rovers De visitante"
+step160 S2 w32 tier4 bal=439325 hdr="NR N4 · 11° SEM 32/52 £439 mil CAJA 39% CRISIS" closing=false over=false saveKB=1392
