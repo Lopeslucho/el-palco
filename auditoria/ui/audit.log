@@ -873,3 +873,13 @@
 [360] n1:TABLA > N3 (inline): ok
 [360] n1:TABLA > N4 (inline): ok
 [360] n1 Pendiente 1/1 w15: ok
+[360] ffp landing: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] ffp finanzas: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] fin FFP: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] fin Sponsors: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
+[360] fin Préstamos: HSCROLL: span"Jugar Fecha 2 vs. West Bromwich Albion" sw=274 cw=272
+    TRUNC: span"Jugar Fecha 2 vs. West Bromwich Albion" => "Jugar Fecha 2 vs. West Bromwich Albion"
