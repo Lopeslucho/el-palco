@@ -791,3 +791,13 @@ step230 S3 w24 tier4 bal=-358542 hdr="NR N4 · 6° SEM 24/52 −£359 mil CAJA 3
   !! HEADER CASH MISMATCH hv=359000 bal=-358541.5924040355
 step231 S3 w24 tier4 bal=-358542 hdr="NR N4 · 6° SEM 24/52 −£359 mil CAJA 35% CRISIS" closing=false over=false saveKB=1404
   !! HEADER CASH MISMATCH hv=359000 bal=-358541.5924040355
+
+#0 Pendiente 1/1 :: VENTANA DE INVIERNO / vence esta semana / Presupuesto de la ventana / Sem 24–27. Con este techo el DT arma sus pedidos ahora. / AUSTERIDAD / Estándar / 0–1 pedidos · masa hasta £38.205/sem / £0 / BAJO / No alcanza la caja / £125.000 / MEDIO / No alcanza la caja / £300.000 / ALTO / No alcanza la caja / £550.000
+   BUTTONS: ["AUSTERIDAD Estándar 0–1 pedidos · masa hasta £38.205/sem £0","BAJO No alcanza la caja £125.000","MEDIO No alcanza la caja £300.000","ALTO No alcanza la caja £550.000"]
+  [360] S3w24 Pendiente 1/1 w24: ok
+FATAL locator.click: Timeout 4000ms exceeded.
+Call log:
+[2m  - waiting for locator('[role=dialog]').last().locator('[data-flow-block] button').nth(1)[22m
+[2m    - locator resolved to <button disabled role="radio" type="button" aria-checked="false" class="surface flex min-h-[56px] w-full min-w-0 items-center gap-3 rounded-xl px-3 py-2 text-left active:border-accent/50 active:bg-raised disabled:opacity-55 ">…</button>[22m
+[2m  - attempting click action[22m
+[2m    2 × waiting for element to be vis

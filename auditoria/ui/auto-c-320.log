@@ -1110,3 +1110,33 @@ step311 S4 w21 tier6 bal=80168 hdr="ASD N6 · 3° SEM 21/52 £80 mil CAJA 45% ES
 #0 Pendiente 1/1 :: PRENSA / vence en 2 semanas / Rumores: un grande quiere al DT / Con el club 3.º, la prensa vincula a Scott Oakes con un equipo más grande. Él no desmiente nada. / Blindarlo con un aumento / −£960 / DT leal · Costo de staff / Dejar pasar el rumor / £0 / Caja intacta · DT con dudas / Recordarle el contrato en público / £0 / Hinchada tranquila · DT incómodo
    BUTTONS: ["Blindarlo con un aumento −£960 DT leal · Costo de staff","Dejar pasar el rumor £0 Caja intacta · DT con dudas","Recordarle el contrato en público £0 Hinchada tranquila · DT incómodo"]
   [320] S4w21 Pendiente 1/1 w21: ok
+   CLICK "Recordarle el contrato en público £0 Hinchada tranquila · DT incómodo" -> balance 80167.94403130504 -> 80167.94403130504 (diff 0)
+   TOAST: Rumores: un grande quiere al DT: Recordarle el contrato en público.
+  flow result done 1
+step312 S4 w21 tier6 bal=80168 hdr="ASD N6 · 3° SEM 21/52 £80 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1414
+  primary: "Jugar Fecha 17 vs. Scarborough Athletic De visitante"
+step313 S4 w22 tier6 bal=77741 hdr="ASD N6 · 3° SEM 22/52 £78 mil CAJA 50% ESTABLE" closing=false over=false saveKB=1414
+step314 S4 w22 tier6 bal=77741 hdr="ASD N6 · 3° SEM 22/52 £78 mil CAJA 50% ESTABLE" closing=false over=false saveKB=1414
+  primary: "Jugar Fecha 18 vs. Southport De local"
+step315 S4 w23 tier6 bal=79458 hdr="ASD N6 · 2° SEM 23/52 £79 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1415
+step316 S4 w23 tier6 bal=79458 hdr="ASD N6 · 2° SEM 23/52 £79 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1415
+  primary: "Jugar Fecha 19 vs. AFC Fylde De visitante"
+step317 S4 w24 tier6 bal=77030 hdr="ASD N6 · 2° SEM 24/52 £77 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1415
+step318 S4 w24 tier6 bal=77030 hdr="ASD N6 · 2° SEM 24/52 £77 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1415
+
+#0 Pendiente 1/2 :: VENTANA DE INVIERNO / vence esta semana / Presupuesto de la ventana / Sem 24–27. Sin traspasos pagos: el escalón fija cuántos refuerzos pide el DT y hasta qué masa salarial. / AUSTERIDAD / Solo un puesto flojo, sin costo · masa hasta £3.810/sem / 0–1 / PEDIDOS / BAJO / Libres y cesiones · misma masa / 1–2 / PEDIDOS / MEDIO / Estándar / Libres y cesiones · misma masa / 2–3 / PEDIDOS / ALTO / Libres y cesiones · misma 
+   BUTTONS: ["AUSTERIDAD Solo un puesto flojo, sin costo · masa hasta £3.810/sem 0–1 PEDIDOS","BAJO Libres y cesiones · misma masa 1–2 PEDIDOS","MEDIO Estándar Libres y cesiones · misma masa 2–3 PEDIDOS","ALTO Libres y cesiones · misma masa 3–4 PEDIDOS"]
+  [320] S4w24 Pendiente 1/2 w24: ok
+   CLICK "AUSTERIDAD Solo un puesto flojo, sin costo · masa hasta £3.810/sem 0–1 PEDIDOS" -> balance 77030.23892383429 -> 77030.23892383429 (diff 0)
+   TOAST: Presupuesto Austeridad: el DT no pide refuerzos esta ventana.
+
+#1 Pendiente 2/2 :: VESTUARIO / vence en 2 semanas / Un suplente reclama minutos / El equipo suma 4 victorias seguidas, pero Isaac Brook no quiere seguir en el banco y pide minutos o una salida. / Pedirle al DT que lo ponga / £0 / Suplente contento · DT molesto por la intromisión / Pedirle paciencia / £0 / Equipo que gana no se toca · Suplente inconforme / Prometerle un premio por partido jugado / −£360 / Suplente más tranquilo · Gasto 
+   BUTTONS: ["Pedirle al DT que lo ponga £0 Suplente contento · DT molesto por la intromisión","Pedirle paciencia £0 Equipo que gana no se toca · Suplente inconforme","Prometerle un premio por partido jugado −£360 Suplente más tranquilo · Gasto fijo"]
+  [320] S4w24 Pendiente 2/2 w24: ok
+   CLICK "Prometerle un premio por partido jugado −£360 Suplente más tranquilo · Gasto fijo" -> balance 77030.23892383429 -> 76670.23892383429 (diff -360)
+   TOAST: Un suplente reclama minutos: Prometerle un premio por partido jugado.
+  flow result done 2
+step319 S4 w24 tier6 bal=76670 hdr="ASD N6 · 2° SEM 24/52 £77 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1415
+  primary: "Jugar Fecha 20 vs. Dover Athletic De local"
+step320 S4 w25 tier6 bal=78482 hdr="ASD N6 · 2° SEM 25/52 £78 mil CAJA 50% ESTABLE" closing=false over=false saveKB=1416
+FATAL page.evaluate: Target page, context or browser has been closed
