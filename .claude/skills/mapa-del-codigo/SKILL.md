@@ -11,7 +11,11 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 
 - `types.ts`: tipos de `Game`, `Club`, `Player`, `Manager`, decisiones, contrato de quiebra y rescates (`SolvencyForecast`, `RescueOption`).
 - `tiers.config.ts`: TODAS las constantes de balance (`TIERS`, `ECONOMY`, `CALENDAR`, `FFP`, `CONTINENTAL`, `APPROVAL`, `INJURIES`, `PITCH`, `VENUES`, `ATTENDANCE_LIVE`, `RESCUE`, `SOLVENCY`…).
-- `season.ts`: `createCareer`, `startSeason`, `advanceWeek`, cierre (`advanceClosing`, `transition`), acciones del presidente (`confirmPricing`, `takeLoan`, `applyRescue`…; devuelven `ActionResult`).
+- `season.ts`: punto de entrada que re-exporta los módulos `season*.ts` (los imports externos no cambian).
+- `seasonSetup.ts`: `createCareer`, `assignAiProfiles`, `startSeason`, `contractTerms`, preparación de pretemporada.
+- `seasonWeek.ts`: `advanceWeek` y la simulación semanal (liga, copa, playoffs, administración, `replaceManager`).
+- `seasonClosing.ts`: cierre de temporada (`advanceClosing`, `transition`, `applyFfp`, `convergeFanbase`, `confirmPricing`, `confirmDirective`).
+- `seasonActions.ts`: acciones del presidente (`takeLoan`, `setPricing`, `fireManager`, `applyRescue`…; devuelven `ActionResult`), `skipToMatchday1`, `resolveDecision`, `advanceSeason`.
 - `economy.ts`: demanda, precios, abonos, hinchada, consumo, `clubDebtCap`, ingresos por partido.
 - `furor.ts`: recta final, zona de pelea, furor y momento de la tienda.
 - `rescue.ts`: `getSolvencyForecast`, ánimo, opciones y aplicación de rescates.
@@ -20,7 +24,9 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 - `transfers.ts`: valuación de mercado, pedidos del DT (`buildProposal`), ofertas (`generateBid`), `windowEnd`.
 - `pedidoDt.ts`: textos y costos de pedidos, sugerencia de salida. `loans.ts`: cesiones salientes. `managerMarket.ts`: mercado de DTs e interino. `initialManager.ts`: primer DT.
 - `ai.ts`: gestión de los clubes IA. `closing.ts`: renovaciones, cantera. `ffp.ts`, `continental.ts`.
-- `dilemmas.ts` (50 plantillas), `soul.ts` (clásicos, ídolos, premios, robo de DT), `soulRng.ts`.
+- `dilemmas.ts`: punto de entrada que re-exporta `dilemma*.ts`.
+- `dilemmaTypes.ts`: tipos, `opt`, `inLeague`, `semifinalAhead`; `dilemmaDataA.ts` y `dilemmaDataB.ts`: las 50 plantillas; `dilemmaLogic.ts`: `DILEMMAS`, selección, creación y resolución.
+- `soul.ts` (clásicos, ídolos, premios, robo de DT), `soulRng.ts`.
 - `players.ts` (generación, XI, `effectiveOvr`), `valuation.ts`, `timeline.ts` (partido en vivo), `achievements.ts`, `clubs.catalog.ts` (120 clubes reales), `migrate.ts` (partidas viejas), `rng.ts`, `util.ts` (`fmtMoney`, `userClub`, `addNews`, `addDecision`, rachas).
 
 ## UI (`src/ui/`, React)
