@@ -12,6 +12,7 @@ import {
   clubDebtCap,
   fmtMoney,
   getPricingSimulation,
+  getSolvencyForecast,
   infraWeekly,
   projectAnnual,
   tvFixedPerMatchday,
@@ -191,11 +192,13 @@ export function WeeklyBreakdown({ game, club }: { game: Game; club: Club }) {
  * Panel de solvencia de Finanzas: caja exacta grande con su estado, balance de la semana, medidor contra el tope
  * de deuda y, si corre, la alerta de administración con sus salidas.
  */
-export function SolvencyHero({ game, club, onLoans, onMarket }: { game: Game; club: Club; onLoans: (() => void) | null; onMarket: () => void }) {
+export function SolvencyHero({ game, club, onLoans, onMarket, onRescue }: { game: Game; club: Club; onLoans: (() => void) | null; onMarket: () => void; onRescue: () => void }) {
   const w = weeklyProjection(game, club);
   const cap = w.cap;
   const h = healthOf(club, cap);
   const admin = club.adminWeeksLeft !== null;
+  const forecast = getSolvencyForecast(game);
+  const warned = forecast.level !== 'ok';
   return (
     <section
       aria-label="Solvencia"
@@ -222,7 +225,22 @@ export function SolvencyHero({ game, club, onLoans, onMarket }: { game: Game; cl
         )}
       </div>
       <DebtMeter balance={club.balance} cap={cap} />
-      {!admin && (
+      {!admin && warned && (
+        <button
+          type="button"
+          onClick={onRescue}
+          aria-label={`${forecast.summary || 'Aviso de caja'} Ver medidas de rescate`}
+          className={`mt-2 flex min-h-[44px] w-full min-w-0 items-center gap-2 rounded-xl border px-3 py-1.5 text-left active:bg-raised ${forecast.level === 'rojo' ? 'border-bad/60 bg-bad/10' : 'border-warn/50 bg-warn/10'}`}
+        >
+          <span className={`line-clamp-2 min-w-0 flex-1 text-xs font-semibold leading-snug ${forecast.level === 'rojo' ? 'text-bad' : 'text-warn'}`}>
+            {forecast.summary || 'Al ritmo actual la caja se acerca al tope de deuda.'}
+          </span>
+          <span className="shrink-0 text-xs font-semibold text-ink">
+            Medidas <span aria-hidden>›</span>
+          </span>
+        </button>
+      )}
+      {!admin && !warned && (
         <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
           <Pill tone={club.parachute ? 'warn' : 'neutral'}>
             {club.parachute ? `Paracaídas: tope ${pct(ECONOMY.parachuteDebtRatio)} del ingreso` : `Tope: ${pct(ECONOMY.debtCapRatio)} del ingreso anual`}

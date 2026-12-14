@@ -132,7 +132,7 @@ function Rows({ children }: { children: ReactNode }) {
 }
 
 /** Arma el paso de un pendiente. `adjust` abre la subpantalla de ajuste (precios o mercado de DTs). */
-export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: () => void, adjust: () => void, badge: ReactNode, selected: string | null, select: (id: string) => void): StepSpec {
+export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: () => void, adjust: () => void, badge: ReactNode): StepSpec {
   const club = userClub(game);
 
   if (item.kind === 'pricing') {
@@ -400,7 +400,7 @@ export function PendingStep({
   const [adjusting, setAdjusting] = useState(false);
   const w = weeksText(item.weeksLeft);
   const badge = w ? <Pill tone={weeksTone(item.weeksLeft)}>{w}</Pill> : null;
-  const spec = buildStep(game, item, act, say, next, () => setAdjusting(true), badge, selected, setSelected);
+  const spec = buildStep(game, item, act, say, next, () => setAdjusting(true), badge);
   // Una fila deshabilitada o que ya no existe (cambió el estado del juego) no cuenta como elegida.
   const valid = selected !== null && (spec.choices?.some((c) => c.id === selected && !c.disabled) ?? false) ? selected : null;
   const dock = dockFor(spec, valid);

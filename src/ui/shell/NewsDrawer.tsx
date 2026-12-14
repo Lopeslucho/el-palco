@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { APPROVAL, approvalBand, emergencyKeeper, getUrgentDecisions, userClub, type Game, type NewsItem, type UrgentItem, type Urgency } from '../../engine';
+import { APPROVAL, approvalBand, emergencyKeeper, getUrgentDecisions, userClub, type Game, type NewsItem, type UrgentItem } from '../../engine';
 import { Empty, Screen } from '../kit';
 import { ResultLine, lastUserResults } from '../club/LastResult';
 
@@ -34,8 +34,6 @@ function dotClass(text: string): string {
   return cat === 'partidos' ? 'bg-info' : cat === 'mercado' ? 'bg-warn' : 'bg-mute';
 }
 
-const URGENCY_DOT: Record<Urgency, string> = { alta: 'bg-bad', media: 'bg-warn', baja: 'bg-info' };
-
 interface Group {
   key: string;
   season: number;
@@ -55,12 +53,6 @@ function groupNews(news: readonly NewsItem[]): Group[] {
     else groups.push({ key, season: n.season, week: n.week, items: [n] });
   }
   return groups;
-}
-
-function deadline(weeksLeft: number | null): string | null {
-  if (weeksLeft === null) return null;
-  if (weeksLeft <= 0) return 'Vence esta semana';
-  return `Vence en ${weeksLeft} sem`;
 }
 
 /** Alertas vigentes: las del motor más el boicot de la hinchada (que no es una decisión). */
@@ -105,10 +97,9 @@ export function newsAlerts(game: Game): UrgentItem[] {
   return out;
 }
 
-/** Subpantalla de Noticias (lista con scroll): alertas vigentes arriba y luego los eventos, más nuevos primero, por semana. */
+/** Historial de noticias (lista con scroll, al pie de Alertas): último resultado y los eventos, más nuevos primero, por semana. */
 export function NewsScreen({ game, onClose }: { game: Game; onClose: () => void }) {
   const [filter, setFilter] = useState<Filter>('todas');
-  const alerts = useMemo(() => newsAlerts(game), [game]);
   const counts = useMemo(() => {
     const c: Record<Filter, number> = { todas: game.news.length, partidos: 0, mercado: 0, club: 0 };
     for (const n of game.news) c[newsCategory(n.text)]++;
@@ -122,7 +113,7 @@ export function NewsScreen({ game, onClose }: { game: Game; onClose: () => void 
   const results = useMemo(() => lastUserResults(game), [game]);
 
   return (
-    <Screen title="Noticias" backLabel="Club" onBack={onClose} scroll>
+    <Screen title="Noticias" backLabel="Alertas" onBack={onClose} scroll>
       {results.length > 0 && (
         <section aria-label="Último resultado" className="mb-3">
           <h3 className="label mb-1.5">Último resultado</h3>
@@ -133,29 +124,6 @@ export function NewsScreen({ game, onClose }: { game: Game; onClose: () => void 
           </div>
         </section>
       )}
-      {alerts.length > 0 && (
-        <section aria-label="Alertas y pendientes" className="mb-3">
-          <h3 className="label mb-1.5">Alertas y pendientes</h3>
-          <ul className="surface divide-y divide-line overflow-hidden rounded-2xl">
-            {alerts.map((a, i) => {
-              const due = deadline(a.weeksLeft);
-              return (
-                <li key={`${a.kind}:${a.decisionId ?? i}:${a.title}`} className="flex gap-2.5 px-3 py-2.5">
-                  <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${URGENCY_DOT[a.urgency]}`} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="min-w-0 text-sm font-semibold text-ink">{a.title}</span>
-                      {due && <span className={`shrink-0 text-[11px] font-semibold tabular-nums ${a.urgency === 'alta' ? 'text-bad' : 'text-mute'}`}>{due}</span>}
-                    </div>
-                    <p className="text-[13px] leading-snug text-mute tabular-nums break-words">{a.detail}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
       <div role="group" aria-label="Filtrar noticias" className="sticky -top-3 z-10 -mx-3 mb-2 grid grid-cols-4 gap-1.5 bg-bg/95 px-3 py-1.5 backdrop-blur">
         {FILTERS.map((f) => {
           const active = filter === f.id;

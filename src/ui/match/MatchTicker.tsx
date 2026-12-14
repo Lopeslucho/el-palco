@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CONTINENTAL, TIMELINE, fmtDecimal, userClub, type Game, type WeekReport } from '../../engine';
 import { Crest } from '../Crest';
 import { SoldOutNote, soldOutOf } from '../club/SoldOut';
-import { Btn, readMatchSpeed, tint } from '../kit';
+import { readMatchSpeed, tint } from '../kit';
+import { DockButton, NAV_SPACE } from '../shell/ActionDock';
 import { Breakdown } from './Breakdown';
 import { Feed } from './Feed';
 import { LiveTable } from './LiveTable';
@@ -101,7 +102,13 @@ function Ticker({ game, report, games, onClose }: { game: Game; report: WeekRepo
   }, [done, onClose, skip]);
 
   return (
-    <div className="fixed inset-0 z-30 flex animate-enter justify-center bg-black/80" role="dialog" aria-modal="true" aria-label="Partido en vivo">
+    <div
+      className="fixed inset-x-0 top-0 z-30 flex animate-enter justify-center bg-black/80"
+      style={{ bottom: NAV_SPACE }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Partido en vivo"
+    >
       <div className="flex h-full w-full min-w-0 max-w-[480px] animate-enter-up flex-col bg-bg text-ink">
         <header
           className="flex shrink-0 items-center justify-between gap-2 px-3 pb-2 pt-[max(8px,env(safe-area-inset-top))]"
@@ -167,19 +174,10 @@ function Ticker({ game, report, games, onClose }: { game: Game; report: WeekRepo
           </div>
         </div>
 
-        <footer className="shrink-0 border-t border-line bg-bg px-3 pb-[max(8px,env(safe-area-inset-bottom))] pt-2">
-          {done ? (
-            <span key="continue" className="block animate-enter-up">
-              <Btn tone="primary" full onClick={onClose}>
-                Continuar
-              </Btn>
-            </span>
-          ) : (
-            <Btn tone="ghost" full onClick={skip}>
-              Saltar al final
-            </Btn>
-          )}
-        </footer>
+        {/* Mismo rectángulo que el botón fijo del resto de la app: el overlay deja a la vista el lugar de las pestañas. */}
+        <div data-dock className="shrink-0 border-t border-line/70 bg-bg px-3 py-1.5">
+          <DockButton onClick={done ? onClose : skip}>{done ? 'Continuar' : 'Saltar al final'}</DockButton>
+        </div>
       </div>
     </div>
   );

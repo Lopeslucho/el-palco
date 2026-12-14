@@ -4,7 +4,7 @@
  * (getWindowBudgetOptions); un escalón que la caja, el FFP o la confianza del DT no permiten queda deshabilitado.
  */
 import { CALENDAR, TIERS, currentWindow, getWindowBudgetOptions, userClub, type BudgetTier, type Game } from '../../engine';
-import { Pill, type Act, type Say } from '../kit';
+import { Pill } from '../kit';
 import { fmtExact, fmtExactWeekly } from '../finance/format';
 
 /** «Ventana de verano · Sem 1–4» / «Ventana de invierno · Sem 24–27». */

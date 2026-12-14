@@ -117,7 +117,7 @@ function SponsorsScreen({ game, act, say, onBack, start = null }: { game: Game; 
  * administración integrada) y 4 mosaicos de salto con medidor: Ingresos y egresos, Taquilla, Sponsors y
  * Control FFP (o Proyección anual donde no rige el FFP).
  */
-export function FinanceTab({ game, act, say, goTo }: TabProps) {
+export function FinanceTab({ game, act, say, goTo, openRescue }: TabProps) {
   const club = userClub(game);
   const [sub, setSub] = useState<Sub>(null);
   const [ledgerView, setLedgerView] = useState<LedgerView>('temporada');
@@ -156,6 +156,7 @@ export function FinanceTab({ game, act, say, goTo }: TabProps) {
         game={game}
         club={club}
         onMarket={() => goTo('mercado')}
+        onRescue={openRescue}
         onLoans={
           TIERS[club.tier].bankLoans
             ? () => {

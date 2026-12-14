@@ -133,7 +133,7 @@ function milestones(prev: Game, next: Game, report: WeekReport, fresh: string[])
 /** Lesión de un titular (del XI antes de jugar): una tarjeta por titular. */
 function injuries(prev: Game, next: Game, fresh: string[]): Headline[] {
   const before = userClub(prev);
-  const xi = new Set(bestXI(before).map((s) => s.player.id));
+  const xi = new Set(bestXI(before).flatMap((s) => (s.player ? [s.player.id] : [])));
   const out: Headline[] = [];
   for (const p of userClub(next).squad) {
     const was = before.squad.find((x) => x.id === p.id);

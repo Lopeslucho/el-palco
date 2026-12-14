@@ -198,7 +198,7 @@ export default function App() {
         </div>
       )}
       {overlay === 'alerts' && <AlertsScreen game={game} onClose={closeOverlay} onRescue={openRescue} onNews={openNews} unread={unreadCount(game, seenNews)} />}
-      {overlay === 'rescue' && <RescueScreen game={game} act={act} say={say} onBack={() => setOverlay(null)} backLabel="Club" />}
+      {overlay === 'rescue' && <RescueScreen game={game} act={act} say={say} onBack={() => setOverlay(null)} />}
       {overlay === 'news' && <NewsScreen game={game} onClose={() => setOverlay('alerts')} />}
       {overlay === 'settings' && (
         <SettingsScreen
