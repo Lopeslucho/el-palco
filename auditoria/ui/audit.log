@@ -1380,3 +1380,72 @@
 [320] S3w31 Pendiente 12/13 w31: ok
 [360] after "Jugar Fecha 27 vs. Tranmere Ro" S2w31: ok
 [320] S3w31 Pendiente 13/13 w31: ok
+[360] after "Jugar Fecha 28 vs. Northampton" S2w32: ok
+[320] after "Jugar Fecha 27 vs. Hereford De" S3w31: HSCROLL: span"Jugar Fecha 28 vs. Kidderminster Harrier" sw=267 cw=232
+    TRUNC: span"Jugar Fecha 28 vs. Kidderminster Harrier" => "Jugar Fecha 28 vs. Kidderminster Harriers"
+[360] after "Jugar Fecha 29 vs. Carlisle Un" S2w33: ok
+[320] after "Jugar Fecha 28 vs. Kidderminst" S3w32: ok
+[360] after "Jugar Fecha 30 vs. Crewe Alexa" S2w34: ok
+[320] S3w33 Pendiente 1/1 w33: ok
+[360] after "Jugar Fecha 31 vs. Chesterfiel" S2w35: ok
+[320] after "Jugar Fecha 29 vs. Crewe Alexa" S3w33: ok
+[360] after "Jugar Fecha 32 vs. Barnsley De" S2w36: ok
+[320] after "Jugar Fecha 30 vs. Sutton Unit" S3w34: HSCROLL: span"Jugar Fecha 31 vs. Forest Green Rovers" sw=251 cw=232
+    TRUNC: span"Jugar Fecha 31 vs. Forest Green Rovers" => "Jugar Fecha 31 vs. Forest Green Rovers"
+[360] after "Jugar Fecha 33 vs. Rochdale De" S2w37: ok
+[320] after "Jugar Fecha 31 vs. Forest Gree" S3w35: HSCROLL: span"Jugar Fecha 32 vs. Dagenham & Redbridge" sw=272 cw=232
+    TRUNC: span"Jugar Fecha 32 vs. Dagenham & Redbridge" => "Jugar Fecha 32 vs. Dagenham & Redbridge"
+[360] after "Jugar Fecha 34 vs. Oldham Athl" S2w38: ok
+[320] after "Jugar Fecha 32 vs. Dagenham & " S3w36: HSCROLL: span"Jugar Fecha 33 vs. Scunthorpe United" sw=241 cw=232
+    TRUNC: span"Jugar Fecha 33 vs. Scunthorpe United" => "Jugar Fecha 33 vs. Scunthorpe United"
+[360] after "Jugar Fecha 35 vs. Harrogate T" S2w39: ok
+[320] after "Jugar Fecha 33 vs. Scunthorpe " S3w37: ok
+[360] S2w40 Pendiente 1/1 w40: ok
+[320] after "Jugar Fecha 34 vs. FC Halifax " S3w38: ok
+[360] after "Jugar Fecha 36 vs. Swindon Tow" S2w40: ok
+[320] S3w39 Pendiente 1/1 w39: ok
+[360] after "Jugar Fecha 37 vs. Port Vale D" S2w41: ok
+[320] after "Jugar Fecha 35 vs. Macclesfiel" S3w39: ok
+[360] after "Jugar Fecha 38 vs. Salford Cit" S2w42: ok
+[320] after "Jugar Fecha 36 vs. Gillingham " S3w40: ok
+[360] after "Avanzar semana Play-offs · sin" S2w43: ok
+[360] after "Iniciar cierre de temporada Ve" S2w44: HSCROLL: section"NR LEAGUE TWO 12° DE 20 · PUESTO FINAL D" sw=374 cw=334
+[320] after "Jugar Fecha 37 vs. Boston Unit" S3w41: ok
+[360] closing STEP_1_VERDICT: HSCROLL: section"NR LEAGUE TWO 12° DE 20 · PUESTO FINAL D" sw=374 cw=334
+[360] closing1 sub Premios: HSCROLL: section"NR LEAGUE TWO 12° DE 20 · PUESTO FINAL D" sw=374 cw=334
+[360] closing1 sub Cómo queda: HSCROLL: section"NR LEAGUE TWO 12° DE 20 · PUESTO FINAL D" sw=374 cw=334
+[320] after "Jugar Fecha 38 vs. Wealdstone " S3w42: ok
+[360] closing STEP_2_SQUAD: ok
+[360] after mgr: ok
+[320] after "Avanzar semana Play-offs · sin" S3w43: ok
+[320] after "Iniciar cierre de temporada Ve" S3w44: HSCROLL: section"ASD NATIONAL LEAGUE 19° DE 20 · PUESTO F" sw=334 cw=294
+[360] closing STEP_3_YOUTH: ok
+[320] closing STEP_1_VERDICT: HSCROLL: section"ASD NATIONAL LEAGUE 19° DE 20 · PUESTO F" sw=334 cw=294
+[320] closing1 sub Premios: HSCROLL: section"ASD NATIONAL LEAGUE 19° DE 20 · PUESTO F" sw=334 cw=294
+[360] closing3 decided: ok
+[320] closing1 sub Cómo queda: HSCROLL: section"ASD NATIONAL LEAGUE 19° DE 20 · PUESTO F" sw=334 cw=294
+[360] closing STEP_4_SUMMARY: HSCROLL: section"NR TEMPORADA 2 (2027/28) · N4 · CERRADA " sw=374 cw=334
+[360] closing4 sub Trofeos: HSCROLL: section"NR TEMPORADA 2 (2027/28) · N4 · CERRADA " sw=374 cw=334
+[320] closing STEP_2_SQUAD: ok
+[320] closing2 sheet: ok
+[320] closing STEP_2_SQUAD: ok
+[320] closing2 sheet: HSCROLL: span"→ £112/sem · −£28 · margen £1.705" sw=182 cw=178 | span"→ £121/sem · −£19 · margen £1.696" sw=182 cw=178
+    TRUNC: span"→ £112/sem · −£28 · margen £1.705" => "→ £112/sem · −£28 · margen £1.705" | span"→ £121/sem · −£19 · margen £1.696" => "→ £121/sem · −£19 · margen £1.696"
+[360] S3w1 Pendiente 1/4 w1: ok
+[360] S3w1 Pendiente 2/4 w1: ok
+[320] closing STEP_2_SQUAD: ok
+[320] closing2 sheet: ok
+[360] subscreen Taquilla: ok
+[360] S3w1 Pendiente 2/4 w1: ok
+[320] closing STEP_2_SQUAD: ok
+[360] subscreen Taquilla: ok
+[360] S3w1 Pendiente 2/4 w1: ok
+[320] closing STEP_3_YOUTH: ok
+[320] closing3 decided: ok
+[360] S3w1 Pendiente 3/4 w1: ok
+[320] closing STEP_4_SUMMARY: HSCROLL: section"ASD TEMPORADA 3 (2028/29) · N5 · CERRADA" sw=334 cw=294
+[320] closing4 sub Trofeos: HSCROLL: section"ASD TEMPORADA 3 (2028/29) · N5 · CERRADA" sw=334 cw=294
+[360] S3w1 Pendiente 4/4 w1: ok
+[360] after "Saltar a Fecha 1 Pretemporada " S3w1: ok
+[320] S4w1 Pendiente 1/3 w1: ok
+[360] after "Jugar Fecha 1 vs. Harrogate To" S3w5: ok

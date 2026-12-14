@@ -906,3 +906,98 @@ step244 S3 w31 tier5 bal=80242 hdr="ASD N5 · 18° SEM 31/52 £80 mil CAJA 52% E
 #12 Pendiente 13/13 :: TERMINA CONTRATO / vence en 13 semanas / 53 / POT 55 / TOBY QUAYLE / MED / 24 años · Profesional / Cobra hoy £274/sem · margen £2.044/sem / Pide una suba · titular · 1–3 años / «Lo duda» depende del azar. Los años se definen al firmar. / Renovar / Acepta / Contento / → £686/sem · +£412 · margen £1.632 / Renovar sin bonos / Acepta / Contento / → £744/sem · +£470 · margen £1.574 / Ofrecer 65 % / Rechaza / Dolido / → £4
    BUTTONS: ["Renovar Acepta Contento → £686/sem · +£412 · margen £1.632","Renovar sin bonos Acepta Contento → £744/sem · +£470 · margen £1.574","Ofrecer 65 % Rechaza Dolido → £446/sem · +£172 · margen £1.872","Dejar ir libera su sueldo Se va libre al final de la temporada."]
   [320] S3w31 Pendiente 13/13 w31: ok
+   CLICK "Renovar sin bonos Acepta Contento → £744/sem · +£470 · margen £1.574" -> balance 80241.76329477642 -> 80241.76329477642 (diff 0)
+   TOAST: Toby Quayle renovó por 3 años a £744/sem.
+  flow result done 13
+step245 S3 w31 tier5 bal=80242 hdr="ASD N5 · 18° SEM 31/52 £80 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1407
+  primary: "Jugar Fecha 27 vs. Hereford De local"
+[320] after "Jugar Fecha 27 vs. Hereford De" S3w31: HSCROLL: span"Jugar Fecha 28 vs. Kidderminster Harrier" sw=267 cw=232
+    TRUNC: span"Jugar Fecha 28 vs. Kidderminster Harrier" => "Jugar Fecha 28 vs. Kidderminster Harriers"
+step246 S3 w32 tier5 bal=84297 hdr="ASD N5 · 19° SEM 32/52 £84 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1407
+step247 S3 w32 tier5 bal=84297 hdr="ASD N5 · 19° SEM 32/52 £84 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1407
+  primary: "Jugar Fecha 28 vs. Kidderminster Harriers De visitante"
+step248 S3 w33 tier5 bal=81605 hdr="ASD N5 · 19° SEM 33/52 £82 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1407
+step249 S3 w33 tier5 bal=81605 hdr="ASD N5 · 19° SEM 33/52 £82 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1407
+
+#0 Pendiente 1/1 :: VESTUARIO / vence en 2 semanas / Positivo por un medicamento recetado / El control antidopaje dio positivo para Will Wilde por un medicamento que le habían recetado. / Defenderlo con abogados / −£3.000 / Costos legales · Puede zafar / Aceptar la suspensión / £0 / Cuatro semanas sin él · Tema cerrado
+   BUTTONS: ["Defenderlo con abogados −£3.000 Costos legales · Puede zafar","Aceptar la suspensión £0 Cuatro semanas sin él · Tema cerrado"]
+  [320] S3w33 Pendiente 1/1 w33: ok
+   CLICK "Aceptar la suspensión £0 Cuatro semanas sin él · Tema cerrado" -> balance 81605.43778604556 -> 81605.43778604556 (diff 0)
+   TOAST: Positivo por un medicamento recetado: Aceptar la suspensión.
+  flow result done 1
+step250 S3 w33 tier5 bal=81605 hdr="ASD N5 · 19° SEM 33/52 £82 mil CAJA 51% ESTABLE" closing=false over=false saveKB=1407
+  primary: "Jugar Fecha 29 vs. Crewe Alexandra De local"
+step251 S3 w34 tier5 bal=85661 hdr="ASD N5 · 19° SEM 34/52 £86 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1407
+step252 S3 w34 tier5 bal=85661 hdr="ASD N5 · 19° SEM 34/52 £86 mil CAJA 49% ESTABLE" closing=false over=false saveKB=1407
+  primary: "Jugar Fecha 30 vs. Sutton United De visitante"
+[320] after "Jugar Fecha 30 vs. Sutton Unit" S3w34: HSCROLL: span"Jugar Fecha 31 vs. Forest Green Rovers" sw=251 cw=232
+    TRUNC: span"Jugar Fecha 31 vs. Forest Green Rovers" => "Jugar Fecha 31 vs. Forest Green Rovers"
+step253 S3 w35 tier5 bal=82969 hdr="ASD N5 · 19° SEM 35/52 £83 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1408
+step254 S3 w35 tier5 bal=82969 hdr="ASD N5 · 19° SEM 35/52 £83 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1408
+  primary: "Jugar Fecha 31 vs. Forest Green Rovers De local"
+[320] after "Jugar Fecha 31 vs. Forest Gree" S3w35: HSCROLL: span"Jugar Fecha 32 vs. Dagenham & Redbridge" sw=272 cw=232
+    TRUNC: span"Jugar Fecha 32 vs. Dagenham & Redbridge" => "Jugar Fecha 32 vs. Dagenham & Redbridge"
+step255 S3 w36 tier5 bal=86932 hdr="ASD N5 · 19° SEM 36/52 £87 mil CAJA 50% ESTABLE" closing=false over=false saveKB=1408
+step256 S3 w36 tier5 bal=86932 hdr="ASD N5 · 19° SEM 36/52 £87 mil CAJA 50% ESTABLE" closing=false over=false saveKB=1408
+  primary: "Jugar Fecha 32 vs. Dagenham & Redbridge De visitante"
+[320] after "Jugar Fecha 32 vs. Dagenham & " S3w36: HSCROLL: span"Jugar Fecha 33 vs. Scunthorpe United" sw=241 cw=232
+    TRUNC: span"Jugar Fecha 33 vs. Scunthorpe United" => "Jugar Fecha 33 vs. Scunthorpe United"
+step257 S3 w37 tier5 bal=84147 hdr="ASD N5 · 18° SEM 37/52 £84 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1407
+step258 S3 w37 tier5 bal=84147 hdr="ASD N5 · 18° SEM 37/52 £84 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1407
+  primary: "Jugar Fecha 33 vs. Scunthorpe United De local"
+step259 S3 w38 tier5 bal=88109 hdr="ASD N5 · 17° SEM 38/52 £88 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1407
+step260 S3 w38 tier5 bal=88109 hdr="ASD N5 · 17° SEM 38/52 £88 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1407
+  primary: "Jugar Fecha 34 vs. FC Halifax Town De visitante"
+step261 S3 w39 tier5 bal=85417 hdr="ASD N5 · 18° SEM 39/52 £85 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1410
+step262 S3 w39 tier5 bal=85417 hdr="ASD N5 · 18° SEM 39/52 £85 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1410
+
+#0 Pendiente 1/1 :: DIRECCIÓN TÉCNICA / vence en 2 semanas / Cantera o refuerzos / Scott Oakes quiere más refuerzos para el plantel, mientras Isaac Brook, surgido de la cantera, reclama un lugar en el equipo. / Apostar por la cantera / £0 / Juvenil motivado · DT molesto / Respaldar al DT y sus refuerzos / £0 / DT conforme · Cantera inquieta / Minutos de copa y un refuerzo puntual / −£2.500 / Equilibrio entre ambos · Gasto moderado
+   BUTTONS: ["Apostar por la cantera £0 Juvenil motivado · DT molesto","Respaldar al DT y sus refuerzos £0 DT conforme · Cantera inquieta","Minutos de copa y un refuerzo puntual −£2.500 Equilibrio entre ambos · Gasto moderado"]
+  [320] S3w39 Pendiente 1/1 w39: ok
+   CLICK "Apostar por la cantera £0 Juvenil motivado · DT molesto" -> balance 85417.10125985298 -> 85417.10125985298 (diff 0)
+   TOAST: Cantera o refuerzos: Apostar por la cantera.
+  flow result done 1
+step263 S3 w39 tier5 bal=85417 hdr="ASD N5 · 18° SEM 39/52 £85 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1410
+  primary: "Jugar Fecha 35 vs. Macclesfield De visitante"
+step264 S3 w40 tier5 bal=82725 hdr="ASD N5 · 18° SEM 40/52 £83 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1410
+step265 S3 w40 tier5 bal=82725 hdr="ASD N5 · 18° SEM 40/52 £83 mil CAJA 55% ESTABLE" closing=false over=false saveKB=1410
+  primary: "Jugar Fecha 36 vs. Gillingham De local"
+step266 S3 w41 tier5 bal=86781 hdr="ASD N5 · 18° SEM 41/52 £87 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1410
+step267 S3 w41 tier5 bal=86781 hdr="ASD N5 · 18° SEM 41/52 £87 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1410
+  primary: "Jugar Fecha 37 vs. Boston United De visitante"
+step268 S3 w42 tier5 bal=84089 hdr="ASD N5 · 19° SEM 42/52 £84 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1410
+step269 S3 w42 tier5 bal=84089 hdr="ASD N5 · 19° SEM 42/52 £84 mil CAJA 53% ESTABLE" closing=false over=false saveKB=1410
+  primary: "Jugar Fecha 38 vs. Wealdstone De local"
+step270 S3 w43 tier5 bal=88144 hdr="ASD N5 · 19° SEM 43/52 £88 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1410
+step271 S3 w43 tier5 bal=88144 hdr="ASD N5 · 19° SEM 43/52 £88 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1410
+  primary: "Avanzar semana Play-offs · sin partido"
+step272 S3 w44 tier5 bal=84080 hdr="ASD N5 · 19° SEM 44/52 £84 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1407
+  primary: "Iniciar cierre de temporada Veredicto, contratos, cantera y resumen"
+[320] after "Iniciar cierre de temporada Ve" S3w44: HSCROLL: section"ASD NATIONAL LEAGUE 19° DE 20 · PUESTO F" sw=334 cw=294
+step273 S3 w44 tier5 bal=66712 hdr="ASD N5 · 19° SEM 44/52 £67 mil CAJA 41% ESTABLE" closing=true over=false saveKB=1425
+  CLOSING S3 STEP_1_VERDICT bal=66712 buttons=["Premios de la división Goleador: Alfie Mercer ›","Cómo queda el club Aprobación: Estable · DT: confianza firme ›","Siguiente: Contratos Evolución, retiros y contratos vencidos"]
+[320] closing STEP_1_VERDICT: HSCROLL: section"ASD NATIONAL LEAGUE 19° DE 20 · PUESTO F" sw=334 cw=294
+[320] closing1 sub Premios: HSCROLL: section"ASD NATIONAL LEAGUE 19° DE 20 · PUESTO F" sw=334 cw=294
+[320] closing1 sub Cómo queda: HSCROLL: section"ASD NATIONAL LEAGUE 19° DE 20 · PUESTO F" sw=334 cw=294
+  CLOSING S3 STEP_2_SQUAD bal=66712 buttons=["31 OVR Toby Lacey DEF · 32 años pide £31/sem Rechaza ›","40 OVR Rhys Calloway MED · 30 años pide £112/sem Rechaza ›","28 OVR Sam Nash DEL · 34 años pide £20/sem Rechaza ›","Dejar libres restantes y seguir Se van 3 jugadores · dejás de pagar £243/sem"]
+  renew sheet btns=["← Contratos","Renovar","Renovar","Renovar","Dejar libre · libera su sueldo"] -> picking 1
+  toast: Toby Lacey rechazó la oferta y se fue libre.
+  CLOSING S3 STEP_2_SQUAD bal=66712 buttons=["40 OVR Rhys Calloway MED · 30 años pide £112/sem Rechaza ›","28 OVR Sam Nash DEL · 34 años pide £20/sem Rechaza ›","Dejar libres restantes y seguir Se van 2 jugadores · dejás de pagar £200/sem"]
+[320] closing2 sheet: HSCROLL: span"→ £112/sem · −£28 · margen £1.705" sw=182 cw=178 | span"→ £121/sem · −£19 · margen £1.696" sw=182 cw=178
+    TRUNC: span"→ £112/sem · −£28 · margen £1.705" => "→ £112/sem · −£28 · margen £1.705" | span"→ £121/sem · −£19 · margen £1.696" => "→ £121/sem · −£19 · margen £1.696"
+  renew sheet btns=["← Contratos","Renovar","Renovar","Renovar","Dejar libre · libera su sueldo"] -> picking 1
+  toast: Rhys Calloway rechazó la oferta y se fue libre.
+  CLOSING S3 STEP_2_SQUAD bal=66712 buttons=["28 OVR Sam Nash DEL · 34 años pide £20/sem Rechaza ›","Dejar libres restantes y seguir Se va 1 jugador · dejás de pagar £60/sem"]
+  renew sheet btns=["← Contratos","Renovar","Renovar","Renovar","Dejar libre · libera su sueldo"] -> picking 1
+  toast: Sam Nash rechazó la oferta y se fue libre.
+  CLOSING S3 STEP_2_SQUAD bal=66712 buttons=["Siguiente: Cantera Llega la camada juvenil"]
+  CLOSING S3 STEP_3_YOUTH bal=66712 buttons=["Subir","No","Subir","No","Subir","No","Subir","No","Faltan 4 por decidir Suben 0 · vuelven a inferiores 0 · plantel 22/25"]
+  CLOSING S3 STEP_4_SUMMARY bal=66712 buttons=["Trofeos y logros Sin títulos ni logros nuevos ›","Empezar la temporada 4 National League North/South · pretemporada de 4 semanas"]
+[320] closing STEP_4_SUMMARY: HSCROLL: section"ASD TEMPORADA 3 (2028/29) · N5 · CERRADA" sw=334 cw=294
+[320] closing4 sub Trofeos: HSCROLL: section"ASD TEMPORADA 3 (2028/29) · N5 · CERRADA" sw=334 cw=294
+  closing done
+step274 S4 w1 tier6 bal=66712 hdr="ASD N6 · — SEM 1/52 £67 mil CAJA 41% ESTABLE" closing=false over=false saveKB=1359
+
+#0 Pendiente 1/3 :: CAMISETA / vence esta semana / Elegí el sponsor principal / Hay tres propuestas para la camiseta de 2029/30. / Corvex Telecom / £17.000 por año / Contrato por 1 año: se renegocia el año que viene. / Lumora Tech / £14.500 por año / Contrato fijo por 3 años, pase lo que pase. / Vantor Logistics / £11.500 por año / Contrato por 2 años, con premio por objetivo. / Premio de £6.550 por temporada si terminás 1° o mejor.
+   BUTTONS: ["Corvex Telecom £17.000 por año Contrato por 1 año: se renegocia el año que viene.","Lumora Tech £14.500 por año Contrato fijo por 3 años, pase lo que pase.","Vantor Logistics £11.500 por año Contrato por 2 años, con premio por objetivo. Premio de £6.550 por temporada si terminás 1° o mejor."]
+  [320] S4w1 Pendiente 1/3 w1: ok

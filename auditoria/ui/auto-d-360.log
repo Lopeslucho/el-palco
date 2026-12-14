@@ -559,3 +559,110 @@ step158 S2 w31 tier4 bal=476643 hdr="NR N4 · 12° SEM 31/52 £477 mil CAJA 39% 
 step159 S2 w31 tier4 bal=476643 hdr="NR N4 · 12° SEM 31/52 £477 mil CAJA 39% CRISIS" closing=false over=false saveKB=1392
   primary: "Jugar Fecha 27 vs. Tranmere Rovers De visitante"
 step160 S2 w32 tier4 bal=439325 hdr="NR N4 · 11° SEM 32/52 £439 mil CAJA 39% CRISIS" closing=false over=false saveKB=1392
+step161 S2 w32 tier4 bal=439325 hdr="NR N4 · 11° SEM 32/52 £439 mil CAJA 39% CRISIS" closing=false over=false saveKB=1392
+  primary: "Jugar Fecha 28 vs. Northampton Town De local"
+step162 S2 w33 tier4 bal=440131 hdr="NR N4 · 11° SEM 33/52 £440 mil CAJA 38% CRISIS" closing=false over=false saveKB=1392
+step163 S2 w33 tier4 bal=440131 hdr="NR N4 · 11° SEM 33/52 £440 mil CAJA 38% CRISIS" closing=false over=false saveKB=1392
+  primary: "Jugar Fecha 29 vs. Carlisle United De visitante"
+step164 S2 w34 tier4 bal=402813 hdr="NR N4 · 12° SEM 34/52 £403 mil CAJA 37% CRISIS" closing=false over=false saveKB=1392
+step165 S2 w34 tier4 bal=402813 hdr="NR N4 · 12° SEM 34/52 £403 mil CAJA 37% CRISIS" closing=false over=false saveKB=1392
+  primary: "Jugar Fecha 30 vs. Crewe Alexandra De visitante"
+step166 S2 w35 tier4 bal=361768 hdr="NR N4 · 11° SEM 35/52 £362 mil CAJA 39% CRISIS" closing=false over=false saveKB=1392
+step167 S2 w35 tier4 bal=361768 hdr="NR N4 · 11° SEM 35/52 £362 mil CAJA 39% CRISIS" closing=false over=false saveKB=1392
+  primary: "Jugar Fecha 31 vs. Chesterfield De local"
+step168 S2 w36 tier4 bal=359119 hdr="NR N4 · 10° SEM 36/52 £359 mil CAJA 40% ESTABLE" closing=false over=false saveKB=1392
+step169 S2 w36 tier4 bal=359119 hdr="NR N4 · 10° SEM 36/52 £359 mil CAJA 40% ESTABLE" closing=false over=false saveKB=1392
+  primary: "Jugar Fecha 32 vs. Barnsley De visitante"
+step170 S2 w37 tier4 bal=318348 hdr="NR N4 · 8° SEM 37/52 £318 mil CAJA 42% ESTABLE" closing=false over=false saveKB=1392
+step171 S2 w37 tier4 bal=318348 hdr="NR N4 · 8° SEM 37/52 £318 mil CAJA 42% ESTABLE" closing=false over=false saveKB=1392
+  primary: "Jugar Fecha 33 vs. Rochdale De local"
+step172 S2 w38 tier4 bal=334197 hdr="NR N4 · 8° SEM 38/52 £334 mil CAJA 42% ESTABLE" closing=false over=false saveKB=1392
+step173 S2 w38 tier4 bal=334197 hdr="NR N4 · 8° SEM 38/52 £334 mil CAJA 42% ESTABLE" closing=false over=false saveKB=1392
+  primary: "Jugar Fecha 34 vs. Oldham Athletic De visitante"
+step174 S2 w39 tier4 bal=297155 hdr="NR N4 · 9° SEM 39/52 £297 mil CAJA 40% ESTABLE" closing=false over=false saveKB=1394
+step175 S2 w39 tier4 bal=297155 hdr="NR N4 · 9° SEM 39/52 £297 mil CAJA 40% ESTABLE" closing=false over=false saveKB=1394
+  primary: "Jugar Fecha 35 vs. Harrogate Town De local"
+step176 S2 w40 tier4 bal=309276 hdr="NR N4 · 8° SEM 40/52 £309 mil CAJA 42% ESTABLE" closing=false over=false saveKB=1395
+step177 S2 w40 tier4 bal=309276 hdr="NR N4 · 8° SEM 40/52 £309 mil CAJA 42% ESTABLE" closing=false over=false saveKB=1395
+
+#0 Pendiente 1/1 :: DIRECCIÓN TÉCNICA / vence en 2 semanas / Tientan al ayudante de campo / Un club de una división superior quiere llevarse a la mano derecha de Ollie Mercer. / Retenerlo con un aumento / −£10.000 / Cuerpo técnico estable · Costo de staff / Dejarlo ir / £0 / DT molesto · Entrenamientos resentidos
+   BUTTONS: ["Retenerlo con un aumento −£10.000 Cuerpo técnico estable · Costo de staff","Dejarlo ir £0 DT molesto · Entrenamientos resentidos"]
+  [360] S2w40 Pendiente 1/1 w40: ok
+   CLICK "Dejarlo ir £0 DT molesto · Entrenamientos resentidos" -> balance 309275.6553885631 -> 309275.6553885631 (diff 0)
+   TOAST: Tientan al ayudante de campo: Dejarlo ir.
+  flow result done 1
+step178 S2 w40 tier4 bal=309276 hdr="NR N4 · 8° SEM 40/52 £309 mil CAJA 42% ESTABLE" closing=false over=false saveKB=1395
+  primary: "Jugar Fecha 36 vs. Swindon Town De visitante"
+step179 S2 w41 tier4 bal=272233 hdr="NR N4 · 10° SEM 41/52 £272 mil CAJA 40% ESTABLE" closing=false over=false saveKB=1395
+step180 S2 w41 tier4 bal=272233 hdr="NR N4 · 10° SEM 41/52 £272 mil CAJA 40% ESTABLE" closing=false over=false saveKB=1395
+  primary: "Jugar Fecha 37 vs. Port Vale De local"
+step181 S2 w42 tier4 bal=287808 hdr="NR N4 · 10° SEM 42/52 £288 mil CAJA 38% CRISIS" closing=false over=false saveKB=1395
+step182 S2 w42 tier4 bal=287808 hdr="NR N4 · 10° SEM 42/52 £288 mil CAJA 38% CRISIS" closing=false over=false saveKB=1395
+  primary: "Jugar Fecha 38 vs. Salford City De visitante"
+step183 S2 w43 tier4 bal=250490 hdr="NR N4 · 12° SEM 43/52 £250 mil CAJA 37% CRISIS" closing=false over=false saveKB=1395
+step184 S2 w43 tier4 bal=250490 hdr="NR N4 · 12° SEM 43/52 £250 mil CAJA 37% CRISIS" closing=false over=false saveKB=1395
+  primary: "Avanzar semana Play-offs · sin partido"
+step185 S2 w44 tier4 bal=204167 hdr="NR N4 · 12° SEM 44/52 £204 mil CAJA 37% CRISIS" closing=false over=false saveKB=1392
+  primary: "Iniciar cierre de temporada Veredicto, contratos, cantera y resumen"
+[360] after "Iniciar cierre de temporada Ve" S2w44: HSCROLL: section"NR LEAGUE TWO 12° DE 20 · PUESTO FINAL D" sw=374 cw=334
+step186 S2 w44 tier4 bal=-2657 hdr="NR N4 · 12° SEM 44/52 −£2.657 CAJA 34% CRISIS" closing=true over=false saveKB=1410
+  !! HEADER CASH MISMATCH hv=2657 bal=-2656.5625567513353
+  CLOSING S2 STEP_1_VERDICT bal=-2657 buttons=["Premios de la división Goleador: Dylan Nash ›","Cómo queda el club Aprobación: Crisis · DT: confianza en alerta ›","Siguiente: Contratos Evolución, retiros y contratos vencidos"]
+[360] closing STEP_1_VERDICT: HSCROLL: section"NR LEAGUE TWO 12° DE 20 · PUESTO FINAL D" sw=374 cw=334
+[360] closing1 sub Premios: HSCROLL: section"NR LEAGUE TWO 12° DE 20 · PUESTO FINAL D" sw=374 cw=334
+[360] closing1 sub Cómo queda: HSCROLL: section"NR LEAGUE TWO 12° DE 20 · PUESTO FINAL D" sw=374 cw=334
+  CLOSING S2 STEP_2_SQUAD bal=-2657 buttons=["Renovar","Cambiar DT","Primero: contrato del DT Renovar o cambiar antes de seguir"]
+  manager expired: NR / N4 · 12° / SEM 44/52 / −£2.657 / CAJA / 34% / CRISIS / PASO 2/4 · CONTRATOS / CIERRE T2 / CONTRATOS VENCIDOS (0) / 21/25 / Tocá cada jugador para ver su respuesta antes de ofrecer. Si rechaza, se va libre. / CONTRATO DEL DT / Vencido / Ollie Mercer · 50 años · Posesión / C 45 · M 36 · S 41 · potencial 48 / Renovar / Sigue 2 años, mismos atributos. / Cambiar DT / Sin costo. Llega uno nuevo por 3 años. / Primero: contrato del DT / Renovar o cambiar antes de seguir
+  after mgr click: Ollie Mercer renovó por 2 años.
+  CLOSING S2 STEP_3_YOUTH bal=-2657 buttons=["Subir","No","Subir","No","Subir","No","Subir","No","Subir","No","Faltan 5 por decidir Suben 0 · vuelven a inferiores 0 · plantel 21/25"]
+  CLOSING S2 STEP_4_SUMMARY bal=-2657 buttons=["Trofeos y logros 0 trofeos · 1 logro nuevo ›","Empezar la temporada 3 League Two · pretemporada de 4 semanas"]
+[360] closing STEP_4_SUMMARY: HSCROLL: section"NR TEMPORADA 2 (2027/28) · N4 · CERRADA " sw=374 cw=334
+[360] closing4 sub Trofeos: HSCROLL: section"NR TEMPORADA 2 (2027/28) · N4 · CERRADA " sw=374 cw=334
+  closing done
+step187 S3 w1 tier4 bal=-2657 hdr="NR N4 · — SEM 1/52 −£2.657 CAJA 34% CRISIS" closing=false over=false saveKB=1353
+  !! HEADER CASH MISMATCH hv=2657 bal=-2656.5625567513353
+
+#0 Pendiente 1/4 :: CAMISETA / vence esta semana / Elegí el sponsor principal / Hay tres propuestas para la camiseta de 2028/29. / Copperline Rail / £210.500 por año / Contrato por 1 año: se renegocia el año que viene. / Kestle Cars / £183.000 por año / Contrato fijo por 3 años, pase lo que pase. / Halden Freight / £146.500 por año / Contrato por 2 años, con premio por objetivo. / Premio de £82.500 por temporada si terminás 1° o mejor.
+   BUTTONS: ["Copperline Rail £210.500 por año Contrato por 1 año: se renegocia el año que viene.","Kestle Cars £183.000 por año Contrato fijo por 3 años, pase lo que pase.","Halden Freight £146.500 por año Contrato por 2 años, con premio por objetivo. Premio de £82.500 por temporada si terminás 1° o mejor."]
+  [360] S3w1 Pendiente 1/4 w1: ok
+   CLICK "Copperline Rail £210.500 por año Contrato por 1 año: se renegocia el año que viene." -> balance -2656.5625567513353 -> -2656.5625567513353 (diff 0)
+   TOAST: Firmaste con Copperline Rail: £210.500 por año.
+
+#1 Pendiente 2/4 :: TAQUILLA / vence esta semana / Precios y abonos / Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada. / ENTRADA / £15,00 / 1,00x / ABONO / £13,50 / 10 % desc. / ABONADOS / 1.037 / DEMANDA / Normal / HINCHADA / Justa / OCUPACIÓN DEL ESTADIO / Mala campaña / 46 % / Mitad de tabla / 58 % / Pelea arriba / 63 % / Fijar precios y vender abonos / +£265.991 / Ajustar precios ›
+   BUTTONS: ["Fijar precios y vender abonos +£265.991","Ajustar precios ›"]
+  [360] S3w1 Pendiente 2/4 w1: ok
+   CLICK "Ajustar precios ›" -> balance -2656.5625567513353 -> -2656.5625567513353 (diff 0)
+  non-flow dialog: Taquilla
+  [360] subscreen Taquilla: ok
+    TEXT: NR N4 · — SEM 1/52 −£2.657 CAJA 34% CRISIS NR NEWMERE RANGERS NEWMERE RANGERS N4 · LEAGUE TWO N4 · LEAGUE TWO LIGA · FECHA 1 · VISITANTE en 4 sem. HGT HARROGATE OVR 54,4 VS NR NEWMERE RANGERS OVR 60,1 DIRECTOR TÉCNICO Ollie Mercer Confianza en alerta ESTADIO Y OBRAS 5.810 lugares · nivel 3/6 PENDIENTES 3 3 por resolver 2 vencen esta semana NOTICIAS 70 70 sin leer Resultados y avisos Resolver pendientes (3) 2 vencen esta semana Avanzar CLUB PLANTEL 1 MERCADO 2 FINANZAS TABLA ← Pendiente TAQUILLA CAJA DE ABONOS HOY Sin vender £265.991 1.037 abonados de 5.810 lugares ENTRADA £15,00 · 1,00x − + Es el precio de referencia de N4 DESCUENTO DEL ABONO 10 % − + Abono £13,50 por partido · 19 de local DEMANDA Normal HINCHADA Justa OCUPACIÓN DEL ESTADIO Mala campaña 46 % Mitad de tabla 58 % Pelea arriba 63 % Fijar precios y vender abonos
+
+#2 Pendiente 2/4 :: TAQUILLA / vence esta semana / Precios y abonos / Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada. / ENTRADA / £15,00 / 1,00x / ABONO / £13,50 / 10 % desc. / ABONADOS / 1.037 / DEMANDA / Normal / HINCHADA / Justa / OCUPACIÓN DEL ESTADIO / Mala campaña / 46 % / Mitad de tabla / 58 % / Pelea arriba / 63 % / Fijar precios y vender abonos / +£265.991 / Ajustar precios ›
+   BUTTONS: ["Fijar precios y vender abonos +£265.991","Ajustar precios ›"]
+  [360] S3w1 Pendiente 2/4 w1: ok
+   CLICK "Ajustar precios ›" -> balance -2656.5625567513353 -> -2656.5625567513353 (diff 0)
+  non-flow dialog: Taquilla
+  [360] subscreen Taquilla: ok
+    TEXT: NR N4 · — SEM 1/52 −£2.657 CAJA 34% CRISIS NR NEWMERE RANGERS NEWMERE RANGERS N4 · LEAGUE TWO N4 · LEAGUE TWO LIGA · FECHA 1 · VISITANTE en 4 sem. HGT HARROGATE OVR 54,4 VS NR NEWMERE RANGERS OVR 60,1 DIRECTOR TÉCNICO Ollie Mercer Confianza en alerta ESTADIO Y OBRAS 5.810 lugares · nivel 3/6 PENDIENTES 3 3 por resolver 2 vencen esta semana NOTICIAS 70 70 sin leer Resultados y avisos Resolver pendientes (3) 2 vencen esta semana Avanzar CLUB PLANTEL 1 MERCADO 2 FINANZAS TABLA ← Pendiente TAQUILLA CAJA DE ABONOS HOY Sin vender £265.991 1.037 abonados de 5.810 lugares ENTRADA £15,00 · 1,00x − + Es el precio de referencia de N4 DESCUENTO DEL ABONO 10 % − + Abono £13,50 por partido · 19 de local DEMANDA Normal HINCHADA Justa OCUPACIÓN DEL ESTADIO Mala campaña 46 % Mitad de tabla 58 % Pelea arriba 63 % Fijar precios y vender abonos
+
+#3 Pendiente 2/4 :: TAQUILLA / vence esta semana / Precios y abonos / Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada. / ENTRADA / £15,00 / 1,00x / ABONO / £13,50 / 10 % desc. / ABONADOS / 1.037 / DEMANDA / Normal / HINCHADA / Justa / OCUPACIÓN DEL ESTADIO / Mala campaña / 46 % / Mitad de tabla / 58 % / Pelea arriba / 63 % / Fijar precios y vender abonos / +£265.991 / Ajustar precios ›
+   BUTTONS: ["Fijar precios y vender abonos +£265.991","Ajustar precios ›"]
+  [360] S3w1 Pendiente 2/4 w1: ok
+   CLICK "Fijar precios y vender abonos +£265.991" -> balance -2656.5625567513353 -> 263333.93744324864 (diff 265990.5)
+   TOAST: Vendiste 1.037 abonos: £266 mil en caja.
+
+#4 Pendiente 3/4 :: CONTRATO MULTIANUAL / vence en 3 semanas / Naming del estadio / Vantor Logistics quiere ponerle nombre al estadio. / Aceptar / £74.000 por año / Contrato por 5 años. / A algunos hinchas no les gusta el nombre nuevo. / Rechazar / El estadio conserva su nombre. Vuelve a ofrecerse la próxima temporada.
+   BUTTONS: ["Aceptar £74.000 por año Contrato por 5 años. A algunos hinchas no les gusta el nombre nuevo.","Rechazar El estadio conserva su nombre. Vuelve a ofrecerse la próxima temporada."]
+  [360] S3w1 Pendiente 3/4 w1: ok
+   CLICK "Rechazar El estadio conserva su nombre. Vuelve a ofrecerse la próxima temporada." -> balance 263333.93744324864 -> 263333.93744324864 (diff 0)
+   TOAST: Rechazaste el naming del estadio.
+
+#5 Pendiente 4/4 :: VENTANA DE VERANO / vence esta semana / Presupuesto de la ventana / Sem 1–4. Con este techo el DT arma sus pedidos ahora. / AUSTERIDAD / 0–1 pedidos · masa hasta £38.205/sem / £0 / BAJO / Estándar / 1–2 pedidos · misma masa / £125.000 / MEDIO / No alcanza la caja / £300.000 / ALTO / No alcanza la caja / £550.000
+   BUTTONS: ["AUSTERIDAD 0–1 pedidos · masa hasta £38.205/sem £0","BAJO Estándar 1–2 pedidos · misma masa £125.000","MEDIO No alcanza la caja £300.000","ALTO No alcanza la caja £550.000"]
+  [360] S3w1 Pendiente 4/4 w1: ok
+   CLICK "BAJO Estándar 1–2 pedidos · misma masa £125.000" -> balance 263333.93744324864 -> 263333.93744324864 (diff 0)
+   TOAST: Presupuesto Bajo con £125.000 de techo: el DT no pide refuerzos esta ventana.
+  flow result done 6
+step188 S3 w1 tier4 bal=263334 hdr="NR N4 · — SEM 1/52 £263 mil CAJA 35% CRISIS" closing=false over=false saveKB=1352
+  primary: "Saltar a Fecha 1 Pretemporada · semana 1 de 4"
+step189 S3 w5 tier4 bal=73930 hdr="NR N4 · — SEM 5/52 £74 mil CAJA 35% CRISIS" closing=false over=false saveKB=1376
+  primary: "Jugar Fecha 1 vs. Harrogate Town De visitante"
