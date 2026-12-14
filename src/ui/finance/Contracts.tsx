@@ -158,17 +158,19 @@ export function LoansScreen({ game, act, say, onBack, backLabel }: { game: Game;
                   <span className="text-mute">Capital {fmtExact(l.principal)}</span>
                   <span className="shrink-0 font-semibold tabular-nums">−{fmtExactWeekly(l.weekly)}</span>
                 </div>
-                <div className="truncate text-[11px] tabular-nums text-mute">
-                  Intereses {fmtExact(loanWeeklyInterest(l))} · capital {fmtExact(loanWeeklyCapital(l))} por semana
-                </div>
-                <div className="text-[11px] tabular-nums text-mute">
-                  Quedan {num(l.weeksLeft)} semanas · resta pagar {fmtExact(l.weekly * l.weeksLeft)}
+                <div className="flex items-baseline justify-between gap-2 text-[11px] tabular-nums text-mute">
+                  <span className="min-w-0 truncate">
+                    Intereses {fmtExact(loanWeeklyInterest(l))} · capital {fmtExact(loanWeeklyCapital(l))}
+                  </span>
+                  <span className="shrink-0" aria-label={`Quedan ${num(l.weeksLeft)} semanas`}>
+                    {num(l.weeksLeft)} sem.
+                  </span>
                 </div>
               </li>
             ))}
           </ul>
           {club.loans.length > 1 && <Line label="Cuota semanal total" value={`−${fmtExactWeekly(weekly)}`} tone="bad" strong />}
-          {club.loans.length > 1 && <Line label="Deuda bancaria pendiente" value={fmtExact(owed)} />}
+          <Line label="Deuda bancaria pendiente" value={fmtExact(owed)} />
         </Card>
       )}
       <Card title={club.loans.length > 0 ? 'Pedir otro préstamo' : 'Pedir un préstamo'} right={<Pill tone="info">{pct(ECONOMY.loanAnnualRate)} anual</Pill>}>
@@ -196,8 +198,13 @@ export function LoansScreen({ game, act, say, onBack, backLabel }: { game: Game;
             {quote && (
               <div className="mt-2 rounded-xl border border-line/60 bg-bg/50 px-2.5 py-1">
                 <Line label="Entra en caja" value={`+${fmtExact(quote.principal)}`} tone="good" />
-                <LoanSplit loan={quote} />
-                <Line label={`Cuota (${num(quote.weeksLeft)} sem.)`} sub={`Total a devolver ${fmtExact(quote.weekly * quote.weeksLeft)}`} value={`−${fmtExactWeekly(quote.weekly)}`} tone="bad" strong />
+                <Line
+                  label={`Cuota (${num(quote.weeksLeft)} sem.)`}
+                  sub={`Intereses ${fmtExact(loanWeeklyInterest(quote))} · capital ${fmtExact(loanWeeklyCapital(quote))}`}
+                  value={`−${fmtExactWeekly(quote.weekly)}`}
+                  tone="bad"
+                />
+                <Line label="Total a devolver" value={fmtExact(quote.weekly * quote.weeksLeft)} strong />
               </div>
             )}
           </>
