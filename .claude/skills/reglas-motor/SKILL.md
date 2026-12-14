@@ -1,0 +1,114 @@
+---
+name: reglas-motor
+description: Reglas del motor de Chairman XI: partidos Poisson, DT principal-agente, contratos, moral, cierre de temporada, FFP, Copa Continental, IA de los clubes, lesiones, césped, gastronomía y tienda. Usar antes de tocar src/engine (match, season, closing, ai, ffp, continental) o el balance.
+---
+
+# Reglas de motor (Chairman XI)
+
+Las reglas generales (arquitectura, principios, verificación) están en `CLAUDE.md`. Acá van las de este tema; si una regla de abajo choca con una más nueva, manda la más nueva (los bloques van en orden).
+
+## Motor de partidos (Poisson transparente)
+
+- `R_eff = OVR_XI + d_moral(−3..+2.5) + d_forma(−1.5..+1.5) + d_tactica(−2..+2) + d_localia(0..+2.5) + d_fisico(−2.5..0)`
+- `d_moral = clamp((moralXI − 55) / 12, −3, 2.5)`
+- `λ_L = clamp(1.25·e^(0.055·dR), 0.25, 4.50)`
+- `λ_V = clamp(1.25·e^(−0.055·dR), 0.20, 4.20)`
+- Cada partido devuelve un desglose auditable de 3 barras:
+  - Calidad Base XI.
+  - Moral + Forma.
+  - Táctica + Localía + Físico.
+- En la copa también devuelve el resultado de los penales.
+
+## Principal-agente: DT, fichajes, contratos y moral
+
+- **DT:**
+  - Atributos: `C/M/S` (1–99: coaching, manejo de grupo, scouting), `Potencial`, `Estilo` (`Posesión/Mixto/Directo`) y `Confianza` (0–100).
+  - Con confianza menor a 35, el aporte táctico se topea en 0 y hay −1.0 de OVR. Con menos de 15, renuncia.
+  - Progresa si supera la expectativa o asciende, hasta su potencial.
+- **Acciones del presidente sobre el DT:**
+  - **Curso de capacitación:** máximo 1 por temporada y 1 activo a la vez. Cuesta ~2 % del ingreso anual de la división, se paga al empezar y termina en 1–2 semanas: recién ahí suma +1 a +2 en C/M/S, hasta el potencial. Si el DT se va antes (despido, robo, renuncia), se pierde.
+  - **Cambio de estilo:** confianza −10 y −1.0 de OVR táctico durante 6 partidos de adaptación.
+- **Pedidos de fichaje del DT:**
+  - Hay 1 a 3 por ventana: semanas 1–4 y 24–27.
+  - Los guía el presupuesto de la ventana (ver Reglas de Fase B). La Directiva (`Formar y Vender`, `Equilibrado`, `Ganar Ya`) sigue en el motor para bots y simulaciones; el humano usa `Equilibrado` y no la ve.
+- **Agentes libres en N4–N1:**
+  - Prima de firma del 20–35 % del salario anual, y salario +15–25 %.
+  - Perfil más veterano.
+  - Varianza de adaptación de ±3 OVR en los primeros 10 partidos, mitigada por el scouting.
+- **Valuación:** `V_base = 300000 · 1.142^(OVR−60) × M_edad × M_contrato × M_potencial × M_division`.
+- **Salario de referencia `W_ref(OVR)`:** interpolación log-lineal de `0.063 × tier.weeklyWageBill`, con anclas en el OVR medio de cada división.
+- **Contratos:**
+  - Quitar los bonos suma +7–10 % al salario base.
+  - Existen la cláusula de rescisión y la rebaja del 20 % por descenso.
+  - Personalidades: `Leal`, `Profesional` y `Ambicioso`.
+- **Moral individual (0–100):**
+  - Un titular que cobra menos del 70 % de `W_ref` queda con la moral topeada en 45 y no renueva.
+  - Si 3 o más titulares tienen moral menor a 40, se dispara un contagio de −8 al resto del plantel.
+- **Transición anual, en este orden:**
+  1. Premio del 40 % de la TV, receso de 8 semanas, aprobación, hinchada, DT, FFP y cláusula de descenso.
+  2. Evolución, retiros y vencimientos.
+  3. Camada juvenil de 3–5 jugadores, con tope de plantilla de 25.
+  4. Balance anual y recién al final cambia `club.tier`. Sponsors y naming conservan plazo y monto originales.
+- Mínimo 16 jugadores por plantel, con arquero autocompletado de emergencia.
+
+## Reglas de cierre de Fase 1 (definitivas)
+
+- **Rescisión:** `0.60 × sueldo semanal × semanas restantes`, con un mínimo simbólico de 4 semanas y nunca más del 100 % de lo que resta. Rescindir siempre cuesta menos que esperar al vencimiento (salvo en las últimas 2 semanas, donde iguala).
+- **Sin subsidios al descendido:**
+  - El costo de infraestructura no tiene tope: un estadio sobredimensionado paga su mantenimiento real.
+  - Paracaídas de deuda de una sola temporada, a −50 % del ingreso de la nueva división.
+  - La IA recién descendida vende a sus jugadores sobredimensionados (OVR por encima del máximo de la nueva división) al 85 % del valor de su división anterior, hasta acercar la masa salarial a su tope.
+- **Cesiones:**
+  - Entrantes: máximo 2 en simultáneo (cuentan en el plantel y pagan el 50 % del sueldo).
+  - Salientes: hasta 6 jugadores de cualquier edad, solo en ventanas. No ocupan lugar en el tope de 25, el destino cubre una parte del sueldo (ver Cesiones salientes) y vuelven al cierre de la temporada (siguen desarrollándose afuera).
+- **Hinchada:** convergencia asimétrica 25 % / 45 % (ascenso) / 50 % (descenso).
+- **Perfiles de riesgo de los dueños IA** (asignados con el RNG al crear la partida, por división):
+  - 20 % Agresivos: 85 % del dinero libre a sueldos; devuelven deuda más despacio.
+  - 60 % Equilibrados: 60 %.
+  - 20 % Austeros: 45 %.
+  - Todos retiran como dividendo lo que supera el 50 % del ingreso anual. Meta de solvencia IA a 10 años: banda de 88–94 %.
+- **Pedidos del DT:** 1–3 por ventana, uno por cada puesto flojo distinto del XI (del peor al mejor). Si el puesto está por debajo de la banda de la división, busca primero candidatos dentro de la banda. En divisiones con traspasos compara mercado y agentes libres y pide la mejora más grande.
+
+## Otras decisiones de diseño (a revisar)
+
+- **IA:** el excedente sobre el 50 % del ingreso se retira como dividendo; piso salarial del 30 % de la masa de referencia. Si un titular de la IA cobra menos del 70 % de `W_ref`, la IA le sube el sueldo a `W_ref` (la misma regla que castiga al usuario).
+- **Plantel estándar:** 11 titulares a `W_ref(T)` y 9 suplentes al OVR cuyo sueldo completa exactamente la masa de referencia.
+- **Tope de 25:** el DT no pide refuerzos si el plantel (más los pedidos pendientes) llega a 25; cada pedido reserva su parte del presupuesto de la ventana.
+- **Scouting:** el DT busca hasta `max(XI + 6, medio de la división + 3) + S/25` OVR.
+- **Ofertas por descendidos:** cada jugador por encima del OVR máximo de la división aumenta la chance de recibir ofertas.
+
+## Reglas de Fase 2A (motor)
+
+- **Liquidación justa al descender:** un jugador sobredimensionado (OVR > máximo de su división) que el usuario pone en venta (`setTransferListed`) recibe en la ventana de verano (Sem 1–4) una oferta garantizada de un club de la división de arriba, al 75–85 % de su valor en esa división, con el descuento de Crisis/Boicot. Vale también desde N5 porque el comprador (N4) tiene traspasos pagos, igual que la IA descendida.
+- **FFP (N2–N1):** ventana móvil de 3 temporadas (solo cuentan las jugadas en N2–N1), déficit permitido del 10 % del ingreso de cada una; el resultado excluye obras.
+  - Leve: multa del 30 % del exceso y −3 puntos.
+  - Grave (exceso > 20 % del límite): multa del 50 %, −6 puntos y la temporada siguiente gasto neto en traspasos y primas <= £0 (DT, fichajes e IA lo respetan).
+- **Copa Continental:** Top 4 de N1 + campeón de Copa (o el 5°). Cuadro de 16 con rivales generados (OVR 87–90 / 90–93 / 92–95 / 94–96) en las semanas 13, 19, 25 y 37 (final neutral). −0,5 de físico en la fecha de liga de esa semana. Premios: £4,0M por clasificar y £2,5M / £4,0M / £6,0M / £10,0M por ronda ganada (campeón: £26,5M). Aprobación +20 al campeón y +8 a semifinalistas y finalista.
+- **Cierre de temporada en 4 pasos** (`g.closing`, persistido e idempotente):
+  1. Veredicto: TV por mérito, receso, aprobación, hinchada, DT, FFP y cláusula de descenso.
+  2. Contratos: evolución, retiros y vencimientos. El humano decide cada vencido (renovar o dejar libre) y el DT si venció su contrato.
+  3. Cantera: 3–5 juveniles; el humano promueve (tope 25) o descarta.
+  4. Resumen: balance, cambio de división, administración, mercado de la IA, historial, trofeos y logros.
+  - `advanceWeek(g, { auto: true })` resuelve el cierre solo (vencidos libres, juveniles hasta 25, DT renovado): **solo bots y simulaciones headless**. El humano siempre decide a mano.
+- **Pretemporada:** `confirmPricing` vende los abonos en el momento (una sola vez, Sem 1); `confirmDirective`; `skipToMatchday1` se frena en pedidos del DT, ofertas o alerta de administración. El humano tiene hasta el cierre de la Sem 4 para llegar a 16 jugadores con arquero; si no, autocompletado de emergencia.
+- **Selectores puros** (`selectors.ts`): dinero exacto; reacciones humanas como etiquetas cualitativas.
+
+## Reglas del Bloque 2 (lesiones y estadio)
+
+- **Lesiones (`INJURIES`):** simétricas para todos los clubes. Por jugador del XI y partido: `base × edad × (1 + 0,2 × fatiga) × riesgo del césped del local × entrenamiento (C del DT)`. Edad: ≤23 ×0,85, 31–33 ×1,4, 34+ ×1,75. En cancha neutral el césped no cuenta. Duración ponderada: ~75 % leves (1–3 sem), ~20 % medias (4–6), ~5 % graves (8–16). Meta: 4–7 por plantel en 38 fechas (medido 5,3).
+  - **Azar propio:** cada tirada usa `createRng(hashSeed(seed, 'lesion', temporada, semana, club, jugador, partidos))`. Nunca consume `g.rng`: agregar o cambiar lesiones no mueve partidos, mercado ni creación de carrera.
+  - El lesionado no entra al XI ni al banco. DT, IA y selectores planifican con `plannedXI` (bajas de hasta 7 semanas cuentan como disponibles); los partidos usan `bestXI`. El receso cura 8 semanas.
+  - **Arquero de emergencia:** si no hay ningún ARQ sano, `bestXI` usa un juvenil sintético (id −1, OVR mínimo de la división − 6, sueldo 0) que no entra al plantel. Un partido o una simulación nunca se traban.
+- **Césped (`PITCH`):** arranca en 60 %, cada partido de local no neutral lo gasta 3 puntos. Cuidado semanal:
+  - Reducido: −1,875 % de infraestructura y staff (N4 −£300/sem), recupera 0,4 puntos/sem.
+  - Estándar: costo £0 (economía previa), recupera 1,4 puntos/sem **solo hasta un techo de 70 %** (si el campo está más alto, no lo recorta). La IA siempre lo usa: en 19 temporadas queda entre ~42 % y 70 % en N6–N1, sin resiembras obligatorias.
+  - Intensivo: +3,125 % (N4 +£500/sem), recupera 2,2 puntos/sem hasta 100 %.
+  - Resiembra voluntaria: 1,2 % del ingreso anual (N6 £1.440, N4 £30.000), +35 puntos, tope 90 %.
+  - En el piso (10 %) la liga obliga a resembrar a 1,5× (N6 £2.160, N4 £45.000), chequeado tras los partidos y antes de recuperar. Aviso único en Noticias al bajar del 20 %.
+  - Localía: completa desde 35 %; debajo baja lineal hasta la mitad en el 10 %.
+  - Reducido nunca sale gratis: reponer con resiembras lo que deja de recuperar cuesta más que lo que ahorra (N4: £15.600 de ahorro vs £44.571). Mejor césped = menos lesiones de local.
+- **Gastronomía y tienda (`VENUES`):** nivel 0 = economía previa. Inversión única + gasto fijo semanal (OpEx) fijado al construir y sumado a infraestructura. La IA no construye. Cerrar no reintegra la inversión.
+  - Gastronomía: +12 % del consumo por nivel. En N6 da pérdida neta; recupero ≈ 2,4 temporadas en N4.
+  - Tienda: +40 % de camisetas por nivel (sigue a hinchada, división, figuras y, desde el Bloque 4, al momento deportivo). Recupero 3–3,4 temporadas de N4 para arriba; en N6–N5 no se paga.
+- **UI:** Estadio y obras en grilla 2×2 sin scroll (Estadio → Tribunas/Césped; Comercial → Comodidad y palcos/Gastronomía/Tienda), con costo, OpEx, neto y recupero exactos antes de confirmar. Lesionados con semanas en Plantel (lista, ficha y Alertas) y en Noticias; alerta "Sin arquero sano".
+- **Partidas viejas:** `migrateGame` valida y recorta césped, cuidado y niveles; los campos faltantes quedan en el valor base.

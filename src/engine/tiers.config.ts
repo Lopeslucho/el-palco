@@ -1018,3 +1018,41 @@ export const MERCH_SELLOUT = {
   boost: 0.2,
   maxBoost: 0.5,
 } as const;
+
+/* ------------------------------------------------------------------ */
+/* Bloque 5 · Fase 1: aviso previo de quiebra y rescates               */
+/* ------------------------------------------------------------------ */
+/** Niveles del aviso previo de quiebra, en semanas hasta cruzar el tope de deuda (rojo también si ya hay alerta de administración). */
+export const SOLVENCY = {
+  redWeeks: 4,
+  yellowWeeks: 12,
+} as const;
+
+/**
+ * Medidas de rescate (solo con aviso amarillo o rojo, una por temporada). Cada tabla se indexa por el ánimo del club:
+ * buena racha / normal / mala racha o último. Los montos son fracciones del ingreso anual de la división.
+ */
+export const RESCUE = {
+  /** Préstamo de emergencia: principal, tasa anual (interés simple) y cuotas semanales. Siempre se devuelve más de lo que entra. */
+  prestamo: { principal: { buena: 0.2, normal: 0.16, mala: 0.12 }, rate: { buena: 0.12, normal: 0.15, mala: 0.18 }, weeks: 52 },
+  /** Colecta: aprobación mínima, caja, multiplicador de las caídas de aprobación por derrota y moral de todo el plantel. */
+  colecta: {
+    minApproval: { buena: 40, normal: 45, mala: 55 },
+    cash: { buena: 0.02, normal: 0.015, mala: 0.01 },
+    pressure: { buena: 1.5, normal: 1.75, mala: 2 },
+    morale: { buena: -2, normal: -4, mala: -6 },
+  },
+  /** Rebaja temporal de sueldos: porcentaje, semanas, moral de los que aceptan y probabilidad de pedir irse (Ambiciosos que se niegan, solo en mala). */
+  rebaja: {
+    pct: { buena: 0.2, normal: 0.15, mala: 0.1 },
+    weeks: 8,
+    morale: { buena: -2, normal: -5, mala: -8 },
+    wantsOutChance: 0.3,
+    /** Personalidades que aceptan según el ánimo. */
+    accepts: { buena: ['Leal', 'Profesional', 'Ambicioso'], normal: ['Leal', 'Profesional'], mala: ['Leal'] },
+  },
+  /** Venta de urgencia: candidatos, monto como fracción del valor y confianza del DT que cuesta vender a un titular habitual. */
+  venta: { maxPlayers: 5, valueShare: { buena: 0.75, normal: 0.7, mala: 0.65 }, starterConfidenceHit: 6 },
+  /** Sponsor auxiliar: caja, aprobación que cuesta y parte de las camisetas que se cede hasta el cierre de la temporada. */
+  sponsor: { cash: { buena: 0.03, normal: 0.02 }, approvalHit: 3, merchCut: 0.15 },
+} as const;

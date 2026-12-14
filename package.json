@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:q": "vitest run --reporter=dot --silent",
     "test:watch": "vitest"
   },
   "dependencies": {

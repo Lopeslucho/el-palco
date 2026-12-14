@@ -1,0 +1,42 @@
+---
+name: mapa-del-codigo
+description: Mapa de archivos y funciones de Chairman XI (motor, UI y tests), con herramientas y atajos de trabajo. Usar al empezar una tarea de código para ubicar dónde tocar sin explorar el repo a ciegas.
+---
+
+# Mapa del código (Chairman XI)
+
+Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
+
+## Motor (`src/engine/`, TypeScript puro)
+
+- `types.ts`: tipos de `Game`, `Club`, `Player`, `Manager`, decisiones, contrato de quiebra y rescates (`SolvencyForecast`, `RescueOption`).
+- `tiers.config.ts`: TODAS las constantes de balance (`TIERS`, `ECONOMY`, `CALENDAR`, `FFP`, `CONTINENTAL`, `APPROVAL`, `INJURIES`, `PITCH`, `VENUES`, `ATTENDANCE_LIVE`, `RESCUE`, `SOLVENCY`…).
+- `season.ts`: `createCareer`, `startSeason`, `advanceWeek`, cierre (`advanceClosing`, `transition`), acciones del presidente (`confirmPricing`, `takeLoan`, `applyRescue`…; devuelven `ActionResult`).
+- `economy.ts`: demanda, precios, abonos, hinchada, consumo, `clubDebtCap`, ingresos por partido.
+- `furor.ts`: recta final, zona de pelea, furor y momento de la tienda.
+- `rescue.ts`: `getSolvencyForecast`, ánimo, opciones y aplicación de rescates.
+- `selectors.ts`: lo que lee la UI (`getUrgentDecisions`, `getFanCapBreakdown`, `getPricingSimulation`, `getOccupancyScenarios`…). La UI nunca recalcula fórmulas.
+- `match.ts`: `simulateMatch`, deltas de moral/forma/táctica/físico, penales, lesiones.
+- `transfers.ts`: valuación de mercado, pedidos del DT (`buildProposal`), ofertas (`generateBid`), `windowEnd`.
+- `pedidoDt.ts`: textos y costos de pedidos, sugerencia de salida. `loans.ts`: cesiones salientes. `managerMarket.ts`: mercado de DTs e interino. `initialManager.ts`: primer DT.
+- `ai.ts`: gestión de los clubes IA. `closing.ts`: renovaciones, cantera. `ffp.ts`, `continental.ts`.
+- `dilemmas.ts` (50 plantillas), `soul.ts` (clásicos, ídolos, premios, robo de DT), `soulRng.ts`.
+- `players.ts` (generación, XI, `effectiveOvr`), `valuation.ts`, `timeline.ts` (partido en vivo), `achievements.ts`, `clubs.catalog.ts` (120 clubes reales), `migrate.ts` (partidas viejas), `rng.ts`, `util.ts` (`fmtMoney`, `userClub`, `addNews`, `addDecision`, rachas).
+
+## UI (`src/ui/`, React)
+
+- `App.tsx` arma el shell; `kit.tsx` componentes base y `COLORS`; `storage.ts` guardado/JSON/Gist.
+- `shell/` (Header, BottomNav, PrimaryAction, NewsDrawer, Settings, StartScreen, GameOver), `tabs/` (las 5 pestañas), `decisions/` (DecisionCard, DecisionFlow, `flow.ts`), `club/`, `squad/`, `market/`, `finance/` (`format.ts` etiquetas de caja), `table/`, `match/` (partido en vivo), `closing/` (asistente de cierre).
+
+## Tests (`src/tests/`)
+
+- Invariantes: `balance`, `economy`, `reglas`, `transfers`, `timeline`, `fase2a`, `fase3`. Bots en `bots.ts` (`BOTS.arbitrage`, `BOTS.zero`, `botSeason`, `netWorth`).
+- Uno por bloque: `abonos`, `asistenciaFuror`, `lesionesEstadio`, `dilemasContextuales`, `mercadoDt`, `pedidoDt`, `primerDt`, `quiebraAviso`, `rescates`, `ofertaUltimaSemana`…
+- Ojo: cambiar cuánto consume `g.rng` mueve trayectorias y puede voltear invariantes de muestra chica (Inv6). Para azar nuevo usar `soulRng(g, etiqueta)` o `createRng(hashSeed(...))`.
+
+## Atajos de trabajo
+
+- Tests con salida corta: `npm run test:q` (solo puntos y fallas). Un archivo: `npx vitest run src/tests/<archivo>`.
+- Ejecutar TS suelto: `node_modules/.bin/jiti archivo.ts` (no hay tsx).
+- Navegador para capturas: Playwright ya instalado (`require('playwright')`), 360×800 y 320×700.
+- Agentes en worktrees propios (`git worktree add`), con `node_modules` enlazado al del repo principal.

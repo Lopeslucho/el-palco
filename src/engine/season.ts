@@ -103,6 +103,7 @@ import {
   resolveProposal,
   resolveRenewal,
 } from './transfers';
+import { applyRescueMeasure } from './rescue';
 import { addDecision, addNews, addResult, clamp, club as getClub, fmtExact, fmtMoney, sortTable, standings, userClub } from './util';
 import {
   confirmInterim,
@@ -391,6 +392,11 @@ export function startSeason(g: Game): void {
     c.fatigue = 0;
     // La tanda extra de camisetas (dilema) vale solo hasta el cierre de la temporada en que se compró.
     delete c.merchBoost;
+    // Bloque 5: los rescates (y sus cláusulas) valen una temporada.
+    delete c.rescueUsed;
+    delete c.fanPressure;
+    delete c.merchCut;
+    delete c.wageCut;
     for (const p of c.squad) {
       p.apps = 0;
       p.goals = 0;
@@ -469,6 +475,8 @@ function leagueEffects(g: Game, c: Club, gf: number, ga: number, home: boolean, 
   const exp = expectedPoints(c.expectedRank, home);
   // Clásico del usuario: el resultado pesa el doble en la tribuna.
   let delta = APPROVAL.resultK * (pts - exp) * classicMultiplier(g, c, opponentId, gf, ga);
+  // Bloque 5: la colecta de la afición deja a la hinchada más exigente: las caídas por resultado pesan más hasta el cierre.
+  if (delta < 0 && c.fanPressure) delta *= c.fanPressure;
   if (home) {
     const p = c.pricing.p;
     delta += p > 1 ? -(p - 1) * APPROVAL.priceAboveK : (1 - p) * APPROVAL.priceBelowK;
@@ -1574,7 +1582,7 @@ export function advanceSeason(g: Game, onWeek?: (g: Game) => void): void {
 
 export { sortTable };
 
-/** Bloque 5 · Fase 1: aplica una medida de rescate. CONTRATO: implementación pendiente del motor. */
-export function applyRescue(_g: Game, _kind: RescueKind, _playerId?: number): ActionResult {
-  return { ok: false, message: 'Medida no disponible.' };
+/** Bloque 5 · Fase 1: aplica una medida de rescate (la lógica vive en `rescue.ts`). */
+export function applyRescue(g: Game, kind: RescueKind, playerId?: number): ActionResult {
+  return applyRescueMeasure(g, kind, playerId);
 }

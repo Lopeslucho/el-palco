@@ -258,7 +258,8 @@ export function merchAnnual(club: Club, moment = 0): number {
     repFactor(club.reputation) *
     idolMerchFactor(club) *
     shopFactor(club, moment) *
-    (1 + (club.merchBoost ?? 0))
+    (1 + (club.merchBoost ?? 0)) *
+    (1 - (club.merchCut ?? 0))
   );
 }
 
@@ -489,7 +490,7 @@ export function worksQuote(club: Club, kind: WorksQuote['kind']): WorksQuote {
 /* Libro mayor                                                         */
 /* ------------------------------------------------------------------ */
 export const INCOME_KEYS: readonly LedgerKey[] = [
-  'tv', 'tvMerit', 'sponsor', 'merch', 'naming', 'seasonTickets', 'gate', 'hospitality', 'cup', 'prizes', 'transfersIn', 'continental', 'managerIn',
+  'tv', 'tvMerit', 'sponsor', 'merch', 'naming', 'seasonTickets', 'gate', 'hospitality', 'cup', 'prizes', 'transfersIn', 'continental', 'managerIn', 'fanFund',
 ];
 export const EXPENSE_KEYS: readonly LedgerKey[] = [
   'wages', 'bonuses', 'infra', 'interest', 'transfersOut', 'signing', 'severance', 'loans', 'fines', 'works', 'course', 'managerOut',
@@ -525,13 +526,27 @@ export function weeklyCommercial(club: Club): number {
   return ((club.sponsor?.annual ?? 0) + (club.naming?.annual ?? 0)) / CALENDAR.weeks + merchAnnual(club) / CALENDAR.weeks;
 }
 
+/** Ahorro semanal de la rebaja de sueldos en curso: porcentaje sobre el sueldo de los que aceptaron y siguen en el plantel (0 sin rebaja). */
+export function wageCutWeekly(club: Club): number {
+  const cut = club.wageCut;
+  if (!cut) return 0;
+  const ids = new Set(cut.ids);
+  return club.squad.reduce((s, p) => (ids.has(p.id) && !p.loanFrom ? s + p.wage * cut.pct : s), 0);
+}
+
 /** Ingresos y costos recurrentes de una semana (sin taquilla). `shopMoment`: momento deportivo para la tienda. */
 export function weeklyRecurring(club: Club, week: number, weeks = 1, shopMoment = 0): void {
   if (week >= CALENDAR.leagueStart && week <= CALENDAR.leagueEnd) credit(club, 'tv', tvFixedPerMatchday(club.tier) * weeks);
   credit(club, 'sponsor', ((club.sponsor?.annual ?? 0) / CALENDAR.weeks) * weeks);
   credit(club, 'naming', ((club.naming?.annual ?? 0) / CALENDAR.weeks) * weeks);
   credit(club, 'merch', (merchAnnual(club, shopMoment) / CALENDAR.weeks) * weeks);
-  debit(club, 'wages', weeklyWages(club) * weeks);
+  // Rebaja temporal de sueldos (rescate): el ahorro corre solo las semanas que quedan; el sueldo de cada jugador no cambia.
+  const cutWeeks = club.wageCut ? Math.min(weeks, club.wageCut.weeksLeft) : 0;
+  debit(club, 'wages', weeklyWages(club) * weeks - wageCutWeekly(club) * cutWeeks);
+  if (club.wageCut) {
+    club.wageCut.weeksLeft -= cutWeeks;
+    if (club.wageCut.weeksLeft <= 0) delete club.wageCut;
+  }
   debit(club, 'infra', infraWeekly(club) * weeks);
   let loanPay = 0;
   for (const l of club.loans) {

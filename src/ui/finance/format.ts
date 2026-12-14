@@ -53,6 +53,7 @@ export const LEDGER_LABELS: Record<LedgerKey, string> = {
   transfersIn: 'Ventas',
   continental: 'Continental',
   managerIn: 'Cláusula del DT',
+  fanFund: 'Colecta de la afición',
   wages: 'Salarios',
   bonuses: 'Primas triunfo',
   infra: 'Infra y staff',
