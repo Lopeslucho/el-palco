@@ -1,7 +1,7 @@
 import { CALENDAR, PLAYERS, getContractNegotiationPreview, wageRoom, type Decision, type Game, type PlayerMood, type PlayerResponse } from '../../engine';
 import { fmtExact, fmtExactWeekly } from '../match/money';
 import { Pill, type Act, type Say } from '../kit';
-import { qualitative, resolveWith } from '../decisions/DecisionCard';
+import { SelectRow, qualitative, resolveWith } from '../decisions/DecisionCard';
 
 const RESPONSE_TONE: Record<PlayerResponse, 'good' | 'warn' | 'bad'> = { Acepta: 'good', 'Lo duda': 'warn', Rechaza: 'bad' };
 const MOOD_TONE: Record<PlayerMood, 'good' | 'neutral' | 'bad'> = { Contento: 'good', Conforme: 'neutral', Dolido: 'bad' };
@@ -80,7 +80,26 @@ const OPTION_BOX = 'surface block min-h-[48px] w-full min-w-0 rounded-xl px-3.5 
  * Ofertas de renovación con su sueldo semanal exacto (getContractNegotiationPreview) y la respuesta del jugador como etiqueta.
  * Con una decisión de renovación pendiente, cada fila es un botón de ≥48 px que la resuelve; si no, es informativa.
  */
-export function RenewalOptions({ game, playerId, renewal, act, say, onDone }: { game: Game; playerId: number; renewal: Decision | null; act: Act; say: Say; onDone?: () => void }) {
+export function RenewalOptions({
+  game,
+  playerId,
+  renewal,
+  act,
+  say,
+  onDone,
+  selected,
+  onSelect,
+}: {
+  game: Game;
+  playerId: number;
+  renewal: Decision | null;
+  act: Act;
+  say: Say;
+  onDone?: () => void;
+  /** Flujo de Pendientes: las filas solo se marcan (anillo lima) y la confirmación va en el botón fijo. */
+  selected?: string | null;
+  onSelect?: (id: string) => void;
+}) {
   const prev = getContractNegotiationPreview(game, playerId);
   if (!prev) return null;
   const actionable = new Set(renewal?.options.map((o) => o.id) ?? []);
@@ -108,6 +127,12 @@ export function RenewalOptions({ game, playerId, renewal, act, say, onDone }: { 
             {o.id === 'renewCut' && <span className="block truncate text-[11px] tabular-nums text-warn">{cutLine(o.wage)}</span>}
           </>
         );
+        if (can && onSelect)
+          return (
+            <SelectRow key={o.id} selected={selected === o.id} onSelect={() => onSelect(o.id)} tone={o.id === 'renew' ? 'border-ok/50' : ''}>
+              {body}
+            </SelectRow>
+          );
         return can ? (
           <button
             key={o.id}
@@ -123,19 +148,27 @@ export function RenewalOptions({ game, playerId, renewal, act, say, onDone }: { 
           </div>
         );
       })}
-      {release && (
-        <button
-          type="button"
-          onClick={() => resolve('release')}
-          className={`${OPTION_BOX} active:bg-raised`}
-        >
-          <span className="flex min-w-0 items-baseline justify-between gap-2">
-            <span className="truncate text-sm font-semibold text-ink">{release.label}</span>
-            {player && <span className="shrink-0 text-xs text-mute">libera su sueldo</span>}
-          </span>
-          <span className="block truncate text-xs text-mute">{qualitative(release.consequence)}</span>
-        </button>
-      )}
+      {release &&
+        (() => {
+          const inner = (
+            <>
+              <span className="flex min-w-0 items-baseline justify-between gap-2">
+                <span className="truncate text-sm font-semibold text-ink">{release.label}</span>
+                {player && <span className="shrink-0 text-xs text-mute">libera su sueldo</span>}
+              </span>
+              <span className="block truncate text-xs text-mute">{qualitative(release.consequence)}</span>
+            </>
+          );
+          return onSelect ? (
+            <SelectRow selected={selected === 'release'} onSelect={() => onSelect('release')}>
+              {inner}
+            </SelectRow>
+          ) : (
+            <button type="button" onClick={() => resolve('release')} className={`${OPTION_BOX} active:bg-raised`}>
+              {inner}
+            </button>
+          );
+        })()}
     </div>
   );
 }

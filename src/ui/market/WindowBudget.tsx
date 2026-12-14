@@ -3,7 +3,7 @@
  * (Sem 1 y Sem 24): con ese techo el DT arma sus pedidos en el momento. Cifras exactas del motor
  * (getWindowBudgetOptions); un escalón que la caja, el FFP o la confianza del DT no permiten queda deshabilitado.
  */
-import { CALENDAR, TIERS, currentWindow, getWindowBudgetOptions, setWindowBudget, userClub, type BudgetTier, type Game } from '../../engine';
+import { CALENDAR, TIERS, currentWindow, getWindowBudgetOptions, userClub, type BudgetTier, type Game } from '../../engine';
 import { Pill, type Act, type Say } from '../kit';
 import { fmtExact, fmtExactWeekly } from '../finance/format';
 
@@ -28,10 +28,11 @@ function Steps({ level, on }: { level: number; on: boolean }) {
 }
 
 /**
- * Los 4 escalones como botones grandes (≥56 px), de menor a mayor, con una escalera que marca el nivel. El estándar
- * lleva su insignia; los que no se pueden elegir muestran el motivo. Al elegir, el DT pide sus refuerzos en el momento.
+ * Los 4 escalones como filas seleccionables (≥56 px), de menor a mayor, con una escalera que marca el nivel. El estándar
+ * lleva su insignia; los que no se pueden elegir muestran el motivo. Tocar una fila solo la marca (anillo lima, nunca
+ * preseleccionada): el botón fijo confirma y recién ahí el DT pide sus refuerzos.
  */
-export function BudgetTierList({ game, act, say, onPicked }: { game: Game; act: Act; say: Say; onPicked: (tier: BudgetTier) => void }) {
+export function BudgetTierList({ game, selected, onSelect }: { game: Game; selected: string | null; onSelect: (tier: BudgetTier) => void }) {
   const club = userClub(game);
   const paid = TIERS[club.tier].paidTransfers;
   const opts = getWindowBudgetOptions(game);
@@ -45,19 +46,17 @@ export function BudgetTierList({ game, act, say, onPicked }: { game: Game; act: 
         lastCap = o.wageCap;
         // Sin traspasos pagos (N6–N5) el techo es £0 en todos: lo que cambia es la cantidad de pedidos y la masa salarial.
         const detail = paid ? `${lo}–${hi} pedidos · ${cap}` : `${o.tier === 'Austeridad' ? 'Solo un puesto flojo, sin costo' : 'Libres y cesiones'} · ${cap}`;
+        const on = selected === o.tier;
         return (
           <div key={o.tier}>
             <button
               type="button"
               role="radio"
-              aria-checked={false}
+              aria-checked={on}
               disabled={!o.available}
-              onClick={() => {
-                say(act((g) => setWindowBudget(g, o.tier).message));
-                onPicked(o.tier);
-              }}
-              className={`surface flex min-h-[56px] w-full min-w-0 items-center gap-3 rounded-xl px-3 py-2 text-left active:border-accent/50 active:bg-raised disabled:opacity-55 ${
-                o.standard ? 'border-info/45 bg-info/[0.06]' : ''
+              onClick={() => onSelect(o.tier)}
+              className={`surface flex min-h-[56px] w-full min-w-0 items-center gap-3 rounded-xl px-3 py-2 text-left transition-[background-color,box-shadow] duration-150 disabled:opacity-55 ${
+                on ? 'bg-accent/10 ring-2 ring-inset ring-accent' : `active:bg-raised ${o.standard ? 'border-info/45 bg-info/[0.06]' : ''}`
               }`}
             >
               <Steps level={i + 1} on={o.available} />
