@@ -63,10 +63,11 @@ export function bracketTiesAt(r: number): number {
 
 /** Cierra el recorrido del perdedor o del campeón. El campeón se asigna una sola vez por edición. */
 function crownOrEliminate(g: Game, cup: ContinentalState, c: Club, r: number, won: boolean): void {
-  if (won && r === CONTINENTAL.rounds.length - 1 && !cup.winner) {
+  const last = r === CONTINENTAL.rounds.length - 1;
+  if (won && last && !cup.winner) {
     cup.winner = c.id;
     finishRun(g, c, r, true);
-  } else if (!won) finishRun(g, c, r, false);
+  } else if (!won || last) finishRun(g, c, r, false);
 }
 
 /** Cruce de un club inglés contra un rival generado (el comportamiento original de la copa). */
@@ -99,6 +100,8 @@ function playGeneratedTie(g: Game, cup: ContinentalState, report: WeekReport, id
     pens = { for: so.home, against: so.away };
     won = so.homeWins;
   }
+  // Defensa para partidas viejas: si la final ya tiene campeón, nadie más la gana.
+  if (won && r === CONTINENTAL.rounds.length - 1 && cup.winner) won = false;
   const tie: ContinentalTie = { clubId: id, rival, rivalOvr, home, neutral, gf, ga, pens, won };
   cup.ties.push(tie);
   // Jugar suma desgaste: −0,5 de físico en la fecha de liga de esta misma semana.
@@ -181,7 +184,7 @@ function playDerby(g: Game, cup: ContinentalState, report: WeekReport, idA: stri
     const events = finishUserMatch(g, { hg: result.hg, ag: result.ag, attendance: null }, timelineSide(a, homeXI, scorersA, before), timelineSide(b, awayXI, scorersB, before));
     (a.isUser ? tieA : tieB).events = events;
   }
-  credit(winner, 'continental', CONTINENTAL.prizes[r] as number);
+  if (!(neutral && cup.winner)) credit(winner, 'continental', CONTINENTAL.prizes[r] as number);
   crownOrEliminate(g, cup, winner, r, true);
   crownOrEliminate(g, cup, loser, r, false);
   for (const [c, tie, rival] of [[a, tieA, b], [b, tieB, a]] as const) {
@@ -212,7 +215,8 @@ export function playContinentalRound(g: Game, report: WeekReport): void {
   if (!cup || r < 0 || cup.round !== r || cup.alive.length === 0) return;
   const winners = new Set<string>();
   const solos = [...cup.alive];
-  const derbies = Math.max(0, cup.alive.length - bracketTiesAt(r));
+  // Tope n/2 por si una partida vieja llega con más ingleses vivos de los que admite el cuadro.
+  const derbies = Math.min(Math.max(0, cup.alive.length - bracketTiesAt(r)), Math.floor(cup.alive.length / 2));
   if (derbies > 0) {
     // Sorteo del cuadro (solo en el caso de choque): los primeros 2k forman k derbis, el resto juega contra generados.
     const order = shuffle(g.rng, [...cup.alive]);

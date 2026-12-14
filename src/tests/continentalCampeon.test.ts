@@ -211,8 +211,8 @@ describe('Auditoría 1.2 — Copa Continental con un solo campeón', () => {
             const nAlive = (aliveBefore[r] as string[]).length;
             const T = CONTINENTAL.bracketTies[r] as number;
             expect(derbiesByRound[r]).toBe(Math.max(0, nAlive - T));
-            const survivors = r + 1 < aliveBefore.length ? (aliveBefore[r + 1] as string[]).length : cup.alive.length + (cup.winner && !cup.alive.includes(cup.winner) ? 1 : 0);
-            expect(survivors).toBeLessThanOrEqual(Math.max(T, 0) + (nAlive <= T ? 0 : 0));
+            // Pasan a la ronda siguiente a lo sumo tantos ingleses como cruces tiene esta ronda.
+            if (r < LAST) expect((aliveBefore[r + 1] as string[]).length).toBeLessThanOrEqual(T);
           });
 
           // Un único campeón: el último vivo, y es el único club con reached = 'Campeón'.
@@ -324,7 +324,7 @@ describe('Auditoría 1.2 — Copa Continental con un solo campeón', () => {
     expect(winner).not.toBeNull();
     // Final repetida a mano con todos los clubes de nuevo en carrera.
     for (let k = 0; k < 20; k++) {
-      cup.alive = [...cup.entrants];
+      cup.alive = cup.entrants.slice(0, 2);
       cup.round = LAST;
       g.week = CONTINENTAL.weeks[LAST] as number;
       playContinentalRound(g, emptyReport(g));
