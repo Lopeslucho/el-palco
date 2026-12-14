@@ -8,8 +8,8 @@ import type { ReactNode } from 'react';
  */
 export const DOCK_BUTTON_H = 56;
 
-/** Espacio de las 5 pestañas (56 px + zona segura): los pies de pantallas sin pestañas lo reservan para caer en el mismo rect. */
-export const NAV_SPACE = 'calc(56px + env(safe-area-inset-bottom))';
+/** Espacio de las 5 pestañas (56 px + 1 px de borde + zona segura): los pies de pantallas sin pestañas lo reservan para caer en el mismo rect. */
+export const NAV_SPACE = 'calc(57px + env(safe-area-inset-bottom))';
 
 export function DockButton({
   children,

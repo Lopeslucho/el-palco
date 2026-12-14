@@ -139,7 +139,7 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
     const sim = getPricingSimulation(game, club.pricing.p, club.pricing.d);
     return {
       body: (
-        <Panel eyebrow="Taquilla" title="Precios y abonos" badge={badge} sub="Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada.">
+        <Panel eyebrow="Taquilla" title="Precios y abonos" badge={badge}>
           <div className="grid grid-cols-3 gap-1.5">
             <Figure label="Entrada" value={fmtPrice(sim.ticketPrice)} sub={mult(sim.p)} />
             <Figure label="Abono" value={fmtPrice(sim.seasonTicketPrice)} sub={`${pct(sim.d)} desc.`} />
@@ -160,7 +160,7 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
           <div>
             <SelectRow selected={sel === 'fix'} onSelect={() => pick('fix')}>
               <span className="block text-[15px] font-semibold leading-tight text-ink">Fijar estos precios y vender abonos</span>
-              <span className="block text-xs text-mute">El monto de los abonos entra a caja ahora.</span>
+              <span className="block text-xs text-mute">Quedan fijos hasta la próxima pretemporada; los abonos entran a caja ahora.</span>
             </SelectRow>
           </div>
           <div>

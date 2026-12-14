@@ -14,6 +14,8 @@ import { ActionDock } from '../shell/ActionDock';
 import { HeadlineCard } from './HeadlineCard';
 import type { Headline } from './headlines';
 
+const KIND_TAG: Record<Headline['kind'], string> = { caja: 'Alerta', resultado: 'Resultado', hito: 'Hito', lesion: 'Lesión', fichaje: 'Fichaje', otras: 'Novedades' };
+
 /** Marco de cada pantalla: el contenido va apoyado en el centro-bajo (ni pegado arriba ni con un hueco en el medio). */
 function Stage({ k, children }: { k: string; children: ReactNode }) {
   return (
@@ -72,7 +74,7 @@ export function SequenceView({
   const canAdvance = head && !mustDecide && onAdvanceAnyway;
   const skipRescue = headline?.rescue && !rescueSeen;
 
-  const tag = head ? head.category : headline?.kind === 'otras' ? 'Novedades' : headline?.rescue ? 'Alerta' : 'Titular';
+  const tag = head ? head.category : (headline ? KIND_TAG[headline.kind] : '');
   const header = (
     <div className="grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center">
       <button type="button" onClick={onClose} className="-ml-2 flex min-h-[44px] min-w-[44px] items-center gap-1 justify-self-start rounded-xl px-2 text-sm font-semibold text-accent active:bg-white/10">
