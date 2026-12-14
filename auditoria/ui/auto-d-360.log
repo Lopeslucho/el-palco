@@ -666,3 +666,128 @@ step188 S3 w1 tier4 bal=263334 hdr="NR N4 · — SEM 1/52 £263 mil CAJA 35% CRI
   primary: "Saltar a Fecha 1 Pretemporada · semana 1 de 4"
 step189 S3 w5 tier4 bal=73930 hdr="NR N4 · — SEM 5/52 £74 mil CAJA 35% CRISIS" closing=false over=false saveKB=1376
   primary: "Jugar Fecha 1 vs. Harrogate Town De visitante"
+step190 S3 w6 tier4 bal=35584 hdr="NR N4 · 8° SEM 6/52 £36 mil CAJA 35% CRISIS" closing=false over=false saveKB=1387
+step191 S3 w6 tier4 bal=35584 hdr="NR N4 · 8° SEM 6/52 £36 mil CAJA 35% CRISIS" closing=false over=false saveKB=1387
+
+#0 Pendiente 1/1 :: INSTITUCIONAL / vence en 2 semanas / Robo en la sede del club / Entraron a la sede durante la noche y se llevaron equipos y la recaudación de la cantina. / Instalar seguridad / −£17.500 / Sede protegida · Gasto extra / Solo la denuncia / −£7.500
+   BUTTONS: ["Instalar seguridad −£17.500 Sede protegida · Gasto extra","Solo la denuncia −£7.500"]
+  [360] S3w6 Pendiente 1/1 w6: ok
+   CLICK "Instalar seguridad −£17.500 Sede protegida · Gasto extra" -> balance 35584.430094265495 -> 18084.430094265495 (diff -17500)
+   TOAST: Robo en la sede del club: Instalar seguridad.
+  flow result done 1
+step192 S3 w6 tier4 bal=18084 hdr="NR N4 · 8° SEM 6/52 £18 mil CAJA 35% CRISIS" closing=false over=false saveKB=1386
+  primary: "Jugar Fecha 2 vs. Barnsley De local"
+step193 S3 w7 tier4 bal=22671 hdr="NR N4 · 14° SEM 7/52 £23 mil CAJA 33% CRISIS" closing=false over=false saveKB=1390
+step194 S3 w7 tier4 bal=22671 hdr="NR N4 · 14° SEM 7/52 £23 mil CAJA 33% CRISIS" closing=false over=false saveKB=1390
+  primary: "Jugar Fecha 3 vs. Bristol Rovers De visitante"
+step195 S3 w8 tier4 bal=-15709 hdr="NR N4 · 16° SEM 8/52 −£16 mil CAJA 33% CRISIS" closing=false over=false saveKB=1392
+  !! HEADER CASH MISMATCH hv=16000 bal=-15708.82304250528
+step196 S3 w8 tier4 bal=-15709 hdr="NR N4 · 16° SEM 8/52 −£16 mil CAJA 33% CRISIS" closing=false over=false saveKB=1392
+  !! HEADER CASH MISMATCH hv=16000 bal=-15708.82304250528
+  primary: "Jugar Fecha 4 vs. Tranmere Rovers De local"
+step197 S3 w9 tier4 bal=-14834 hdr="NR N4 · 8° SEM 9/52 −£15 mil CAJA 34% CRISIS" closing=false over=false saveKB=1394
+  !! HEADER CASH MISMATCH hv=15000 bal=-14834.115630094138
+step198 S3 w9 tier4 bal=-14834 hdr="NR N4 · 8° SEM 9/52 −£15 mil CAJA 34% CRISIS" closing=false over=false saveKB=1394
+  !! HEADER CASH MISMATCH hv=15000 bal=-14834.115630094138
+  primary: "Jugar Fecha 5 vs. Colchester United De visitante"
+step199 S3 w10 tier4 bal=-53297 hdr="NR N4 · 10° SEM 10/52 −£53 mil CAJA 34% CRISIS" closing=false over=false saveKB=1395
+  !! HEADER CASH MISMATCH hv=53000 bal=-53296.59115856317
+step200 S3 w10 tier4 bal=-53297 hdr="NR N4 · 10° SEM 10/52 −£53 mil CAJA 34% CRISIS" closing=false over=false saveKB=1395
+  !! HEADER CASH MISMATCH hv=53000 bal=-53296.59115856317
+  primary: "Jugar Fecha 6 vs. Blackpool De visitante · Copa Nacional"
+step201 S3 w11 tier4 bal=-91844 hdr="NR N4 · 11° SEM 11/52 −£92 mil CAJA 34% CRISIS" closing=false over=false saveKB=1399
+  !! HEADER CASH MISMATCH hv=92000 bal=-91843.68413319482
+step202 S3 w11 tier4 bal=-91844 hdr="NR N4 · 11° SEM 11/52 −£92 mil CAJA 34% CRISIS" closing=false over=false saveKB=1399
+  !! HEADER CASH MISMATCH hv=92000 bal=-91843.68413319482
+  primary: "Jugar Fecha 7 vs. Carlisle United De local"
+step203 S3 w12 tier4 bal=-91136 hdr="NR N4 · 8° SEM 12/52 −£91 mil CAJA 36% CRISIS" closing=false over=false saveKB=1399
+  !! HEADER CASH MISMATCH hv=91000 bal=-91136.47341518321
+step204 S3 w12 tier4 bal=-91136 hdr="NR N4 · 8° SEM 12/52 −£91 mil CAJA 36% CRISIS" closing=false over=false saveKB=1399
+  !! HEADER CASH MISMATCH hv=91000 bal=-91136.47341518321
+
+#0 Pendiente 1/1 :: INSTITUCIONAL / vence en 2 semanas / Insultos discriminatorios desde la tribuna / Un grupo de la tribuna local insultó a un jugador rival por su origen. La liga abrió una investigación. / Identificarlos y prohibirles el ingreso / −£25.000 / Reputación protegida · Malestar en la barra / Un comunicado y nada más / −£20.000 / Multa de la liga · Reputación dañada
+   BUTTONS: ["Identificarlos y prohibirles el ingreso −£25.000 Reputación protegida · Malestar en la barra","Un comunicado y nada más −£20.000 Multa de la liga · Reputación dañada"]
+  [360] S3w12 Pendiente 1/1 w12: ok
+   CLICK "Un comunicado y nada más −£20.000 Multa de la liga · Reputación dañada" -> balance -91136.47341518321 -> -111136.47341518321 (diff -20000)
+   TOAST: Insultos discriminatorios desde la tribuna: Un comunicado y nada más.
+  flow result done 1
+step205 S3 w12 tier4 bal=-111136 hdr="NR N4 · 8° SEM 12/52 −£111 mil CAJA 36% CRISIS" closing=false over=false saveKB=1399
+  !! HEADER CASH MISMATCH hv=111000 bal=-111136.47341518321
+  primary: "Jugar Fecha 8 vs. Salford City De visitante"
+step206 S3 w13 tier4 bal=-153528 hdr="NR N4 · 7° SEM 13/52 −£154 mil CAJA 37% CRISIS" closing=false over=false saveKB=1399
+  !! HEADER CASH MISMATCH hv=154000 bal=-153527.5386015861
+step207 S3 w13 tier4 bal=-153528 hdr="NR N4 · 7° SEM 13/52 −£154 mil CAJA 37% CRISIS" closing=false over=false saveKB=1399
+  !! HEADER CASH MISMATCH hv=154000 bal=-153527.5386015861
+  primary: "Jugar Fecha 9 vs. Wigan Athletic De local"
+step208 S3 w14 tier4 bal=-152985 hdr="NR N4 · 6° SEM 14/52 −£153 mil CAJA 39% CRISIS" closing=false over=false saveKB=1401
+  !! HEADER CASH MISMATCH hv=153000 bal=-152985.22206621163
+step209 S3 w14 tier4 bal=-152985 hdr="NR N4 · 6° SEM 14/52 −£153 mil CAJA 39% CRISIS" closing=false over=false saveKB=1401
+  !! HEADER CASH MISMATCH hv=153000 bal=-152985.22206621163
+  primary: "Jugar Fecha 10 vs. Crewe Alexandra De visitante"
+step210 S3 w15 tier4 bal=-195204 hdr="NR N4 · 5° SEM 15/52 −£195 mil CAJA 41% ESTABLE" closing=false over=false saveKB=1402
+  !! HEADER CASH MISMATCH hv=195000 bal=-195204.09517297466
+step211 S3 w15 tier4 bal=-195204 hdr="NR N4 · 5° SEM 15/52 −£195 mil CAJA 41% ESTABLE" closing=false over=false saveKB=1402
+  !! HEADER CASH MISMATCH hv=195000 bal=-195204.09517297466
+  primary: "Jugar Fecha 11 vs. York City De local"
+step212 S3 w16 tier4 bal=-179841 hdr="NR N4 · 4° SEM 16/52 −£180 mil CAJA 42% ESTABLE" closing=false over=false saveKB=1402
+  !! HEADER CASH MISMATCH hv=180000 bal=-179840.72418598543
+step213 S3 w16 tier4 bal=-179841 hdr="NR N4 · 4° SEM 16/52 −£180 mil CAJA 42% ESTABLE" closing=false over=false saveKB=1402
+  !! HEADER CASH MISMATCH hv=180000 bal=-179840.72418598543
+  primary: "Jugar Fecha 12 vs. Grimsby Town De visitante"
+step214 S3 w17 tier4 bal=-218431 hdr="NR N4 · 4° SEM 17/52 −£218 mil CAJA 40% ESTABLE" closing=false over=false saveKB=1404
+  !! HEADER CASH MISMATCH hv=218000 bal=-218431.14462941192
+step215 S3 w17 tier4 bal=-218431 hdr="NR N4 · 4° SEM 17/52 −£218 mil CAJA 40% ESTABLE" closing=false over=false saveKB=1404
+  !! HEADER CASH MISMATCH hv=218000 bal=-218431.14462941192
+
+#0 Pendiente 1/1 :: VESTUARIO / vence en 2 semanas / El capitán veterano pide un año más / Liam Everitt pide extender su contrato un año más, antes de que se abra la renovación. / Extenderle un año / £0 / /sem un año más · Vestuario agradecido · Sueldo comprometido / Esperar al final de la temporada / £0 / Capitán dolido · Decisión postergada
+   BUTTONS: ["Extenderle un año £0 /sem un año más · Vestuario agradecido · Sueldo comprometido","Esperar al final de la temporada £0 Capitán dolido · Decisión postergada"]
+  [360] S3w17 Pendiente 1/1 w17: ok
+   CLICK "Esperar al final de la temporada £0 Capitán dolido · Decisión postergada" -> balance -218431.14462941192 -> -218431.14462941192 (diff 0)
+   TOAST: El capitán veterano pide un año más: Esperar al final de la temporada.
+  flow result done 1
+step216 S3 w17 tier4 bal=-218431 hdr="NR N4 · 4° SEM 17/52 −£218 mil CAJA 40% ESTABLE" closing=false over=false saveKB=1403
+  !! HEADER CASH MISMATCH hv=218000 bal=-218431.14462941192
+  primary: "Jugar Fecha 13 vs. Shrewsbury Town De local"
+step217 S3 w18 tier4 bal=-203119 hdr="NR N4 · 3° SEM 18/52 −£203 mil CAJA 42% ESTABLE" closing=false over=false saveKB=1403
+  !! HEADER CASH MISMATCH hv=203000 bal=-203118.8731512268
+step218 S3 w18 tier4 bal=-203119 hdr="NR N4 · 3° SEM 18/52 −£203 mil CAJA 42% ESTABLE" closing=false over=false saveKB=1403
+  !! HEADER CASH MISMATCH hv=203000 bal=-203118.8731512268
+  primary: "Jugar Fecha 14 vs. Oldham Athletic De visitante"
+step219 S3 w19 tier4 bal=-241761 hdr="NR N4 · 5° SEM 19/52 −£242 mil CAJA 40% ESTABLE" closing=false over=false saveKB=1403
+  !! HEADER CASH MISMATCH hv=242000 bal=-241760.50552237683
+step220 S3 w19 tier4 bal=-241761 hdr="NR N4 · 5° SEM 19/52 −£242 mil CAJA 40% ESTABLE" closing=false over=false saveKB=1403
+  !! HEADER CASH MISMATCH hv=242000 bal=-241760.50552237683
+  primary: "Jugar Fecha 15 vs. Cambridge United De visitante"
+step221 S3 w20 tier4 bal=-280751 hdr="NR N4 · 7° SEM 20/52 −£281 mil CAJA 39% CRISIS" closing=false over=false saveKB=1403
+  !! HEADER CASH MISMATCH hv=281000 bal=-280751.4088114156
+step222 S3 w20 tier4 bal=-280751 hdr="NR N4 · 7° SEM 20/52 −£281 mil CAJA 39% CRISIS" closing=false over=false saveKB=1403
+  !! HEADER CASH MISMATCH hv=281000 bal=-280751.4088114156
+  primary: "Jugar Fecha 16 vs. Rochdale De local"
+step223 S3 w21 tier4 bal=-276801 hdr="NR N4 · 9° SEM 21/52 −£277 mil CAJA 37% CRISIS" closing=false over=false saveKB=1404
+  !! HEADER CASH MISMATCH hv=277000 bal=-276801.45002250274
+step224 S3 w21 tier4 bal=-276801 hdr="NR N4 · 9° SEM 21/52 −£277 mil CAJA 37% CRISIS" closing=false over=false saveKB=1404
+  !! HEADER CASH MISMATCH hv=277000 bal=-276801.45002250274
+
+#0 Pendiente 1/1 :: DIRECCIÓN TÉCNICA / vence en 2 semanas / La hinchada pide la salida del DT / Una bandera en la tribuna local pide la renuncia de Ollie Mercer. / Respaldarlo en público / £0 / DT fortalecido · Hinchada molesta / Silencio de la directiva / £0 / DT debilitado · Hinchada expectante / Recibir a los hinchas y escucharlos / £0 / Hinchada contenida · DT desautorizado
+   BUTTONS: ["Respaldarlo en público £0 DT fortalecido · Hinchada molesta","Silencio de la directiva £0 DT debilitado · Hinchada expectante","Recibir a los hinchas y escucharlos £0 Hinchada contenida · DT desautorizado"]
+  [360] S3w21 Pendiente 1/1 w21: ok
+   CLICK "Respaldarlo en público £0 DT fortalecido · Hinchada molesta" -> balance -276801.45002250274 -> -276801.45002250274 (diff 0)
+   TOAST: La hinchada pide la salida del DT: Respaldarlo en público.
+  flow result done 1
+step225 S3 w21 tier4 bal=-276801 hdr="NR N4 · 9° SEM 21/52 −£277 mil CAJA 33% CRISIS" closing=false over=false saveKB=1404
+  !! HEADER CASH MISMATCH hv=277000 bal=-276801.45002250274
+  primary: "Jugar Fecha 17 vs. Wealdstone De visitante"
+step226 S3 w22 tier4 bal=-319557 hdr="NR N4 · 9° SEM 22/52 −£320 mil CAJA 35% CRISIS" closing=false over=false saveKB=1404
+  !! HEADER CASH MISMATCH hv=320000 bal=-319556.9781574417
+step227 S3 w22 tier4 bal=-319557 hdr="NR N4 · 9° SEM 22/52 −£320 mil CAJA 35% CRISIS" closing=false over=false saveKB=1404
+  !! HEADER CASH MISMATCH hv=320000 bal=-319556.9781574417
+  primary: "Jugar Fecha 18 vs. Gillingham De local"
+step228 S3 w23 tier4 bal=-319380 hdr="NR N4 · 3° SEM 23/52 −£319 mil CAJA 36% CRISIS" closing=false over=false saveKB=1404
+  !! HEADER CASH MISMATCH hv=319000 bal=-319379.9263890901
+step229 S3 w23 tier4 bal=-319380 hdr="NR N4 · 3° SEM 23/52 −£319 mil CAJA 36% CRISIS" closing=false over=false saveKB=1404
+  !! HEADER CASH MISMATCH hv=319000 bal=-319379.9263890901
+  primary: "Jugar Fecha 19 vs. Walsall De visitante"
+step230 S3 w24 tier4 bal=-358542 hdr="NR N4 · 6° SEM 24/52 −£359 mil CAJA 35% CRISIS" closing=false over=false saveKB=1404
+  !! HEADER CASH MISMATCH hv=359000 bal=-358541.5924040355
+step231 S3 w24 tier4 bal=-358542 hdr="NR N4 · 6° SEM 24/52 −£359 mil CAJA 35% CRISIS" closing=false over=false saveKB=1404
+  !! HEADER CASH MISMATCH hv=359000 bal=-358541.5924040355
