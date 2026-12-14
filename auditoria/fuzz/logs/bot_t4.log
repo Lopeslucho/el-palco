@@ -1,2 +1,7 @@
 {"key":"user squad > 25","detail":"27","seed":1,"tier":4,"mode":"bot","season":11,"week":1,"closing":null,"trail":[],"count":1}
 {"key":"user squad > 25","detail":"26","seed":2,"tier":4,"mode":"bot","season":9,"week":1,"closing":null,"trail":[],"count":1}
+{"key":"AI squad > 25","detail":"c012 27","seed":3,"tier":4,"mode":"bot","season":9,"week":4,"closing":null,"trail":[],"count":41}
+{"key":"user squad > 25","detail":"27","seed":4,"tier":4,"mode":"bot","season":7,"week":1,"closing":null,"trail":[],"count":1}
+{"key":"AI squad > 25","detail":"c055 31","seed":6,"tier":4,"mode":"bot","season":4,"week":3,"closing":null,"trail":[],"count":42}
+{"key":"AI squad > 25","detail":"c048 27","seed":7,"tier":4,"mode":"bot","season":6,"week":4,"closing":null,"trail":[],"count":41}
+{"summary":true,"MODE":"bot","TIER":4,"SF":1,"ST":10,"SEASONS":10,"careers":10,"totalWeeks":4400,"totalSeasons":100,"overs":0}
