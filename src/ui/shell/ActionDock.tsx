@@ -13,12 +13,15 @@ export const NAV_SPACE = 'calc(56px + env(safe-area-inset-bottom))';
 
 export function DockButton({
   children,
+  sub,
   money,
   disabled,
   onClick,
   ariaLabel,
 }: {
   children: ReactNode;
+  /** Renglón chico bajo el texto (solo los pies del cierre: la consecuencia del paso). */
+  sub?: string;
   money?: string;
   disabled?: boolean;
   onClick: () => void;
@@ -37,7 +40,10 @@ export function DockButton({
           : 'bg-accent text-on-accent shadow-lg shadow-accent/20 inset-shadow-2xs inset-shadow-white/40 active:brightness-95'
       }`}
     >
-      <span className="line-clamp-2 min-w-0 text-[15px] leading-tight">{children}</span>
+      <span className="min-w-0">
+        <span className={`block min-w-0 text-[15px] leading-tight ${sub ? 'truncate' : 'line-clamp-2'}`}>{children}</span>
+        {sub && <span className="block truncate text-[11px] font-medium leading-tight tabular-nums opacity-80">{sub}</span>}
+      </span>
       {money && <span className="shrink-0 font-display text-lg font-bold leading-none tabular-nums">{money}</span>}
     </button>
   );
@@ -59,8 +65,9 @@ export function ActionDock(props: { label: ReactNode; money?: string; disabled?:
  * para que el botón caiga exactamente en el mismo rectángulo que el del dock.
  */
 export function DockFooter({ children }: { children: ReactNode }) {
+  // Dentro de un <main> con px-3: los márgenes negativos devuelven el ancho completo, así el botón calza con el del dock.
   return (
-    <div data-dock className="shrink-0 border-t border-line/70 bg-bg px-3 pt-1.5" style={{ paddingBottom: `calc(${NAV_SPACE} + 6px)` }}>
+    <div data-dock className="-mx-3 shrink-0 border-t border-line/70 bg-bg px-3 pt-1.5" style={{ paddingBottom: `calc(${NAV_SPACE} + 6px)` }}>
       {children}
     </div>
   );
