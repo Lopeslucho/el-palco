@@ -517,3 +517,49 @@
 [360] boycott TAB CLUB: ok
 [360] boycott:CLUB > DIRECTOR TÉCNICO Jake Dunmore Confianza firme => [Director técnico]: ok
 [360] boycott:CLUB > Director técnico > Mercado de DTs (inline): ok
+[360] admin TAB CLUB: ok
+[360] admin:CLUB > DIRECTOR TÉCNICO Lewis Rook Confianza firme => [Director técnico]: ok
+[360] admin:CLUB > Director técnico > Mercado de DTs (inline): ok
+[360] admin:CLUB > ESTADIO Y OBRAS 669 lugares · nivel 1/6 => [Estadio y obras]: ok
+[360] admin:CLUB > Estadio y obras > ESTADIO 669 Césped 64 % › => [Estadio]: ok
+[360] admin:CLUB > Estadio y obras > Estadio > Tribunas 669 lugares · mejorar por £27 mil › (inline): ok
+[360] admin:CLUB > NOTICIAS 6 6 sin leer Resultados y avisos => [Noticias]: SCROLL: div[allowed]"ÚLTIMO RESULTADO LIGA · FECHA 1 ORC 2–0 " sh=768 ch=704
+[360] admin:CLUB > Noticias > Partidos 0 (inline): ok
+[360] admin:CLUB > Noticias > Mercado 1 (inline): ok
+[360] admin:CLUB > Noticias > Club 5 (inline): SCROLL: div[allowed]"ÚLTIMO RESULTADO LIGA · FECHA 1 ORC 2–0 " sh=727 ch=704
+[360] admin TAB PLANTEL: SCROLL: main[plantel]"OVR XI 38,6 MORAL Buena SUELDOS/SEM £1.3" sh=1368 ch=634
+[360] admin:PLANTEL > ARQ (inline): ok
+[360] admin:PLANTEL > DEF (inline): ok
+[360] admin:PLANTEL > MED (inline): ok
+[360] admin:PLANTEL > DEL (inline): ok
+[360] admin:PLANTEL > Alertas 9 (inline): SCROLL: main[plantel]"OVR XI 38,6 MORAL Buena SUELDOS/SEM £1.3" sh=679 ch=634
+[360] admin:PLANTEL > ARQ L. Kemp 26 39 £88 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 38,6 MORAL Buena SUELDOS/SEM £1.3" sh=679 ch=634
+[360] admin:PLANTEL > ARQ G. Fletcher 23 34 £43 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 38,6 MORAL Buena SUELDOS/SEM £1.3" sh=679 ch=634
+[360] admin:PLANTEL > ARQ S. Whitlock 17 31 £17 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 38,6 MORAL Buena SUELDOS/SEM £1.3" sh=679 ch=634
+[360] admin:PLANTEL > DEF W. Hartley 22 39 £88 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 38,6 MORAL Buena SUELDOS/SEM £1.3" sh=679 ch=634
+[360] admin:PLANTEL > DEF J. Parfitt 34 39 £88 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 38,6 MORAL Buena SUELDOS/SEM £1.3" sh=679 ch=634
+[360] admin:PLANTEL > DEF O. Farrow 26 38 £76 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 38,6 MORAL Buena SUELDOS/SEM £1.3" sh=679 ch=634
+[360] admin:PLANTEL > DEF L. Yates 29 38 £76 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 38,6 MORAL Buena SUELDOS/SEM £1.3" sh=679 ch=634
+[360] admin:PLANTEL > DEF J. Garside 20 34 £43 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 38,6 MORAL Buena SUELDOS/SEM £1.3" sh=679 ch=634
+[360] admin:PLANTEL > DEF W. Hollis 25 33 £38 => [Ficha del jugador]: SCROLL: main[plantel]"OVR XI 38,6 MORAL Buena SUELDOS/SEM £1.3" sh=679 ch=634
+[360] admin TAB MERCADO: ok
+[360] admin:MERCADO > PEDIDOS DT Sin pedidos Llegan en ventana => [Pedidos del DT]: ok
+[360] admin:MERCADO > OFERTAS Sin ofertas Por tus jugadores => [Ofertas recibidas]: ok
+[360] admin:MERCADO > SALIDAS 0 en venta 0 cedidos => [En venta y cedidos]: ok
+[360] admin:MERCADO > SUELDOS Tope del DT y récords del club (inline): ok
+[360] admin TAB FINANZAS: ok
+[360] admin:FINANZAS > RESULTADO Ingresos y egresos: › +£14.220 Temporada 1 => [Ingresos y egresos]: ok
+[360] admin:FINANZAS > Ingresos y egresos > SEMANA (inline): ok
+[360] admin:FINANZAS > Ingresos y egresos > PROYECCIÓN (inline): ok
+[360] admin:FINANZAS > TAQUILLA Taquilla y abonos: › £7,00 Ocupación 59 % => [Taquilla]: ok
+[360] admin:FINANZAS > SPONSORS Sponsors y préstamos: › Orbis Insurance £15.500 por => [Sponsors y préstamos]: ok
+[360] admin:FINANZAS > Sponsors y préstamos > Sponsor principal Orbis Insurance · £15.500 por año › => [Sponsor principal]: ok
+[360] admin:FINANZAS > PROYECCIÓN Proyección anual: › +£11 mil Margen operativo => [Ingresos y egresos]: ok
+[360] admin TAB TABLA: SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL MASA SAL" sh=1671 ch=634
+[360] admin:TABLA > COPA (inline): ok
+[360] admin:TABLA > CONTINENTAL (inline): ok
+[360] admin:TABLA > HISTORIAL (inline): ok
+[360] admin:TABLA > N2 (inline): SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL RÉCORDS " sh=836 ch=634
+[360] admin:TABLA > N3 (inline): ok
+[360] admin:TABLA > N4 (inline): ok
+[360] admin Pendiente 1/1 w6: ok

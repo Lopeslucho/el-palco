@@ -28,9 +28,9 @@ async function crawl(S, label, depth = 2, seen = new Set(), log = console.log) {
       const title = await p.locator(dlgSel).last().getAttribute('aria-label');
       log(await S.audit(`${label} > ${b.t} => [${title}]`));
       if (depth > 1) await crawl(S, `${label} > ${title}`, depth - 1, seen, log);
-      // back
-      const back = p.locator(`${dlgSel}`).last().locator('button').first();
-      if (await back.count()) { await back.click(); await L.sleep(300); } else await p.keyboard.press('Escape');
+      // back: close everything above the original level
+      for (let k = 0; k < 6 && (await p.locator(dlgSel).count()) > before; k++) { await p.keyboard.press('Escape'); await L.sleep(250); }
+      if ((await p.locator(dlgSel).count()) > before) { const bk = p.locator(dlgSel).last().locator('button').first(); await bk.click().catch(() => {}); await L.sleep(250); }
     } else if (after < before) { log(`  (closed dialog by ${key})`); return; }
     else {
       const changed = (await p.evaluate(() => document.body.innerText.length)) !== txtBefore;
