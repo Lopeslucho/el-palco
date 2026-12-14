@@ -5,8 +5,12 @@
  * «Avanzar igual» (ghost, 44 px, lejos del pulgar) deja que lo que vence se resuelva solo.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Game } from '../../engine';
+import { CALENDAR, type Game } from '../../engine';
 import { flowItems } from '../decisions/flow';
+import { ObjectiveCard } from '../guide/Objective';
+import { TipCard } from '../guide/TipCard';
+import { dueTip, objectiveDue, objectiveSeenKey, tipIdForHeadline, tipIdForItem } from '../guide/tips';
+import { useGuide } from '../guide/useGuide';
 import { PendingStep } from '../decisions/steps';
 import type { Act, Say } from '../kit';
 import { RescueScreen } from '../rescue/RescueScreen';
@@ -54,9 +58,14 @@ export function SequenceView({
   const [xi, setXi] = useState(0);
   const [rescueOpen, setRescueOpen] = useState(false);
   const [rescueSeen, setRescueSeen] = useState(false);
+  const guide = useGuide(game);
   const head = pending[0];
   const headline = head ? undefined : extras[xi];
-  const empty = !head && !headline;
+  // Pantallas de enseñanza que van antes: el objetivo (una vez por temporada) y el consejo del sistema (una vez por carrera).
+  const showObjective = objectiveDue(guide.state, game, CALENDAR.preseason[1]);
+  const tip = showObjective ? null : dueTip(guide.state, head ? tipIdForItem(game, head) : headline ? tipIdForHeadline(headline) : null);
+  const lead = showObjective ? 'objective' : tip ? 'tip' : null;
+  const empty = !head && !headline && !showObjective;
   useEffect(() => {
     if (empty) onClose();
   }, [empty, onClose]);
@@ -71,18 +80,28 @@ export function SequenceView({
   const total = seen.current.size + extras.length;
   const index = resolved + (head ? 1 : xi + 1);
   const nextHeadline = () => setXi((n) => n + 1);
-  const canAdvance = head && !mustDecide && onAdvanceAnyway;
-  const skipRescue = headline?.rescue && !rescueSeen;
+  const canAdvance = head && !lead && !mustDecide && onAdvanceAnyway;
+  const skipRescue = headline?.rescue && !rescueSeen && !lead;
 
   const tag = head ? head.category : (headline ? KIND_TAG[headline.kind] : '');
+  const center =
+    lead === 'objective' ? (
+      <span className="label">Objetivo</span>
+    ) : lead === 'tip' ? (
+      <span className="label">Cómo funciona</span>
+    ) : (
+      <>
+        {index}/{total} <span className="text-dim">·</span> <span className="text-mute">{tag}</span>
+      </>
+    );
   const header = (
     <div className="grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center">
       <button type="button" onClick={onClose} className="-ml-2 flex min-h-[44px] min-w-[44px] items-center gap-1 justify-self-start rounded-xl px-2 text-sm font-semibold text-accent active:bg-white/10">
         <span aria-hidden>←</span>
         <span>Pausar</span>
       </button>
-      <span className="label tabular-nums" aria-label={`Pantalla ${index} de ${total}`}>
-        {index}/{total} <span className="text-dim">·</span> <span className="text-mute">{tag}</span>
+      <span className="label tabular-nums" aria-label={lead ? undefined : `Pantalla ${index} de ${total}`}>
+        {center}
       </span>
       <span className="justify-self-end">
         {canAdvance ? (
@@ -107,6 +126,18 @@ export function SequenceView({
       <span className="block h-full rounded-full bg-accent transition-[width] duration-300 ease-out" style={{ width: `${(index / total) * 100}%` }} />
     </div>
   );
+
+  if (lead)
+    return (
+      <>
+        <main data-view="sequence" data-lead={lead} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-3">
+          {header}
+          {bar}
+          <Stage k={lead === 'objective' ? 'objective' : `tip-${tip?.id}`}>{lead === 'objective' ? <ObjectiveCard game={game} /> : tip && <TipCard tip={tip} />}</Stage>
+        </main>
+        <ActionDock label={lead === 'objective' ? 'Continuar' : 'Entendido'} onClick={() => guide.see(lead === 'objective' ? objectiveSeenKey(game.season) : (tip?.id ?? ''))} />
+      </>
+    );
 
   if (head)
     return (

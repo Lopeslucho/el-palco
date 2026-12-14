@@ -3,6 +3,7 @@
  * Es la única capa que toca el navegador; el motor nunca importa este archivo.
  */
 import { migrateGame, type Game } from '../engine';
+import { EMPTY_GUIDE, type GuideState } from './guide/tips';
 
 const SAVE_KEY = 'chairman-xi:partida:v1';
 
@@ -301,4 +302,44 @@ export async function downloadFromGist(creds: GistCredentials): Promise<GistDown
 
   saveGistCredentials({ token, gistId });
   return { ok: true, game: parsed };
+}
+
+/* ------------------------------------------------------------------ */
+/* Guía («Cómo funciona»): lo visto por carrera y el interruptor de consejos */
+/* ------------------------------------------------------------------ */
+
+const GUIDE_KEY = 'chairman-xi:guia:v1';
+const GUIDE_EVENT = 'chairman-xi:guia';
+
+/** Clave por carrera: semilla + club del usuario (nada de esto vive en `Game` ni en el JSON exportado). */
+export const guideKey = (g: Pick<Game, 'seed' | 'userId'>): string => `${GUIDE_KEY}:${g.seed}:${g.userId}`;
+
+export function loadGuide(g: Pick<Game, 'seed' | 'userId'>): GuideState {
+  try {
+    const raw = localStorage.getItem(guideKey(g));
+    if (!raw) return EMPTY_GUIDE;
+    const p = JSON.parse(raw) as Partial<GuideState>;
+    return { enabled: p.enabled !== false, seen: Array.isArray(p.seen) ? p.seen.filter((k): k is string => typeof k === 'string') : [] };
+  } catch {
+    return EMPTY_GUIDE;
+  }
+}
+
+export function saveGuide(g: Pick<Game, 'seed' | 'userId'>, state: GuideState): void {
+  try {
+    localStorage.setItem(guideKey(g), JSON.stringify(state));
+  } catch {
+    /* sin almacenamiento: queda solo en memoria */
+  }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(GUIDE_EVENT));
+}
+
+/** Suscripción a cambios de la guía (otra pantalla marcó algo visto o tocó «Consejos»). Devuelve la baja. */
+export function onGuideChange(fn: () => void): () => void {
+  window.addEventListener(GUIDE_EVENT, fn);
+  window.addEventListener('storage', fn);
+  return () => {
+    window.removeEventListener(GUIDE_EVENT, fn);
+    window.removeEventListener('storage', fn);
+  };
 }
