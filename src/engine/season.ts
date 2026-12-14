@@ -1042,26 +1042,48 @@ function beginClosing(g: Game, auto: boolean): void {
   }
 }
 
-/** Paso 2 (plantel): evolución, retiros y vencimientos. Los cedidos se desarrollan afuera y vuelven; su contrato corre igual. */
-function closingSquad(g: Game, auto: boolean): void {
-  const cl = g.closing as ClosingState;
-  for (const c of Object.values(g.clubs)) {
+/**
+ * Repatria todas las cesiones antes de cualquier evolución: los salientes de cada club vuelven a su plantel y los
+ * entrantes (`loanFrom`) a su club de origen. Así el resultado no depende del orden de `g.clubs`.
+ */
+function repatriateLoans(g: Game): void {
+  const all = Object.values(g.clubs);
+  for (const c of all) {
     for (const p of loansOut(c)) {
       p.loanTo = null;
       delete p.loanCover;
       c.squad.push(p);
     }
     if (c.loanedOut) c.loanedOut = [];
+  }
+  for (const c of all) {
+    const stay: Player[] = [];
+    for (const p of c.squad) {
+      if (!p.loanFrom) {
+        stay.push(p);
+        continue;
+      }
+      const origin = g.clubs[p.loanFrom];
+      p.loanFrom = null;
+      p.loanShare = 1;
+      if (origin) origin.squad.push(p);
+    }
+    c.squad = stay;
+  }
+}
+
+/**
+ * Paso 2 (plantel): evolución, retiros y vencimientos. Los cedidos se desarrollan afuera y vuelven; su contrato corre igual.
+ * Dos pasadas: (1) todas las cesiones vuelven a su club; (2) evolución, retiros y contratos sobre los planteles completos,
+ * en el orden natural de `g.clubs` y del plantel.
+ */
+function closingSquad(g: Game, auto: boolean): void {
+  const cl = g.closing as ClosingState;
+  repatriateLoans(g);
+  for (const c of Object.values(g.clubs)) {
     if (c.isUser) idolSeasonEnd(g, c, cl.movements[c.id]);
     const keep: Player[] = [];
     for (const p of c.squad) {
-      if (p.loanFrom) {
-        const origin = g.clubs[p.loanFrom];
-        p.loanFrom = null;
-        p.loanShare = 1;
-        if (origin) origin.squad.push(p);
-        continue;
-      }
       developPlayer(g.rng, p, developmentCoach(c.manager), c.stadium.academy);
       if (retires(g.rng, p)) {
         if (c.isUser && p.isIdol) noteRetiredIdol(g, p);
