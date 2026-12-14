@@ -39,4 +39,5 @@
 
 ## Próximo paso
 1. HECHO: CLAUDE.md (sección Bloque 4 + líneas viejas ajustadas) y RESUMEN.md (sección 18 Bloque 4, 19 próximos pasos).
-2. EN CURSO: npx tsc --noEmit, npm test (esperado 205 tests, 19 archivos), npm run build; commit final con el mensaje pedido; SubagentHandback.
+2. HECHO: tsc limpio; npm test 205/205 (19 archivos, invariantes 1–13 en verde); build OK. Commit final con el mensaje pedido.
+3. Falta solo: SubagentHandback con el informe (si se corta, rearmarlo con este archivo y scratch-b4/tabla_final.md).
