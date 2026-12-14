@@ -58,25 +58,33 @@ function BarColumn({ title, rows, total, max, tone }: { title: string; rows: Row
   );
 }
 
-/** Capital del préstamo de la temporada (fuera del resultado): una franja de dos datos, solo si hubo movimiento. */
+/**
+ * Capital del préstamo de la temporada (recibido y devuelto): mueve la caja pero queda fuera del resultado. Un solo
+ * renglón, y solo si hubo movimiento (el detalle va en la tabla, en «Fuera del resultado»).
+ */
 function LoanCapitalStrip({ ledger }: { ledger: Ledger }) {
   const received = ledger.loanIn ?? 0;
   const repaid = ledger.loanCapital ?? 0;
   if (received < 0.5 && repaid < 0.5) return null;
   return (
     <div
-      className="mt-1.5 rounded-lg bg-bg/50 px-2 py-1 text-[11px] leading-[15px] tabular-nums"
+      className="mt-1 flex items-baseline justify-between gap-2 text-[11px] tabular-nums"
       aria-label={`Capital del préstamo, fuera del resultado: recibido ${fmtExact(received)}, devuelto ${fmtExact(repaid)}.`}
     >
-      <div className="truncate text-mute">Capital del préstamo · fuera del resultado</div>
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="min-w-0 truncate text-mute">
-          Recibido <span className="font-semibold text-ink">{signedExact(received)}</span>
-        </span>
+      <span className="min-w-0 truncate text-mute">
+        {received >= 0.5 ? (
+          <>
+            Préstamo <span className="font-semibold text-ink">{signedExact(received)}</span>
+          </>
+        ) : (
+          'Fuera del resultado'
+        )}
+      </span>
+      {repaid >= 0.5 && (
         <span className="shrink-0 text-mute">
-          Devuelto <span className="font-semibold text-ink">{signedExact(-repaid)}</span>
+          Capital devuelto <span className="font-semibold text-ink">{signedExact(-repaid)}</span>
         </span>
-      </div>
+      )}
     </div>
   );
 }
