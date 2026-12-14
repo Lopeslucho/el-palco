@@ -246,14 +246,14 @@ function RivalCard({ lg }: { lg: LiveGame }) {
           <Crest crest={rival.crest} size={52} />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="label truncate">Rival generado</div>
+          <div className="label truncate">{lg.derby ? 'Derbi inglés' : 'Rival generado'}</div>
           <div className="truncate font-display text-lg font-bold uppercase leading-tight">{rival.name}</div>
           <div className="flex min-w-0 items-baseline gap-1.5">
             <span className="font-display text-[34px] font-bold leading-none tabular-nums text-ink">{fmtOvr(lg.rivalOvr ?? 0)}</span>
             <span className="label">OVR</span>
           </div>
         </div>
-        {range && (
+        {range && !lg.derby && (
           <div className="shrink-0 rounded-xl bg-bg/60 px-2.5 py-1.5 text-center ring-1 ring-inset ring-line">
             <div className="label">Ronda</div>
             <div className="font-display text-base font-bold leading-tight tabular-nums">
@@ -263,7 +263,9 @@ function RivalCard({ lg }: { lg: LiveGame }) {
         )}
       </div>
       <p className="mt-3 text-[11px] leading-snug text-mute">
-        Los rivales de la Copa Continental se generan con un OVR del rango de cada ronda: estos partidos no traen el desglose de 3 barras.
+        {lg.derby
+          ? 'Dos clubes de la liga inglesa se cruzan: es un partido entre equipos reales, con su OVR actual.'
+          : 'Los rivales de la Copa Continental se generan con un OVR del rango de cada ronda: estos partidos no traen el desglose de 3 barras.'}
       </p>
     </div>
   );

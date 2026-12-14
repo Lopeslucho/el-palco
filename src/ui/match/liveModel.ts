@@ -57,6 +57,8 @@ export interface LiveGame {
   bars: { home: Bars; away: Bars } | null;
   /** OVR del rival generado (copa continental). */
   rivalOvr: number | null;
+  /** Derbi inglés de la copa continental: el rival es un club real de la liga. */
+  derby?: boolean;
   attendance: number | null;
   neutral: boolean;
   userSide: Side;
@@ -151,14 +153,17 @@ export function liveGames(g: Game, r: WeekReport): LiveGame[] {
   if (tie && tie.clubId === g.userId) {
     const me = clubSide(g, g.userId);
     const crest = rivalCrest(tie.rival);
-    const rival: LiveSide = {
-      name: tie.rival,
-      short: rivalShort(tie.rival),
-      crest,
-      isUser: false,
-      primary: crest.primary,
-      secondary: crest.secondary,
-    };
+    const rival: LiveSide =
+      tie.rivalClubId && g.clubs[tie.rivalClubId]
+        ? clubSide(g, tie.rivalClubId)
+        : {
+            name: tie.rival,
+            short: rivalShort(tie.rival),
+            crest,
+            isUser: false,
+            primary: crest.primary,
+            secondary: crest.secondary,
+          };
     // En la planilla el usuario figura como local si juega en casa o en cancha neutral.
     const userSide: Side = tie.home || tie.neutral ? 'home' : 'away';
     const ri = continentalRoundAt(r.week);
@@ -181,6 +186,7 @@ export function liveGames(g: Game, r: WeekReport): LiveGame[] {
       final: ri === CONTINENTAL.rounds.length - 1,
       bars: null,
       rivalOvr: tie.rivalOvr,
+      derby: !!tie.rivalClubId,
       attendance: null,
       neutral: tie.neutral,
       userSide,
