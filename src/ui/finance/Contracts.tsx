@@ -198,12 +198,11 @@ export function LoansScreen({ game, act, say, onBack, backLabel }: { game: Game;
             {quote && (
               <div className="mt-2 rounded-xl border border-line/60 bg-bg/50 px-2.5 py-1">
                 <Line label="Entra en caja" value={`+${fmtExact(quote.principal)}`} tone="good" />
-                <Line
-                  label={`Cuota (${num(quote.weeksLeft)} sem.)`}
-                  sub={`Intereses ${fmtExact(loanWeeklyInterest(quote))} · capital ${fmtExact(loanWeeklyCapital(quote))}`}
-                  value={`−${fmtExactWeekly(quote.weekly)}`}
-                  tone="bad"
-                />
+                <Line label={`Cuota (${num(quote.weeksLeft)} sem.)`} value={`−${fmtExactWeekly(quote.weekly)}`} tone="bad" />
+                <div className="-mt-1 flex items-baseline justify-between gap-2 pb-1 text-[11px] tabular-nums text-mute">
+                  <span className="min-w-0 truncate">Intereses {fmtExactWeekly(loanWeeklyInterest(quote))}</span>
+                  <span className="shrink-0">Capital {fmtExactWeekly(loanWeeklyCapital(quote))}</span>
+                </div>
                 <Line label="Total a devolver" value={fmtExact(quote.weekly * quote.weeksLeft)} strong />
               </div>
             )}
