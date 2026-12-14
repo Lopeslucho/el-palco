@@ -843,3 +843,33 @@
 [360] n1:CLUB > Estadio y obras > Estadio > Tribunas 62.651 lugares · mejorar por £14,1 M › (inline): ok
 [360] n1:CLUB > Estadio y obras > Estadio > Césped 68 % · cuidado estándar › (inline): ok
 [360] n1:CLUB > NOTICIAS 14 14 sin leer Resultados y avisos => [Noticias]: SCROLL: div[allowed]"ÚLTIMO RESULTADO LIGA · FECHA 10 NEW 5–0" sh=1229 ch=704
+[360] n1:CLUB > Noticias > Partidos 1 (inline): ok
+[360] n1:CLUB > Noticias > Mercado 1 (inline): ok
+[360] n1:CLUB > Noticias > Club 12 (inline): SCROLL: div[allowed]"ÚLTIMO RESULTADO LIGA · FECHA 10 NEW 5–0" sh=1129 ch=704
+[360] n1 TAB PLANTEL: SCROLL: main[plantel]"OVR XI 90,0 MORAL Buena SUELDOS/SEM £1,6" sh=1262 ch=634
+[360] n1:PLANTEL > ARQ (inline): ok
+[360] n1:PLANTEL > DEF (inline): ok
+[360] n1:PLANTEL > MED (inline): ok
+[360] n1:PLANTEL > DEL (inline): ok
+[360] n1:PLANTEL > Alertas (inline): ok
+[360] n1 TAB MERCADO: ok
+[360] n1:MERCADO > PEDIDOS DT Sin pedidos Llegan en ventana => [Pedidos del DT]: ok
+[360] n1:MERCADO > OFERTAS Sin ofertas Por tus jugadores => [Ofertas recibidas]: ok
+[360] n1:MERCADO > SALIDAS 0 en venta 0 cedidos => [En venta y cedidos]: ok
+[360] n1:MERCADO > SUELDOS Tope del DT y récords del club (inline): ok
+[360] n1 TAB FINANZAS: ok
+[360] n1:FINANZAS > RESULTADO Ingresos y egresos: › −£15.749.303 Temporada 1 => [Ingresos y egresos]: ok
+[360] n1:FINANZAS > Ingresos y egresos > SEMANA (inline): ok
+[360] n1:FINANZAS > Ingresos y egresos > PROYECCIÓN (inline): ok
+[360] n1:FINANZAS > TAQUILLA Taquilla y abonos: › £40,00 Ocupación 59 % => [Taquilla]: ok
+[360] n1:FINANZAS > SPONSORS Sponsors y préstamos: › Redfern Bakery £19.790.000  => [Sponsors y préstamos]: ok
+[360] n1:FINANZAS > Sponsors y préstamos > Sponsor principal Redfern Bakery · £19.790.000 por año › => [Sponsor principal]: ok
+[360] n1:FINANZAS > CONTROL FFP › En regla Déficit: 14 % del límite => [Control FFP]: ok
+[360] n1 TAB TABLA: SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL MASA SAL" sh=1857 ch=634
+[360] n1:TABLA > COPA (inline): ok
+[360] n1:TABLA > CONTINENTAL (inline): ok
+[360] n1:TABLA > HISTORIAL (inline): ok
+[360] n1:TABLA > N2 (inline): SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL RÉCORDS " sh=836 ch=634
+[360] n1:TABLA > N3 (inline): ok
+[360] n1:TABLA > N4 (inline): ok
+[360] n1 Pendiente 1/1 w15: ok
