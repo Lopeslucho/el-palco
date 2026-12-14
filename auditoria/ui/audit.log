@@ -909,3 +909,34 @@
 [360] old:PLANTEL > ARQ A. Denton 22 40 £101 => [Ficha del jugador]: ok
 [360] old:PLANTEL > ARQ I. Marsh 34 36 £58 => [Ficha del jugador]: ok
 [360] old:PLANTEL > ARQ J. Ashby 17 29 £13 => [Ficha del jugador]: ok
+[360] old TAB MERCADO: ok
+[360] old:MERCADO > PEDIDOS DT Sin pedidos Llegan en ventana => [Pedidos del DT]: ok
+[360] old:MERCADO > OFERTAS Sin ofertas Por tus jugadores => [Ofertas recibidas]: ok
+[360] old:MERCADO > SALIDAS 0 en venta 0 cedidos => [En venta y cedidos]: ok
+[360] old:MERCADO > SUELDOS Tope del DT y récords del club (inline): ok
+[360] old TAB FINANZAS: ok
+[360] old:FINANZAS > RESULTADO Ingresos y egresos: › −£18.451 Temporada 1 => [Ingresos y egresos]: ok
+[360] old:FINANZAS > Ingresos y egresos > SEMANA (inline): ok
+[360] old:FINANZAS > Ingresos y egresos > PROYECCIÓN (inline): ok
+[360] old:FINANZAS > TAQUILLA Taquilla y abonos: › £7,00 Ocupación 60 % => [Taquilla]: ok
+[360] old:FINANZAS > SPONSORS Sponsors y préstamos: › Greystone Homes £15.000 por => [Sponsors y préstamos]: ok
+[360] old:FINANZAS > Sponsors y préstamos > Sponsor principal Greystone Homes · £15.000 por año › => [Sponsor principal]: ok
+[360] old:FINANZAS > PROYECCIÓN Proyección anual: › −£6.606 Margen operativo => [Ingresos y egresos]: ok
+[360] old TAB TABLA: SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL MASA SAL" sh=1815 ch=634
+[360] old:TABLA > COPA (inline): ok
+[360] old:TABLA > CONTINENTAL (inline): ok
+[360] old:TABLA > HISTORIAL (inline): ok
+[360] old:TABLA > N2 (inline): SCROLL: main[tabla]"LIGA COPA CONTINENTAL HISTORIAL RÉCORDS " sh=836 ch=634
+[360] old:TABLA > N3 (inline): ok
+[360] old:TABLA > N4 (inline): ok
+[360] old Pendiente 1/1 w9: ok
+[360] gameover_admin: HSCROLL: section"GW TEMPORADA 1 · SEMANA 11 GAME OVER ADM" sw=374 cw=334
+[360] gameover_admin > TU CARRERA 1 temporada Mejor: : HSCROLL: section"GW TEMPORADA 1 · SEMANA 11 GAME OVER ADM" sw=374 cw=334
+[360] gameover_admin > VITRINA 0 trofeos Sin títulos : HSCROLL: section"GW TEMPORADA 1 · SEMANA 11 GAME OVER ADM" sw=374 cw=334
+[360] gameover_admin > LOGROS 0/10 Sin logros: HSCROLL: section"GW TEMPORADA 1 · SEMANA 11 GAME OVER ADM" sw=374 cw=334
+[360] gameover_admin > RÉCORDS 2–0 Mayor goleada: HSCROLL: section"GW TEMPORADA 1 · SEMANA 11 GAME OVER ADM" sw=374 cw=334
+[360] gameover_rel: HSCROLL: section"PT TEMPORADA 1 · SEMANA 44 GAME OVER DES" sw=374 cw=334
+[360] gameover_rel > TU CARRERA 1 temporada Mejor: : HSCROLL: section"PT TEMPORADA 1 · SEMANA 44 GAME OVER DES" sw=374 cw=334
+[360] gameover_rel > VITRINA 0 trofeos Sin títulos : HSCROLL: section"PT TEMPORADA 1 · SEMANA 44 GAME OVER DES" sw=374 cw=334
+[360] gameover_rel > LOGROS 0/10 Sin logros: HSCROLL: section"PT TEMPORADA 1 · SEMANA 44 GAME OVER DES" sw=374 cw=334
+[360] gameover_rel > RÉCORDS — Goleadas, público y : HSCROLL: section"PT TEMPORADA 1 · SEMANA 44 GAME OVER DES" sw=374 cw=334

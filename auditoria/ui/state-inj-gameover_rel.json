@@ -1,0 +1,14 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "http://localhost:4340",
+      "localStorage": [
+        {
+          "name": "chairman-xi:speed:v1",
+          "value": "instant"
+        }
+      ]
+    }
+  ]
+}
