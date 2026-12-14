@@ -14,6 +14,8 @@ export interface AlertItem {
   label: string;
   title: string;
   detail: string;
+  /** Renglón corto del tile (no repite el detalle de la tarjeta de riesgo). */
+  sub: string;
   tone: AlertTone;
   /** Orden de gravedad (0 = la más grave). */
   rank: number;
@@ -28,11 +30,11 @@ function fromUrgent(a: UrgentItem, i: number): AlertItem | null {
   const key = `${a.kind}:${i}:${a.title}`;
   if (a.kind === 'admin') {
     const boycott = a.title.startsWith('Hinchada');
-    return { key, label: boycott ? 'Boicot' : 'Administración', title: a.title, detail: a.detail, tone: boycott ? 'warn' : 'bad', rank: boycott ? 4 : 0, rescue: !boycott };
+    return { key, label: boycott ? 'Boicot' : 'Administración', title: a.title, detail: a.detail, sub: boycott ? 'La hinchada no viene' : 'Volvé sobre el tope', tone: boycott ? 'warn' : 'bad', rank: boycott ? 4 : 0, rescue: !boycott };
   }
-  if (a.kind === 'ffp') return { key, label: 'Control FFP', title: a.title, detail: a.detail, tone: a.urgency === 'alta' ? 'bad' : 'warn', rank: 3 };
+  if (a.kind === 'ffp') return { key, label: 'Control FFP', title: a.title, detail: a.detail, sub: 'Revisá Finanzas', tone: a.urgency === 'alta' ? 'bad' : 'warn', rank: 3 };
   const injured = /lesionado/.test(a.title);
-  return { key, label: injured ? a.title : a.title.startsWith('Sin arquero') ? 'Sin arquero sano' : 'Plantel incompleto', title: a.title, detail: a.detail, tone: injured ? 'info' : 'warn', rank: injured ? 6 : 5 };
+  return { key, label: injured ? a.title : a.title.startsWith('Sin arquero') ? 'Sin arquero sano' : 'Plantel incompleto', title: a.title, detail: a.detail, sub: injured ? 'Fuera de la lista' : 'Resolvelo en Plantel', tone: injured ? 'info' : 'warn', rank: injured ? 6 : 5 };
 }
 
 export function alertsOf(game: Game): AlertItem[] {
@@ -49,6 +51,7 @@ export function alertsOf(game: Game): AlertItem[] {
       label: f.level === 'rojo' ? 'Riesgo de quiebra' : 'Caja en riesgo',
       title: f.level === 'rojo' ? 'Riesgo de quiebra' : 'Aviso de caja',
       detail: f.summary || 'Al ritmo actual la caja se acerca al tope de deuda.',
+      sub: 'Hay medidas de rescate',
       tone: f.level === 'rojo' ? 'bad' : 'warn',
       rank: f.level === 'rojo' ? 1 : 2,
       rescue: true,

@@ -117,7 +117,6 @@ export function RescueScreen({ game, act, say, onBack, backLabel = 'Volver' }: {
             ))}
           </div>
         )}
-        <p className="mt-auto text-[11px] leading-snug text-mute">Cada medida se usa una vez por temporada y nunca conviene más que no haberla necesitado.</p>
       </div>
     </Screen>
   );

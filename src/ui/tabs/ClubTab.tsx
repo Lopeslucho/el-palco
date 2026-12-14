@@ -28,7 +28,7 @@ export function ClubTab({ game, act, say, openFlow, openAlerts, openRescue }: Ta
   const alert = topAlert(game);
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 tabular-nums">
-      <section aria-label={`${club.name}, estadio`} className="surface relative min-h-[120px] max-h-[240px] flex-1 animate-enter overflow-hidden rounded-2xl">
+      <section aria-label={`${club.name}, estadio`} className="surface relative min-h-[96px] max-h-[240px] flex-1 animate-enter overflow-hidden rounded-2xl">
         <StadiumVisual level={stadiumLevel(club)} primary={club.primary} fit="slice" framed={false} pad={28} className="absolute inset-0 h-full" />
         {/* Viñeta: oscurece los bordes y deja el césped iluminado en el centro. */}
         <div
@@ -87,7 +87,7 @@ export function ClubTab({ game, act, say, openFlow, openAlerts, openRescue }: Ta
           <JumpTile
             title="Alertas"
             value={alert ? alert.item.label : 'Todo en orden'}
-            sub={alert ? (alert.more > 0 ? `+${alert.more} más` : alert.item.detail) : 'Sin alertas'}
+            sub={alert ? (alert.more > 0 ? `+${alert.more} más` : alert.item.sub) : 'Sin alertas'}
             tone={alert ? alert.item.tone : 'good'}
             onClick={openAlerts}
           />
