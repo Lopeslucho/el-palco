@@ -19,6 +19,7 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 - `match.ts`: `simulateMatch`, deltas de moral/forma/táctica/físico, penales, lesiones.
 - `transfers.ts`: valuación de mercado, pedidos del DT (`buildProposal`), ofertas (`generateBid`), `windowEnd`.
 - `pedidoDt.ts`: textos y costos de pedidos, sugerencia de salida. `loans.ts`: cesiones salientes. `managerMarket.ts`: mercado de DTs e interino. `initialManager.ts`: primer DT.
+- `objective.ts`: `getSeasonObjective` (meta, puesto, estado y qué está en juego al cierre; puro).
 - `ai.ts`: gestión de los clubes IA. `closing.ts`: renovaciones, cantera. `ffp.ts`, `continental.ts`.
 - `dilemmas.ts` (50 plantillas), `soul.ts` (clásicos, ídolos, premios, robo de DT), `soulRng.ts`.
 - `players.ts` (generación, XI, `effectiveOvr`), `valuation.ts`, `timeline.ts` (partido en vivo), `achievements.ts`, `clubs.catalog.ts` (120 clubes reales), `migrate.ts` (partidas viejas), `rng.ts`, `util.ts` (`fmtMoney`, `userClub`, `addNews`, `addDecision`, rachas).
@@ -26,12 +27,12 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 ## UI (`src/ui/`, React)
 
 - `App.tsx` arma el shell; `kit.tsx` componentes base y `COLORS`; `storage.ts` guardado/JSON/Gist.
-- `shell/` (Header, BottomNav, PrimaryAction, NewsDrawer, Settings, StartScreen, GameOver), `tabs/` (las 5 pestañas), `decisions/` (DecisionCard, DecisionFlow, `flow.ts`), `club/`, `squad/`, `market/`, `finance/` (`format.ts` etiquetas de caja), `table/`, `match/` (partido en vivo), `closing/` (asistente de cierre).
+- `shell/` (Header, BottomNav, PrimaryAction, NewsDrawer, Settings, StartScreen, GameOver), `tabs/` (las 5 pestañas), `decisions/` (DecisionCard, DecisionFlow, `flow.ts`), `club/`, `squad/`, `market/`, `finance/` (`format.ts` etiquetas de caja), `table/`, `match/` (partido en vivo), `closing/` (asistente de cierre), `guide/` (`tips.ts` consejos «Cómo funciona» y su lógica pura, `useGuide.ts`, `TipCard.tsx`, `Objective.tsx` línea/tarjeta/subpantalla del objetivo, `ClosingGate.tsx` consejo previo al cierre).
 
 ## Tests (`src/tests/`)
 
 - Invariantes: `balance`, `economy`, `reglas`, `transfers`, `timeline`, `fase2a`, `fase3`. Bots en `bots.ts` (`BOTS.arbitrage`, `BOTS.zero`, `botSeason`, `netWorth`).
-- Uno por bloque: `abonos`, `asistenciaFuror`, `lesionesEstadio`, `dilemasContextuales`, `mercadoDt`, `pedidoDt`, `primerDt`, `quiebraAviso`, `rescates`, `ofertaUltimaSemana`…
+- Uno por bloque: `objetivo`, `guiaPrimerasVeces`, `abonos`, `asistenciaFuror`, `lesionesEstadio`, `dilemasContextuales`, `mercadoDt`, `pedidoDt`, `primerDt`, `quiebraAviso`, `rescates`, `ofertaUltimaSemana`…
 - Ojo: cambiar cuánto consume `g.rng` mueve trayectorias y puede voltear invariantes de muestra chica (Inv6). Para azar nuevo usar `soulRng(g, etiqueta)` o `createRng(hashSeed(...))`.
 
 ## Atajos de trabajo

@@ -1,4 +1,4 @@
-import { CALENDAR, FFP, PLAYERS, TIERS, advanceClosing, approvalBand, getSeasonObjective, userClub, type AwardWinner, type ClosingState, type Game } from '../../engine';
+import { CALENDAR, FFP, PLAYERS, TIERS, advanceClosing, approvalBand, OBJECTIVE, getSeasonObjective, userClub, type AwardWinner, type ClosingState, type Game } from '../../engine';
 import { useState } from 'react';
 import { COLORS, Card, JumpRow, Pill, Screen, Stat, tint, type Act, type Say } from '../kit';
 import { Crest } from '../Crest';
@@ -38,6 +38,13 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
   const back = () => setSub(null);
   const h = headline(v, u.expectedRank, cl.season, TIERS[next].name);
   const objective = getSeasonObjective(game);
+  const objectiveWhy = v.relegated
+    ? 'descenso'
+    : objective.status === 'above'
+      ? 'por encima de lo esperado'
+      : objective.status === 'on'
+        ? `a ±${OBJECTIVE.onLine} puestos de lo esperado`
+        : `a más de ${OBJECTIVE.onLine} puestos por debajo`;
   const glow = HERO_GLOW[h.tone] || u.primary;
   const ffpLabel = ffp ? (ffp.level === 'ok' ? 'En regla' : ffp.level === 'leve' ? 'Infracción leve' : 'Infracción grave') : '';
 
@@ -75,7 +82,7 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
               {h.sub}
             </p>
             <p className={`mt-0.5 animate-enter-up text-xs font-semibold leading-snug ${objective.met ? 'text-ok' : 'text-warn'}`} style={delay(400)}>
-              Objetivo: {objective.met ? 'cumplido' : 'no cumplido'}
+              Objetivo: {objective.met ? 'cumplido' : 'no cumplido'} · {objectiveWhy}
             </p>
             {cut > 0 && (
               <p className="mt-0.5 animate-enter-up text-xs leading-snug text-warn" style={delay(420)}>
