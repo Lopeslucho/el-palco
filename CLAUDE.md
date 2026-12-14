@@ -17,7 +17,7 @@ Simulador móvil de presidencia de un club en el fútbol inglés. Moneda en libr
 - Un rescate (préstamo, colecta, rebaja de sueldos, venta de urgencia, sponsor auxiliar) nunca debe convenir más que no haberlo necesitado; si no, conviene entrar en rojo a propósito.
 - Lo que se genera al avanzar la semana `w` recién se ve en `w+1`: todo plazo (`expires`) debe ser ≥ `w+1` (ofertas y pedidos del cierre de ventana).
 - Un botón que se toca en serie nunca confirma una decisión con opciones sin una elección explícita.
-- Toda ventaja que se retroalimenta (ganar → más plata → ganar más) lleva un contrapeso (expectativa, sueldos, precio).
+- La bola de nieve es deseada (ganar → más plata → ganar más, como en el fútbol real). El contrapeso nunca la frena: suben las exigencias de la afición, los jugadores y el DT, los pedidos y los dilemas.
 - Los números que ve el jugador salen del mismo código que usa el motor (selectores), nunca de fórmulas duplicadas.
 
 ## Arquitectura (innegociable)
