@@ -19,6 +19,7 @@ Simulador móvil de presidencia de un club en el fútbol inglés. Moneda en libr
 - Un botón que se toca en serie nunca confirma una decisión con opciones sin una elección explícita.
 - La bola de nieve es deseada (ganar → más plata → ganar más, como en el fútbol real). El contrapeso nunca la frena: suben las exigencias de la afición, los jugadores y el DT, los pedidos y los dilemas.
 - Los números que ve el jugador salen del mismo código que usa el motor (selectores), nunca de fórmulas duplicadas.
+- **Extremos sin romper el juego:** ni la ruina total ni la abundancia total traban o rompen la partida. Un club hundido siempre tiene salidas (caras); un club que gana factura más, pero no se vuelve automáticamente el mejor del mundo. Todo es relativo a la división y al resto de los números, nunca exagerado ni abusivo; se prueba con casos extremos en los tests.
 
 ## Arquitectura (innegociable)
 

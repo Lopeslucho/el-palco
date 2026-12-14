@@ -74,9 +74,10 @@ El Top 4 cobra un 40 % más por partido que la mitad de tabla. La zona baja toda
 |---|---|---|---|---|
 | Chica | +15 % | 8 sem | por butaca | — |
 | Mediana | +35 % | 14 sem | por butaca, −5 % | — |
-| Grande | +75 % | 24 sem | por butaca, −10 % | Mientras dura la obra, −10 % de capacidad. |
+| Grande | +75 % | 24 sem | por butaca, −10 % | — |
 | Tribuna temporal | +20 % | 2 sem | alquiler por temporada | Para el ascenso. Se desarma sin reintegro. |
 
+- **Toda ampliación cierra una parte de la cancha mientras dura la obra** (chica −5 %, mediana −10 %, grande −20 % de la capacidad). Elegir cuándo construir es estrategia del jugador (por ejemplo, sin partidos importantes o en el receso). A revisar en la Fase 2: cómo avanzan las obras durante el receso de 8 semanas, para que sea una estrategia válida y no un atajo gratis.
 - Más grande de lo necesario se puede, pero el mantenimiento crece con la capacidad (ya existe): un estadio vacío cuesta.
 - Cada obra muestra antes de confirmar el costo, el mantenimiento extra, la gente que quedó afuera esta temporada y el recupero estimado. Se puede financiar con préstamo (N4+).
 - La IA amplía con la misma lógica.
@@ -111,6 +112,8 @@ El Top 4 cobra un 40 % más por partido que la mitad de tabla. La zona baja toda
 - **Estado del equipo** en %: moral, forma, táctica, localía y físico frente al máximo alcanzable. Cada factor muestra número, signo, causa y qué hacer.
 - Arriba van las 3 mejoras más grandes, por ejemplo "Moral −1,7: pagá sueldos al día…".
 - Equivalencia visible: **1 punto ≈ +3,4 % de chance de ganar**.
+- **Nivel del plantel** es relativo a todos los clubes de todas las divisiones (escala global); **Estado del equipo** es relativo al propio equipo (cuánto de su máximo está rindiendo).
+- La moral es lo que más pesa: en los dilemas, la opción que la cuida siempre tiene un precio real (caja, aprobación, confianza del DT o físico), para que nunca sea la obvia.
 
 **Efectos con número.** Cada opción de dilema, obra, curso o cambio de estilo muestra "≈ −1,5 de rendimiento por ~3 semanas". La regla "política cualitativa" de CLAUDE.md pasa a "£ exactas y rendimiento en puntos con signo".
 
@@ -132,6 +135,6 @@ El Top 4 cobra un 40 % más por partido que la mitad de tabla. La zona baja toda
 
 ## Decisiones abiertas
 
-1. Ascenso: ¿bajar la convergencia de la hinchada del 45 % al ~30 %? Recomiendo decidirlo con números en la Fase 2.
-2. ¿La obra grande reduce la capacidad mientras dura? Recomiendo que sí.
+1. Ascenso: **decidido por el usuario** — el crecimiento del público al ascender depende del éxito del club (puesto final, racha y forma del ascenso) y se calibra con los números del juego en la Fase 2; se prueba jugando.
+2. Obras: **decidido por el usuario** — toda ampliación saca capacidad mientras dura la obra.
 3. ¿El orden de fases 1 → 4 está bien? Recomiendo empezar por la Fase 1, que es la que más cambia la sensación al jugar.

@@ -38,6 +38,7 @@ import {
   type ClosingState,
   type PitchCare,
   type VenueKind,
+  type RescueKind,
 } from './types';
 import {
   clampDiscount,
@@ -1572,3 +1573,8 @@ export function advanceSeason(g: Game, onWeek?: (g: Game) => void): void {
 }
 
 export { sortTable };
+
+/** Bloque 5 · Fase 1: aplica una medida de rescate. CONTRATO: implementación pendiente del motor. */
+export function applyRescue(_g: Game, _kind: RescueKind, _playerId?: number): ActionResult {
+  return { ok: false, message: 'Medida no disponible.' };
+}

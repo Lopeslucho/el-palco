@@ -421,6 +421,9 @@ export function sellPlayer(seller: Club, player: Player, buyer: Club, amount: nu
 
 export function generateBid(g: Game, club: Club): Decision | null {
   if (!TIERS[club.tier].paidTransfers) return null;
+  // Lo que se genera al avanzar la semana w recién se ve en w+1: en la última semana de la ventana la oferta
+  // vencería antes de verse y se rechazaría sola (con el enojo del jugador). Por eso ahí no se genera.
+  if (windowEnd(g.week) <= g.week) return null;
   // Los jugadores que superan el nivel de la división (típico tras descender) atraen más ofertas.
   const above = club.squad.filter((p) => !p.loanFrom && p.ovr > TIERS[club.tier].ovrMax);
   const odds = Math.min(TRANSFERS.bidChanceMax, TRANSFERS.bidChance * (1 + above.length * TRANSFERS.bidChanceAbove));

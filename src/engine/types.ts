@@ -859,3 +859,51 @@ export interface Game {
 }
 
 export type { ApprovalBandName };
+
+/* ------------------------------------------------------------------ */
+/* Bloque 5 · Fase 1: aviso previo de quiebra y rescates (contrato)    */
+/* ------------------------------------------------------------------ */
+export type SolvencyLevel = 'ok' | 'amarillo' | 'rojo';
+
+export interface SolvencyForecast {
+  /** ok: no cruza el tope en el horizonte; amarillo: lo cruza en ≤ 12 semanas; rojo: en ≤ 4 o ya en alerta. */
+  level: SolvencyLevel;
+  /** Semanas hasta cruzar el tope de deuda al ritmo actual (0 = ya está debajo); null si no lo cruza en el horizonte. */
+  weeksToCap: number | null;
+  /** Saldo mínimo proyectado en el horizonte (hasta el cierre + receso). */
+  minBalance: number;
+  /** Tope de deuda expresado como saldo (negativo, p. ej. −175000). */
+  capBalance: number;
+  /** El cruce cae dentro del receso de 8 semanas. */
+  crossesInRecess: boolean;
+  /** Semanas de la Alerta de Administración en curso (null si no hay alerta). */
+  adminWeeksLeft: number | null;
+  /** Una línea para la UI, texto plano (p. ej. "Al ritmo actual cruzás el tope en 6 semanas."). */
+  summary: string;
+}
+
+export type RescueKind = 'prestamo' | 'colecta' | 'rebaja' | 'venta' | 'sponsor';
+/** Ánimo del club para los rescates: buena racha / normal / mala racha o último. */
+export type RescueMood = 'buena' | 'normal' | 'mala';
+
+export interface RescueOption {
+  kind: RescueKind;
+  /** "Préstamo de emergencia", "Colecta de la afición", "Rebaja de sueldos", "Venta de urgencia", "Sponsor auxiliar". */
+  title: string;
+  available: boolean;
+  /** Motivo corto si no está disponible ("Desde la League Two", "Ya usada esta temporada", "Mercado cerrado"…). */
+  reason?: string;
+  /** Plata exacta que entra (o que deja de salir, en la rebaja). En 'venta', la del mejor candidato. */
+  cash: number;
+  /** Cláusulas con números, texto plano, ≤ 90 caracteres cada una. */
+  clauses: string[];
+  /** Solo 'venta': candidatos con el monto exacto que pagarían. */
+  players?: { id: number; name: string; amount: number }[];
+}
+
+export interface RescueState {
+  mood: RescueMood;
+  /** true solo con aviso amarillo/rojo o alerta de administración. */
+  open: boolean;
+  options: RescueOption[];
+}

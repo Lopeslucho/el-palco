@@ -3,10 +3,11 @@
  * Las cifras de dinero son exactas; las reacciones humanas (hinchas, jugadores, DT) son etiquetas cualitativas.
  */
 import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, OCCUPANCY_SCENARIOS, PLAYERS, PRICE_PERCEPTION, SOLD_OUT, TIERS, TRANSFERS, type Tier } from './tiers.config';
-import type { Club, Decision, Game, MatchResult, Player, Result } from './types';
+import type { Club, Decision, Game, MatchResult, Player, RescueState, Result, SolvencyForecast } from './types';
 import {
   approvalAttendance,
   clampDiscount,
+  clubDebtCap,
   clampPrice,
   comfortFactor,
   elasticity,
@@ -36,7 +37,7 @@ import { exitNeeded } from './pedidoDt';
 export type Urgency = 'alta' | 'media' | 'baja';
 
 export interface UrgentItem {
-  kind: 'closing' | 'admin' | 'decision' | 'preseason' | 'budget' | 'ffp' | 'squad';
+  kind: 'closing' | 'admin' | 'solvency' | 'decision' | 'preseason' | 'budget' | 'ffp' | 'squad';
   title: string;
   detail: string;
   /** Semanas que quedan para decidir (0 = esta semana); null si no vence. */
@@ -495,4 +496,21 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
     }
   });
   return { title: d.title, options: out };
+}
+
+/* ------------------------------------------------------------------ */
+/* Bloque 5 · Fase 1: aviso previo de quiebra y rescates               */
+/* ------------------------------------------------------------------ */
+/** Proyección semana a semana hasta el cierre más el receso. CONTRATO: implementación pendiente del motor. */
+export function getSolvencyForecast(g: Game): SolvencyForecast {
+  const u = userClub(g);
+  const capBalance = -clubDebtCap(u);
+  const level = u.adminWeeksLeft !== null ? 'rojo' : u.balance < 0 ? 'amarillo' : 'ok';
+  return { level, weeksToCap: u.adminWeeksLeft !== null ? 0 : null, minBalance: u.balance, capBalance, crossesInRecess: false, adminWeeksLeft: u.adminWeeksLeft, summary: '' };
+}
+
+/** Medidas de rescate disponibles según la situación del club. CONTRATO: implementación pendiente del motor. */
+export function getRescueOptions(g: Game): RescueState {
+  const f = getSolvencyForecast(g);
+  return { mood: 'normal', open: f.level !== 'ok', options: [] };
 }
