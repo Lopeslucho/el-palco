@@ -355,3 +355,121 @@ step92 S2 w1 tier6 bal=15978 hdr="ASD N6 · — SEM 1/52 £16 mil CAJA 46% ESTAB
   non-flow dialog: Taquilla
   [320] subscreen Taquilla: ok
     TEXT: ASD N6 · — SEM 1/52 £16 mil CAJA 46% ESTABLE ASD ATLÉTICO SPORTING DEPORT ATLÉTICO SPORTING DEPORT N6 · NATIONAL LEAGUE NORTH/SOUTH N6 · NATIONAL NORTH/SOUTH LIGA · FECHA 1 · LOCAL en 4 sem. ASD ATLÉTICO OVR 40,2 VS MOR MORECAMBE OVR 36,7 DIRECTOR TÉCNICO Scott Oakes Confianza firme ESTADIO Y OBRAS 667 lugares · nivel 1/6 PENDIENTES 2 2 por resolver 2 vencen esta semana NOTICIAS 38 38 sin leer Resultados y avisos Resolver pendientes (2) 2 vencen esta semana Avanzar CLUB PLANTEL 1 MERCADO 1 FINANZAS TABLA ← Pendiente TAQUILLA CAJA DE ABONOS HOY Sin vender £19.631 164 abonados de 667 lugares ENTRADA £7,00 · 1,00x − + Es el precio de referencia de N6 DESCUENTO DEL ABONO 10 % − + Abono £6,30 por partido · 19 de local DEMANDA Normal HINCHADA Justa OCUPACIÓN DEL ESTADIO Mala campaña 48 % Mitad de tabla 59 % Pelea arriba 65 % Fijar precios y vender abonos
+
+#2 Pendiente 2/3 :: TAQUILLA / vence esta semana / Precios y abonos / Se eligen una sola vez: los precios quedan fijos hasta la próxima pretemporada. / ENTRADA / £7,00 / 1,00x / ABONO / £6,30 / 10 % desc. / ABONADOS / 164 / DEMANDA / Normal / HINCHADA / Justa / OCUPACIÓN DEL ESTADIO / Mala campaña / 48 % / Mitad de tabla / 59 % / Pelea arriba / 65 % / Fijar precios y vender abonos / +£19.631 / Ajustar precios ›
+   BUTTONS: ["Fijar precios y vender abonos +£19.631","Ajustar precios ›"]
+  [320] S2w1 Pendiente 2/3 w1: ok
+   CLICK "Fijar precios y vender abonos +£19.631" -> balance 15977.649754481718 -> 35608.44975448171 (diff 19630.799999999996)
+   TOAST: Vendiste 164 abonos: £20 mil en caja.
+
+#3 Pendiente 3/3 :: VENTANA DE VERANO / vence esta semana / Presupuesto de la ventana / Sem 1–4. Sin traspasos pagos: el escalón fija cuántos refuerzos pide el DT y hasta qué masa salarial. / AUSTERIDAD / Solo un puesto flojo, sin costo · masa hasta £1.950/sem / 0–1 / PEDIDOS / BAJO / Libres y cesiones · misma masa / 1–2 / PEDIDOS / MEDIO / Estándar / Libres y cesiones · misma masa / 2–3 / PEDIDOS / ALTO / Libres y cesiones · masa hasta
+   BUTTONS: ["AUSTERIDAD Solo un puesto flojo, sin costo · masa hasta £1.950/sem 0–1 PEDIDOS","BAJO Libres y cesiones · misma masa 1–2 PEDIDOS","MEDIO Estándar Libres y cesiones · misma masa 2–3 PEDIDOS","ALTO Libres y cesiones · masa hasta £2.175/sem 3–4 PEDIDOS"]
+  [320] S2w1 Pendiente 3/3 w1: ok
+   CLICK "MEDIO Estándar Libres y cesiones · misma masa 2–3 PEDIDOS" -> balance 35608.44975448171 -> 35608.44975448171 (diff 0)
+   TOAST: Presupuesto Medio: el DT pidió 2 refuerzos.
+
+#4 Pendiente 4/5 :: El DT pide traer a préstamo a / vence en 3 semanas / 50 / POT 73 / SEAN ROYLE / DEL / 17 años · Profesional · de Newport / DEL del XI: 33 → 50 / Plantel 23 → 24/25 / CARGO / £0 / sin traspaso / SUELDO / £127/sem / lo paga el club / PLAZO / Cierre / de temporada / Aprobar / Contraofertar · ronda 1/2 / Sueldos +£114/sem / Vetar / El DT pierde confianza.
+   BUTTONS: ["Aprobar","Contraofertar · ronda 1/2 Sueldos +£114/sem","Vetar El DT pierde confianza."]
+  [320] S2w1 Pendiente 4/5 w1: HSCROLL: div"lo paga el club" sw=63 cw=61
+    TRUNC: div"lo paga el club" => "lo paga el club"
+   CLICK "Contraofertar · ronda 1/2 Sueldos +£114/sem" -> balance 35608.44975448171 -> 35608.44975448171 (diff 0)
+   TOAST: Contraoferta aceptada: Sean Royle firma por £114/sem.
+
+#5 Pendiente 5/5 :: El DT pide traer a préstamo a / vence en 3 semanas / 50 / POT 66 / LEO ELLERY / DEL / 20 años · Ambicioso · de Crewe / DEL del XI: 40 → 50 / Plantel 24 → 25/25 / CARGO / £0 / sin traspaso / SUELDO / £212/sem / lo paga el club / PLAZO / Cierre / de temporada / Aprobar / Contraofertar · ronda 1/2 / Sueldos +£191/sem / Vetar / El DT pierde confianza.
+   BUTTONS: ["Aprobar","Contraofertar · ronda 1/2 Sueldos +£191/sem","Vetar El DT pierde confianza."]
+  [320] S2w1 Pendiente 5/5 w1: HSCROLL: div"lo paga el club" sw=63 cw=61
+    TRUNC: div"lo paga el club" => "lo paga el club"
+   CLICK "Aprobar" -> balance 35608.44975448171 -> 35608.44975448171 (diff 0)
+   TOAST: Leo Ellery es nuevo jugador de Atlético Sporting Deport.
+  flow result done 6
+step93 S2 w1 tier6 bal=35608 hdr="ASD N6 · — SEM 1/52 £36 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1325
+  primary: "Saltar a Fecha 1 Pretemporada · semana 1 de 4"
+step94 S2 w5 tier6 bal=26606 hdr="ASD N6 · — SEM 5/52 £27 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1357
+  primary: "Jugar Fecha 1 vs. Morecambe De local"
+step95 S2 w6 tier6 bal=27551 hdr="ASD N6 · 6° SEM 6/52 £28 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1368
+step96 S2 w6 tier6 bal=27551 hdr="ASD N6 · 6° SEM 6/52 £28 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1368
+  primary: "Jugar Fecha 2 vs. Altrincham De visitante"
+step97 S2 w7 tier6 bal=25520 hdr="ASD N6 · 5° SEM 7/52 £26 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1373
+step98 S2 w7 tier6 bal=25520 hdr="ASD N6 · 5° SEM 7/52 £26 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1373
+
+#0 Pendiente 1/1 :: PREMIO DE CLÁSICO / vence esta semana / Clásico con Maidenhead United / Esta semana jugamos de local ante Maidenhead United. El plantel pregunta si hay premio por ganarlo. / Prometer premio / £924 solo si ganan · Plantel motivado / Se paga solo si ganan. Plantel motivado. / Disciplina presupuestaria / £0 · Sin premio extra · Plantel sin estímulo / Sin premio extra.
+   BUTTONS: ["Prometer premio £924 solo si ganan · Plantel motivado Se paga solo si ganan. Plantel motivado.","Disciplina presupuestaria £0 · Sin premio extra · Plantel sin estímulo Sin premio extra."]
+  [320] S2w7 Pendiente 1/1 w7: ok
+   CLICK "Disciplina presupuestaria £0 · Sin premio extra · Plantel sin estímulo Sin premio extra." -> balance 25519.684711213853 -> 25519.684711213853 (diff 0)
+   TOAST: Sin premio extra para el partido con Maidenhead United.
+  flow result done 1
+step99 S2 w7 tier6 bal=25520 hdr="ASD N6 · 5° SEM 7/52 £26 mil CAJA 48% ESTABLE" closing=false over=false saveKB=1373
+  primary: "Jugar Fecha 3 vs. Maidenhead United De local"
+step100 S2 w8 tier6 bal=28245 hdr="ASD N6 · 5° SEM 8/52 £28 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1375
+step101 S2 w8 tier6 bal=28245 hdr="ASD N6 · 5° SEM 8/52 £28 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1375
+  primary: "Jugar Fecha 4 vs. Dover Athletic De visitante"
+step102 S2 w9 tier6 bal=26376 hdr="ASD N6 · 3° SEM 9/52 £26 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1378
+step103 S2 w9 tier6 bal=26376 hdr="ASD N6 · 3° SEM 9/52 £26 mil CAJA 46% ESTABLE" closing=false over=false saveKB=1378
+  primary: "Jugar Fecha 5 vs. Truro City De local"
+[320] after "Jugar Fecha 5 vs. Truro City D" S2w9: HSCROLL: p"También esta semana: Copa Nacional (riva" sw=276 cw=270
+    TRUNC: p"También esta semana: Copa Nacional (riva" => "También esta semana: Copa Nacional (rival por sorteo)"
+step104 S2 w10 tier6 bal=27158 hdr="ASD N6 · 2° SEM 10/52 £27 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1381
+step105 S2 w10 tier6 bal=27158 hdr="ASD N6 · 2° SEM 10/52 £27 mil CAJA 47% ESTABLE" closing=false over=false saveKB=1381
+
+#0 Pendiente 1/1 :: PRENSA / vence en 2 semanas / Piden declarar el objetivo / El equipo es 2.º y la prensa te reclama que digas en público si van por el ascenso o el título. La gente ya sueña. / Declarar que van por todo / £0 / Hinchada ilusionada · Plantel presionado / Pedir prudencia / £0 / Cabeza fría · Hinchada tibia / Fijar un premio por el objetivo / −£1.200 / Plantel motivado · Gasto alto
+   BUTTONS: ["Declarar que van por todo £0 Hinchada ilusionada · Plantel presionado","Pedir prudencia £0 Cabeza fría · Hinchada tibia","Fijar un premio por el objetivo −£1.200 Plantel motivado · Gasto alto"]
+  [320] S2w10 Pendiente 1/1 w10: HSCROLL: p"También esta semana: Copa Nacional (riva" sw=276 cw=270
+    TRUNC: p"También esta semana: Copa Nacional (riva" => "También esta semana: Copa Nacional (rival por sorteo)"
+   CLICK "Declarar que van por todo £0 Hinchada ilusionada · Plantel presionado" -> balance 27158.200967165245 -> 27158.200967165245 (diff 0)
+   TOAST: Piden declarar el objetivo: Declarar que van por todo.
+  flow result done 1
+step106 S2 w10 tier6 bal=27158 hdr="ASD N6 · 2° SEM 10/52 £27 mil CAJA 52% ESTABLE" closing=false over=false saveKB=1380
+  primary: "Jugar Fecha 6 vs. Maidstone United De visitante · Copa Nacional"
+step107 S2 w11 tier6 bal=29088 hdr="ASD N6 · 1° SEM 11/52 £29 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1385
+step108 S2 w11 tier6 bal=29088 hdr="ASD N6 · 1° SEM 11/52 £29 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1385
+  primary: "Jugar Fecha 7 vs. Southport De local"
+step109 S2 w12 tier6 bal=29870 hdr="ASD N6 · 1° SEM 12/52 £30 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1385
+step110 S2 w12 tier6 bal=29870 hdr="ASD N6 · 1° SEM 12/52 £30 mil CAJA 54% ESTABLE" closing=false over=false saveKB=1385
+  primary: "Jugar Fecha 8 vs. Woking De visitante"
+[320] after "Jugar Fecha 8 vs. Woking De vi" S2w12: HSCROLL: span"Jugar Fecha 9 vs. Dagenham & Redbridge" sw=264 cw=232
+    TRUNC: span"Jugar Fecha 9 vs. Dagenham & Redbridge" => "Jugar Fecha 9 vs. Dagenham & Redbridge"
+step111 S2 w13 tier6 bal=27839 hdr="ASD N6 · 1° SEM 13/52 £28 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1386
+step112 S2 w13 tier6 bal=27839 hdr="ASD N6 · 1° SEM 13/52 £28 mil CAJA 56% ESTABLE" closing=false over=false saveKB=1386
+  primary: "Jugar Fecha 9 vs. Dagenham & Redbridge De local"
+step113 S2 w14 tier6 bal=28621 hdr="ASD N6 · 1° SEM 14/52 £29 mil CAJA 57% ESTABLE" closing=false over=false saveKB=1389
+step114 S2 w14 tier6 bal=28621 hdr="ASD N6 · 1° SEM 14/52 £29 mil CAJA 57% ESTABLE" closing=false over=false saveKB=1389
+  primary: "Jugar Fecha 10 vs. Chorley De visitante"
+step115 S2 w15 tier6 bal=26590 hdr="ASD N6 · 1° SEM 15/52 £27 mil CAJA 58% ESTABLE" closing=false over=false saveKB=1390
+step116 S2 w15 tier6 bal=26590 hdr="ASD N6 · 1° SEM 15/52 £27 mil CAJA 58% ESTABLE" closing=false over=false saveKB=1390
+
+#0 Pendiente 1/1 :: INSTITUCIONAL / vence en 2 semanas / Se retira el médico voluntario / El médico que atendía al plantel sin cobrar se jubila y no aparece un reemplazo voluntario. / Contratar un kinesiólogo / −£960 / Atención profesional · Costo fijo nuevo / Arreglarse con un botiquín / £0 / Riesgo de lesión · Recuperaciones lentas
+   BUTTONS: ["Contratar un kinesiólogo −£960 Atención profesional · Costo fijo nuevo","Arreglarse con un botiquín £0 Riesgo de lesión · Recuperaciones lentas"]
+  [320] S2w15 Pendiente 1/1 w15: ok
+   CLICK "Arreglarse con un botiquín £0 Riesgo de lesión · Recuperaciones lentas" -> balance 26590.39069809778 -> 26590.39069809778 (diff 0)
+   TOAST: Se retira el médico voluntario: Arreglarse con un botiquín.
+  flow result done 1
+step117 S2 w15 tier6 bal=26590 hdr="ASD N6 · 1° SEM 15/52 £27 mil CAJA 58% ESTABLE" closing=false over=false saveKB=1390
+  primary: "Jugar Fecha 11 vs. AFC Fylde De local"
+step118 S2 w16 tier6 bal=27372 hdr="ASD N6 · 1° SEM 16/52 £27 mil CAJA 59% ESTABLE" closing=false over=false saveKB=1390
+step119 S2 w16 tier6 bal=27372 hdr="ASD N6 · 1° SEM 16/52 £27 mil CAJA 59% ESTABLE" closing=false over=false saveKB=1390
+  primary: "Jugar Fecha 12 vs. Chelmsford City De visitante"
+step120 S2 w17 tier6 bal=25341 hdr="ASD N6 · 1° SEM 17/52 £25 mil CAJA 60% ESTABLE" closing=false over=false saveKB=1391
+step121 S2 w17 tier6 bal=25341 hdr="ASD N6 · 1° SEM 17/52 £25 mil CAJA 60% ESTABLE" closing=false over=false saveKB=1391
+  primary: "Jugar Fecha 13 vs. Darlington De local"
+step122 S2 w18 tier6 bal=26124 hdr="ASD N6 · 1° SEM 18/52 £26 mil CAJA 61% ESTABLE" closing=false over=false saveKB=1392
+step123 S2 w18 tier6 bal=26124 hdr="ASD N6 · 1° SEM 18/52 £26 mil CAJA 61% ESTABLE" closing=false over=false saveKB=1392
+
+#0 Pendiente 1/1 :: VESTUARIO / vence en 2 semanas / Un suplente reclama minutos / El equipo suma 5 victorias seguidas, pero George Brook no quiere seguir en el banco y pide minutos o una salida. / Pedirle al DT que lo ponga / £0 / Suplente contento · DT molesto por la intromisión / Pedirle paciencia / £0 / Equipo que gana no se toca · Suplente inconforme / Prometerle un premio por partido jugado / −£360 / Suplente más tranquilo · Gasto
+   BUTTONS: ["Pedirle al DT que lo ponga £0 Suplente contento · DT molesto por la intromisión","Pedirle paciencia £0 Equipo que gana no se toca · Suplente inconforme","Prometerle un premio por partido jugado −£360 Suplente más tranquilo · Gasto fijo"]
+  [320] S2w18 Pendiente 1/1 w18: ok
+   CLICK "Prometerle un premio por partido jugado −£360 Suplente más tranquilo · Gasto fijo" -> balance 26123.502357253867 -> 25763.502357253867 (diff -360)
+   TOAST: Un suplente reclama minutos: Prometerle un premio por partido jugado.
+  flow result done 1
+step124 S2 w18 tier6 bal=25764 hdr="ASD N6 · 1° SEM 18/52 £26 mil CAJA 61% ESTABLE" closing=false over=false saveKB=1391
+  primary: "Jugar Fecha 14 vs. Ebbsfleet United De visitante"
+[320] after "Jugar Fecha 14 vs. Ebbsfleet U" S2w18: HSCROLL: span"Jugar Fecha 15 vs. Scarborough Athletic" sw=257 cw=232
+    TRUNC: span"Jugar Fecha 15 vs. Scarborough Athletic" => "Jugar Fecha 15 vs. Scarborough Athletic"
+step125 S2 w19 tier6 bal=23733 hdr="ASD N6 · 1° SEM 19/52 £24 mil CAJA 62% ESTABLE" closing=false over=false saveKB=1391
+step126 S2 w19 tier6 bal=23733 hdr="ASD N6 · 1° SEM 19/52 £24 mil CAJA 62% ESTABLE" closing=false over=false saveKB=1391
+  primary: "Jugar Fecha 15 vs. Scarborough Athletic De local"
+step127 S2 w20 tier6 bal=24677 hdr="ASD N6 · 1° SEM 20/52 £25 mil CAJA 60% ESTABLE" closing=false over=false saveKB=1391
+step128 S2 w20 tier6 bal=24677 hdr="ASD N6 · 1° SEM 20/52 £25 mil CAJA 60% ESTABLE" closing=false over=false saveKB=1391
+  primary: "Jugar Fecha 16 vs. Macclesfield De visitante"
+[320] after "Jugar Fecha 16 vs. Macclesfiel" S2w20: HSCROLL: span"Jugar Fecha 17 vs. AFC Telford United" sw=240 cw=232
+    TRUNC: span"Jugar Fecha 17 vs. AFC Telford United" => "Jugar Fecha 17 vs. AFC Telford United"
+step129 S2 w21 tier6 bal=22646 hdr="ASD N6 · 1° SEM 21/52 £23 mil CAJA 61% ESTABLE" closing=false over=false saveKB=1391

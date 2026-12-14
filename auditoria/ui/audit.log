@@ -1113,3 +1113,64 @@
 [320] S2w1 Pendiente 2/3 w1: ok
 [360] S1w1 Pendiente 2/4 w1: ok
 [320] subscreen Taquilla: ok
+[360] subscreen Taquilla: ok
+[320] S2w1 Pendiente 2/3 w1: ok
+[360] S1w1 Pendiente 2/4 w1: ok
+[320] S2w1 Pendiente 3/3 w1: ok
+[360] S1w1 Pendiente 3/4 w1: ok
+[320] S2w1 Pendiente 4/5 w1: HSCROLL: div"lo paga el club" sw=63 cw=61
+    TRUNC: div"lo paga el club" => "lo paga el club"
+[360] S1w1 Pendiente 4/4 w1: ok
+[320] S2w1 Pendiente 5/5 w1: HSCROLL: div"lo paga el club" sw=63 cw=61
+    TRUNC: div"lo paga el club" => "lo paga el club"
+[360] S1w1 Pendiente 5/5 w1: ok
+[360] auto pre-club S1w1: ok
+[320] after "Saltar a Fecha 1 Pretemporada " S2w1: ok
+[360] after "Saltar a Fecha 1 Pretemporada " S1w1: ok
+[320] after "Jugar Fecha 1 vs. Morecambe De" S2w5: ok
+[360] S1w4 Pendiente 1/2 w4: ok
+[320] after "Jugar Fecha 2 vs. Altrincham D" S2w6: ok
+[360] S1w4 Pendiente 2/2 w4: ok
+[320] S2w7 Pendiente 1/1 w7: ok
+[360] after "Saltar a Fecha 1 Pretemporada " S1w4: ok
+[360] auto wk-club S1w5: ok
+[360] after "Jugar Fecha 1 vs. York City De" S1w5: ok
+[320] after "Jugar Fecha 3 vs. Maidenhead U" S2w7: ok
+[360] after "Jugar Fecha 2 vs. Gillingham D" S1w6: ok
+[320] after "Jugar Fecha 4 vs. Dover Athlet" S2w8: ok
+[360] after "Jugar Fecha 3 vs. Bristol Rove" S1w7: ok
+[320] after "Jugar Fecha 5 vs. Truro City D" S2w9: HSCROLL: p"También esta semana: Copa Nacional (riva" sw=276 cw=270
+    TRUNC: p"También esta semana: Copa Nacional (riva" => "También esta semana: Copa Nacional (rival por sorteo)"
+[360] S1w8 Pendiente 1/1 w8: ok
+[320] S2w10 Pendiente 1/1 w10: HSCROLL: p"También esta semana: Copa Nacional (riva" sw=276 cw=270
+    TRUNC: p"También esta semana: Copa Nacional (riva" => "También esta semana: Copa Nacional (rival por sorteo)"
+[360] after "Jugar Fecha 4 vs. Salford City" S1w8: ok
+[320] after "Jugar Fecha 6 vs. Maidstone Un" S2w10: ok
+[360] after "Jugar Fecha 5 vs. Chesterfield" S1w9: ok
+[320] after "Jugar Fecha 7 vs. Southport De" S2w11: ok
+[360] S1w10 Pendiente 1/1 w10: ok
+[320] after "Jugar Fecha 8 vs. Woking De vi" S2w12: HSCROLL: span"Jugar Fecha 9 vs. Dagenham & Redbridge" sw=264 cw=232
+    TRUNC: span"Jugar Fecha 9 vs. Dagenham & Redbridge" => "Jugar Fecha 9 vs. Dagenham & Redbridge"
+[360] after "Jugar Fecha 6 vs. Exeter City " S1w10: ok
+[320] after "Jugar Fecha 9 vs. Dagenham & R" S2w13: ok
+[360] after "Jugar Fecha 7 vs. Oldham Athle" S1w11: ok
+[320] after "Jugar Fecha 10 vs. Chorley De " S2w14: ok
+[360] S1w12 Pendiente 1/1 w12: ok
+[320] S2w15 Pendiente 1/1 w15: ok
+[360] after "Jugar Fecha 8 vs. Shrewsbury T" S1w12: ok
+[320] after "Jugar Fecha 11 vs. AFC Fylde D" S2w15: ok
+[360] after "Jugar Fecha 9 vs. Barnet De lo" S1w13: ok
+[320] after "Jugar Fecha 12 vs. Chelmsford " S2w16: ok
+[360] after "Jugar Fecha 10 vs. Port Vale D" S1w14: ok
+[320] after "Jugar Fecha 13 vs. Darlington " S2w17: ok
+[360] S1w15 Pendiente 1/1 w15: ok
+[320] S2w18 Pendiente 1/1 w18: ok
+[360] after "Jugar Fecha 11 vs. Tranmere Ro" S1w15: ok
+[320] after "Jugar Fecha 14 vs. Ebbsfleet U" S2w18: HSCROLL: span"Jugar Fecha 15 vs. Scarborough Athletic" sw=257 cw=232
+    TRUNC: span"Jugar Fecha 15 vs. Scarborough Athletic" => "Jugar Fecha 15 vs. Scarborough Athletic"
+[360] after "Jugar Fecha 12 vs. Crewe Alexa" S1w16: ok
+[320] after "Jugar Fecha 15 vs. Scarborough" S2w19: ok
+[360] S1w17 Pendiente 1/1 w17: ok
+[320] after "Jugar Fecha 16 vs. Macclesfiel" S2w20: HSCROLL: span"Jugar Fecha 17 vs. AFC Telford United" sw=240 cw=232
+    TRUNC: span"Jugar Fecha 17 vs. AFC Telford United" => "Jugar Fecha 17 vs. AFC Telford United"
+[360] after "Jugar Fecha 13 vs. Colchester " S1w17: ok
