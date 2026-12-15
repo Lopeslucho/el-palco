@@ -73,6 +73,15 @@ function cashHeadline(prev: Game, next: Game): Headline | null {
   };
 }
 
+/** Líneas de taquilla de un partido de local: hinchas (y taquilla), entradas agotadas y los que quedaron afuera. */
+export function gateParts(lg: Pick<LiveGame, 'attendance' | 'capacity' | 'demand' | 'gate'>): string[] {
+  if (lg.attendance === null) return [];
+  const parts = [`${lg.attendance.toLocaleString('es-AR')} hinchas${typeof lg.gate === 'number' ? ` · taquilla ${fmtExact(lg.gate)}` : ''}`];
+  const so = soldOutInfo({ attendance: lg.attendance, capacity: lg.capacity, demand: lg.demand });
+  if (so.soldOut) parts.push(so.turnedAway > 0 ? `entradas agotadas · ${so.turnedAway.toLocaleString('es-AR')} afuera` : 'entradas agotadas');
+  return parts;
+}
+
 const teamOf = (s: LiveGame['home']): HeadlineTeam => ({ name: s.name, crest: s.crest, isUser: s.isUser });
 
 function resultHeadline(lg: LiveGame): Headline {
@@ -85,12 +94,8 @@ function resultHeadline(lg: LiveGame): Headline {
   const tone: HeadlineTone = drew ? 'neutral' : won ? 'good' : 'bad';
   const parts: string[] = [];
   if (lg.pens) parts.push(`Penales ${mine === 'home' ? lg.pens.home : lg.pens.away}–${mine === 'home' ? lg.pens.away : lg.pens.home}`);
-  // Taquilla del partido de local: si el resultado trae el monto (`gate`), se muestra; si no, la asistencia.
-  const gate = (lg as { gate?: number }).gate;
-  if (lg.attendance !== null && mine === 'home' && !lg.neutral) {
-    parts.push(`${lg.attendance.toLocaleString('es-AR')} hinchas${typeof gate === 'number' ? ` · taquilla ${fmtExact(gate)}` : ''}`);
-    if (lg.capacity !== undefined && soldOutInfo({ attendance: lg.attendance, capacity: lg.capacity, demand: lg.demand }).soldOut) parts.push('entradas agotadas');
-  }
+  // Taquilla del partido de local: asistencia, la taquilla (`gate`, si el resultado la trae) y los que quedaron afuera.
+  if (lg.attendance !== null && mine === 'home' && !lg.neutral) parts.push(...gateParts(lg));
   return {
     key: `res-${lg.key}`,
     kind: 'resultado',

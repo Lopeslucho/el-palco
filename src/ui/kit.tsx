@@ -4,6 +4,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { CALENDAR, type Game, type UrgentItem } from '../engine';
+import { NAV_SPACE } from './shell/ActionDock';
 
 /** Aplica una acción del motor sobre una copia del Game (la UI nunca muta el estado). */
 export type Act = <T>(fn: (g: Game) => T) => T | undefined;
@@ -197,6 +198,7 @@ export function Screen({
   backLabel = 'Volver',
   children,
   footer,
+  dock,
   scroll = false,
   right,
 }: {
@@ -205,6 +207,8 @@ export function Screen({
   backLabel?: string;
   children: ReactNode;
   footer?: ReactNode;
+  /** Botón fijo (`DockButton`) en el MISMO rectángulo que el del dock (encima del lugar de las pestañas). */
+  dock?: ReactNode;
   scroll?: boolean;
   right?: ReactNode;
 }) {
@@ -238,6 +242,11 @@ export function Screen({
         {children}
       </div>
       {footer && <div className="shrink-0 border-t border-line bg-bg px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2">{footer}</div>}
+      {dock && (
+        <div data-dock className="shrink-0 border-t border-line/70 bg-bg px-3 pt-1.5" style={{ paddingBottom: `calc(${NAV_SPACE} + 6px)` }}>
+          {dock}
+        </div>
+      )}
     </div>
   );
 }
