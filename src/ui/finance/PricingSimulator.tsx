@@ -115,7 +115,7 @@ const TAG_DOT: Record<Tone, string> = { good: 'bg-ok', info: 'bg-info', warn: 'b
 
 function Tag({ label, value, tone }: { label: string; value: string; tone: Tone }) {
   return (
-    <div className="min-w-0 px-2.5 py-1.5">
+    <div className="min-w-0 px-2.5 py-1">
       <span className="block truncate text-[10px] font-semibold uppercase leading-tight tracking-[0.08em] text-mute">{label}</span>
       <span key={value} className={`mt-0.5 flex min-w-0 animate-enter items-center gap-1.5 text-[13px] font-bold leading-tight ${TAG_TEXT[tone]}`}>
         <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${TAG_DOT[tone]}`} />
@@ -146,8 +146,8 @@ const occTone = (s: OccupancyScenario): BarTone => (s.full || s.occupancy >= 0.8
 export function OccupancyScenarios({ scenarios }: { scenarios: OccupancyScenario[] }) {
   return (
     <div className="min-w-0">
-      <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-mute">Ocupación del estadio</div>
-      <ul className="space-y-1.5">
+      <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-mute">Ocupación del estadio</div>
+      <ul className="space-y-1">
         {scenarios.map((s, i) => {
           const tone = occTone(s);
           return (
@@ -205,10 +205,10 @@ function HoldersHero({
   compact?: boolean;
 }) {
   return (
-    <section className={`surface min-w-0 rounded-2xl ${compact ? 'px-3.5 py-3' : 'p-3.5'}`}>
+    <section className={`surface min-w-0 rounded-2xl ${compact ? 'px-3.5 py-2.5' : 'p-3.5'}`}>
       <HeroFigure label={label} value={value} tone={tone} sub={sub} right={status} />
       <Meter ratio={holders / Math.max(1, capacity)} tone="info" className={compact ? 'mt-2' : 'mt-2.5'} />
-      <p className={`${compact ? 'mt-1' : 'mt-1.5'} truncate text-xs tabular-nums text-mute`}>
+      <p className={`${compact ? 'mt-0.5' : 'mt-1.5'} truncate text-xs tabular-nums text-mute`}>
         <b className="font-display text-sm text-ink">{num(holders)}</b> abonados de {num(capacity)} lugares
       </p>
     </section>
@@ -321,7 +321,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
       onBack={onBack}
       dock={<DockButton onClick={() => setConfirm(true)}>Fijar precios y vender abonos</DockButton>}
     >
-      <div className="stagger space-y-2">
+      <div className="stagger space-y-1.5">
         <HoldersHero
           label="Caja de abonos hoy"
           value={fmtExact(sim.seasonTicketCash)}
@@ -331,7 +331,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
           status={<Pill tone="warn">Sin vender</Pill>}
           compact
         />
-        <section className="surface min-w-0 space-y-1 rounded-2xl px-3.5 py-2.5">
+        <section className="surface min-w-0 rounded-2xl px-3.5 py-1.5">
           <Slider
             label="Entrada"
             value={p}
@@ -356,7 +356,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
           />
         </section>
         <PriceTags p={p} />
-        <section className="surface min-w-0 rounded-2xl px-3.5 py-2.5">
+        <section className="surface min-w-0 rounded-2xl px-3.5 py-2">
           <OccupancyScenarios scenarios={scenarios} />
         </section>
       </div>
