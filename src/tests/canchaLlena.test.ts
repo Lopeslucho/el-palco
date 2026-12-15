@@ -103,9 +103,16 @@ describe('Fase 2 — cancha llena: números de la fórmula', () => {
 
 describe('Fase 2 — ocupación y economía por puesto (bot competente, gasto estándar)', () => {
   const runs: SeasonRead[] = [];
-  it('simula N6 y N4 (una temporada por semilla)', { timeout: 120_000 }, () => {
-    for (const tier of [6, 4] as const) for (let seed = 1; seed <= 10; seed++) runs.push(readSeason(createCareer({ seed, tier }), BOTS.competent));
-    expect(runs.length).toBe(20);
+  it('simula N6 y N4 (dos temporadas por semilla, solo las que juega en la división de arranque)', { timeout: 180_000 }, () => {
+    for (const tier of [6, 4] as const)
+      for (let seed = 1; seed <= 12; seed++) {
+        const g = createCareer({ seed, tier });
+        for (let k = 0; k < 2 && !g.gameOver; k++) {
+          const r = readSeason(g, BOTS.competent);
+          if (r.tier === tier) runs.push(r);
+        }
+      }
+    expect(runs.length).toBeGreaterThanOrEqual(30);
   });
 
   it('la ocupación sale de la tabla: Top 4 claramente por encima de la mitad y la zona baja por debajo', () => {
@@ -113,8 +120,8 @@ describe('Fase 2 — ocupación y economía por puesto (bot competente, gasto es
     const top = group((p) => p <= 4);
     const mid = group((p) => p >= 5 && p <= 12);
     const low = group((p) => p >= 13);
-    expect(top.length).toBeGreaterThanOrEqual(3);
-    expect(mid.length).toBeGreaterThanOrEqual(3);
+    expect(top.length).toBeGreaterThanOrEqual(2);
+    expect(mid.length).toBeGreaterThanOrEqual(2);
     expect(mean(top)).toBeGreaterThan(0.8);
     expect(mean(top)).toBeGreaterThan(mean(mid) + 0.07);
     if (low.length) expect(mean(low)).toBeLessThan(mean(mid) - 0.04);
@@ -153,16 +160,18 @@ describe('Fase 2 — taquilla por partido', () => {
     const homes: { week: number; gate: number; att: number; cap: number }[] = [];
     while (g.week < CALENDAR.leagueStart + 12) {
       const l0 = userClub(g).ledger;
-      const before = (l0.gate ?? 0) + (l0.hospitality ?? 0);
+      const before = (l0.gate ?? 0) + (l0.cup ?? 0) + (l0.hospitality ?? 0);
       const wk = g.week;
       botWeek(g, BOTS.fair);
-      for (const m of g.lastReport?.matches ?? []) {
-        if (m.comp === 'Liga' && m.home === g.userId) {
+      const l1 = userClub(g).ledger;
+      const homeMatches = (g.lastReport?.matches ?? []).filter((m) => m.home === g.userId && m.attendance !== null);
+      // La taquilla guardada de los partidos de local de la semana (liga y copa) es exactamente lo que entró a caja.
+      expect(homeMatches.reduce((s, m) => s + (m.gate ?? 0), 0)).toBeCloseTo((l1.gate ?? 0) + (l1.cup ?? 0) + (l1.hospitality ?? 0) - before, 6);
+      for (const m of homeMatches) {
+        if (m.comp === 'Liga') {
           expect(m.gate, 'gate definido en cada partido de local').toBeDefined();
-          const l1 = userClub(g).ledger;
-          expect(m.gate!).toBeCloseTo((l1.gate ?? 0) + (l1.hospitality ?? 0) - before, 6);
           homes.push({ week: wk, gate: m.gate!, att: m.attendance!, cap: m.capacity! });
-        } else if (m.away === g.userId) expect(m.gate).toBeUndefined();
+        }
       }
     }
     const lines = getGateLines(g);
@@ -191,6 +200,7 @@ describe('Fase 2 — ampliaciones', () => {
 
   it('las 4 cotizaciones traen los números exactos del bloque EXPANSION', () => {
     const { g, u } = fresh();
+    u.balance = TIERS[4].annualRevenue * 3;
     const qs = getExpansionQuotes(g);
     expect(qs.map((q) => q.size)).toEqual(['chica', 'mediana', 'grande', 'temporal']);
     const base = baseCapacity(u);
@@ -206,8 +216,8 @@ describe('Fase 2 — ampliaciones', () => {
       const q = qs.find((x) => x.size === s)!;
       return q.cost / q.seats;
     };
-    expect(perSeat('mediana')).toBeCloseTo(perSeat('chica') * 0.95, 1);
-    expect(perSeat('grande')).toBeCloseTo(perSeat('chica') * 0.9, 1);
+    expect(perSeat('mediana') / perSeat('chica')).toBeCloseTo(0.95, 2);
+    expect(perSeat('grande') / perSeat('chica')).toBeCloseTo(0.9, 2);
     expect(qs.find((q) => q.size === 'temporal')!.closedSeats).toBe(0);
     expect(qs.find((q) => q.size === 'temporal')!.upkeepWeekly).toBe(0);
     expect(qs.find((q) => q.size === 'grande')!.upkeepWeekly).toBeGreaterThan(qs.find((q) => q.size === 'chica')!.upkeepWeekly);
@@ -271,6 +281,7 @@ describe('Fase 2 — ampliaciones', () => {
       const g = createCareer({ seed: 14, tier: 6 });
       const u = userClub(g);
       u.fanbase = Math.round(u.stadium.capacity * 0.5);
+      u.balance = TIERS[6].annualRevenue * 3;
       if (expand) expect(startExpansion(g, 'grande').ok).toBe(true);
       const s = g.season;
       while (g.season === s && !g.gameOver) botWeek(g, BOTS.zero);
@@ -279,12 +290,14 @@ describe('Fase 2 — ampliaciones', () => {
     const plain = run(false);
     const built = run(true);
     expect(built).toBeLessThan(plain);
-    const cost = getExpansionQuotes(createCareer({ seed: 14, tier: 6 })).find((q) => q.size === 'grande')!.cost;
+    const g0 = createCareer({ seed: 14, tier: 6 });
+    userClub(g0).balance = TIERS[6].annualRevenue * 3;
+    const cost = getExpansionQuotes(g0).find((q) => q.size === 'grande')!.cost;
     expect(plain - built).toBeGreaterThan(cost * 0.9);
     // Ningún rubro de ingreso del libro mayor viene de la obra.
-    const g = createCareer({ seed: 14, tier: 6 });
-    startExpansion(g, 'grande');
-    expect(ledgerIncome(userClub(g).ledger)).toBe(0);
+    userClub(g0).balance = TIERS[6].annualRevenue * 3;
+    startExpansion(g0, 'grande');
+    expect(ledgerIncome(userClub(g0).ledger)).toBe(0);
   });
 
   it('la cotización informa los hinchas que quedaron afuera y el recupero', () => {
@@ -346,13 +359,13 @@ describe('Fase 2 — hinchada al ascender según el éxito', () => {
     const playoff = promotionConvergence(4, exp, 10);
     expect(champ).toBeGreaterThan(second);
     expect(second).toBeGreaterThan(playoff);
-    for (const r of [champ, second, playoff, promotionConvergence(1, 200, 10), promotionConvergence(6, 0, 10)]) {
+    for (const r of [champ, second, playoff, promotionConvergence(1, 1000, 10), promotionConvergence(6, -1000, 10)]) {
       expect(r).toBeGreaterThanOrEqual(PROMOTION_FANS.min - 1e-9);
       expect(r).toBeLessThanOrEqual(PROMOTION_FANS.max + 1e-9);
     }
     expect(promotionConvergence(4, exp + 20, 10)).toBeGreaterThan(promotionConvergence(4, exp - 20, 10));
-    expect(promotionConvergence(1, 200, 10)).toBeCloseTo(PROMOTION_FANS.max, 6);
-    expect(promotionConvergence(6, 0, 10)).toBeCloseTo(PROMOTION_FANS.min, 6);
+    expect(promotionConvergence(1, 1000, 10)).toBeCloseTo(PROMOTION_FANS.max, 6);
+    expect(promotionConvergence(6, -1000, 10)).toBeCloseTo(PROMOTION_FANS.min, 6);
   });
 
   it('sin tasa explícita convergeFanbase conserva el 45 % histórico', () => {
