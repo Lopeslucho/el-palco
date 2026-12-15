@@ -134,6 +134,17 @@ export function liveDemandFactor(club: Club, stretch: StretchStatus | null = nul
   return clamp((1 + streakDemand(club)) * (1 + stretchDemand(stretch)), ATTENDANCE_LIVE.min, ATTENDANCE_LIVE.max);
 }
 
+/**
+ * Fase 2 · Cancha llena: factor de demanda por posición en la tabla (lineal de 1,24 el 1.º a 0,76 el último, media 1).
+ * Antes de `position.fromMatchday` (o sin tabla) vale 1.
+ */
+export function positionDemand(position: number | null, matchday: number, teams = 20): number {
+  const P = ATTENDANCE_LIVE.position;
+  if (position === null || matchday < P.fromMatchday || teams < 2) return 1;
+  const t = (clamp(position, 1, teams) - 1) / (teams - 1);
+  return P.first + (P.last - P.first) * t;
+}
+
 /** Abonados: hinchada × cuota × E(p_std) × C(p·(1−d)) × multiplicador de aprobación (p_std: abono estándar). */
 export function seasonTicketHolders(club: Club): number {
   const pst = club.pricing.p * (1 - club.pricing.d);

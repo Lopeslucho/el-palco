@@ -151,8 +151,11 @@ export const ECONOMY = {
   reputation: { positionSpan: 0.3, overK: 0.01, promotion: 0.1, speed: 0.3 },
   comfortStd: 0.5,
   repStd: 0.5,
-  /** Capacidad estándar = asistencia media × este factor. */
-  stdCapacityFactor: 1.6,
+  /** Capacidad estándar = asistencia media × este factor (Fase 2 · Cancha llena: era 1,6). */
+  stdCapacityFactor: 1.3,
+  /** Piso de capacidad al armar el club: hinchada × este factor (IA y club del usuario). */
+  capacityFloorAi: 1.2,
+  capacityFloorUser: 1.3,
   defaultPrice: 1,
   defaultDiscount: 0.1,
   sponsorOffers: {
@@ -989,6 +992,12 @@ export const ATTENDANCE_LIVE = {
   /** Topes de seguridad del multiplicador vivo total (racha × recta final: el rango real es 0,79–1,36). */
   min: 0.75,
   max: 1.4,
+  /**
+   * Bloque 5 · Fase 2 (cancha llena): factor de demanda por posición en la tabla, desde la fecha `fromMatchday`. Lineal
+   * de `first` (1.º) a `last` (último), media exacta 1. Multiplica la demanda de liga de TODOS los clubes junto con el
+   * furor; el clásico y la copa no lo usan.
+   */
+  position: { fromMatchday: 6, first: 1.24, last: 0.76 },
 } as const;
 
 /**

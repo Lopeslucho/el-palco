@@ -1,7 +1,7 @@
 import { shuffle } from './rng';
-import { APPROVAL, CALENDAR, ECONOMY, MANAGER, PLAYERS, TIERS, TIER_LIST, type Tier } from './tiers.config';
+import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, PLAYERS, TIERS, TIER_LIST, type Tier } from './tiers.config';
 import { type Club, type Decision, type Game, type MatchResult, type WeekReport, type WorkKind } from './types';
-import { credit, classicAttendance, cupAttendance, debit, clubDebtCap, leagueAttendance, ledgerExpense, ledgerIncome, matchIncome, weeklyRecurring, pitchRecover, pitchWear, liveDemandFactor, venueOf } from './economy';
+import { credit, classicAttendance, cupAttendance, debit, clubDebtCap, leagueAttendance, ledgerExpense, ledgerIncome, matchIncome, weeklyRecurring, pitchRecover, pitchWear, liveDemandFactor, positionDemand, venueOf } from './economy';
 import { shopMoment, stretchStatuses } from './furor';
 import { aftermath, simulateMatch } from './match';
 import { bestXI, makeManager } from './players';
@@ -67,19 +67,23 @@ function playLeague(g: Game, report: WeekReport): void {
     const pairs = g.fixtures[t][md] ?? [];
     // Bloque 4: la recta final se lee de la tabla ANTES de jugar la fecha (igual para todos los partidos de la división).
     const stretch = stretchStatuses(g, t, md + 1);
+    // Fase 2 · Cancha llena: posición en la tabla ANTES de la fecha (desde la fecha 6) mueve la demanda de liga de todos.
+    const order = md + 1 >= ATTENDANCE_LIVE.position.fromMatchday ? standings(g, t).map((r) => r.id) : null;
     for (const [h, a] of pairs) {
       const home = getClub(g, h);
       const away = getClub(g, a);
       // Furor de la tribuna con la racha previa al partido (mismas reglas para la IA y el usuario).
       const furor = liveDemandFactor(home, stretch?.[h] ?? null);
+      const league = furor * positionDemand(order ? order.indexOf(h) + 1 : null, md + 1, order?.length ?? 20);
       const { result, homeXI, awayXI } = simulateMatch(g, home, away, { comp: 'Liga', round: `Fecha ${md + 1}`, neutral: false, knockout: false });
       const classic = classicKind(g, h, a);
-      const inc = matchIncome(home, classic ? classicAttendance(home, false, furor) : leagueAttendance(home, furor));
+      const inc = matchIncome(home, classic ? classicAttendance(home, false, furor) : leagueAttendance(home, league));
       credit(home, 'gate', inc.gate);
       credit(home, 'hospitality', inc.hospitality);
       result.attendance = inc.attendance;
       result.capacity = home.stadium.capacity;
       result.demand = inc.demand;
+      result.gate = inc.gate + inc.hospitality;
       recordTable(g, t, h, a, result.hg, result.ag);
       const before = home.isUser || away.isUser ? injurySnapshot(homeXI, awayXI) : null;
       const homeScorers = aftermath(g, home, homeXI, result.hg, result.ag, 'Liga', home);
@@ -110,6 +114,7 @@ function knockout(g: Game, h: Club, a: Club, comp: 'Copa' | 'Playoff', round: st
     result.attendance = inc.attendance;
     result.capacity = h.stadium.capacity;
     result.demand = inc.demand;
+    result.gate = inc.gate + inc.hospitality;
   }
   const before = h.isUser || a.isUser ? injurySnapshot(homeXI, awayXI) : null;
   const venue = neutral ? null : h;
