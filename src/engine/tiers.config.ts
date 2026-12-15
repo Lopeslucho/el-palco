@@ -1097,3 +1097,73 @@ export const OBJECTIVE = {
     survive: { long: 'Salvarse del descenso', short: 'salvarse' },
   },
 } as const;
+
+/* ------------------------------------------------------------------ */
+/* Bloque 5 · Fase 2: ampliaciones de tribunas                         */
+/* ------------------------------------------------------------------ */
+/**
+ * Cuatro ampliaciones (una a la vez). `share`: butacas que suma, sobre la capacidad base (sin tribuna temporal ni butacas
+ * cerradas). `closed`: parte de la capacidad base que se cierra mientras dura la obra (vuelve al terminar). `costFactor`:
+ * costo por butaca = entrada de referencia × `ECONOMY.capacityCostGames` × `ECONOMY.works.capacity.costPerSeatFactor` ×
+ * este factor (más grande = más barata la butaca). La tribuna temporal se alquila: `rentPerHomeGame` × entrada de
+ * referencia × cada partido de local que queda de la temporada, por butaca; se desarma al cerrar sin reintegro.
+ * Las obras siguen avanzando durante el receso de 8 semanas.
+ */
+export const EXPANSION = {
+  chica: { share: 0.15, weeks: 8, closed: 0.05, costFactor: 1 },
+  mediana: { share: 0.35, weeks: 14, closed: 0.1, costFactor: 0.95 },
+  grande: { share: 0.75, weeks: 24, closed: 0.2, costFactor: 0.9 },
+  temporal: { share: 0.2, weeks: 2, closed: 0, rentPerHomeGame: 0.7 },
+  /** Piso de butacas de una obra: esta fracción de la capacidad estándar de la división. */
+  minShare: 0.02,
+  /** Partidos de muestra de la taquilla para estimar los hinchas que quedan afuera (si no, se usa el modelo de demanda). */
+  minSampleGames: 3,
+  /** Un recupero mayor a esto (temporadas) se informa como «no se recupera». */
+  maxPaybackSeasons: 40,
+  /** IA: amplía (chica, `AI.expandAt`) si la hinchada supera la capacidad base; mediana y grande desde estos cocientes hinchada / capacidad. */
+  ai: { mediana: 1.1, grande: 1.4 },
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Bloque 5 · Fase 2: hinchada al ascender según el éxito              */
+/* ------------------------------------------------------------------ */
+/**
+ * La convergencia de la hinchada al ascender ya no es 45 % fijo: va de `min` a `max` según cómo se ascendió (`how`:
+ * campeón > 2.º > play-off) y los puntos contra lo esperado (`pointsK` por punto sobre/bajo `expectedPoints`,
+ * acotado a ±`pointsSpan`). Meta: ×1,3–1,6 la primera temporada, el campeón arriba.
+ */
+export const PROMOTION_FANS = {
+  min: 0.25,
+  max: 0.45,
+  how: { champion: 0.5, second: 0.25, playoff: 0 },
+  pointsK: 0.004,
+  pointsSpan: 0.25,
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Bloque 5 · Fase 2: sponsor que sigue al éxito                       */
+/* ------------------------------------------------------------------ */
+/**
+ * Una vez por temporada (semanas `weeks`), con sponsor principal, si el club va `overperform`+ puestos mejor que lo
+ * esperado, está en el Top `topZone` o lleva `winStreak`+ victorias seguidas, otro sponsor quiere su lugar.
+ * A (cambiar): paga la rescisión y ofrece `switchRaise` (más cuanto mejor va, escala en `refRank`→1.º) por `switchYears`
+ * temporadas, con cláusula `relegationCut` si se desciende. B (renovar): el actual iguala `renewRaise` y se extiende
+ * `renewYears` temporadas fijas, inmune a descensos. C (seguir): sin cambios. Vence a las `expiresWeeks` semanas con C.
+ * Ninguna domina: A gana si el club sigue arriba sin ascender; B si hay riesgo de descenso; C si el ascenso es probable
+ * (el contrato más corto se renegocia con las cifras de la división nueva).
+ */
+export const SPONSOR_POACH = {
+  weeks: [12, 30] as const,
+  weeklyChance: 0.12,
+  overperform: 3,
+  topZone: 4,
+  winStreak: 4,
+  expiresWeeks: 2,
+  switchRaise: [0.25, 0.4] as const,
+  renewRaise: [0.1, 0.15] as const,
+  /** Puesto desde el cual el club no suma «éxito»; el 1.º suma todo. */
+  refRank: 10,
+  switchYears: 2,
+  renewYears: 2,
+  relegationCut: 0.4,
+} as const;

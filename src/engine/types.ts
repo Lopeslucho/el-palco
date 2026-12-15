@@ -226,6 +226,8 @@ export interface Contract {
   bonus: number;
   /** Puesto máximo para cobrar el bono (sponsor por objetivos). */
   target: number | null;
+  /** Bloque 5 · Fase 2: cláusula de descenso del sponsor que sigue al éxito (fracción que se pierde del anual si se desciende). */
+  relegationCut?: number;
 }
 
 export type AiProfile = 'Agresivo' | 'Equilibrado' | 'Austero';
@@ -782,6 +784,8 @@ export interface SoulState {
   classicBonus: { season: number; week: number; amount: number } | null;
   /** Robo de DT: última temporada con oferta. */
   poachingSeason: number | null;
+  /** Bloque 5 · Fase 2: última temporada con oferta de otro sponsor (una por temporada; ausente = ninguna). */
+  sponsorPoachSeason?: number;
   /** El DT bloqueado no renueva hasta reconstruir la relación. */
   managerRenewBlocked: boolean;
   /** Promesa de aprobar al menos un pedido en la próxima ventana. */
@@ -876,6 +880,8 @@ export interface Game {
   soul: SoulState;
   /** Mercado de DTs: club sin DT con el interino a cargo (ausente si hay DT). */
   managerSearch?: ManagerSearch;
+  /** Bloque 5 · Fase 2: taquilla de cada partido de local del usuario en la temporada en curso (se vacía al empezar la temporada). */
+  gateLog?: GateLine[];
 }
 
 export type { ApprovalBandName };
