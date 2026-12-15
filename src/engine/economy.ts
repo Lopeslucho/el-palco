@@ -51,6 +51,16 @@ export function stdCapacity(tier: Tier): number {
   return Math.round(TIERS[tier].avgAttendance * ECONOMY.stdCapacityFactor);
 }
 
+/** Fase 2: butacas de la tribuna temporal alquilada (0 sin ella). */
+export const tempSeatsOf = (club: Club): number => club.stadium.tempSeats ?? 0;
+/** Fase 2: butacas cerradas hoy por obras de ampliación en curso. */
+export const closedSeatsOf = (club: Club): number => club.stadium.works.reduce((s, w) => s + (w.closed ?? 0), 0);
+/**
+ * Fase 2: capacidad base del estadio, sin la tribuna temporal y con las butacas cerradas por obras contadas. Es la que
+ * manda en el mantenimiento y en el tamaño de las ampliaciones (cerrar butacas o alquilar tribuna no cambia el estadio).
+ */
+export const baseCapacity = (club: Club): number => club.stadium.capacity - tempSeatsOf(club) + closedSeatsOf(club);
+
 /** Consumo por asistente (incluye palcos): consumoBase × (0.85 + 0.30·comodidad). */
 export function consumptionPerHead(tier: Tier, comfort: number): number {
   return TIERS[tier].consumption * comfortFactor(comfort);
@@ -132,6 +142,17 @@ export function stretchDemand(status: StretchStatus | null): number {
 /** Furor de la tribuna (multiplicador de la demanda de liga): racha × recta final, con topes. */
 export function liveDemandFactor(club: Club, stretch: StretchStatus | null = null): number {
   return clamp((1 + streakDemand(club)) * (1 + stretchDemand(stretch)), ATTENDANCE_LIVE.min, ATTENDANCE_LIVE.max);
+}
+
+/**
+ * Fase 2 · Cancha llena: factor de demanda por posición en la tabla (lineal de 1,24 el 1.º a 0,76 el último, media 1).
+ * Antes de `position.fromMatchday` (o sin tabla) vale 1.
+ */
+export function positionDemand(position: number | null, matchday: number, teams = 20): number {
+  const P = ATTENDANCE_LIVE.position;
+  if (position === null || matchday < P.fromMatchday || teams < 2) return 1;
+  const t = (clamp(position, 1, teams) - 1) / (teams - 1);
+  return P.first + (P.last - P.first) * t;
 }
 
 /** Abonados: hinchada × cuota × E(p_std) × C(p·(1−d)) × multiplicador de aprobación (p_std: abono estándar). */
@@ -389,7 +410,7 @@ export function idolMerchFactor(club: Club): number {
   return 1 + Math.min(SOUL.idols.merchCap, n * SOUL.idols.merchPerIdol);
 }
 
-const SPONSOR_NAMES = [
+export const SPONSOR_NAMES = [
   'Halden Freight', 'Corvex Telecom', 'Brightwell Bank', 'Marlo Motors', 'Tessaline Energy', 'Quarry & Finch',
   'Northgate Ales', 'Pemberley Foods', 'Orbis Insurance', 'Vantor Logistics', 'Greystone Homes', 'Kestle Cars',
   'Redfern Bakery', 'Aldwick Builders', 'Lumora Tech', 'Copperline Rail',
@@ -428,7 +449,7 @@ export function infraWeekly(club: Club): number {
   const t = TIERS[club.tier];
   const comfort = ECONOMY.infraComfortBase + ECONOMY.infraComfortSlope * club.stadium.comfort;
   // Sin tope: un estadio sobredimensionado paga su mantenimiento real aunque el club baje de división.
-  const ratio = club.stadium.capacity / stdCapacity(club.tier);
+  const ratio = baseCapacity(club) / stdCapacity(club.tier);
   const cap = ECONOMY.infraFixed + (1 - ECONOMY.infraFixed) * ratio;
   return (
     t.weeklyInfraStaff * comfort * cap * (1 + club.stadium.academy * ECONOMY.infraAcademy) +
@@ -471,7 +492,7 @@ export function worksQuote(club: Club, kind: WorksQuote['kind']): WorksQuote {
   const W = ECONOMY.works;
   const rev = TIERS[club.tier].annualRevenue;
   if (kind === 'capacity') {
-    const seats = Math.round(Math.max(stdCapacity(club.tier) * W.capacity.minStep, club.stadium.capacity * W.capacity.step));
+    const seats = Math.round(Math.max(stdCapacity(club.tier) * W.capacity.minStep, baseCapacity(club) * W.capacity.step));
     const cost = roundMoney(seats * TIERS[club.tier].refTicket * ECONOMY.capacityCostGames * W.capacity.costPerSeatFactor);
     return { kind, cost, weeks: W.capacity.weeks, amount: seats, available: true };
   }

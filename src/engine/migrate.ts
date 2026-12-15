@@ -3,7 +3,7 @@
  */
 import { TIER_LIST } from './tiers.config';
 import type { Club, ClubRecords, Game, Player, SeasonRecord, SoulState, Trophy } from './types';
-import { CALENDAR, MERCH_SELLOUT, PITCH, SOUL, VENUES } from './tiers.config';
+import { CALENDAR, EXPANSION, MERCH_SELLOUT, PITCH, SOUL, VENUES } from './tiers.config';
 import { TIERS } from './tiers.config';
 import { REAL_CLUBS, REAL_RIVALS } from './clubs.catalog';
 import { DILEMMA_BY_ID } from './dilemmas';
@@ -245,6 +245,12 @@ export function migrateGame(raw: Game): Game {
       const ok = typeof v.level === 'number' && Number.isInteger(v.level) && v.level >= 0 && v.level <= VENUES[kind].levels && typeof v.opex === 'number' && Number.isFinite(v.opex) && v.opex >= 0;
       if (!ok) delete st[kind];
     }
+    // Fase 2: ampliaciones por tamaño, butacas cerradas y tribuna temporal son opcionales; las obras viejas (sin tamaño) siguen igual.
+    for (const w of st.works) {
+      if (w.size !== undefined && !(w.size in EXPANSION)) delete w.size;
+      if (w.closed !== undefined && !(typeof w.closed === 'number' && Number.isFinite(w.closed) && w.closed >= 0)) delete w.closed;
+    }
+    if (st.tempSeats !== undefined && !(typeof st.tempSeats === 'number' && Number.isFinite(st.tempSeats) && st.tempSeats > 0)) delete st.tempSeats;
     st.works = st.works.filter((w) => (w.kind !== 'catering' && w.kind !== 'shop') || (typeof w.opex === 'number' && Number.isFinite(w.opex)));
     // Bloque 4: tanda extra de camisetas (opcional, ausente = 0); un valor inválido se descarta y se recorta al tope.
     if (k.merchBoost !== undefined && !(typeof k.merchBoost === 'number' && Number.isFinite(k.merchBoost) && k.merchBoost > 0)) delete k.merchBoost;

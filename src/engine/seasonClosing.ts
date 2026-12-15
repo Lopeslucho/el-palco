@@ -1,5 +1,5 @@
 import { int } from './rng';
-import { APPROVAL, CALENDAR, ECONOMY, FFP, MANAGER, PLAYERS, TIERS, TIER_LIST, LOWEST_TIER, type Tier, PRICE_FAN_EFFECT, PRICE_PERCEPTION } from './tiers.config';
+import { APPROVAL, CALENDAR, ECONOMY, FFP, MANAGER, PLAYERS, TIERS, TIER_LIST, LOWEST_TIER, type Tier, PRICE_FAN_EFFECT, PRICE_PERCEPTION, PROMOTION_FANS } from './tiers.config';
 import { type Club, type FfpVerdict, type Game, type Player, type SeasonSummary, type ClosingState } from './types';
 import { collectSeasonTickets, credit, debit, fanCeiling, ledgerExpense, ledgerIncome, tvMerit, weeklyRecurring, pitchRecover } from './economy';
 import { developPlayer, retires, weeklyWages, youthPlayer, neededPosition, loansOut } from './players';
@@ -10,8 +10,10 @@ import { aiDividend, aiManageSquad, aiRenewOrRelease, ensureMinimumSquad } from 
 import { addNews, clamp, fmtMoney, standings, userClub } from './util';
 import { developmentCoach, syncManagerSearch } from './managerMarket';
 import { computeAwards, coolSportingRival, idolExitPenalty, idolSeasonEnd, noteRetiredIdol, organizeTribute, updateSportingRival } from './soul';
-import { startSeason } from './seasonSetup';
-import { checkAdministration, replaceManager, autoResolve, type AdvanceOptions } from './seasonWeek';
+import { expectedPoints, startSeason } from './seasonSetup';
+import { disarmTemporaryStands } from './expansion';
+import { applyRelegationClause } from './sponsorPoach';
+import { checkAdministration, progressWorks, replaceManager, autoResolve, type AdvanceOptions } from './seasonWeek';
 import { type ActionResult } from './seasonActions';
 
 interface Movement {
@@ -71,8 +73,20 @@ export function applyFfp(g: Game, c: Club): FfpVerdict | null {
  * El precio de la entrada de la temporada (p) modula la tasa (PRICE_FAN_EFFECT): caro frena el crecimiento y acelera
  * la caída; barato acompaña el crecimiento y amortigua la caída. Con precio justo no cambia nada.
  */
-export function convergeFanbase(fanbase: number, ceiling: number, nextTier: Tier, tier: Tier, p = 1): number {
-  const base = nextTier < tier ? ECONOMY.fanConvergencePromoted : nextTier > tier ? ECONOMY.fanConvergenceRelegated : ECONOMY.fanConvergence;
+/**
+ * Fase 2: convergencia de la hinchada al ascender según el éxito (`PROMOTION_FANS`): campeón > 2.º > play-off y los
+ * puntos contra lo esperado. Va de 25 a 45 %.
+ */
+export function promotionConvergence(position: number, points: number, expectedRank: number): number {
+  const F = PROMOTION_FANS;
+  const how = position <= 1 ? F.how.champion : position === 2 ? F.how.second : F.how.playoff;
+  const expected = CALENDAR.homeGames * (expectedPoints(expectedRank, true) + expectedPoints(expectedRank, false));
+  const adj = clamp((points - expected) * F.pointsK, -F.pointsSpan, F.pointsSpan);
+  return F.min + (F.max - F.min) * clamp(0.25 + how + adj, 0, 1);
+}
+
+export function convergeFanbase(fanbase: number, ceiling: number, nextTier: Tier, tier: Tier, p = 1, promotedRate?: number): number {
+  const base = nextTier < tier ? (promotedRate ?? ECONOMY.fanConvergencePromoted) : nextTier > tier ? ECONOMY.fanConvergenceRelegated : ECONOMY.fanConvergence;
   const view = (PRICE_PERCEPTION.find((x) => p <= x.max) ?? PRICE_PERCEPTION[PRICE_PERCEPTION.length - 1]).label;
   const k = ceiling >= fanbase ? PRICE_FAN_EFFECT.growth[view] : PRICE_FAN_EFFECT.decline[view];
   const rate = Math.min(1, base * k);
@@ -121,6 +135,9 @@ export function beginClosing(g: Game, auto: boolean): void {
     if (c.sponsor?.kind === 'objective' && c.sponsor.target !== null && m.position <= c.sponsor.target) credit(c, 'sponsor', c.sponsor.bonus);
     const netBefore = ledgerIncome(c.ledger) - ledgerExpense(c.ledger);
     weeklyRecurring(c, CALENDAR.playoffFinal + 1, CALENDAR.recessWeeks);
+    // Fase 2: la tribuna temporal se desarma al cierre; las demás obras siguen avanzando durante las 8 semanas del receso.
+    disarmTemporaryStands(g, c);
+    for (let i = 0; i < CALENDAR.recessWeeks; i++) progressWorks(g, c);
     // Receso: el césped se recupera y los lesionados siguen curándose esas 8 semanas.
     pitchRecover(c, CALENDAR.recessWeeks);
     for (const p of c.squad) p.injury = Math.max(0, p.injury - CALENDAR.recessWeeks);
@@ -140,7 +157,8 @@ export function beginClosing(g: Game, auto: boolean): void {
       1,
     );
     c.reputation = clamp(c.reputation + R.speed * (repTarget - c.reputation), 0, 1);
-    c.fanbase = convergeFanbase(c.fanbase, fanCeiling(m.next, c.reputation, c.stadium.comfort), m.next, c.tier, c.pricing.p);
+    const promoRate = m.promoted ? promotionConvergence(m.position, g.tables[c.tier][c.id]?.pts ?? 0, c.expectedRank) : undefined;
+    c.fanbase = convergeFanbase(c.fanbase, fanCeiling(m.next, c.reputation, c.stadium.comfort), m.next, c.tier, c.pricing.p, promoRate);
     const dt = c.manager;
     dt.confidence = clamp(dt.confidence + (c.expectedRank - m.position) * MANAGER.seasonConfidenceK + (m.promoted ? MANAGER.promotionConfidence : 0) - (m.relegated ? MANAGER.relegationConfidence : 0), 0, 100);
     // El interino no progresa (sin bonus de desarrollo hasta que se elija DT).
@@ -315,6 +333,7 @@ function closingSummary(g: Game, auto: boolean): void {
       c.parachute = m.relegated && m.next !== c.tier ? c.tier : null;
       c.tier = m.next;
     }
+    if (m?.relegated) applyRelegationClause(g, c.id);
     for (const k of ['sponsor', 'naming'] as const) {
       const ct = c[k];
       if (!ct) continue;

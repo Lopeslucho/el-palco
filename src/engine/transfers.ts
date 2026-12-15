@@ -733,7 +733,9 @@ export function getWindowBudgetOptions(g: Game): BudgetTierOption[] {
     else if (amount > ffp) reason = 'Sanción FFP: gasto neto £0';
     else if (b === 'Alto' && club.manager.confidence < MANAGER.ganarYaMin) reason = 'Falta confianza del DT';
     const wageCap = Math.max(club.wageBudget, windowWageCap(club, b));
-    return { tier: b, amount, proposals: WINDOW_BUDGET.proposals[b], wageCap, available: reason === null, reason, standard: false };
+    // Fase 2: costo anual del margen de sueldos que habilita (lo que el tope sube sobre la masa actual, 52 semanas).
+    const wageMarginAnnual = Math.max(0, wageCap - weeklyWages(club)) * CALENDAR.weeks;
+    return { tier: b, amount, proposals: WINDOW_BUDGET.proposals[b], wageCap, wageMarginAnnual, available: reason === null, reason, standard: false };
   });
   const std = standardBudgetTierOf(opts);
   return opts.map((o) => ({ ...o, standard: o.tier === std }));

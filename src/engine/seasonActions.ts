@@ -3,6 +3,8 @@ import { CALENDAR, ECONOMY, LOANS, MANAGER, MANAGER_MARKET, PLAYERS, TIERS, PITC
 import { type Club, type Decision, type Directive, type Game, type Player, type Style, type WeekReport, type WorkKind, type PitchCare, type VenueKind, type RescueKind, type ExpansionSize } from './types';
 import { clampDiscount, clampPrice, debit, clubDebtCap, severanceCost, worksQuote, pitchCareOf, pitchOf, reseedQuote, forcedReseedCost, venueOf } from './economy';
 import { loansOut } from './players';
+import { expansionStartedMessage, startExpansionFor } from './expansion';
+import { resolveSponsorPoach } from './sponsorPoach';
 import { windowBudgetPending, improveContract, resolveBid, resolveProposal, resolveRenewal } from './transfers';
 import { applyRescueMeasure } from './rescue';
 import { addNews, clamp, club as getClub, fmtExact, fmtMoney, userClub } from './util';
@@ -92,14 +94,12 @@ export function resolveDecision(g: Game, id: number, option: string): string {
   }
 }
 
-/** Bloque 5 · Fase 2 (contrato): otro sponsor quiere el lugar del actual. Stub hasta que el motor lo implemente. */
-function resolveSponsorPoach(_g: Game, _d: Extract<Decision, { kind: 'sponsorPoach' }>, _option: string): string {
-  return 'El sponsor actual sigue.';
-}
-
-/** Bloque 5 · Fase 2 (contrato): ampliación de tribunas por tamaño. Stub hasta que el motor lo implemente. */
-export function startExpansion(_g: Game, _size: ExpansionSize): ActionResult {
-  return { ok: false, message: 'Ampliación no disponible.' };
+/** Bloque 5 · Fase 2: ampliación de tribunas por tamaño (una a la vez; el costo y las butacas cerradas salen de la cotización). */
+export function startExpansion(g: Game, size: ExpansionSize): ActionResult {
+  const u = userClub(g);
+  const r = startExpansionFor(g, u, size);
+  if (!r.ok) return { ok: false, message: r.message };
+  return { ok: true, message: expansionStartedMessage(r.quote) };
 }
 
 export function setPricing(g: Game, p: number, d?: number): ActionResult {

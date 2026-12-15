@@ -30,6 +30,7 @@ import {
   liveDemandFactor,
   liveDemandOf,
   matchIncome,
+  positionDemand,
   merchAnnual,
   migrateGame,
   resolveDilemma,
@@ -203,7 +204,9 @@ describe('Bloque 4 — recta final', () => {
       if (classicKind(g, h, a)) continue;
       const live = liveDemandFactor(c, statuses[h] ?? null);
       if (live !== 1) moved++;
-      expected[h] = matchIncome(c, leagueAttendance(c, live)).gate;
+      // Fase 2 (cancha llena): desde la fecha 6 la posición en la tabla multiplica la demanda de liga junto al furor.
+      const pos = standings(g, 4).findIndex((r) => r.id === h) + 1;
+      expected[h] = matchIncome(c, leagueAttendance(c, live * positionDemand(pos, md + 1))).gate;
     }
     const before = Object.fromEntries(Object.keys(expected).map((id) => [id, g.clubs[id]!.ledger.gate ?? 0]));
     botWeek(g, BOTS.competent);

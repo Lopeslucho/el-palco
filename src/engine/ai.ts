@@ -1,7 +1,8 @@
+import { aiExpansion } from './expansion';
 import { int, range } from './rng';
 import { AI, CALENDAR, ECONOMY, PLAYERS, TIERS, tierMid } from './tiers.config';
 import type { AiProfile, Club, Game, Player, Pos } from './types';
-import { credit, debit, infraWeekly, projectAnnual, severanceCost, sponsorOffers, namingOffer, worksQuote } from './economy';
+import { credit, debit, infraWeekly, projectAnnual, severanceCost, sponsorOffers, namingOffer } from './economy';
 import { plannedXI, makePlayer, POSITIONS, randomAge, weeklyWages } from './players';
 import { playerValue, reserveOvr, wRef } from './valuation';
 
@@ -180,12 +181,6 @@ export function aiPreseason(g: Game, club: Club): void {
   club.pricing = { p: ECONOMY.defaultPrice, d: ECONOMY.defaultDiscount };
   if (!club.sponsor) club.sponsor = sponsorOffers(g.rng, club, club.expectedRank)[1] ?? null;
   if (!club.naming && TIERS[club.tier].namingEnabled) club.naming = namingOffer(g.rng, club);
-  if (club.fanbase > club.stadium.capacity * AI.expandAt && club.stadium.works.length === 0) {
-    const q = worksQuote(club, 'capacity');
-    if (club.balance > q.cost * AI.expandCash) {
-      debit(club, 'works', q.cost);
-      club.stadium.works.push({ kind: 'capacity', weeksLeft: q.weeks, cost: q.cost, amount: q.amount });
-    }
-  }
+  aiExpansion(g, club);
   if (club.manager.confidence < 20) club.manager.confidence = 50;
 }

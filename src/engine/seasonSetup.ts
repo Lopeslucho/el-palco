@@ -52,7 +52,7 @@ function buildClub(g: Game, idx: number, tier: Tier, stature: number): Club {
   const rep = 0.2 + 0.6 * stature;
   const comfort = clamp(0.3 + 0.4 * stature + range(g.rng, -0.05, 0.05), 0, 1);
   const fanbase = Math.round(fanCeiling(tier, rep, comfort));
-  const capacity = Math.max(Math.round(stdCapacity(tier) * (0.8 + 0.5 * stature)), Math.round(fanbase * 1.2));
+  const capacity = Math.max(Math.round(stdCapacity(tier) * (0.8 + 0.5 * stature)), Math.round(fanbase * ECONOMY.capacityFloorAi));
   const t = TIERS[tier];
   const teamOvr = t.ovrMin + (t.ovrMax - t.ovrMin) * (0.1 + 0.8 * stature) + range(g.rng, -1, 1);
   const c: Club = {
@@ -173,7 +173,7 @@ export function createCareer(opts: CareerOptions): Game {
   else if (opts.tier !== undefined) u.squad = standardSquad(g, u.tier, tierMid(u.tier));
   capStartKeepers(u);
   if (opts.fanbase !== undefined) u.fanbase = opts.fanbase;
-  u.stadium.capacity = Math.max(u.stadium.capacity, Math.round(u.fanbase * 1.3));
+  u.stadium.capacity = Math.max(u.stadium.capacity, Math.round(u.fanbase * ECONOMY.capacityFloorUser));
   u.balance = opts.balance ?? Math.round(TIERS[u.tier].annualRevenue * ECONOMY.startBalanceShare);
   u.approval = APPROVAL.start;
   u.manager.confidence = MANAGER.startConfidence;
@@ -233,6 +233,7 @@ export function expectedPoints(rank: number, home: boolean): number {
 
 export function startSeason(g: Game): void {
   g.week = 1;
+  g.gateLog = [];
   g.tables = emptyTables();
   for (const t of TIER_LIST) {
     g.fixtures[t] = roundRobin(shuffle(g.rng, [...g.divisions[t]]));
