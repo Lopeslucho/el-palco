@@ -38,7 +38,7 @@ const TITLE: Partial<Record<Decision['kind'], string>> = {
   classicBonus: 'Premio de clásico',
   poaching: 'Te quieren robar al DT',
   managerPick: 'Cuerpo técnico',
-  sponsorPoach: 'Sponsor que sigue al éxito',
+  sponsorPoach: 'Camiseta',
 };
 
 const norm = (x: string): string => x.toLocaleLowerCase('es').replace(/\s+/g, ' ').trim();
