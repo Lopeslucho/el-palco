@@ -72,22 +72,24 @@ export function BudgetTierList({
               aria-checked={on}
               disabled={!o.available}
               onClick={() => onSelect(o.tier)}
-              className={`surface flex min-h-[56px] w-full min-w-0 items-center gap-3 rounded-xl px-3 py-2 text-left transition-[background-color,box-shadow] duration-150 disabled:opacity-55 ${
+              className={`surface flex min-h-[56px] w-full min-w-0 items-center gap-3 rounded-xl px-3 py-1.5 text-left transition-[background-color,box-shadow] duration-150 disabled:opacity-55 ${
                 on ? 'bg-accent/10 ring-2 ring-inset ring-accent' : `active:bg-raised ${o.standard ? 'border-info/45 bg-info/[0.06]' : ''}`
               }`}
             >
               <Steps level={i + 1} on={o.available} />
               <span className="min-w-0 flex-1">
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span className={`truncate font-display text-[17px] font-bold uppercase leading-tight tracking-wide ${o.available ? 'text-ink' : 'text-mute'}`}>{o.tier}</span>
-                  {o.standard && <Pill tone="info">Estándar</Pill>}
+                <span className="flex min-w-0 items-center justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className={`truncate font-display text-[17px] font-bold uppercase leading-tight tracking-wide ${o.available ? 'text-ink' : 'text-mute'}`}>{o.tier}</span>
+                    {o.standard && <Pill tone="info">Estándar</Pill>}
+                  </span>
+                  {/* Con traspasos pagos el monto va en la línea del título: el detalle y el costo anual de sueldos usan todo el ancho. */}
+                  {paid && <span className={`shrink-0 font-display text-lg font-bold leading-none tabular-nums ${o.available ? 'text-ink' : 'text-mute'}`}>{fmtExact(o.amount)}</span>}
                 </span>
                 <span className={`block text-xs leading-snug tabular-nums ${o.available ? 'text-mute' : 'font-semibold text-warn'}`}>{o.available ? detail : o.reason}</span>
                 {margin !== null && <span className="block text-xs leading-snug tabular-nums text-mute">{margin}</span>}
               </span>
-              {paid ? (
-                <span className={`shrink-0 font-display text-lg font-bold leading-none tabular-nums ${o.available ? 'text-ink' : 'text-mute'}`}>{fmtExact(o.amount)}</span>
-              ) : (
+              {!paid && (
                 <span className="shrink-0 text-right leading-none">
                   <span className={`block font-display text-lg font-bold tabular-nums ${o.available ? 'text-ink' : 'text-mute'}`}>
                     {lo}–{hi}
