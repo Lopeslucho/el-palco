@@ -15,6 +15,8 @@ import { wRef } from './valuation';
 import { maybeDilemma } from './dilemmas';
 import { suggestExit } from './pedidoDt';
 import { afterClassic, checkGiantKilling, classicKind, classicMultiplier, idolMoraleDamping, maybePoaching, offerClassicBonus, soulWeekEnd } from './soul';
+import { maybeSponsorPoach } from './sponsorPoach';
+import { EXPANSION_NAMES, finishCapacityWork } from './expansion';
 import { expectedPoints } from './seasonSetup';
 import { sellSeasonTickets, emergencySquad, beginClosing, runClosingAuto } from './seasonClosing';
 import { resolveDecision, pitchUpkeep } from './seasonActions';
@@ -60,6 +62,20 @@ function leagueEffects(g: Game, c: Club, gf: number, ga: number, home: boolean, 
   }
 }
 
+/** Fase 2: guarda la taquilla de un partido de local del usuario para la pestaña Caja (`getGateLines`). */
+function logGate(g: Game, r: MatchResult, rivalId: string): void {
+  if (r.attendance === null || r.capacity === undefined || r.gate === undefined) return;
+  (g.gateLog ??= []).push({
+    week: g.week,
+    rivalId,
+    comp: r.comp,
+    attendance: r.attendance,
+    capacity: r.capacity,
+    turnedAway: Math.max(0, Math.round((r.demand ?? r.attendance) - r.capacity)),
+    gate: r.gate,
+  });
+}
+
 function playLeague(g: Game, report: WeekReport): void {
   const md = g.week - CALENDAR.leagueStart;
   const live = startLiveMatchday(g, md + 1);
@@ -84,6 +100,7 @@ function playLeague(g: Game, report: WeekReport): void {
       result.capacity = home.stadium.capacity;
       result.demand = inc.demand;
       result.gate = inc.gate + inc.hospitality;
+      if (home.isUser) logGate(g, result, a);
       recordTable(g, t, h, a, result.hg, result.ag);
       const before = home.isUser || away.isUser ? injurySnapshot(homeXI, awayXI) : null;
       const homeScorers = aftermath(g, home, homeXI, result.hg, result.ag, 'Liga', home);
@@ -115,6 +132,7 @@ function knockout(g: Game, h: Club, a: Club, comp: 'Copa' | 'Playoff', round: st
     result.capacity = h.stadium.capacity;
     result.demand = inc.demand;
     result.gate = inc.gate + inc.hospitality;
+    if (h.isUser) logGate(g, result, a.id);
   }
   const before = h.isUser || a.isUser ? injurySnapshot(homeXI, awayXI) : null;
   const venue = neutral ? null : h;
@@ -238,12 +256,12 @@ function weeklyPlayers(g: Game, c: Club): void {
   c.fatigue = Math.max(0, c.fatigue - 0.5);
 }
 
-function progressWorks(g: Game, c: Club): void {
+export function progressWorks(g: Game, c: Club): void {
   for (const w of c.stadium.works) w.weeksLeft--;
   const done = c.stadium.works.filter((w) => w.weeksLeft <= 0);
   c.stadium.works = c.stadium.works.filter((w) => w.weeksLeft > 0);
   for (const w of done) {
-    if (w.kind === 'capacity') c.stadium.capacity += w.amount;
+    if (w.kind === 'capacity') finishCapacityWork(c, w);
     else if (w.kind === 'comfort') c.stadium.comfort = Math.min(1, c.stadium.comfort + w.amount);
     else if (w.kind === 'catering' || w.kind === 'shop') {
       const v = venueOf(c, w.kind);
@@ -254,7 +272,7 @@ function progressWorks(g: Game, c: Club): void {
       c.approval = clamp(c.approval + gain, 0, 100);
       c.worksApproval += gain;
     }
-    if (c.isUser) addNews(g, `Terminó la obra: ${WORK_NAMES[w.kind]}.`);
+    if (c.isUser) addNews(g, `Terminó la obra: ${w.kind === 'capacity' && w.size ? EXPANSION_NAMES[w.size] : WORK_NAMES[w.kind]}.`);
   }
 }
 
@@ -416,6 +434,7 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
       offerClassicBonus(g);
       maybeDilemma(g);
       maybePoaching(g);
+      maybeSponsorPoach(g);
       // Pedido del DT: como máximo una sugerencia de salida por ventana, después de fijar el presupuesto.
       if (inWindow(g.week) && !windowBudgetPending(g)) suggestExit(g);
     }
