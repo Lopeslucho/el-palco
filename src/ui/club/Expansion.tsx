@@ -21,13 +21,15 @@ export const EXPANSION_LABEL: Record<ExpansionSize, string> = {
   temporal: 'Tribuna temporal',
 };
 
+const SIZE_SHORT: Record<ExpansionSize, string> = { chica: 'chica', mediana: 'mediana', grande: 'grande', temporal: 'tribuna temporal' };
+
 const ORDER: readonly ExpansionSize[] = ['chica', 'mediana', 'grande', 'temporal'];
 
 const weeksWord = (n: number): string => `${n} ${n === 1 ? 'semana' : 'semanas'}`;
 
 /** «recupero 4,1 temporadas» o «no se recupera». */
 export function paybackText(p: number | null): string {
-  return p === null ? 'no se recupera' : `recupero ${fmtDec(p)} ${p === 1 ? 'temporada' : 'temporadas'}`;
+  return p === null ? 'no se recupera' : `recupero ${fmtDec(p)} temp.`;
 }
 
 /** Hinchas que quedaron afuera, en una frase corta. */
@@ -50,7 +52,7 @@ export function ExpansionRows({ quotes, selected, onSelect }: { quotes: readonly
               <span className="block text-xs leading-snug tabular-nums text-mute">
                 +{fmtInt(q.seats)} butacas · {weeksWord(q.weeks)}
                 {q.closedSeats > 0 ? ` · cierra ${fmtInt(q.closedSeats)} en obra` : ''}
-                {temp ? ' · se desarma al cerrar la temporada' : ''}
+                {temp ? ' · se desarma al cierre' : ''}
               </span>
               {q.available ? (
                 <span className="block text-xs leading-snug tabular-nums text-mute">
@@ -76,7 +78,7 @@ export function WorkInProgress({ work, tempSeats }: { work: Pick<Work, 'size' | 
       {work && (
         <>
           <div className="flex min-w-0 items-baseline justify-between gap-2">
-            <span className="min-w-0 truncate text-sm font-semibold text-ink">Obra en curso{work.size ? ` · ${EXPANSION_LABEL[work.size].toLowerCase()}` : ' · tribunas'}</span>
+            <span className="min-w-0 truncate text-sm font-semibold text-ink">Obra en curso{work.size ? ` · ${SIZE_SHORT[work.size]}` : ' · tribunas'}</span>
             <span className="shrink-0 font-display text-base font-bold tabular-nums text-info">faltan {weeksWord(work.weeksLeft)}</span>
           </div>
           {typeof work.closed === 'number' && work.closed > 0 && <p className="text-xs tabular-nums text-mute">{fmtInt(work.closed)} butacas cerradas mientras dura la obra.</p>}
