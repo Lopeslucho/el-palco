@@ -169,12 +169,12 @@ describe('ampliaciones de tribunas', () => {
     expect(html(createElement(WorkInProgress, { work: undefined, tempSeats: 0 }))).toBe('');
   });
 
-  it('con los stubs vacíos del motor nada se rompe (Tribunas, Estadio y obras, Taquilla por partido)', () => {
+  it('con el motor real: Tribunas lista las 4 ampliaciones y sin partidos de local la taquilla queda vacía sin romperse', () => {
     const g = createCareer({ seed: 3, tier: 4 });
-    expect(getExpansionQuotes(g)).toEqual([]);
+    // Antes de la fecha 1 no hay partidos de local: la lista de taquilla está vacía (mismo camino que una partida vieja).
     expect(getGateLines(g)).toEqual([]);
+    expect(getExpansionQuotes(g).map((q) => q.size)).toEqual(['chica', 'mediana', 'grande', 'temporal']);
     const tribunas = text(html(createElement(ExpansionScreen, { game: g, act: noop, say: noop, onBack: noop })));
-    expect(tribunas).toContain('Por ahora no hay ampliaciones');
     expect(tribunas).toContain('Elegí una opción');
     expect(text(html(createElement(GateScreen, { game: g, onBack: noop })))).toContain('Todavía no jugaste de local');
     expect(html(createElement(WorksScreen, { game: g, act: noop, say: noop, onBack: noop }))).toContain('Estadio y obras');
@@ -281,12 +281,21 @@ describe('presupuesto de la ventana: costo anual de sueldos', () => {
     expect(wageMarginText(12_000)).toBe('≈ £12.000 por temporada en sueldos');
   });
 
-  it('sin el dato (stub del motor o partida vieja) no aparece la línea y no se rompe', () => {
+  it('sin el dato (partida vieja u opción sin calcular) no aparece la línea y no se rompe', () => {
     const g = createCareer({ seed: 11, tier: 4 });
     expect(wageMarginText(undefined)).toBeNull();
-    const out = text(html(createElement(BudgetTierList, { game: g, selected: null, onSelect: noop })));
+    const options = getWindowBudgetOptions(g).map(({ wageMarginAnnual: _omit, ...o }) => o);
+    const out = text(html(createElement(BudgetTierList, { game: g, selected: null, onSelect: noop, options })));
     expect(out).not.toContain('por temporada en sueldos');
     expect(out).toContain('Austeridad');
+  });
+
+  it('con el motor real, los escalones con margen muestran su costo anual', () => {
+    const g = createCareer({ seed: 11, tier: 4 });
+    const real = getWindowBudgetOptions(g);
+    expect(real.some((o) => (o.wageMarginAnnual ?? 0) > 0)).toBe(true);
+    g.preseason.pricingDone = true;
+    expect(text(html(createElement(BudgetTierList, { game: g, selected: null, onSelect: noop })))).toContain('por temporada en sueldos');
   });
 
   it('en N6 (sin traspasos pagos) también se muestra', () => {
