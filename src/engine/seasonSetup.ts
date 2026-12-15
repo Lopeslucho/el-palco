@@ -233,6 +233,7 @@ export function expectedPoints(rank: number, home: boolean): number {
 
 export function startSeason(g: Game): void {
   g.week = 1;
+  g.gateLog = [];
   g.tables = emptyTables();
   for (const t of TIER_LIST) {
     g.fixtures[t] = roundRobin(shuffle(g.rng, [...g.divisions[t]]));

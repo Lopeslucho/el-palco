@@ -2,7 +2,7 @@ import { aiExpansion } from './expansion';
 import { int, range } from './rng';
 import { AI, CALENDAR, ECONOMY, PLAYERS, TIERS, tierMid } from './tiers.config';
 import type { AiProfile, Club, Game, Player, Pos } from './types';
-import { credit, debit, infraWeekly, projectAnnual, severanceCost, sponsorOffers, namingOffer, worksQuote } from './economy';
+import { credit, debit, infraWeekly, projectAnnual, severanceCost, sponsorOffers, namingOffer } from './economy';
 import { plannedXI, makePlayer, POSITIONS, randomAge, weeklyWages } from './players';
 import { playerValue, reserveOvr, wRef } from './valuation';
 

@@ -25,3 +25,5 @@ export * from './pedidoDt';
 export * from './managerMarket';
 export * from './furor';
 export * from './objective';
+export * from './expansion';
+export * from './sponsorPoach';
