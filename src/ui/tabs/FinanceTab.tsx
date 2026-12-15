@@ -64,7 +64,7 @@ function SponsorsScreen({ game, act, say, onBack, start = null }: { game: Game; 
   const club = userClub(game);
   const t = TIERS[club.tier];
   const [sub, setSub] = useState<'flow' | 'sponsor' | 'naming' | 'loans' | null>(start);
-  const pending = game.decisions.filter((d) => d.kind === 'sponsor' || d.kind === 'naming').length;
+  const pending = game.decisions.filter((d) => d.kind === 'sponsor' || d.kind === 'naming' || d.kind === 'sponsorPoach').length;
   const namingFrom = ([6, 5, 4, 3, 2, 1] as const).find((x) => TIERS[x].namingEnabled) ?? 4;
   const loansFrom = ([6, 5, 4, 3, 2, 1] as const).find((x) => TIERS[x].bankLoans) ?? 4;
   const weekly = club.loans.reduce((s, l) => s + l.weekly, 0);
@@ -96,7 +96,7 @@ function SponsorsScreen({ game, act, say, onBack, start = null }: { game: Game; 
         </div>
       </Screen>
       {/* Subpantallas hijas como hermanas (no anidadas): ver LedgerScreen. */}
-      {sub === 'flow' && <DecisionFlow game={game} act={act} say={say} onClose={back} kinds={new Set(['sponsor', 'naming'])} label="Oferta" backLabel="Sponsors" />}
+      {sub === 'flow' && <DecisionFlow game={game} act={act} say={say} onClose={back} kinds={new Set(['sponsor', 'naming', 'sponsorPoach'])} label="Oferta" backLabel="Sponsors" />}
       {sub === 'sponsor' && (
         <Screen title="Sponsor principal" onBack={back} backLabel="Sponsors">
           <ContractCard title="Contrato" c={club.sponsor} empty="Sin sponsor principal: la oferta llega en la pretemporada." />
@@ -130,7 +130,7 @@ export function FinanceTab({ game, act, say, goTo, openRescue }: TabProps) {
     setLedgerView(v);
     setSub('ledger');
   };
-  const commercial = game.decisions.filter((d) => d.kind === 'sponsor' || d.kind === 'naming').length;
+  const commercial = game.decisions.filter((d) => d.kind === 'sponsor' || d.kind === 'naming' || d.kind === 'sponsorPoach').length;
   const pricingPending = game.week === 1 && !game.preseason.pricingDone ? 1 : 0;
   const totalIn = ledgerIncome(club.ledger);
   const totalOut = ledgerExpense(club.ledger);

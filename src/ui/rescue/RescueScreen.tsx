@@ -83,7 +83,7 @@ export function RescueScreen({ game, act, say, onBack, backLabel = 'Volver' }: {
       title="Medidas de rescate"
       backLabel={backLabel}
       onBack={onBack}
-      footer={
+      dock={
         <DockButton disabled={!ready} onClick={confirm}>
           {label}
         </DockButton>

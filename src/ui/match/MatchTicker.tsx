@@ -269,7 +269,7 @@ function RivalCard({ lg }: { lg: LiveGame }) {
 }
 
 /** Movimiento de caja del club en la semana (todo el club, no solo la taquilla). */
-function WeekCash({ report, games }: { report: WeekReport; games: LiveGame[] }) {
+export function WeekCash({ report, games }: { report: WeekReport; games: LiveGame[] }) {
   const net = report.income - report.expense;
   const att = games.find((g) => g.attendance !== null);
   const sold = att && att.userSide === 'home' && !att.neutral ? soldOutOf(att, true) : null;
@@ -287,6 +287,12 @@ function WeekCash({ report, games }: { report: WeekReport; games: LiveGame[] }) 
           <dd className="shrink-0 font-display text-lg font-bold">{fmtExact(-report.expense)}</dd>
         </div>
       </dl>
+      {att && att.userSide === 'home' && !att.neutral && typeof att.gate === 'number' && (
+        <div className="mt-1.5 flex min-h-[36px] items-center justify-between gap-2 rounded-xl bg-bg/50 px-3 text-sm tabular-nums">
+          <span className="min-w-0 text-mute">Taquilla del partido</span>
+          <b className="shrink-0 font-display text-lg font-bold text-ok">{fmtExact(att.gate)}</b>
+        </div>
+      )}
       {att && att.attendance !== null && (
         <p className="mt-3 text-xs tabular-nums text-mute">
           Asistencia: <span className="font-display text-base font-bold text-ink">{att.attendance.toLocaleString('es-AR')}</span>

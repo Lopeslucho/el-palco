@@ -61,6 +61,8 @@ export interface LiveGame {
   /** Aforo y demanda previa al tope del partido (Bloque 4); ausentes en partidos sin taquilla y partidas viejas. */
   capacity?: number;
   demand?: number;
+  /** Bloque 5 · Fase 2: taquilla del partido (solo de local; ausente en partidas viejas y partidos sin taquilla). */
+  gate?: number;
   neutral: boolean;
   userSide: Side;
   league: boolean;
@@ -215,6 +217,7 @@ export function liveGames(g: Game, r: WeekReport): LiveGame[] {
       attendance: m.attendance,
       capacity: m.capacity,
       demand: m.demand,
+      gate: m.gate,
       neutral: m.neutral,
       userSide: m.home === g.userId ? 'home' : 'away',
       league: m.comp === 'Liga',

@@ -37,6 +37,7 @@ import { STADIUM_LEVEL_LABELS, StadiumVisual, stadiumLevelFor, type StadiumLevel
 import { Btn, JumpRow, Screen, Sheet, type Act, type Say } from '../kit';
 import { fmtExact, fmtExactWeekly } from '../match/money';
 import { CourseSheet } from './CourseSheet';
+import { ExpansionScreen } from './Expansion';
 import { Badge, CashAfter, KV, fmtInt } from './parts';
 
 const VENUE_LEVELS = 3;
@@ -339,6 +340,11 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
   };
   const workSub = (kind: WorkKind): string => {
     const busy = s.works.find((w) => w.kind === kind);
+    if (kind === 'capacity') {
+      const temp = s.tempSeats ?? 0;
+      if (busy) return `${currentValue(club, kind)} · en obra, faltan ${busy.weeksLeft} sem.${busy.closed ? ` · ${fmtInt(busy.closed)} cerradas` : ''}`;
+      return temp > 0 ? `${currentValue(club, kind)} · tribuna temporal +${fmtInt(temp)}` : `${currentValue(club, kind)} · ampliar tribunas`;
+    }
     if (busy) return `${currentValue(club, kind)} · en obra, faltan ${busy.weeksLeft} sem.`;
     const q = worksQuote(club, kind);
     return q.available ? `${currentValue(club, kind)} · mejorar por ${fmtMoney(q.cost)}` : `${currentValue(club, kind)} · al máximo`;
@@ -400,8 +406,9 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
           <JumpRow title="Tienda" sub={workSub('shop')} onClick={() => setSheet('shop')} />
         </div>
       </Sheet>
+      {sheet === 'capacity' && <ExpansionScreen game={game} act={act} say={say} onBack={() => setSheet(null)} />}
       <WorksSheet
-        kind={sheet === 'capacity' || sheet === 'comfort' || sheet === 'academy' ? sheet : null}
+        kind={sheet === 'comfort' || sheet === 'academy' ? sheet : null}
         onClose={() => setSheet(null)}
         game={game}
         act={act}

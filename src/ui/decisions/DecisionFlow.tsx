@@ -47,7 +47,7 @@ export function DecisionFlow({
             backLabel={backLabel}
             onBack={onClose}
             right={<Pill tone="info">{head.category}</Pill>}
-            footer={
+            dock={
               <DockButton money={dock.money} disabled={dock.disabled} onClick={confirm}>
                 {dock.label}
               </DockButton>
