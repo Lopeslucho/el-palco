@@ -168,10 +168,8 @@ describe('Fase 2 — taquilla por partido', () => {
       // La taquilla guardada de los partidos de local de la semana (liga y copa) es exactamente lo que entró a caja.
       expect(homeMatches.reduce((s, m) => s + (m.gate ?? 0), 0)).toBeCloseTo((l1.gate ?? 0) + (l1.cup ?? 0) + (l1.hospitality ?? 0) - before, 6);
       for (const m of homeMatches) {
-        if (m.comp === 'Liga') {
-          expect(m.gate, 'gate definido en cada partido de local').toBeDefined();
-          homes.push({ week: wk, gate: m.gate!, att: m.attendance!, cap: m.capacity! });
-        }
+        expect(m.gate, 'gate definido en cada partido de local').toBeDefined();
+        homes.push({ week: wk, gate: m.gate!, att: m.attendance!, cap: m.capacity! });
       }
     }
     const lines = getGateLines(g);
