@@ -1128,13 +1128,13 @@ export const EXPANSION = {
 /* Bloque 5 · Fase 2: hinchada al ascender según el éxito              */
 /* ------------------------------------------------------------------ */
 /**
- * La convergencia de la hinchada al ascender ya no es 45 % fijo: va de `min` a `max` según cómo se ascendió (`how`:
+ * La convergencia de la hinchada al ascender ya no es 45 % fijo: va de `min` a `max` (18–38 %: medido con 25–45 % el promedio salía ×1,6 y N6→N5 ×1,9, sobre la meta) según cómo se ascendió (`how`:
  * campeón > 2.º > play-off) y los puntos contra lo esperado (`pointsK` por punto sobre/bajo `expectedPoints`,
  * acotado a ±`pointsSpan`). Meta: ×1,3–1,6 la primera temporada, el campeón arriba.
  */
 export const PROMOTION_FANS = {
-  min: 0.25,
-  max: 0.45,
+  min: 0.18,
+  max: 0.38,
   how: { champion: 0.5, second: 0.25, playoff: 0 },
   pointsK: 0.004,
   pointsSpan: 0.25,

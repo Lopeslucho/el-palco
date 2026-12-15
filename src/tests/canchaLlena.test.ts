@@ -340,7 +340,7 @@ describe('Fase 2 — hinchada al ascender según el éxito', () => {
   // Puntos esperados de una temporada para el puesto 10 (media de la liga).
   const exp = CALENDAR.homeGames * (expectedPoints(10, true) + expectedPoints(10, false));
 
-  it('la convergencia va de 25 a 45 %: campeón > 2.º > play-off y más puntos, más hinchas', () => {
+  it('la convergencia va del mínimo al máximo de PROMOTION_FANS: campeón > 2.º > play-off y más puntos, más hinchas', () => {
     const champ = promotionConvergence(1, exp, 10);
     const second = promotionConvergence(2, exp, 10);
     const playoff = promotionConvergence(4, exp, 10);

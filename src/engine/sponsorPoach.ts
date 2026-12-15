@@ -106,11 +106,11 @@ export function maybeSponsorPoach(g: Game): Decision | null {
     title: `${o.offer.name} quiere ser nuestro sponsor`,
     body: `Con el club ${positionOf(g, u.id)}° en la tabla, ${o.offer.name} ofrece más que ${u.sponsor.name} y paga la rescisión. ${u.sponsor.name} puede igualar en parte.`,
     options: [
-      { id: 'switch', label: `Cambiar a ${o.offer.name}`, consequence: switchText(o.offer, base) },
-      { id: 'renew', label: `Renovar con ${u.sponsor.name}`, consequence: renewText(o.counter, base) },
-      { id: 'keep', label: 'Seguir igual', consequence: `${fmtExact(u.sponsor.annual)} por año · sin cambios` },
+      { id: 'A', label: `Cambiar a ${o.offer.name}`, consequence: switchText(o.offer, base) },
+      { id: 'B', label: `Renovar con ${u.sponsor.name}`, consequence: renewText(o.counter, base) },
+      { id: 'C', label: 'Seguir igual', consequence: `${fmtExact(u.sponsor.annual)} por año · sin cambios` },
     ],
-    defaultOption: 'keep',
+    defaultOption: 'C',
     expires: Math.min(CALENDAR.playoffFinal, g.week + P.expiresWeeks),
   });
 }
@@ -118,11 +118,11 @@ export function maybeSponsorPoach(g: Game): Decision | null {
 export function resolveSponsorPoach(g: Game, d: PoachDecision, option: string): string {
   const u = userClub(g);
   const cur = u.sponsor;
-  if (option === 'switch') {
+  if (option === 'A') {
     u.sponsor = { ...d.offer };
     return `Cambiaste a ${d.offer.name}: ${fmtExact(d.offer.annual)} por año durante ${d.offer.yearsLeft} temporadas${cur ? `; pagaron la rescisión de ${cur.name}` : ''}.`;
   }
-  if (option === 'renew' && d.counter) {
+  if (option === 'B' && d.counter) {
     u.sponsor = { ...d.counter };
     return `${d.counter.name} renovó: ${fmtExact(d.counter.annual)} por año durante ${d.counter.yearsLeft} temporadas fijas.`;
   }
@@ -133,23 +133,23 @@ export function resolveSponsorPoach(g: Game, d: PoachDecision, option: string): 
 export function sponsorPoachConsequence(g: Game, d: PoachDecision, option: string): { cash: number; annual: number; reaction: string } {
   const u = userClub(g);
   const cur = u.sponsor;
-  if (option === 'switch') {
+  if (option === 'A') {
     return {
-      cash: sponsorPoachCash(g, d.offer),
+      cash: 0,
       annual: d.offer.annual,
       reaction: `${d.offer.yearsLeft} temporadas. Si descendés, el sponsor recorta ${pct(d.offer.relegationCut ?? 0)} (queda en ${fmtExact(Math.round(d.offer.annual * (1 - (d.offer.relegationCut ?? 0))))}). Pagan la rescisión de ${cur?.name ?? 'el actual'}.`,
     };
   }
-  if (option === 'renew' && d.counter) {
+  if (option === 'B' && d.counter) {
     return {
-      cash: sponsorPoachCash(g, d.counter),
+      cash: 0,
       annual: d.counter.annual,
       reaction: `${d.counter.yearsLeft} temporadas fijas con ${d.counter.name}, inmune a descensos. Si ascendés, el contrato no se renegocia con la división nueva.`,
     };
   }
   return {
     cash: 0,
-    annual: cur?.annual ?? 0,
+    annual: 0,
     reaction: cur ? `Sin cambios: ${cur.name} sigue ${cur.yearsLeft} ${cur.yearsLeft === 1 ? 'temporada' : 'temporadas'} más.` : 'Sin cambios.',
   };
 }
