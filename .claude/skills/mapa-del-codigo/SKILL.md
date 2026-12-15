@@ -17,6 +17,8 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 - `seasonClosing.ts`: cierre de temporada (`advanceClosing`, `transition`, `applyFfp`, `convergeFanbase`, `confirmPricing`, `confirmDirective`).
 - `seasonActions.ts`: acciones del presidente (`takeLoan`, `setPricing`, `fireManager`, `applyRescue`…; devuelven `ActionResult`), `skipToMatchday1`, `resolveDecision`, `advanceSeason`.
 - `economy.ts`: demanda, precios, abonos, hinchada, consumo, `clubDebtCap`, ingresos por partido.
+- `expansion.ts`: ampliaciones de tribunas (cotización, inicio, fin, tribuna temporal, IA; `EXPANSION`).
+- `sponsorPoach.ts`: oferta de otro sponsor al ir bien (A/B/C), consecuencias y cláusula de descenso (`SPONSOR_POACH`).
 - `furor.ts`: recta final, zona de pelea, furor y momento de la tienda.
 - `rescue.ts`: `getSolvencyForecast`, ánimo, opciones y aplicación de rescates.
 - `selectors.ts`: lo que lee la UI (`getUrgentDecisions`, `getFanCapBreakdown`, `getPricingSimulation`, `getOccupancyScenarios`…). La UI nunca recalcula fórmulas.
@@ -38,6 +40,7 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 ## Tests (`src/tests/`)
 
 - Invariantes: `balance`, `economy`, `reglas`, `transfers`, `timeline`, `fase2a`, `fase3`. Bots en `bots.ts` (`BOTS.arbitrage`, `BOTS.zero`, `botSeason`, `netWorth`).
+- Fase 2 del Bloque 5: `canchaLlena` (ocupación, economía por puesto, taquilla por partido, ampliaciones, ascenso, extremos) y `sponsorPoach`.
 - Uno por bloque: `objetivo`, `guiaPrimerasVeces`, `abonos`, `asistenciaFuror`, `lesionesEstadio`, `dilemasContextuales`, `mercadoDt`, `pedidoDt`, `primerDt`, `quiebraAviso`, `rescates`, `ofertaUltimaSemana`…
 - Ojo: cambiar cuánto consume `g.rng` mueve trayectorias y puede voltear invariantes de muestra chica (Inv6). Para azar nuevo usar `soulRng(g, etiqueta)` o `createRng(hashSeed(...))`.
 
