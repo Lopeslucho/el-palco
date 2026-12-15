@@ -21,10 +21,11 @@ import {
   type OccupancyScenario,
   type PricePerception,
 } from '../../engine';
-import { Btn, Pill, Screen, Stat, type Act, type Say } from '../kit';
+import { Btn, JumpRow, Pill, Screen, Stat, type Act, type Say } from '../kit';
 import { NextIcon, PrimaryAction } from '../shell/PrimaryAction';
 import { HeroFigure, Meter, TONE_TEXT, type Tone as BarTone } from './Bars';
 import { fmtExact, fmtPrice, num, pct } from './format';
+import { GateScreen } from './GateScreen';
 
 const P_STEP = 0.05;
 const D_STEP = 0.01;
@@ -225,6 +226,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
   const [p, setP] = useState(() => snap(club.pricing.p, P_STEP, ECONOMY.priceMin, ECONOMY.priceMax));
   const [d, setD] = useState(() => snap(club.pricing.d, D_STEP, ECONOMY.discountMin, ECONOMY.discountMax));
   const [confirm, setConfirm] = useState(false);
+  const [gateOpen, setGateOpen] = useState(false);
   const tier = TIERS[club.tier];
 
   const pp = canSell ? p : club.pricing.p;
@@ -277,6 +279,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
 
   if (!canSell)
     return (
+      <>
       <Screen title="Taquilla" backLabel={backLabel} onBack={onBack}>
         <div className="stagger space-y-2.5">
           <HoldersHero
@@ -300,12 +303,15 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
           <section className="surface min-w-0 rounded-2xl p-3.5">
             <OccupancyScenarios scenarios={scenarios} />
           </section>
+          <JumpRow title="Taquilla por partido" sub="Público, hinchas afuera y taquilla de cada local" onClick={() => setGateOpen(true)} />
           <p className="flex items-center px-0.5 text-xs text-mute">
             <LockIcon />
             {game.closing ? 'Los precios de la próxima temporada se fijan en la Sem 1 de la pretemporada.' : 'Los precios quedan fijos hasta la próxima pretemporada.'}
           </p>
         </div>
       </Screen>
+      {gateOpen && <GateScreen game={game} onBack={() => setGateOpen(false)} />}
+      </>
     );
 
   return (
