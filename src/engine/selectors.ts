@@ -3,7 +3,7 @@
  * Las cifras de dinero son exactas; las reacciones humanas (hinchas, jugadores, DT) son etiquetas cualitativas.
  */
 import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, OCCUPANCY_SCENARIOS, PLAYERS, PRICE_PERCEPTION, SOLD_OUT, TIERS, TRANSFERS, type Tier } from './tiers.config';
-import type { Club, Decision, Game, MatchResult, Player, RescueState, Result, SolvencyForecast } from './types';
+import type { Club, Decision, Game, MatchResult, Player, RescueState, Result, SolvencyForecast, ExpansionQuote, GateLine } from './types';
 import {
   approvalAttendance,
   clampDiscount,
@@ -473,6 +473,8 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
         if (o.id === 'release') c.cash = d.clause;
         c.reaction = o.id === 'block' ? 'El DT queda muy dolido y no renueva hasta recomponer la relación.' : o.id === 'shield' ? 'El DT se queda más leal, con una promesa que cumplir.' : 'Se va el DT: asume un interino y elegís el reemplazo en el mercado.';
         return c;
+      case 'sponsorPoach':
+        return c; // Bloque 5 · Fase 2 (contrato): el motor completa caja, monto anual y reacción.
       case 'exitSuggestion': {
         if (o.id === 'keep') c.reaction = exitNeeded(g, u) ? 'Al DT no le gusta: necesitaba liberar un lugar.' : 'El DT lo acepta.';
         else if (o.id === 'loan') {
@@ -514,4 +516,17 @@ export function getSolvencyForecast(g: Game): SolvencyForecast {
 /** Medidas de rescate disponibles según la situación del club (ver `rescue.ts`). Pura. */
 export function getRescueOptions(g: Game): RescueState {
   return computeRescueOptions(g);
+}
+
+/* ------------------------------------------------------------------ */
+/* Bloque 5 · Fase 2: ampliaciones y taquilla por partido (contrato)    */
+/* ------------------------------------------------------------------ */
+/** Las 4 ampliaciones con sus números exactos antes de confirmar. Stub hasta que el motor lo implemente. */
+export function getExpansionQuotes(_g: Game): ExpansionQuote[] {
+  return [];
+}
+
+/** Partidos de local de la temporada actual con su taquilla (más reciente primero). Stub. */
+export function getGateLines(_g: Game): GateLine[] {
+  return [];
 }

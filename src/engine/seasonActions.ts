@@ -1,6 +1,6 @@
 import { createRng, hashSeed, int } from './rng';
 import { CALENDAR, ECONOMY, LOANS, MANAGER, MANAGER_MARKET, PLAYERS, TIERS, PITCH } from './tiers.config';
-import { type Club, type Decision, type Directive, type Game, type Player, type Style, type WeekReport, type WorkKind, type PitchCare, type VenueKind, type RescueKind } from './types';
+import { type Club, type Decision, type Directive, type Game, type Player, type Style, type WeekReport, type WorkKind, type PitchCare, type VenueKind, type RescueKind, type ExpansionSize } from './types';
 import { clampDiscount, clampPrice, debit, clubDebtCap, severanceCost, worksQuote, pitchCareOf, pitchOf, reseedQuote, forcedReseedCost, venueOf } from './economy';
 import { loansOut } from './players';
 import { windowBudgetPending, improveContract, resolveBid, resolveProposal, resolveRenewal } from './transfers';
@@ -87,7 +87,19 @@ export function resolveDecision(g: Game, id: number, option: string): string {
       return resolveManagerPick(g, d, option);
     case 'exitSuggestion':
       return resolveExitSuggestion(g, d, option);
+    case 'sponsorPoach':
+      return resolveSponsorPoach(g, d, option);
   }
+}
+
+/** Bloque 5 · Fase 2 (contrato): otro sponsor quiere el lugar del actual. Stub hasta que el motor lo implemente. */
+function resolveSponsorPoach(_g: Game, _d: Extract<Decision, { kind: 'sponsorPoach' }>, _option: string): string {
+  return 'El sponsor actual sigue.';
+}
+
+/** Bloque 5 · Fase 2 (contrato): ampliación de tribunas por tamaño. Stub hasta que el motor lo implemente. */
+export function startExpansion(_g: Game, _size: ExpansionSize): ActionResult {
+  return { ok: false, message: 'Ampliación no disponible.' };
 }
 
 export function setPricing(g: Game, p: number, d?: number): ActionResult {

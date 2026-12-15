@@ -707,6 +707,8 @@ export interface BudgetTierOption {
   proposals: readonly [number, number];
   /** Tope de masa salarial semanal con este escalón. */
   wageCap: number;
+  /** Bloque 5 · Fase 2: costo anual estimado del margen de sueldos que habilita (52 semanas). Ausente = sin calcular. */
+  wageMarginAnnual?: number;
   available: boolean;
   /** Motivo del bloqueo, o null. */
   reason: string | null;

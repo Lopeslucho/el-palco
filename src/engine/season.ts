@@ -3,7 +3,7 @@ export type { CareerOptions, ClubCustomIdentity } from './seasonSetup';
 export { replaceManager, advanceWeek } from './seasonWeek';
 export type { AdvanceOptions } from './seasonWeek';
 export { applyFfp, convergeFanbase, advanceClosing, transition, confirmPricing, confirmDirective } from './seasonClosing';
-export { skipToMatchday1, resolveDecision, setPricing, setDirective, setBudgets, courseCost, courseBlocker, sendManagerToCourse, requestStyleChange, startWorks, setPitchCare, reseedPitch, closeVenue, PITCH_CARE_NAMES, takeLoan, releasePlayer, loanOutCount, loanOutPlayer, improvePlayerContract, fireManager, hireManager, advanceSeason, applyRescue } from './seasonActions';
+export { skipToMatchday1, resolveDecision, setPricing, setDirective, setBudgets, courseCost, courseBlocker, sendManagerToCourse, requestStyleChange, startWorks, setPitchCare, reseedPitch, closeVenue, PITCH_CARE_NAMES, takeLoan, releasePlayer, loanOutCount, loanOutPlayer, improvePlayerContract, fireManager, hireManager, advanceSeason, applyRescue, startExpansion } from './seasonActions';
 export type { SkipStop, ActionResult } from './seasonActions';
 export { sortTable } from './util';
 

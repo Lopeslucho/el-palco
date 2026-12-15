@@ -84,6 +84,19 @@ El Top 4 cobra un 40 % más por partido que la mitad de tabla. La zona baja toda
 
 **Ascenso:** la hinchada no se triplica. Hoy converge un 45 % hacia el techo nuevo, o sea unas 1,5–1,9 veces la primera temporada. A evaluar con números en esta fase: bajarlo a ~30 % (unas 1,3–1,6 veces) para que sea más realista y la ampliación se planifique.
 
+### Fase 2 — decisiones de Claude con el feedback (2026-12-14)
+
+- **Economía por puesto:** medir el resultado anual según el puesto final con gasto estándar (N6, N4, N2; 20 semillas; antes y después). Meta orientativa: Top 4 entre +8 y +15 % del ingreso de la división, mitad de tabla entre −2 y +5 %, zona de descenso entre −5 y −12 %. Gastar el margen Alto solo se paga si el club sube varios puestos (bola de nieve posible, no garantizada).
+- **Presupuesto de la ventana:** cada escalón muestra el costo anual estimado de su margen de sueldos (`BudgetTierOption.wageMarginAnnual`), así gastar el margen deja de ser una sorpresa.
+- **Sponsor que sigue al éxito (`sponsorPoach`, `SPONSOR_POACH`):** una vez por temporada, entre las semanas 12 y 30, si el club va 3+ puestos mejor que lo esperado, está en el Top 4 o lleva 4+ victorias seguidas, y tiene sponsor principal. Azar con `soulRng`. Vence en 2 semanas con C.
+  - **A, cambiar:** otro sponsor paga la rescisión y ofrece +25–40 % anual (más cuanto mejor va el club) por esta temporada y la siguiente, con cláusula: −40 % si descendés.
+  - **B, renovar:** el actual iguala +10–15 % y extiende 2 temporadas fijas, inmune a descensos.
+  - **C, seguir igual** (equilibrada): sin cambios.
+  - Ninguna domina: A conviene si confiás en seguir arriba, B si dudás. Solo el usuario; la IA no.
+- **Obras en el receso:** avanzan durante las 8 semanas (las butacas cerradas no cuestan partidos). Es la estrategia realista; la grande (24 semanas) igual invade 16 semanas de liga.
+- **Hinchada al ascender según el éxito:** la convergencia al ascender pasa de 45 % fijo a un rango de ~25–45 % según cómo se ascendió (campeón > 2° > play-off) y los puntos contra lo esperado. Meta: ×1,3–1,6 la primera temporada, el campeón arriba.
+- **Contrato motor/UI (commit de contrato):** `ExpansionSize`, `ExpansionQuote`, `GateLine`, `Work.size/closed`, `Stadium.tempSeats`, `MatchResult.gate`, decisión `sponsorPoach`, `BudgetTierOption.wageMarginAnnual`; stubs `getExpansionQuotes`, `getGateLines` (selectors) y `startExpansion` (acciones).
+
 ## Fase 3 — Mercado vivo
 
 **Pedidos del DT durante toda la ventana.**

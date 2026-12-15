@@ -271,6 +271,10 @@ export interface Work {
   amount: number;
   /** Gastronomía y tienda: OpEx semanal del nivel que se suma al terminar. */
   opex?: number;
+  /** Bloque 5 · Fase 2: tamaño de la ampliación de tribunas (ausente = obra vieja de paso único). */
+  size?: ExpansionSize;
+  /** Bloque 5 · Fase 2: butacas cerradas mientras dura la obra (vuelven al terminar). */
+  closed?: number;
 }
 
 export type PitchCare = 'reducido' | 'estandar' | 'intensivo';
@@ -296,6 +300,8 @@ export interface Stadium {
   catering?: Venue;
   /** Tienda / merchandising (solo el usuario; ausente = nivel 0). */
   shop?: Venue;
+  /** Bloque 5 · Fase 2: butacas de la tribuna temporal (se desarma al cerrar la temporada; ausente = 0). */
+  tempSeats?: number;
 }
 
 export type LedgerKey =
@@ -482,6 +488,8 @@ export interface MatchResult {
    * Partidas viejas: ausente (`soldOutInfo` responde «no agotado»).
    */
   capacity?: number;
+  /** Bloque 5 · Fase 2: taquilla del partido para el local (entradas sueltas + consumo + palcos). Ausente en partidas viejas. */
+  gate?: number;
   /** Bloque 4: demanda sin tope de capacidad (redondeada, incluye a los abonados). Ausente en partidas viejas. */
   demand?: number;
   /** Línea de tiempo (solo partidos del usuario): la suma de goles por lado coincide con el marcador. */
@@ -581,7 +589,9 @@ export type Decision =
   | (DecisionBase & { kind: 'classicBonus'; rivalId: string; classic: ClassicKind; week: number; amount: number })
   | (DecisionBase & { kind: 'poaching'; suitorId: string; clause: number; shield: number })
   | (DecisionBase & { kind: 'managerPick'; candidates: ManagerCandidate[]; search?: boolean })
-  | (DecisionBase & { kind: 'exitSuggestion'; playerId: number; reason: ExitReason; route: ExitRoute });
+  | (DecisionBase & { kind: 'exitSuggestion'; playerId: number; reason: ExitReason; route: ExitRoute })
+  /** Bloque 5 · Fase 2: otro sponsor quiere el lugar del actual (paga la rescisión); el actual puede igualar en parte. */
+  | (DecisionBase & { kind: 'sponsorPoach'; offer: Contract; counter: Contract | null });
 
 /** Motivo real de una sugerencia de salida del DT. */
 export type ExitReason = 'plantelLleno' | 'juvenilSinMinutos' | 'suplenteCaro';
@@ -916,4 +926,39 @@ export interface RescueState {
   /** true solo con aviso amarillo/rojo o alerta de administración. */
   open: boolean;
   options: RescueOption[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Bloque 5 · Fase 2: cancha llena, ampliaciones y taquilla (contrato)  */
+/* ------------------------------------------------------------------ */
+export type ExpansionSize = 'chica' | 'mediana' | 'grande' | 'temporal';
+
+export interface ExpansionQuote {
+  size: ExpansionSize;
+  /** Butacas que suma al terminar. */
+  seats: number;
+  weeks: number;
+  /** Pago al iniciar (temporal: alquiler por lo que queda de la temporada). */
+  cost: number;
+  /** Butacas cerradas mientras dura la obra. */
+  closedSeats: number;
+  /** Mantenimiento semanal extra una vez terminada. */
+  upkeepWeekly: number;
+  /** Hinchas que quedaron afuera esta temporada en los partidos ya jugados. */
+  turnedAwaySeason: number;
+  /** Temporadas estimadas para recuperar el costo (null = no se recupera). */
+  paybackSeasons: number | null;
+  available: boolean;
+  reason?: string;
+}
+
+/** Un partido de local de la temporada con su taquilla. */
+export interface GateLine {
+  week: number;
+  rivalId: string;
+  comp: Comp;
+  attendance: number;
+  capacity: number;
+  turnedAway: number;
+  gate: number;
 }
