@@ -269,7 +269,7 @@ function RivalCard({ lg }: { lg: LiveGame }) {
 }
 
 /** Movimiento de caja del club en la semana (todo el club, no solo la taquilla). */
-function WeekCash({ report, games }: { report: WeekReport; games: LiveGame[] }) {
+export function WeekCash({ report, games }: { report: WeekReport; games: LiveGame[] }) {
   const net = report.income - report.expense;
   const att = games.find((g) => g.attendance !== null);
   const sold = att && att.userSide === 'home' && !att.neutral ? soldOutOf(att, true) : null;
