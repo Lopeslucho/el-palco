@@ -8,7 +8,7 @@ import { ECONOMY, MANAGER, SOUL, TRANSFERS, WINDOW_BUDGET, type Decision, type G
 import type { FlowItem } from '../decisions/flow';
 import type { Headline } from '../sequence/headlines';
 
-export type TipId = 'pricing' | 'sponsor' | 'budget' | 'proposal' | 'bid' | 'dilemma' | 'rescue' | 'closing';
+export type TipId = 'pricing' | 'sponsor' | 'sponsorPoach' | 'budget' | 'proposal' | 'bid' | 'dilemma' | 'rescue' | 'closing';
 
 export interface Tip {
   id: TipId;
@@ -37,6 +37,14 @@ export const TIPS: Record<TipId, Tip> = {
     lines: [
       'Elegís entre 3 ofertas: 1 año con monto alto, 3 años con monto fijo o por objetivos.',
       'La de objetivos paga un premio si terminás en el puesto esperado o mejor.',
+    ],
+  },
+  sponsorPoach: {
+    id: 'sponsorPoach',
+    title: 'Un sponsor quiere tu lugar',
+    lines: [
+      'Si vas mejor de lo esperado, otro sponsor paga la rescisión y ofrece más por esta temporada y la siguiente, con rebaja si descendés.',
+      'El actual puede igualar y extender 2 temporadas fijas, sin rebaja. O seguís igual.',
     ],
   },
   budget: {
@@ -101,6 +109,8 @@ export function tipIdForItem(game: Game, item: FlowItem): TipId | null {
   switch (d.kind) {
     case 'sponsor':
       return 'sponsor';
+    case 'sponsorPoach':
+      return 'sponsorPoach';
     case 'proposal':
       return 'proposal';
     case 'bid':

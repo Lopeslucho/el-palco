@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { addNews, contractTerms, dilemmaCategoryOf, getDecisionConsequences, resolveDecision, type Decision, type Game } from '../../engine';
+import { addNews, contractTerms, dilemmaCategoryOf, getDecisionConsequences, resolveDecision, type Contract, type Decision, type Game } from '../../engine';
 import { Card, Pill, type Act, type Say } from '../kit';
 import { fmtExact, fmtExactWeekly } from '../match/money';
 import { weeksText, weeksTone } from './flow';
@@ -37,7 +37,7 @@ function dilemmaNote(text: string, wagesShown: boolean): string {
 }
 
 /** Quita las frases que repiten montos en libras (la tarjeta ya los muestra en la línea de dinero). */
-function withoutMoneySentences(text: string): string {
+export function withoutMoneySentences(text: string): string {
   return text
     .split(/(?<=\.)\s+/)
     .filter((x) => !x.includes('£'))
@@ -63,6 +63,7 @@ const CARD_TITLE: Partial<Record<Decision['kind'], string>> = {
   classicBonus: 'Premio de clásico',
   poaching: 'Robo de DT',
   managerPick: 'Nuevo DT',
+  sponsorPoach: 'Sponsor de camiseta',
 };
 
 /** Tipos de decisión que se resuelven con tarjeta propia en la Bandeja. */
@@ -80,12 +81,25 @@ export interface OptionView {
   reaction: string;
 }
 
+/**
+ * Contrato de cada opción de «el sponsor que sigue al éxito»: cambiar al que ofrece (A), renovar con el actual que
+ * iguala (B, solo si hay contraoferta) y seguir igual (C, sin contrato nuevo). Se reconoce por el id de la opción y,
+ * si el id no dice nada, por el orden A, B, C.
+ */
+export function poachContract(d: Extract<Decision, { kind: 'sponsorPoach' }>, optionId: string, index: number): Contract | undefined {
+  const id = optionId.toLowerCase();
+  if (/^(a|switch|change|swap|offer|accept|cambiar)/.test(id)) return d.offer;
+  if (/^(b|renew|match|counter|renovar|igualar)/.test(id)) return d.counter ?? undefined;
+  if (/^(c|keep|stay|same|decline|seguir)/.test(id)) return undefined;
+  return index === 0 ? d.offer : index === 1 ? (d.counter ?? undefined) : undefined;
+}
+
 export function optionViews(game: Game, d: Decision): OptionView[] {
   const cons = getDecisionConsequences(game, d.id);
   const isDilemma = d.kind === 'dilemma';
   // Dilemas y candidatos a DT abren la consecuencia con el monto («£50.000 · Del mercado · …»): va aparte, una vez.
   const leadMoney = isDilemma || d.kind === 'managerPick';
-  return d.options.map((o) => {
+  return d.options.map((o, i) => {
     const c = cons?.options.find((x) => x.id === o.id);
     const wagesShown = !!c && c.weeklyWages !== 0;
     const lead = isDilemma ? dilemmaNote(o.consequence, wagesShown) : leadMoney ? withoutLeadingMoney(o.consequence) : o.consequence;
@@ -103,7 +117,8 @@ export function optionViews(game: Game, d: Decision): OptionView[] {
     // El monto exacto ya va una vez en la línea de dinero: las frases del motor que lo repiten se omiten.
     // Sponsor y naming: la duración y la condición salen siempre del contrato ofrecido (también en partidas
     // guardadas con textos viejos), así ninguna oferta queda mostrando solo el monto anual.
-    const terms = d.kind === 'sponsor' ? d.offers[Number(o.id)] : d.kind === 'naming' && o.id === 'accept' ? d.offer : undefined;
+    const terms =
+      d.kind === 'sponsor' ? d.offers[Number(o.id)] : d.kind === 'naming' && o.id === 'accept' ? d.offer : d.kind === 'sponsorPoach' ? poachContract(d, o.id, i) : undefined;
     // En los dilemas el monto ya salió con el primer tramo; lo que queda con £ es el sueldo comprometido, que se ve.
     const text = terms ? contractTerms(terms) : money && !isDilemma ? withoutMoneySentences(note) : note;
     return { id: o.id, label: o.label, money, note: text, reaction: reaction && !text.includes(reaction) && !reaction.includes(text) ? reaction : '' };

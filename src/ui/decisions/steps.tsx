@@ -28,7 +28,7 @@ import { BudgetTierList, windowName } from '../market/WindowBudget';
 import { BID_TONE, BidSummary, EXIT_TONE, ExitSuggestionSummary, Figure, PROPOSAL_TONE, PlayerHead, ProposalSummary, proposalLabel } from '../market/MarketDecisions';
 import { RenewalAsk, RenewalOptions } from '../squad/ContractPreview';
 import { ManagerMarketScreen } from '../club/ManagerMarket';
-import { OptionRow, SelectRow, optionViews, resolveWith } from './DecisionCard';
+import { OptionRow, SelectRow, optionViews, resolveWith, withoutMoneySentences } from './DecisionCard';
 import { weeksText, weeksTone, type FlowItem } from './flow';
 
 /** Rótulo del encabezado de la tarjeta: contexto que el título no dice (nunca lo repite). */
@@ -38,6 +38,7 @@ const TITLE: Partial<Record<Decision['kind'], string>> = {
   classicBonus: 'Premio de clásico',
   poaching: 'Te quieren robar al DT',
   managerPick: 'Cuerpo técnico',
+  sponsorPoach: 'Sponsor que sigue al éxito',
 };
 
 const norm = (x: string): string => x.toLocaleLowerCase('es').replace(/\s+/g, ' ').trim();
@@ -366,7 +367,8 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
       <Panel
         eyebrow={d.kind === 'dilemma' ? dilemmaCategoryOf(d) : TITLE[d.kind] && norm(d.title) !== norm(TITLE[d.kind] ?? '') ? TITLE[d.kind] : undefined}
         title={d.title}
-        sub={d.body}
+        // El monto anual de cada oferta va una sola vez, en su fila: la frase del motor que lo repite se omite.
+        sub={d.kind === 'sponsorPoach' ? withoutMoneySentences(d.body) || d.body : d.body}
         badge={badge}
         dense={dense}
       />

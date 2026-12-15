@@ -37,7 +37,7 @@ import { STADIUM_LEVEL_LABELS, StadiumVisual, stadiumLevelFor, type StadiumLevel
 import { Btn, JumpRow, Screen, Sheet, type Act, type Say } from '../kit';
 import { fmtExact, fmtExactWeekly } from '../match/money';
 import { CourseSheet } from './CourseSheet';
-import { ExpansionScreen, capacityWork } from './Expansion';
+import { ExpansionScreen } from './Expansion';
 import { Badge, CashAfter, KV, fmtInt } from './parts';
 
 const VENUE_LEVELS = 3;
