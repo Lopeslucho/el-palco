@@ -24,6 +24,8 @@ import {
   type BudgetTier,
   squadValue,
   startWorks,
+  startExpansion,
+  getExpansionQuotes,
   improvePlayerContract,
   demandedWage,
   wRef,
@@ -176,14 +178,17 @@ function fixUnderpaid(g: Game, c: Club): void {
   }
 }
 
-/** Amplía tribunas cuando la demanda roza la capacidad (con préstamo si hace falta). */
+/** Amplía tribunas cuando la demanda roza la capacidad (Fase 2: por tamaño; con préstamo si hace falta). */
 function expandIfNeeded(g: Game, c: Club): void {
   if (c.stadium.works.some((w) => w.kind === 'capacity')) return;
-  if (c.fanbase < c.stadium.capacity * 0.92) return;
-  const q = worksQuote(c, 'capacity');
+  const ratio = c.fanbase / Math.max(1, c.stadium.capacity);
+  if (ratio < 0.92) return;
+  const size = ratio > 1.4 ? 'grande' : ratio > 1.1 ? 'mediana' : 'chica';
+  const q = getExpansionQuotes(g).find((x) => x.size === size);
+  if (!q) return;
   const cushion = TIERS[c.tier].annualRevenue * 0.1;
   if (c.balance - q.cost < cushion && c.balance > 0 && TIERS[c.tier].bankLoans) takeLoan(g, q.cost);
-  if (c.balance - q.cost > (g.week <= 4 ? cushion : 0)) startWorks(g, 'capacity');
+  if (c.balance - q.cost > (g.week <= 4 ? cushion : 0)) startExpansion(g, size);
 }
 
 function sponsorChoice(d: Extract<Decision, { kind: 'sponsor' }>): string {
