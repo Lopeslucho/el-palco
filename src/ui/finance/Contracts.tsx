@@ -4,6 +4,7 @@
  */
 import { useState } from 'react';
 import { CALENDAR, ECONOMY, fmtMoney, roundMoney, takeLoan, userClub, type Contract, type Game, type Loan, type SponsorKind } from '../../engine';
+import { DockButton } from '../shell/ActionDock';
 import { Btn, Card, Empty, Pill, Screen, Stat, type Act, type Say } from '../kit';
 import { Line } from './Solvency';
 import { fmtExact, fmtExactWeekly, num, pct } from './format';
@@ -111,11 +112,11 @@ export function LoansScreen({ game, act, say, onBack, backLabel }: { game: Game;
       title="Préstamo bancario"
       onBack={onBack}
       backLabel={backLabel}
-      footer={
+      dock={
         max > 0 ? (
-          <Btn tone="primary" full disabled={!quote} onClick={() => setConfirm(true)}>
+          <DockButton disabled={!quote} onClick={() => setConfirm(true)}>
             Pedir préstamo
-          </Btn>
+          </DockButton>
         ) : undefined
       }
     >

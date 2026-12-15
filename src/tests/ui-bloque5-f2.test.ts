@@ -208,11 +208,11 @@ describe('sponsor que sigue al éxito', () => {
       title: 'Otro sponsor quiere tu camiseta',
       body: 'Con el equipo arriba, Aerolíneas Delta ofrece £54.000 por año. Si descendés, el monto baja.',
       options: [
-        { id: 'switch', label: 'Cambiar a Aerolíneas Delta', consequence: 'Cobrás la rescisión.' },
-        { id: 'renew', label: 'Renovar con Redfern Bakery', consequence: 'Iguala y extiende.' },
-        { id: 'keep', label: 'Seguir igual', consequence: 'Sin cambios.' },
+        { id: 'A', label: 'Cambiar a Aerolíneas Delta', consequence: 'Cobrás la rescisión.' },
+        { id: 'B', label: 'Renovar con Redfern Bakery', consequence: 'Iguala y extiende.' },
+        { id: 'C', label: 'Seguir igual', consequence: 'Sin cambios.' },
       ],
-      defaultOption: 'keep',
+      defaultOption: 'C',
       expires: g.week + 2,
       offer,
       counter,
@@ -234,9 +234,9 @@ describe('sponsor que sigue al éxito', () => {
     fakeConsequences = {
       title: d.title,
       options: [
-        { id: 'switch', label: '', cash: 12_000, weeklyWages: 0, annual: 54_000, reaction: '' },
-        { id: 'renew', label: '', cash: 0, weeklyWages: 0, annual: 49_000, reaction: '' },
-        { id: 'keep', label: '', cash: 0, weeklyWages: 0, annual: 0, reaction: '' },
+        { id: 'A', label: '', cash: 12_000, weeklyWages: 0, annual: 54_000, reaction: '' },
+        { id: 'B', label: '', cash: 0, weeklyWages: 0, annual: 49_000, reaction: '' },
+        { id: 'C', label: '', cash: 0, weeklyWages: 0, annual: 0, reaction: '' },
       ],
     };
     try {
@@ -252,7 +252,7 @@ describe('sponsor que sigue al éxito', () => {
       expect(out).not.toContain('Con el equipo arriba, Aerolíneas Delta ofrece £54.000');
       expect(out).toContain('Si descendés, el monto baja.');
       // Sin elegir: botón fijo «Elegí una opción».
-      expect(spec.choices?.map((c) => c.id)).toEqual(['switch', 'renew', 'keep']);
+      expect(spec.choices?.map((c) => c.id)).toEqual(['A', 'B', 'C']);
     } finally {
       fakeConsequences = null;
     }

@@ -82,15 +82,13 @@ export interface OptionView {
 }
 
 /**
- * Contrato de cada opción de «el sponsor que sigue al éxito»: cambiar al que ofrece (A), renovar con el actual que
- * iguala (B, solo si hay contraoferta) y seguir igual (C, sin contrato nuevo). Se reconoce por el id de la opción y,
- * si el id no dice nada, por el orden A, B, C.
+ * Contrato de cada opción de «el sponsor que sigue al éxito»: 'A' cambiar al que ofrece (`offer`), 'B' renovar con el
+ * actual que iguala (`counter`) y 'C' seguir igual (sin contrato nuevo). Respaldo: el orden de las opciones.
  */
 export function poachContract(d: Extract<Decision, { kind: 'sponsorPoach' }>, optionId: string, index: number): Contract | undefined {
-  const id = optionId.toLowerCase();
-  if (/^(a|switch|change|swap|offer|accept|cambiar)/.test(id)) return d.offer;
-  if (/^(b|renew|match|counter|renovar|igualar)/.test(id)) return d.counter ?? undefined;
-  if (/^(c|keep|stay|same|decline|seguir)/.test(id)) return undefined;
+  if (optionId === 'A') return d.offer;
+  if (optionId === 'B') return d.counter ?? undefined;
+  if (optionId === 'C') return undefined;
   return index === 0 ? d.offer : index === 1 ? (d.counter ?? undefined) : undefined;
 }
 

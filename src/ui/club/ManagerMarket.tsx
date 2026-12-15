@@ -5,6 +5,7 @@
  */
 import { useState } from 'react';
 import { getHirePreview, getManagerMarket, hireManager, userClub, type Game, type MarketCandidateView } from '../../engine';
+import { DockButton } from '../shell/ActionDock';
 import { Btn, COLORS, Pill, Screen, tint, type Act, type Say } from '../kit';
 import { fmtExact, fmtExactWeekly, fmtSigned } from '../match/money';
 import { Attributes } from '../shell/ManagerPick';
@@ -172,12 +173,8 @@ export function ManagerMarketScreen({
       title="Mercado de DTs"
       onBack={onBack}
       backLabel={backLabel}
-      footer={
-        it && !closing ? (
-          <Btn full onClick={confirmInterim}>
-            Confirmar al interino (nivel {it.level})
-          </Btn>
-        ) : undefined
+      dock={
+        it && !closing ? <DockButton onClick={confirmInterim}>Confirmar al interino (nivel {it.level})</DockButton> : undefined
       }
     >
       <div className="space-y-1.5">

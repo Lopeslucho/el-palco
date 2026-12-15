@@ -22,7 +22,7 @@ import {
   type PricePerception,
 } from '../../engine';
 import { Btn, JumpRow, Pill, Screen, Stat, type Act, type Say } from '../kit';
-import { NextIcon, PrimaryAction } from '../shell/PrimaryAction';
+import { DockButton } from '../shell/ActionDock';
 import { HeroFigure, Meter, TONE_TEXT, type Tone as BarTone } from './Bars';
 import { fmtExact, fmtPrice, num, pct } from './format';
 import { GateScreen } from './GateScreen';
@@ -319,11 +319,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
       title="Taquilla"
       backLabel={backLabel}
       onBack={onBack}
-      footer={
-        <PrimaryAction onClick={() => setConfirm(true)} icon={<NextIcon />}>
-          Fijar precios y vender abonos
-        </PrimaryAction>
-      }
+      dock={<DockButton onClick={() => setConfirm(true)}>Fijar precios y vender abonos</DockButton>}
     >
       <div className="stagger space-y-2">
         <HoldersHero
