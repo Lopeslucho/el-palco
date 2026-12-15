@@ -27,7 +27,7 @@ Archivo único de traspaso entre sesiones. Se lee primero y se actualiza (corto)
 3. ~~Tests más rápidos~~ **HECHO** en lo posible: el ritmo de dilemas pasó a `dilemasRitmo.test.ts`. El resto depende de 3 tests largos (13–17 s cada uno); acortarlos sería probar menos.
 4. **Feedback del usuario jugando la Fase 1:** ver el final de `DISENO_BLOQUE5.md` (dilemas sin impacto estimado, bug "/sem", economía −£35k siendo 6°, venta del DT, dilema del predio). Bug "/sem" **arreglado** (test `ui-dilemasNotas`). **Orden decidido (usuario, 2026-12-14): Fase 2 → Fase 4 → Fase 3**, "como Claude crea conveniente"; al terminar cada tanda, pasar el link de la vista previa.
 5. **Ramas viejas:** las locales ya unidas se borraron. Borrar las remotas desde acá da 403 (política del proxy); el usuario puede borrarlas en GitHub → Branches. Unidas en `main`: 22; unidas en `claude/bloque5`: `asistencia-y-furor`, `b4-ui`, `b5-f1-motor`, `b5-f1-ui`. No borrar: `main`, `claude/bloque5`, auditoría (`auditoria-*`, `am-*`) y `b3-motor`, `b3-ui`, `dilemas-contextuales` (tienen commits fuera de `main`).
-6. Después: Fase 2 (estadio lleno + feedback de economía y sponsors por rendimiento), frenar al terminarla con link; luego Fase 4 y Fase 3.
+6. **Fase 2 EN CURSO** (contrato `fe9e72c`; agentes en las ramas `claude/b5-f2-motor` y `claude/b5-f2-ui`). Al terminar: unir, verificar, vista previa en el mismo link y frenar. Luego Fase 4 y Fase 3.
 
 ## Datos útiles
 
