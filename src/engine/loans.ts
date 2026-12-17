@@ -8,7 +8,7 @@ import { createRng, hashSeed, next, range } from './rng';
 import { idolWantsToStay } from './soul';
 import { CALENDAR, LOANS, LOWEST_TIER, PLAYERS, TIERS, type Tier } from './tiers.config';
 import type { Club, Game, Player } from './types';
-import { dropPlayerDecisions, userClub } from './util';
+import { userClub } from './util';
 import { wRef } from './valuation';
 
 /** Perfil del jugador para el club que lo recibe. */

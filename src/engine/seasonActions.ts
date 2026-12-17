@@ -315,6 +315,7 @@ export function loanOutPlayer(g: Game, playerId: number): ActionResult {
   p.transferListed = false;
   delete p.loanListed;
   u.loanedOut = [...loansOut(u), p];
+  dropPlayerDecisions(g, p.id);
   if (offer.starter) applyManagerConfidence(u.manager, -LOANS.starterConfidenceHit);
   if (offer.moraleDrop) p.morale = clamp(p.morale - LOANS.adultMoraleHit, 0, 100);
   if (offer.idol) idolLoanPenalty(g, p);
