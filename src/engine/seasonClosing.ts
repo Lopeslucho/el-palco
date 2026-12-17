@@ -358,6 +358,8 @@ function closingSummary(g: Game, auto: boolean): void {
   }
   const mv = cl.movements;
   const playedTier = u.tier;
+  // Un DT que nunca tuvo el sueldo fijado (primer DT de la carrera, partida vieja) lo fija con la división jugada, antes de moverla.
+  if (!u.manager.interim && u.manager.contractWage === undefined) repriceManagerWage(u);
   for (const c of Object.values(g.clubs)) {
     const m = mv[c.id];
     if (m) {

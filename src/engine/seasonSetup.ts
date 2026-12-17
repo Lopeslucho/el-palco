@@ -1,7 +1,7 @@
 import { createRng, int, next, range, shuffle } from './rng';
 import { AI, APPROVAL, CALENDAR, ECONOMY, MANAGER, TIERS, TIER_LIST, LOWEST_TIER, tierMid, type Tier } from './tiers.config';
 import { CLUBS, type AiProfile, type Club, type Contract, type Game, type Manager, type TableRow } from './types';
-import { fanCeiling, namingOffer, repriceManagerWage, sponsorOffers, stdCapacity } from './economy';
+import { fanCeiling, namingOffer, sponsorOffers, stdCapacity } from './economy';
 import { makeManager, standardSquad, capStartKeepers, weeklyWages, youthPlayer, neededPosition } from './players';
 import { applyRealCatalog, assignRealRivals, emptyRecords, emptySoul } from './migrate';
 import { startContinental } from './continental';
@@ -179,7 +179,6 @@ export function createCareer(opts: CareerOptions): Game {
   u.manager.confidence = MANAGER.startConfidence;
   // Primer DT elegido: reemplaza al por defecto sin consumir el azar de la partida.
   if (opts.initialManager) u.manager = JSON.parse(JSON.stringify(opts.initialManager.manager)) as Manager;
-  repriceManagerWage(u);
   u.wageBudget = Math.round(weeklyWages(u) * ECONOMY.startWageBudgetUser);
   u.transferBudget = Math.round(Math.max(0, u.balance) * ECONOMY.startTransferShare);
   if (!g.options.userInCup) g.options.userInCup = false;
