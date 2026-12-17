@@ -5,7 +5,7 @@ import { clampDiscount, clampPrice, credit, debit, loanWeeklyPayment, clubDebtCa
 import { loansOut } from './players';
 import { expansionStartedMessage, startExpansionFor } from './expansion';
 import { resolveSponsorPoach } from './sponsorPoach';
-import { windowBudgetPending, improveContract, resolveBid, resolveProposal, resolveRenewal, type ProposalStatus } from './transfers';
+import { canSpend, windowBudgetPending, improveContract, resolveBid, resolveProposal, resolveRenewal, type ProposalStatus } from './transfers';
 import { applyRescueMeasure } from './rescue';
 import { applyManagerConfidence, addNews, clamp, club as getClub, fmtExact, fmtMoney, userClub } from './util';
 import { confirmInterim, getHirePreview, managerFireCost, managerSearchBlocker, signFromMarket } from './managerMarket';
@@ -69,6 +69,9 @@ export function resolveDecisionOutcome(g: Game, id: number, option: string): Dec
   const d = g.decisions[i] as Decision;
   // Los pedidos del DT se quitan solo si la operación se cierra (o se veta, vence o se rompe la negociación).
   if (d.kind === 'proposal') return resolveProposal(g, d, option);
+  // Blindar sin caja se bloquea: la tarjeta queda en pantalla para elegir otra opción.
+  if (d.kind === 'poaching' && option === 'shield' && !canSpend(userClub(g), d.shield))
+    return { message: `No hay caja para blindar al DT (${fmtExact(d.shield)}): superaría el piso de gasto.`, status: 'blocked' };
   g.decisions.splice(i, 1);
   return { message: resolveClosing(g, d, option), status: 'closed' };
 }
@@ -94,6 +97,7 @@ function resolveClosing(g: Game, d: Exclude<Decision, { kind: 'proposal' }>, opt
     case 'naming':
       if (option === 'accept') {
         u.naming = { ...d.offer };
+        u.approval = clamp(u.approval - ECONOMY.namingApprovalHit, 0, 100);
         return `El estadio lleva el nombre de ${d.offer.name}.`;
       }
       return 'Rechazaste el naming del estadio.';
@@ -177,6 +181,7 @@ export function sendManagerToCourse(g: Game): ActionResult {
   const blocked = courseBlocker(g);
   if (blocked) return { ok: false, message: blocked };
   const cost = courseCost(u);
+  if (!canSpend(u, cost)) return { ok: false, message: `No hay caja para la capacitación (${fmtExact(cost)}): superaría el piso de gasto.` };
   debit(u, 'course', cost);
   m.lastCourseSeason = g.season;
   // La mejora se sortea al inscribirlo con el RNG de la partida (las mismas tiradas que el curso instantáneo de
@@ -277,7 +282,11 @@ export function releasePlayer(g: Game, playerId: number): ActionResult {
   if (!p) return { ok: false, message: 'El jugador no está en el plantel.' };
   if (p.loanFrom) return { ok: false, message: 'Es un cedido: vuelve solo a fin de temporada.' };
   if (u.squad.length <= PLAYERS.minSquad) return { ok: false, message: `El plantel no puede bajar de ${PLAYERS.minSquad}.` };
+  // Nunca se queda sin arquero propio (el emergencia no es un plantel).
+  if (p.pos === 'POR' && !u.squad.some((x) => x.id !== p.id && x.pos === 'POR' && !x.loanFrom))
+    return { ok: false, message: 'Es el único arquero del plantel: no se puede rescindir.' };
   const cost = severanceCost(p, g.week);
+  if (!canSpend(u, cost)) return { ok: false, message: `No hay caja para rescindirlo (${fmtExact(cost)}): superaría el piso de gasto.` };
   debit(u, 'severance', cost);
   idolExitPenalty(g, p, 'libre');
   u.squad.splice(u.squad.indexOf(p), 1);

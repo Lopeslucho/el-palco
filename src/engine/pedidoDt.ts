@@ -12,7 +12,7 @@ import { bestXI } from './players';
 import { EXIT_SUGGESTION, PLAYERS, TIERS } from './tiers.config';
 import { currentWindow, setTransferListed, windowEnd } from './transfers';
 import type { Club, Decision, DecisionOption, ExitReason, ExitRoute, Game, Player, ProposalKind, TransferProposal } from './types';
-import { applyManagerConfidence, addDecision, clamp, club as getClub, userClub } from './util';
+import { applyManagerConfidence, addDecision, club as getClub, userClub } from './util';
 import { wRef } from './valuation';
 
 /* ------------------------------------------------------------------ */

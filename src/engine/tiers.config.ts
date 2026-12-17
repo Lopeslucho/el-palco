@@ -129,6 +129,8 @@ export const ECONOMY = {
   tvMeritSpread: 0.5,
   merchShare: 0.1,
   namingShare: 0.1,
+  /** Aceptar un naming del estadio le cuesta este golpe único a la aprobación (a algunos hinchas no les gusta el nombre nuevo). */
+  namingApprovalHit: 2,
   debtCapRatio: 0.35,
   /** Paracaídas: la temporada siguiente a un descenso, el tope de deuda es este % del ingreso de la NUEVA división. */
   parachuteDebtRatio: 0.5,
@@ -449,6 +451,8 @@ export const TRANSFERS = {
   maxCounterRounds: 2,
   /** Holgura (£/sem) al validar el tope de sueldos: las cesiones al 50 % redondean el sueldo del pedido hasta 0,5 por jugador. */
   wageBudgetSlack: 1,
+  /** Aceptar la oferta por un titular que no quiere irse (y que el presidente no puso en venta): baja la confianza del DT (antes del multiplicador de paciencia). */
+  starterSaleConfidenceHit: 3,
   counterFee: 0.85,
   counterWage: 0.9,
   askMin: 1,

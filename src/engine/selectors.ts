@@ -22,7 +22,7 @@ import {
   ticketPrice,
 } from './economy';
 import { plannedXI } from './players';
-import { demandedWage, valueOf, windowBudgetPending } from './transfers';
+import { demandedWage, starterSaleHit, valueOf, windowBudgetPending } from './transfers';
 import { roundMoney, wRef } from './valuation';
 import { getFfpStatus } from './ffp';
 import { convergeFanbase } from './season';
@@ -412,7 +412,7 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
       }
       case 'naming':
         if (o.id === 'accept') c.annual = d.offer.annual;
-        c.reaction = o.id === 'accept' ? 'A algunos hinchas no les gusta el nombre nuevo.' : '';
+        c.reaction = o.id === 'accept' ? `Aprobación −${ECONOMY.namingApprovalHit}: a algunos hinchas no les gusta el nombre nuevo.` : '';
         return c;
       case 'proposal': {
         const pr = d.proposal;
@@ -433,8 +433,8 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
         if (o.id === 'accept') {
           c.cash = d.bid.amount;
           c.weeklyWages = -(p?.wage ?? 0);
-          const starter = p ? plannedXI(u).some((x) => x.player?.id === p.id) : false;
-          c.reaction = p?.wantsOut ? 'El jugador se va contento.' : starter ? 'Se va un titular: al DT no le gusta.' : 'Sin drama.';
+          const hit = p ? starterSaleHit(g, p) : 0;
+          c.reaction = p?.wantsOut ? 'El jugador se va contento.' : hit > 0 ? `Se va un titular: al DT no le gusta (confianza −${hit}).` : 'Sin drama.';
           const idol = p && !p.transferListed ? getIdolExitWarning(g, p.id) : null;
           if (idol) c.reaction = idol;
         } else {

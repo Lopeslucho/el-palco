@@ -7,7 +7,7 @@ import { aftermath, simulateMatch } from './match';
 import { bestXI, makeManager } from './players';
 import { playContinentalRound } from './continental';
 import { ensureMinimumSquad } from './ai';
-import { createRenewals, generateBid, generateLiquidationBids, activeWindowBudget, windowBudgetPending, applyWindowBudget, standardBudgetTier, inWindow } from './transfers';
+import { canSpend, createRenewals, generateBid, generateLiquidationBids, activeWindowBudget, windowBudgetPending, applyWindowBudget, standardBudgetTier, inWindow } from './transfers';
 import { applyManagerConfidence, addNews, addResult, clamp, club as getClub, fmtMoney, standings, userClub } from './util';
 import { managerSearchBlocker, managerWeekEnd, syncManagerSearch, vacateUserManager } from './managerMarket';
 import { finishUserMatch, injurySnapshot, liveFixture, startLiveMatchday, timelineSide } from './timeline';
@@ -329,7 +329,11 @@ export function replaceManager(g: Game, c: Club, why: string, afterMatches = fal
 
 export function autoResolve(g: Game, filter: (d: Decision) => boolean): void {
   const due = g.decisions.filter(filter);
-  for (const d of due) addNews(g, resolveDecision(g, d.id, d.defaultOption));
+  for (const d of due) {
+    // Vencer no hunde al club: si la opción por defecto del robo de DT (blindar) no entra en la caja, se niega el permiso (£0).
+    const safe = d.kind === 'poaching' && d.defaultOption === 'shield' && !canSpend(userClub(g), d.shield) ? 'block' : d.defaultOption;
+    addNews(g, resolveDecision(g, d.id, safe));
+  }
 }
 
 function windowsAndMarket(g: Game, u: Club): void {

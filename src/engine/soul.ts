@@ -527,6 +527,17 @@ export function resolveManagerPick(g: Game, d: Extract<Decision, { kind: 'manage
   return `${c.manager.name} es el nuevo DT${c.fee > 0 ? ` (${fmtExact(c.fee)})` : ''}.`;
 }
 
+/**
+ * Promesa de blindaje: aprobar un pedido la cumple; vetar en la ventana duplica la penalización.
+ * Un pedido que vence sin decidir cuenta como pedido recibido (no cumple la promesa ni suma castigo propio):
+ * así dejar vencer todo no evita el golpe de la promesa rota.
+ */
+export function noteProposalExpiredForPromise(g: Game): void {
+  const sp = g.soul.shieldPromise;
+  if (!sp || sp.season !== g.season || g.week < sp.from || g.week > sp.to) return;
+  sp.proposals++;
+}
+
 /** Promesa de blindaje: aprobar un pedido la cumple; vetar en la ventana duplica la penalización. */
 export function noteProposalForPromise(g: Game, approved: boolean): number {
   const sp = g.soul.shieldPromise;
@@ -565,6 +576,8 @@ export function soulWeekEnd(g: Game): void {
   }
   const sp = g.soul.shieldPromise;
   if (sp && sp.season === g.season && g.week >= sp.to) {
+    // Los pedidos que vencen justo esta semana se resuelven después de este gancho: también cuentan como recibidos.
+    sp.proposals += g.decisions.filter((d) => d.kind === 'proposal' && d.expires <= g.week).length;
     if (!sp.kept && sp.proposals > 0) {
       applyManagerConfidence(u.manager, SOUL.poaching.promiseBrokenConfidence);
       addNews(g, `No cumpliste la promesa a ${u.manager.name}: la relación se resiente.`);
