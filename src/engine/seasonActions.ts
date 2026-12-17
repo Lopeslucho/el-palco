@@ -7,7 +7,7 @@ import { expansionStartedMessage, startExpansionFor } from './expansion';
 import { resolveSponsorPoach } from './sponsorPoach';
 import { canSpend, windowBudgetPending, improveContract, resolveBid, resolveProposal, resolveRenewal, type ProposalStatus } from './transfers';
 import { applyRescueMeasure } from './rescue';
-import { applyManagerConfidence, addNews, clamp, club as getClub, dropPlayerDecisions, fmtExact, fmtMoney, userClub } from './util';
+import { applyManagerConfidence, addNews, clamp, club as getClub, dropPlayerDecisions, fmtExact, userClub } from './util';
 import { confirmInterim, getHirePreview, managerFireCost, managerSearchBlocker, signFromMarket } from './managerMarket';
 import { getLoanOutStatus, loanBlockMessage } from './loans';
 import { resolveDilemma } from './dilemmas';
@@ -275,7 +275,7 @@ export function takeLoan(g: Game, amount: number): ActionResult {
   u.loans.push({ principal, weekly, weeksLeft: ECONOMY.loanWeeks });
   // El capital recibido es financiación: entra en la caja, no en los ingresos ni en el FFP.
   credit(u, 'loanIn', principal);
-  return { ok: true, message: `Préstamo de ${fmtMoney(principal)}: ${fmtMoney(weekly)} por semana durante 2 años.` };
+  return { ok: true, message: `Préstamo de ${fmtExact(principal)}: ${fmtExact(weekly)} por semana durante 2 años.` };
 }
 
 export function releasePlayer(g: Game, playerId: number): ActionResult {

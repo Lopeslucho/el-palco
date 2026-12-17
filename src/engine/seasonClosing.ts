@@ -7,7 +7,7 @@ import { ffpSeasonNet, ffpVerdict } from './ffp';
 import { qualifyContinental } from './continental';
 import { recordSeason } from './achievements';
 import { aiDividend, aiManageSquad, aiRenewOrRelease, ensureMinimumSquad } from './ai';
-import { applyManagerConfidence, addNews, clamp, fmtMoney, standings, userClub } from './util';
+import { applyManagerConfidence, addNews, clamp, fmtExact, fmtMoney, standings, userClub } from './util';
 import { developmentCoach, syncManagerSearch } from './managerMarket';
 import { playerValue } from './valuation';
 import { computeAwards, coolSportingRival, idolExitPenalty, idolSeasonEnd, noteRetiredIdol, organizeTribute, updateSportingRival } from './soul';
@@ -479,7 +479,7 @@ export function confirmPricing(g: Game): ActionResult {
   if (g.week !== 1) return { ok: false, message: 'Los abonos se venden en la semana 1 de la pretemporada.' };
   const amount = sellSeasonTickets(u);
   g.preseason.pricingDone = true;
-  return { ok: true, message: `Vendiste ${u.seasonTickets.toLocaleString('es-AR')} abonos: ${fmtMoney(amount)} en caja.` };
+  return { ok: true, message: `Vendiste ${u.seasonTickets.toLocaleString('es-AR')} abonos: ${fmtExact(amount)} en caja.` };
 }
 
 export function confirmDirective(g: Game): ActionResult {
