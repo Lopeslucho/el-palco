@@ -143,19 +143,19 @@ export function getTeamReadiness(g: Game, club: Club = userClub(g)): TeamReadine
       : `Moral del once ${Math.round(moralAvg)} (neutra ${MATCH.moral.center}).`;
   const moralAction =
     underpaid > 0
-      ? 'Renová o subí el sueldo de los titulares mal pagos.'
+      ? 'Subí el sueldo de los titulares mal pagos.'
       : moralAvg < MATCH.moral.center
-        ? 'Ganá partidos y rotá a los que no juegan: la moral sube con resultados.'
-        : 'Mantenela: los resultados y un DT motivador la sostienen.';
+        ? 'Ganá y rotá a los que no juegan.'
+        : 'Seguí ganando y con sueldos al día.';
 
   const tacticCauses: string[] = [`DT con nivel táctico ${m.C}`];
   if (m.confidence < MATCH.tactic.lowConfidence) tacticCauses.push(`confianza ${Math.round(m.confidence)} (bajo ${MATCH.tactic.lowConfidence} juega con miedo)`);
   if (m.styleAdaptLeft > 0) tacticCauses.push(`${m.styleAdaptLeft} partidos de adaptación al nuevo estilo`);
   const tacticAction =
     m.confidence < MATCH.tactic.lowConfidence
-      ? 'Respaldá al DT: la confianza sube con resultados.'
+      ? 'Respaldá al DT: sube con resultados.'
       : m.styleAdaptLeft > 0
-        ? 'Esperá que termine la adaptación al estilo.'
+        ? 'Esperá que termine la adaptación.'
         : m.C < m.pot
           ? 'Mandalo a capacitación o cambiá de DT.'
           : 'Ya rinde en su techo.';
@@ -163,7 +163,7 @@ export function getTeamReadiness(g: Game, club: Club = userClub(g)): TeamReadine
   const homeCauses: string[] = [`Aprobación ${Math.round(club.approval)} (${band.name})`];
   if (pitchF < 1) homeCauses.push(`césped al ${Math.round(pitchOf(club) * 100)} %`);
   const homeAction =
-    band.home < R.home[1] ? 'Subí la aprobación: ganá y cuidá los precios.' : pitchF < 1 ? 'Resembrá el césped.' : 'Ya rinde en su techo.';
+    band.home < R.home[1] ? 'Subí la aprobación: ganá y cuidá precios.' : pitchF < 1 ? 'Resembrá el césped.' : 'Ya rinde en su techo.';
 
   const thin = Math.max(0, MATCH.physical.thinSquad - fit);
   const physCauses = [`Fatiga ${fmtDecimal(club.fatigue)}`];
@@ -178,7 +178,7 @@ export function getTeamReadiness(g: Game, club: Club = userClub(g)): TeamReadine
       min: R.form[0],
       max: R.form[1],
       cause: last.length ? `Últimos ${last.length}: ${last.join(' ')}.` : 'Todavía no hay partidos.',
-      action: 'Sube sola con victorias: cuidá la moral y el físico.',
+      action: 'Sube con victorias: cuidá moral y físico.',
     },
     { key: 'tactic', label: 'Táctica', value: tactic, min: R.tactic[0], max: R.tactic[1], cause: `${tacticCauses.join('; ')}.`, action: tacticAction },
     { key: 'home', label: 'Localía', value: home, min: R.home[0], max: R.home[1], cause: `${homeCauses.join('; ')}.`, action: homeAction },
@@ -189,7 +189,7 @@ export function getTeamReadiness(g: Game, club: Club = userClub(g)): TeamReadine
       min: R.physical[0],
       max: R.physical[1],
       cause: `${physCauses.join('; ')}.`,
-      action: physical < 0 ? 'Rotá el plantel y sumá jugadores si quedan pocos sanos.' : 'El plantel llega descansado.',
+      action: physical < 0 ? 'Rotá y sumá jugadores si hay pocos sanos.' : 'El plantel llega descansado.',
     },
   ];
   const factors: ReadinessFactor[] = raw.map((f) => ({
