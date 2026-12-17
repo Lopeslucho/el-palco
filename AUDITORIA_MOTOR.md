@@ -18,7 +18,7 @@ Rama de trabajo: `claude/auditoria-motor` (sale de `main` 91f2a90). Origen: audi
 - [x] Fase 1 — Críticos: contabilidad/FFP de préstamos y Copa Continental
 - [x] Fase 2 — Críticos: mercado, pedidos del DT y cierre de temporada
 - [x] Fase 3 — Altos: exploits, economía IA y candados
-- [ ] Fase 4 — Medios: precisión contable, premios, césped, receso y `emergencyKeeper`
+- [x] Fase 4 — Medios: precisión contable, premios, césped, receso y `emergencyKeeper`
 - [ ] Fase 5 — Bajos y deuda técnica
 
 Registro de verificación por fase:
@@ -26,6 +26,8 @@ Registro de verificación por fase:
 - Fase 2 ✅: tsc OK · vitest 219/219 (22 archivos; 20 tests nuevos en `fase2Mercado.test.ts` y `fase2Cierre.test.ts`) · build OK · commit 879515f. Ningún invariante se movió. Notas: (2.1) `resolveDecisionOutcome` informa `closed`/`blocked`/`renegotiating` y la UI deja la tarjeta en pantalla si el pedido quedó trabado; los bots reintentan una vez por semana. (2.2) el tope de sueldos rige al aprobar o contraofertar pedidos del usuario (`executeSigning(..., wageCap)`); la IA no cambia; holgura de £1 (`TRANSFERS.wageBudgetSlack`) por el redondeo de las cesiones al 50 %.
 
 - Fase 3 ✅: tsc OK · vitest 377/377 (36 archivos; 17 tests nuevos en `auditoriaFase3.test.ts`) · build OK · commit 80dedce. Ningún invariante se movió. Pendiente de la Fase 3: `dt-queja-lesiones` (3.6, tercer punto) → Bloque 5 · Fase 4.
+
+- Fase 4 ✅: tsc OK · vitest 410/410 (38 archivos; 16 tests nuevos en `auditoriaFase4.test.ts`) · build OK · commit HASH. Ningún invariante se movió.
 
 ---
 
@@ -76,12 +78,13 @@ Registro de verificación por fase:
 - Decisiones: 3.2 con `Player.idolListedSeason` (una vez por temporada); 3.3 con `revertSign`; 3.5 con `applyManagerConfidence` en `util.ts`; 3.6: aceptar oferta por titular sin `wantsOut` ni venta propia = −3 de confianza (`TRANSFERS.starterSaleConfidenceHit`), naming aceptado = −2 de aprobación (`ECONOMY.namingApprovalHit`), con los textos tomados del mismo código.
 
 ## FASE 4 — Medios: precisión contable, premios, césped, receso y `emergencyKeeper`
-- [ ] **4.1 Rubros contables y FFP** (`season.ts`, `soul.ts`): `fireManager` (`season.ts:1527`) en `managerOut` (o `severance`), no en `fines`; `reseedPitch`/`pitchUpkeep` (`season.ts:1418, 1430`) en `infra` (o `fines` la obligatoria), no en `works`; `shieldCost` (`soul.ts:421-432`) sobre `managerWage(c) * CALENDAR.weeks`, como `poachingCompensation`.
-- [ ] **4.2 Liga vs. copas en premios e ídolos** (`types.ts`, `match.ts`, `soul.ts`): `leagueApps?` y `leagueGoals?` opcionales (partidas viejas caen a `apps`/`goals`), usados en `computeAwards` e `idolSeasonEnd`.
-- [ ] **4.3 `emergencyKeeper` (id −1) y tope de `consumptionBoost`** (`dilemmas.ts`, `timeline.ts`): filtrar `p.id >= 0` en `protagonist()` (`dilemmas.ts:947`) y `recordUserMatch()` (`timeline.ts:153, 168-171`); tope (o decaimiento) de `u.consumptionBoost` en `tiers.config.ts`.
-- [ ] **4.4 Interés en el receso** (`economy.ts`): en `weeklyRecurring(club, week, weeks)` (`economy.ts:466-482`), con `weeks > 1`, iterar semana a semana (o promediar) para no cobrar 8 semanas de interés sobre el saldo final.
-- [ ] **4.5 Contrato del DT entre divisiones y mercado IA** (`economy.ts`, `managerMarket.ts`): definir si el sueldo del DT queda fijo al firmar o solo cambia al renovar o cambiar de DT, y acreditar la compensación de `signFromMarket` al club IA de origen (`credit(holder, 'managerIn', c.fee)`).
-- [ ] Tests de regresión para cada punto.
+- [x] **4.1 Rubros contables y FFP** (`season.ts`, `soul.ts`): `fireManager` (`season.ts:1527`) en `managerOut` (o `severance`), no en `fines`; `reseedPitch`/`pitchUpkeep` (`season.ts:1418, 1430`) en `infra` (o `fines` la obligatoria), no en `works`; `shieldCost` (`soul.ts:421-432`) sobre `managerWage(c) * CALENDAR.weeks`, como `poachingCompensation`.
+- [x] **4.2 Liga vs. copas en premios e ídolos** (`types.ts`, `match.ts`, `soul.ts`): `leagueApps?` y `leagueGoals?` opcionales (partidas viejas caen a `apps`/`goals`), usados en `computeAwards` e `idolSeasonEnd`.
+- [x] **4.3 `emergencyKeeper` (id −1) y tope de `consumptionBoost`** (`dilemmas.ts`, `timeline.ts`): filtrar `p.id >= 0` en `protagonist()` (`dilemmas.ts:947`) y `recordUserMatch()` (`timeline.ts:153, 168-171`); tope (o decaimiento) de `u.consumptionBoost` en `tiers.config.ts`.
+- [x] **4.4 Interés en el receso** (`economy.ts`): en `weeklyRecurring(club, week, weeks)` (`economy.ts:466-482`), con `weeks > 1`, iterar semana a semana (o promediar) para no cobrar 8 semanas de interés sobre el saldo final.
+- [x] **4.5 Contrato del DT entre divisiones y mercado IA** (`economy.ts`, `managerMarket.ts`): definir si el sueldo del DT queda fijo al firmar o solo cambia al renovar o cambiar de DT, y acreditar la compensación de `signFromMarket` al club IA de origen (`credit(holder, 'managerIn', c.fee)`).
+- [x] Tests de regresión para cada punto (`src/tests/auditoriaFase4.test.ts`, 16 tests).
+- Decisiones: 4.1 `fireManager` → `managerOut`; resiembra voluntaria → `infra`, obligatoria → `fines` (ambas cuentan en FFP); blindaje sobre `managerWage × 52` (`SOUL.poaching.salaryShare` obsoleta). 4.2 `Player.leagueApps/leagueGoals` (fallback a `apps/goals`; el gol en contra de liga también los descuenta vía `TimelineSide.comp`). 4.3 filtro `id >= 0` en `protagonist` y `recordUserMatch`; `ECONOMY.consumptionBoostMax = 0,30`. 4.4 `weeklyRecurring` con `weeks > 1` itera semana a semana. 4.5 regla del sueldo del DT: **fijo al firmar** (`Manager.contractWage`); solo cambia al renovar (se reprecia con la división de la temporada que viene) o al cambiar de DT; el primer DT y las partidas viejas lo fijan en el primer cierre con la división jugada; sin `contractWage` (IA) vale estándar × `wageFactor`. La compensación de `signFromMarket` se acredita en `managerIn` al club de origen. Tests viejos ajustados por el cambio de renglón (no debilitados): `mercadoDt`, `lesionesEstadio`, `fase3` (ahora setean `leagueGoals/leagueApps`).
 
 ## FASE 5 — Bajos y deuda técnica (sin tocar balance)
 - [ ] **5.1** `weeklyPlayers` (`season.ts:628-630`): tomar `wasInjured = p.injury > 0` antes de `p.injury--`.
