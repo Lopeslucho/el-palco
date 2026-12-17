@@ -10,6 +10,8 @@ import {
   PLAYERS,
   TIERS,
   bestXI,
+  canSpend,
+  severanceCost,
   effectiveOvr,
   fmtMoney,
   isOversized,
@@ -158,9 +160,13 @@ export function wagesWithout(club: Club, p: Player): number {
 /* Bloqueos (espejan las validaciones del motor)                       */
 /* ------------------------------------------------------------------ */
 /** Motivo por el que no se puede rescindir (null si se puede). Espeja releasePlayer. */
-export function releaseBlock(club: Club, p: Player): string | null {
+export function releaseBlock(club: Club, p: Player, week?: number): string | null {
   if (p.loanFrom) return 'Es un cedido: vuelve a su club a fin de temporada.';
   if (club.squad.length <= PLAYERS.minSquad) return `El plantel no puede bajar de ${PLAYERS.minSquad}.`;
+  // Nunca se queda sin arquero propio (candado del motor).
+  if (p.pos === 'POR' && !club.squad.some((x) => x.id !== p.id && x.pos === 'POR' && !x.loanFrom)) return 'Último arquero: no se puede rescindir.';
+  // Con la semana, también la caja: la rescisión no puede pasar el piso de gasto (`canSpend`).
+  if (week !== undefined && !canSpend(club, severanceCost(p, week))) return 'No hay caja para la rescisión.';
   return null;
 }
 

@@ -1,4 +1,4 @@
-import { PLAYERS, TIERS, WINDOW_BUDGET, activeWindowBudget, ffpTransferRoom, fmtMoney, fmtWeekly, getFfpStatus, loanOutCount, loansInCount, wageRoom, type Club, type Game } from '../../engine';
+import { PLAYERS, TIERS, activeWindowBudget, ffpTransferRoom, getMercadoStatus, fmtMoney, fmtWeekly, getFfpStatus, loanOutCount, loansInCount, wageRoom, type Club, type Game } from '../../engine';
 import { Stat } from '../kit';
 import { plural } from '../squad/helpers';
 import { windowStatus } from './window';
@@ -24,6 +24,7 @@ export function MarketStrip({ game, club }: { game: Game; club: Club }) {
       : 'abre la semana 1';
   const paid = TIERS[club.tier].paidTransfers;
   const wb = activeWindowBudget(game, club);
+  const mv = getMercadoStatus(game);
   const paidFrom = ([6, 5, 4, 3, 2, 1] as const).find((t) => TIERS[t].paidTransfers) ?? 4;
   return (
     <section className="surface min-w-0 animate-enter-up rounded-2xl p-3" aria-label="Resumen del mercado">
@@ -64,11 +65,21 @@ export function MarketStrip({ game, club }: { game: Game; club: Club }) {
           <Stat
             label="Presupuesto"
             value={wb ? wb.tier : '—'}
-            sub={wb ? `${WINDOW_BUDGET.proposals[wb.tier][0]}–${WINDOW_BUDGET.proposals[wb.tier][1]} pedidos${wb.chosen ? '' : ' (estándar)'}` : 'se elige al abrir'}
+            sub={wb ? `pedidos toda la ventana${wb.chosen ? '' : ' (estándar)'}` : 'se elige al abrir'}
           />
         )}
         <Stat label="Margen salarial" value={fmtWeekly(room)} sub={`tope ${fmtMoney(club.wageBudget)}/sem`} tone={room <= 0 ? 'bad' : undefined} />
       </div>
+      {mv.open && (
+        <div className="mt-2 flex min-w-0 items-center justify-between gap-2 text-[11px] leading-tight text-mute" aria-label="Mercado vivo">
+          <span className="min-w-0 truncate">
+            Tanda <b className="text-ink">{Math.min(mv.tanda, mv.totalTandas)}/{mv.totalTandas}</b> · Pedidos <b className="text-ink">{mv.pendingRequests}</b>
+          </span>
+          <span className="shrink-0">
+            Titulares vendidos <b className={mv.startersSold >= mv.maxStartersSold ? 'text-warn' : 'text-ink'}>{mv.startersSold}/{mv.maxStartersSold}</b>
+          </span>
+        </div>
+      )}
       {restricted ? (
         <p className="mt-2 text-xs leading-snug text-bad">FFP: gasto neto en traspasos y primas &lt;= £0 esta temporada (margen {fmtMoney(ffpRoom)}).</p>
       ) : (
