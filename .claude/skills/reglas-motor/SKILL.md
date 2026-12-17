@@ -114,3 +114,10 @@ Las reglas generales (arquitectura, principios, verificación) están en `CLAUDE
   - Tienda: +40 % de camisetas por nivel (sigue a hinchada, división, figuras y, desde el Bloque 4, al momento deportivo). Recupero 3–3,4 temporadas de N4 para arriba; en N6–N5 no se paga.
 - **UI:** Estadio y obras en grilla 2×2 sin scroll (Estadio → Tribunas/Césped; Comercial → Comodidad y palcos/Gastronomía/Tienda), con costo, OpEx, neto y recupero exactos antes de confirmar. Lesionados con semanas en Plantel (lista, ficha y Alertas) y en Noticias; alerta "Sin arquero sano".
 - **Partidas viejas:** `migrateGame` valida y recorta césped, cuidado y niveles; los campos faltantes quedan en el valor base.
+
+## Reglas de la Fase 4 de la auditoría (precisión contable, premios, receso)
+
+- **Renglones y FFP:** despedir al DT (`fireManager`) va a `managerOut`, no a `fines`. La resiembra voluntaria del césped va a `infra` y la obligatoria de la liga a `fines`: ambas cuentan en el FFP (`works`, que el FFP excluye, queda solo para obras de estadio). El blindaje del DT se calcula sobre su sueldo real (`managerWage × 52 × shieldRaise`), igual que la compensación; `SOUL.poaching.salaryShare` quedó obsoleta.
+- **Liga vs. copas:** `Player.leagueApps`/`leagueGoals` (solo `aftermath` en `'Liga'`; el gol en contra de liga también los descuenta) alimentan `computeAwards` (Goleador, Mejor Jugador, Hinchada) y la titularidad de `idolSeasonEnd`. Partidas viejas sin el campo caen a `apps`/`goals` (`leagueAppsOf`/`leagueGoalsOf` en `soul.ts`). `apps`/`goals` siguen contando todas las competiciones.
+- **Juvenil de emergencia (id −1):** nunca es protagonista de un dilema ni entra a `careerApps`/`careerGoals` ni a los récords del club (`recordUserMatch` filtra `id >= 0`). `consumptionBoost` (palcos) tiene tope `ECONOMY.consumptionBoostMax` (+30 %).
+- **Receso:** `weeklyRecurring(club, week, weeks > 1)` avanza semana a semana, así el interés de descubierto se cobra sobre el saldo de cada semana y no 8 veces sobre el saldo final.
