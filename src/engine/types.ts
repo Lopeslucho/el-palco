@@ -583,6 +583,12 @@ export interface Bid {
   clubId: string;
   playerId: number;
   amount: number;
+  /** Bloque 5 · Fase 3: máximo que paga el comprador (según su necesidad y su caja). Ausente en ofertas viejas. */
+  reserve?: number;
+  /** Bloque 5 · Fase 3: por qué ofrece el comprador. */
+  need?: 'titular' | 'cobertura' | 'promesa';
+  /** Bloque 5 · Fase 3: ya se contraofertó (una sola vez). */
+  countered?: boolean;
 }
 
 interface DecisionBase {
@@ -802,6 +808,8 @@ export interface SoulState {
   classicBonus: { season: number; week: number; amount: number } | null;
   /** Robo de DT: última temporada con oferta. */
   poachingSeason: number | null;
+  /** Bloque 5 · Fase 3: se vendió al DT (robo o cláusula): el reemplazo llega con adaptación y menos confianza. */
+  dtSold?: boolean;
   /** Bloque 5 · Fase 2: última temporada con oferta de otro sponsor (una por temporada; ausente = ninguna). */
   sponsorPoachSeason?: number;
   /** El DT bloqueado no renueva hasta reconstruir la relación. */
@@ -898,8 +906,27 @@ export interface Game {
   soul: SoulState;
   /** Mercado de DTs: club sin DT con el interino a cargo (ausente si hay DT). */
   managerSearch?: ManagerSearch;
+  /** Bloque 5 · Fase 3: estado del mercado de la ventana en curso (tandas, vetos, titulares vendidos). */
+  mercado?: MercadoVivoState;
   /** Bloque 5 · Fase 2: taquilla de cada partido de local del usuario en la temporada en curso (se vacía al empezar la temporada). */
   gateLog?: GateLine[];
+}
+
+/** Bloque 5 · Fase 3: estado del mercado vivo de una ventana (se reinicia al empezar otra). */
+export interface MercadoVivoState {
+  season: number;
+  window: 0 | 1;
+  /** Tandas del DT ya hechas (la primera es la del presupuesto) y las previstas (una por semana de ventana). */
+  tandas: number;
+  totalTandas: number;
+  /** Vetos de la ventana y puestos liberados una semana (no se piden hasta pasada `week`). */
+  vetoes: number;
+  freed: { pos: Pos; week: number }[];
+  /** Titulares vendidos en la ventana y puestos que el DT todavía debe reponer. */
+  startersSold: number;
+  replace: Pos[];
+  /** Traspasos entre clubes IA de N6–N5 en la ventana (para Noticias y pruebas). */
+  aiSwaps: number;
 }
 
 export type { ApprovalBandName };
