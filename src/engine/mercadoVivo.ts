@@ -14,7 +14,6 @@ import { CALENDAR, MERCADO_VIVO, PLAYERS, TIERS, TRANSFERS, WINDOW_BUDGET, type 
 import type { Bid, Club, Decision, Game, MercadoVivoState, Player, Pos } from './types';
 import { approvalBand } from './economy';
 import { plannedXI, weeklyWages } from './players';
-import { aiWageTarget } from './ai';
 import { classicKind, markLegendExit } from './soul';
 import { stdManagerLevel } from './managerMarket';
 import { ffpTransferRoom } from './ffp';
@@ -457,7 +456,7 @@ export function aiSmallTransfers(g: Game): number {
   for (const tier of [6, 5] as Tier[]) {
     const n = Math.floor(S.perWeek) + (chance(rng, S.perWeek - Math.floor(S.perWeek)) ? 1 : 0);
     for (let i = 0; i < n; i++) {
-      const buyers = g.divisions[tier].map((id) => getClub(g, id)).filter((c) => !c.isUser && c.balance > 0 && c.squad.length < PLAYERS.aiSquad);
+      const buyers = g.divisions[tier].map((id) => getClub(g, id)).filter((c) => !c.isUser && c.balance > 0 && c.squad.length <= PLAYERS.aiSquad);
       if (buyers.length === 0) break;
       const buyer = buyers[int(rng, 0, buyers.length - 1)] as Club;
       const prof = needProfile(buyer);
@@ -470,7 +469,7 @@ export function aiSmallTransfers(g: Game): number {
         const seller = getClub(g, id);
         if (seller.isUser || seller.squad.length <= PLAYERS.minSquad + 1) continue;
         const sp = needProfile(seller);
-        if (sp.count[pos] <= MIN_BY_POS[pos] + 1) continue;
+        if (sp.count[pos] <= MIN_BY_POS[pos]) continue;
         const xi = new Set(plannedXI(seller).map((x) => x.player?.id));
         for (const p of seller.squad) {
           if (p.pos !== pos || p.loanFrom || p.injury > 0 || xi.has(p.id) || p.age < 18) continue;
@@ -482,8 +481,8 @@ export function aiSmallTransfers(g: Game): number {
       if (!best) continue;
       const fee = Math.min(roundMoney(playerValue(best.p, buyer.tier) * S.valueShare), aiSwapCap(buyer.tier));
       if (fee <= 0 || buyer.balance < fee * 2) continue;
-      // Masa salarial: el comprador no pasa su tope sostenible.
-      if (weeklyWages(buyer) + best.p.wage > aiWageTarget(buyer) * S.wageTolerance) continue;
+      // Masa salarial: el comprador no pasa la masa de referencia de su división (y el vendedor se aligera: el total no sube).
+      if (weeklyWages(buyer) + best.p.wage > TIERS[buyer.tier].weeklyWageBill * S.wageTolerance) continue;
       sellPlayer(best.seller, best.p, buyer, fee, g.season);
       made++;
       if (st) st.aiSwaps++;

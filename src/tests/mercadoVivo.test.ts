@@ -52,7 +52,6 @@ type Bid = Extract<Decision, { kind: 'bid' }>;
 type Prop = Extract<Decision, { kind: 'proposal' }>;
 
 const proposals = (g: Game): Prop[] => g.decisions.filter((d): d is Prop => d.kind === 'proposal');
-const bids = (g: Game): Bid[] => g.decisions.filter((d): d is Bid => d.kind === 'bid');
 
 function openWindow(seed: number, tier: Tier, budget: 'Austeridad' | 'Bajo' | 'Medio' | 'Alto' = 'Medio'): { g: Game; u: Club } {
   const g = createCareer({ seed, tier });
@@ -119,12 +118,12 @@ describe('Tandas del DT durante toda la ventana', () => {
     let au = 0;
     for (let seed = 1; seed <= 10; seed++) {
       for (const [k, tag] of [[1.35, 'ex'], [0.75, 'au']] as const) {
-        const c = createCareer({ seed, tier: 3 });
+        const c = createCareer({ seed, tier: 6 });
         const cu = userClub(c);
         confirmPricing(c);
-        cu.balance = TIERS[3].annualRevenue;
+        cu.balance = TIERS[6].annualRevenue;
         cu.manager.patience = k;
-        setWindowBudget(c, 'Medio');
+        setWindowBudget(c, 'Alto');
         if (tag === 'ex') ex += proposals(c).length;
         else au += proposals(c).length;
       }
@@ -431,9 +430,9 @@ describe('Venta del DT que deja plata', () => {
           const base = poachingCompensation(g);
           expect(pay).toBeGreaterThanOrEqual(base);
           expect(pay).toBeLessThanOrEqual(TIERS[tier].annualRevenue * MANAGER_MARKET.poach.maxRevenueShare + 1);
-          // Peor reemplazo de nivel parecido: con contrato (paga la compensación máxima) y sueldo de consagrado un año entero.
+          // Peor reemplazo de nivel parecido (en ascenso): con contrato (paga la compensación máxima) y su sueldo más alto un año entero.
           const std = stdManagerWage(tier);
-          const worstHire = managerCompensationCap(tier) + (MANAGER_MARKET.profiles.consagrado.wage[1] - 1) * std * CALENDAR.weeks;
+          const worstHire = managerCompensationCap(tier) + (MANAGER_MARKET.profiles.enAscenso.wage[1] - 1) * std * CALENDAR.weeks;
           expect(pay - worstHire, `N${tier} → N${s.tier}: cobra ${pay}, reemplazo ${worstHire}`).toBeGreaterThan(0);
         }
       }

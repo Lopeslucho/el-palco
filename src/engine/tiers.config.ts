@@ -738,8 +738,8 @@ export const MERCADO_VIVO = {
     revenueCap: 0.012,
     /** Fracción del valor del jugador (en la división del comprador) que se paga, antes del tope. */
     valueShare: 0.5,
-    /** El comprador no supera este múltiplo de su tope salarial al fichar. */
-    wageTolerance: 1.02,
+    /** El comprador no supera este múltiplo de la masa salarial de referencia de su división al fichar. */
+    wageTolerance: 1.15,
   },
 } as const;
 
@@ -900,7 +900,7 @@ export const MANAGER_MARKET = {
    * `maxRevenueShare` del ingreso anual del usuario. Contratar un reemplazo de nivel parecido cuesta menos: vender deja saldo.
    * `continuityMatches`: partidos de adaptación del reemplazo (penalidad táctica de estilo) y su confianza máxima al asumir.
    */
-  poach: { buyerExponent: 0.5, maxScale: 3, maxRevenueShare: 0.1, continuityMatches: 6, continuityConfidenceCap: 55 },
+  poach: { buyerExponent: 0.6, maxScale: 3, maxRevenueShare: 0.1, continuityMatches: 6, continuityConfidenceCap: 55 },
   /** Elección automática (bots, simulaciones y vencimiento del interinato): parte de la caja positiva que puede usar. */
   autoCashShare: 0.5,
   interim: {
