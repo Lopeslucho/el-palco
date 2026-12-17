@@ -92,6 +92,7 @@ Las reglas generales (arquitectura, principios, verificación) están en `CLAUDE
   3. Cantera: 3–5 juveniles; el humano promueve (tope 25) o descarta.
   4. Resumen: balance, cambio de división, administración, mercado de la IA, historial, trofeos y logros.
   - `advanceWeek(g, { auto: true })` resuelve el cierre solo (vencidos libres, juveniles hasta 25, DT renovado): **solo bots y simulaciones headless**. El humano siempre decide a mano.
+- **Tope del plantel al cerrar (Fase 6 · A5):** cedidos que vuelven y juveniles pueden pasar de 25; al entrar al Paso 4 `trimUserSquad` deja libres a los de menor valor (nunca ídolos ni el último arquero propio), cada uno con su rescisión (`severance`), y lo avisa en Noticias. Rescindir o ceder a un jugador limpia sus ofertas, renovación y sugerencia de salida de Pendientes (`dropPlayerDecisions`, A4). `takeLoan` rechaza `NaN` (A10); `migrateGame` no rehace la tarjeta vigente de la búsqueda de DT (A9).
 - **Pretemporada:** `confirmPricing` vende los abonos en el momento (una sola vez, Sem 1); `confirmDirective`; `skipToMatchday1` se frena en pedidos del DT, ofertas o alerta de administración. El humano tiene hasta el cierre de la Sem 4 para llegar a 16 jugadores con arquero; si no, autocompletado de emergencia.
 - **Selectores puros** (`selectors.ts`, `readiness.ts`): £ exactas y rendimiento en puntos con signo (Fase 4); solo la probabilidad de firma y reacciones sueltas quedan como etiquetas cualitativas.
 

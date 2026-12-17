@@ -20,6 +20,7 @@ Rama de trabajo: `claude/auditoria-motor` (sale de `main` 91f2a90). Origen: audi
 - [x] Fase 3 — Altos: exploits, economía IA y candados
 - [x] Fase 4 — Medios: precisión contable, premios, césped, receso y `emergencyKeeper`
 - [ ] Fase 5 — Bajos y deuda técnica
+- [~] Fase 6 — Anexo: hecho A3, A4, A5, A9, A10, U1, U3–U7; pendiente (mercado) A2, A6, A7, A8, U2
 
 Registro de verificación por fase:
 - Fase 1 ✅: tsc OK · vitest 199/199 (20 archivos, 13 invariantes + 14 tests nuevos) · build OK · commit 1ecdaa3. Nota: el invariante 6 pasó de 2 a 4 semillas con la misma exigencia estricta (gana el bot de arbitraje en patrimonio y en ascensos); con 2 semillas el fix 1.2 lo empataba 8 a 8 por ruido de trayectoria. Con 4: ascensos 21 vs 17, patrimonio/ingreso 72,93 vs 61,26 (8 semillas: 43 vs 32). Autorizado por el usuario.
@@ -95,26 +96,35 @@ Registro de verificación por fase:
 
 ---
 
-## Anexo — hallazgos de la auditoría de Claude que el plan no cubre (PENDIENTE DE OK DEL USUARIO, no ejecutar)
+## FASE 6 — Anexo (aprobada por el usuario)
 Origen: 3 agentes (fuzz de ~1.900 temporadas, revisión del motor, juego real en navegador a 360/320). Detalle y repros en la rama `claude/auditoria-general` (`auditoria/*/FINDINGS.md`). Ya cubiertos por el plan: préstamos/FFP (1.1), orden de cesiones al cierre (2.3), `idolExitPenalty` repetido (3.2), último arquero (3.4), `fireManager` en `fines` (4.1), `apps` de todas las competiciones (4.2).
 
 Motor:
-- [ ] **A1 [medio-alto]** Ofertas generadas en la última semana de ventana (Sem 4 y 27) se rechazan solas en el mismo `advanceWeek` sin que el humano las vea, y bajan −10 la moral del Ambicioso (`transfers.ts` ~468 `expires: windowEnd(g.week)` + `season.ts` ~814). 31 % de las corridas en N4.
-- [ ] **A2 [medio]** `resolveBid('accept')` no valida mínimo 16 ni arquero: el usuario juega fechas con 15 en Sem 24–26 (`transfers.ts` ~539).
-- [ ] **A3 [medio]** Dilemas con `costRisk`: la tarjeta muestra £360 y se cobraron £840 ("Salió mal"); el riesgo no se ve antes de elegir (`dilemmas.ts` ~1276, texto de riesgo en ~1056 que la UI no muestra).
-- [ ] **A4 [bajo]** Decisiones colgadas: oferta o renovación de un jugador ya cedido o rescindido queda en Pendientes (`loanOutPlayer`/`releasePlayer` no limpian `g.decisions`).
-- [ ] **A5 [bajo]** Plantel del usuario en 26–28 tras el cierre (cedidos que vuelven + juveniles), sin recorte.
-- [ ] **A6 [bajo]** Plantel IA > 25 (hasta 32) por `sellPlayer` sin tope; liquidaciones siempre al de más caja (parcialmente en 3.4).
-- [ ] **A7 [bajo]** Austeridad en N1 nunca genera pedidos (`freeAgentProposal` descarta todo con prima; cesiones buscan en divisiones de arriba, vacías en N1).
-- [ ] **A8 [bajo]** `offerRenewal` aplica el sueldo nuevo en plena temporada (el comentario dice "desde la próxima").
-- [ ] **A9 [bajo]** `migrateGame` no es idempotente con búsqueda de DT en curso (rehace `managerPick`; confianza 62 → 70 en la tarjeta).
-- [ ] **A10 [bajo]** `takeLoan(g, NaN)` deja caja `NaN` (sin guarda en el motor).
+- [x] **A1 [medio-alto]** (ya resuelto en el Bloque 5, `ofertaUltimaSemana.test.ts`) Ofertas generadas en la última semana de ventana (Sem 4 y 27) se rechazan solas en el mismo `advanceWeek` sin que el humano las vea, y bajan −10 la moral del Ambicioso (`transfers.ts` ~468 `expires: windowEnd(g.week)` + `season.ts` ~814). 31 % de las corridas en N4.
+- [ ] **A2 pendiente (mercado) [medio]** `resolveBid('accept')` no valida mínimo 16 ni arquero: el usuario juega fechas con 15 en Sem 24–26 (`transfers.ts` ~539).
+- [x] **A3 [medio]** Dilemas con `costRisk`: la tarjeta muestra £360 y se cobraron £840 ("Salió mal"); el riesgo no se ve antes de elegir (`dilemmas.ts` ~1276, texto de riesgo en ~1056 que la UI no muestra).
+- [x] **A4 [bajo]** Decisiones colgadas: oferta o renovación de un jugador ya cedido o rescindido queda en Pendientes (`loanOutPlayer`/`releasePlayer` no limpian `g.decisions`).
+- [x] **A5 [bajo]** Plantel del usuario en 26–28 tras el cierre (cedidos que vuelven + juveniles), sin recorte.
+- [ ] **A6 pendiente (mercado) [bajo]** Plantel IA > 25 (hasta 32) por `sellPlayer` sin tope; liquidaciones siempre al de más caja (parcialmente en 3.4).
+- [ ] **A7 pendiente (mercado) [bajo]** Austeridad en N1 nunca genera pedidos (`freeAgentProposal` descarta todo con prima; cesiones buscan en divisiones de arriba, vacías en N1).
+- [ ] **A8 pendiente (mercado) [bajo]** `offerRenewal` aplica el sueldo nuevo en plena temporada (el comentario dice "desde la próxima").
+- [x] **A9 [bajo]** `migrateGame` no es idempotente con búsqueda de DT en curso (rehace `managerPick`; confianza 62 → 70 en la tarjeta).
+- [x] **A10 [bajo]** `takeLoan(g, NaN)` deja caja `NaN` (sin guarda en el motor).
 
 UI:
-- [ ] **U1 [medio]** Mercado de DTs (`ManagerMarket.tsx:215`): "Si no elegís… se contrata al mejor" es falso para el humano (el motor bloquea).
-- [ ] **U2 [bajo-medio]** El botón "Jugar Fecha N vs. <rival>" corta el nombre del rival a 360 y casi siempre a 320 (`PrimaryAction.tsx` ~44).
-- [ ] **U3 [bajo]** Textos cortados a 320: subtítulo de pretemporada, "También esta semana…", "TE QUIEREN ROBAR AL DT", trofeos "National League North/South", premios.
-- [ ] **U4 [bajo]** Montos redondeados contra la regla de £ exactas: `confirmPricing` (`season.ts:1232`, "£20 mil") y `StadiumCard.tsx:105` ("£27 mil").
-- [ ] **U5 [bajo]** Doble punto "Se renueva en 2 sem.." (`ManagerMarket.tsx` 169 + 215).
-- [ ] **U6 [bajo, escritorio]** Escape cierra todas las subpantallas apiladas (`kit.tsx` 209-213).
-- [ ] **U7 [bajo]** Textos incoherentes: "temporada pasada" en la T1; robo de DT repite la consecuencia; renovación "Conforme" junto a "Rechaza".
+- [x] **U1 [medio]** Mercado de DTs (`ManagerMarket.tsx:215`): "Si no elegís… se contrata al mejor" es falso para el humano (el motor bloquea).
+- [ ] **U2 pendiente (mercado) [bajo-medio]** El botón "Jugar Fecha N vs. <rival>" corta el nombre del rival a 360 y casi siempre a 320 (`PrimaryAction.tsx` ~44).
+- [x] **U3 [bajo]** Textos cortados a 320: subtítulo de pretemporada, "También esta semana…", "TE QUIEREN ROBAR AL DT", trofeos "National League North/South", premios.
+- [x] **U4 [bajo]** Montos redondeados contra la regla de £ exactas: `confirmPricing` (`season.ts:1232`, "£20 mil") y `StadiumCard.tsx:105` ("£27 mil").
+- [x] **U5 [bajo]** Doble punto "Se renueva en 2 sem.." (`ManagerMarket.tsx` 169 + 215).
+- [x] **U6 [bajo, escritorio]** Escape cierra todas las subpantallas apiladas (`kit.tsx` 209-213).
+- [x] **U7 [bajo]** Textos incoherentes: "temporada pasada" en la T1; robo de DT repite la consecuencia; renovación "Conforme" junto a "Rechaza".
+
+Fase 6 — decisiones y notas (verificadas contra el código actual del Bloque 5):
+- A3: `OptionImpact.costRisk` (probabilidad + monto de `dilemmaRiskAmount`, el que cobra `resolveDilemma`) y la línea de impacto dice «Riesgo 40 %: +£480». El test `rendimiento` de «la línea no lleva montos» ahora admite solo ese tramo (y exige que esté exactamente en las opciones con `costRisk`).
+- A4: `dropPlayerDecisions` (`util.ts`) en `releasePlayer` y `loanOutPlayer`: quita oferta, renovación y sugerencia de salida de ese jugador.
+- A5: `trimUserSquad` al entrar al Paso 4 del cierre (menor valor, sin ídolos ni último arquero, paga rescisión, aviso en Noticias).
+- A9: la repro era una copia vieja del interino dentro de la tarjeta; `migrateGame` solo reconstruye la búsqueda si falta o está fuera de época. A10: `takeLoan(NaN)` se rechaza (`Infinity` sigue acotado al máximo).
+- U1/U5: el texto del mercado dice que desde la Sem del plazo no se juega sin DT y ya no cierra con «..». U3: confirmado a 320 solo «También esta semana…» (ahora «Además: … · rival por sorteo», 2 renglones); el subtítulo del cierre usa el código de división; «Te quieren robar al DT» → «Robo de DT»; premios y trofeos pasan a texto que se acomoda. Trofeos y encabezados con «National League North/South»: no aplica, el Bloque 5 ya los resuelve con `FitText`/`tierVariants`.
+- U4: aviso de abonos, préstamo y botones de obras con £ exactas (los rótulos compactos de las fichas siguen en «mil»/«M»). U6: pila de subpantallas (`registerScreen`). U7: renovación que rechaza queda «Dolido», robo de DT sin reacción repetida, dilema de premios sin «temporada pasada».
+- Tests: `src/tests/auditoriaFase6.test.ts` (12 tests, uno por punto).
