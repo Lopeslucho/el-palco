@@ -16,7 +16,7 @@ import { CALENDAR, ECONOMY, MANAGER, MANAGER_MARKET, SOUL, TIERS, type Tier } fr
 import type { Club, Decision, Game, Manager, ManagerCandidate, ManagerSearch, Style } from './types';
 import { clubDebtCap, debit, managerWage, stdManagerWage } from './economy';
 import { personName } from './players';
-import { addDecision, addNews, clamp, club as getClub, fmtExact, userClub } from './util';
+import { addDecision, addNews, applyManagerConfidence, clamp, club as getClub, fmtExact, userClub } from './util';
 import { roundMoney } from './valuation';
 
 export type PatienceLabel = keyof typeof MANAGER_MARKET.patience;
@@ -500,7 +500,7 @@ function endSearch(g: Game): void {
     const m = userClub(g).manager;
     const P = MANAGER_MARKET.poach;
     m.styleAdaptLeft = Math.max(m.styleAdaptLeft, P.continuityMatches);
-    m.confidence = Math.min(m.confidence, P.continuityConfidenceCap);
+    applyManagerConfidence(m, Math.min(0, P.continuityConfidenceCap - m.confidence));
     delete g.soul.dtSold;
   }
   delete g.managerSearch;

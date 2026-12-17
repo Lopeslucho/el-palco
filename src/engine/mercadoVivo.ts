@@ -9,7 +9,7 @@
  *
  * Todo el azar sale de sub-semillas (partida + temporada + semana + etiqueta): nunca consume `g.rng`.
  */
-import { createRng, hashSeed, chance, int, range, type RngState } from './rng';
+import { createRng, hashSeed, chance, int, next, range, type RngState } from './rng';
 import { CALENDAR, MERCADO_VIVO, PLAYERS, TIERS, TRANSFERS, WINDOW_BUDGET, type BudgetTier, type Tier } from './tiers.config';
 import type { Bid, Club, Decision, Game, MercadoVivoState, Player, Pos } from './types';
 import { approvalBand } from './economy';
@@ -293,11 +293,12 @@ const NEED_TEXT: Record<BuyerNeed['kind'], string> = {
  */
 export function generateMarketBids(g: Game, club: Club): Decision[] {
   const B = MERCADO_VIVO.bids;
+  // Un solo número de `g.rng` por semana de ventana (como antes) siembra todo el sorteo de las ofertas de la semana.
+  const rng = createRng(hashSeed(Math.floor(next(g.rng) * 2 ** 31), g.season, g.week, 'ofertas-vivas'));
   if (!inWindow(g.week) || windowEnd(g.week) <= g.week) return [];
   const pendingBids = g.decisions.filter((d) => d.kind === 'bid');
   if (pendingBids.length >= B.pending) return [];
   const withBid = new Set(pendingBids.map((d) => (d as BidDecision).bid.playerId));
-  const rng = mercadoRng(g, 'ofertas');
   const profiles = new Map<string, ClubNeedProfile>();
   const hits: { p: Player; w: number; opts: BuyerOption[] }[] = [];
   for (const p of [...club.squad].sort((a, b) => a.id - b.id)) {
