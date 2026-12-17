@@ -62,6 +62,8 @@ export interface DilemmaOptionDef {
   ledger: LedgerKey;
   tags: readonly string[];
   effects: DilemmaEffects;
+  /** Bloque 5 · Fase 4 (contrato): una línea de "por qué" en texto plano (qué se gana y qué se pierde con esta opción). */
+  why?: string;
 }
 
 export interface DilemmaDef {
