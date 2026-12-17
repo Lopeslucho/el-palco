@@ -104,6 +104,8 @@ export function makePlayer(g: Game, o: MakePlayerOpts): Player {
     youth: false,
     apps: 0,
     goals: 0,
+    leagueApps: 0,
+    leagueGoals: 0,
     careerApps: 0,
     careerGoals: 0,
     seasonsAtClub: 0,

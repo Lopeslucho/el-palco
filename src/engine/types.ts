@@ -145,8 +145,12 @@ export interface Player {
   /** Disponible para cesión (marca del presidente): la cesión se confirma desde su ficha, nunca sola. */
   loanListed?: boolean;
   youth: boolean;
+  /** Partidos de la temporada en todas las competiciones (liga, copa, play-off y continental). */
   apps: number;
   goals: number;
+  /** Partidos y goles de liga de la temporada (premios e ídolos). Opcionales: una partida vieja cae a `apps`/`goals`. */
+  leagueApps?: number;
+  leagueGoals?: number;
   /** Partidos oficiales jugados en el club actual (solo se cuentan en el club del usuario). */
   careerApps: number;
   /** Goles oficiales en el club actual (solo se cuentan en el club del usuario). */
@@ -191,6 +195,12 @@ export interface Manager {
   exIdol?: boolean;
   /** Primer DT elegido: múltiplo del sueldo estándar de la división. Sin campo = estándar (incluido en staff). */
   wageFactor?: number;
+  /**
+   * Fase 4.5: sueldo semanal fijado al firmar (o renovar) con el club del usuario, en libras. Mientras dure el contrato no
+   * sigue a la división (sube y baja de categoría sin cambiarle el sueldo); solo se reprecia al renovar o cambiar de DT.
+   * Sin campo (partidas viejas, DT de la IA): sueldo estándar de la división × `wageFactor`.
+   */
+  contractWage?: number;
   /** Primer DT elegido: multiplicador de las caídas de confianza por partido. Sin campo = 1. */
   patience?: number;
   /** Mercado de DTs: interino a cargo mientras el presidente elige (solo el club del usuario). */

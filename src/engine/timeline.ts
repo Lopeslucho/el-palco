@@ -8,7 +8,7 @@
  */
 import { chance, createRng, hashSeed, int, weighted, type RngState } from './rng';
 import { CALENDAR } from './tiers.config';
-import type { Club, ClubRecords, Game, GoalMinutes, LiveFixture, LiveMatchday, MatchEvent, MatchResult, Player, Pos, TableRow } from './types';
+import type { Club, Comp, ClubRecords, Game, GoalMinutes, LiveFixture, LiveMatchday, MatchEvent, MatchResult, Player, Pos, TableRow } from './types';
 import type { XISlot } from './players';
 import { addResult, sortTable, standings } from './util';
 
@@ -62,6 +62,8 @@ export interface TimelineSide {
   scorers: Player[];
   /** Jugadores del XI que se lesionaron en este partido. */
   injured: Player[];
+  /** Competición del partido: un gol en contra de liga también se descuenta de `leagueGoals`. */
+  comp?: Comp;
 }
 
 /** Lesiones antes de `aftermath`, para detectar después quién se lesionó en el partido. */
@@ -72,10 +74,10 @@ export function injurySnapshot(...xis: XISlot[][]): Map<number, number> {
 }
 
 /** Lado de un club real a partir de su XI, los goleadores que devolvió `aftermath` y las lesiones previas. */
-export function timelineSide(c: Club, xi: XISlot[], scorers: Player[], before: Map<number, number>): TimelineSide {
+export function timelineSide(c: Club, xi: XISlot[], scorers: Player[], before: Map<number, number>, comp?: Comp): TimelineSide {
   const players = xi.map((x) => x.player).filter((p): p is Player => p !== null);
   const injured = players.filter((p) => p.injury > 0 && (before.get(p.id) ?? 0) <= 0);
-  return { id: c.id, name: c.name, club: c, xi: players, scorers, injured };
+  return { id: c.id, name: c.name, club: c, xi: players, scorers, injured, ...(comp ? { comp } : {}) };
 }
 
 /** Lado de un rival generado sin plantel (copa continental): sus goles figuran con el nombre del equipo. */
@@ -101,7 +103,10 @@ export function buildUserEvents(g: Game, home: TimelineSide, away: TimelineSide,
     minutes[side].forEach((minute, i) => {
       const credited = own.scorers[i];
       if (opp.xi.length > 0 && chance(rng, TIMELINE.ownGoalChance)) {
-        if (credited) credited.goals--;
+        if (credited) {
+          credited.goals--;
+          if (own.comp === 'Liga' && credited.leagueGoals !== undefined) credited.leagueGoals--;
+        }
         const culprit = weighted(rng, opp.xi.map((p) => [p, TIMELINE.ownGoalWeights[p.pos]] as const));
         events.push({ minute, type: 'own_goal', side, playerId: culprit.id, playerName: culprit.name });
         return;
@@ -149,8 +154,10 @@ export interface UserMatchInfo {
  * y actualiza los récords del club: mayor goleada, asistencia récord, goleador y presencias históricas.
  */
 export function recordUserMatch(g: Game, m: UserMatchInfo): void {
-  const byId = new Map(m.xi.map((p) => [p.id, p]));
-  for (const p of m.xi) p.careerApps++;
+  // Sin el juvenil de emergencia (id < 0): no es del plantel y no puede quedar en los récords del club.
+  const real = m.xi.filter((p) => p.id >= 0);
+  const byId = new Map(real.map((p) => [p.id, p]));
+  for (const p of real) p.careerApps++;
   for (const e of m.events) {
     if (e.type !== 'goal' || e.side !== m.side) continue;
     const p = byId.get(e.playerId);
@@ -165,7 +172,7 @@ export function recordUserMatch(g: Game, m: UserMatchInfo): void {
   if (m.side === 'home' && m.attendance !== null && m.attendance > (r.recordAttendance?.attendance ?? 0)) {
     r.recordAttendance = { attendance: m.attendance, opponent: m.opponent, season: g.season };
   }
-  for (const p of m.xi) {
+  for (const p of real) {
     if (p.careerGoals > (r.allTimeTopScorer?.goals ?? 0)) r.allTimeTopScorer = { playerId: p.id, name: p.name, goals: p.careerGoals };
     if (p.careerApps > (r.allTimeTopApps?.apps ?? 0)) r.allTimeTopApps = { playerId: p.id, name: p.name, apps: p.careerApps };
   }

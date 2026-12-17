@@ -106,7 +106,7 @@ function playLeague(g: Game, report: WeekReport): void {
       const homeScorers = aftermath(g, home, homeXI, result.hg, result.ag, 'Liga', home);
       const awayScorers = aftermath(g, away, awayXI, result.ag, result.hg, 'Liga', home);
       pitchWear(home);
-      if (before) result.events = finishUserMatch(g, result, timelineSide(home, homeXI, homeScorers, before), timelineSide(away, awayXI, awayScorers, before));
+      if (before) result.events = finishUserMatch(g, result, timelineSide(home, homeXI, homeScorers, before, 'Liga'), timelineSide(away, awayXI, awayScorers, before, 'Liga'));
       leagueEffects(g, home, result.hg, result.ag, true, a);
       leagueEffects(g, away, result.ag, result.hg, false, h);
       if (classic) {
@@ -139,7 +139,7 @@ function knockout(g: Game, h: Club, a: Club, comp: 'Copa' | 'Playoff', round: st
   const homeScorers = aftermath(g, h, homeXI, result.hg, result.ag, comp, venue);
   const awayScorers = aftermath(g, a, awayXI, result.ag, result.hg, comp, venue);
   if (venue) pitchWear(venue);
-  if (before) result.events = finishUserMatch(g, result, timelineSide(h, homeXI, homeScorers, before), timelineSide(a, awayXI, awayScorers, before));
+  if (before) result.events = finishUserMatch(g, result, timelineSide(h, homeXI, homeScorers, before, comp), timelineSide(a, awayXI, awayScorers, before, comp));
   if (h.isUser || a.isUser) {
     const pens = result.pens ? ` (penales ${result.pens.home}–${result.pens.away})` : '';
     const won = result.winner === g.userId;

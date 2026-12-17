@@ -14,7 +14,7 @@
 import { createRng, hashSeed, int, normal, pick, range, type RngState } from './rng';
 import { CALENDAR, ECONOMY, MANAGER, MANAGER_MARKET, SOUL, TIERS, type Tier } from './tiers.config';
 import type { Club, Decision, Game, Manager, ManagerCandidate, ManagerSearch, Style } from './types';
-import { clubDebtCap, debit, managerWage, stdManagerWage } from './economy';
+import { clubDebtCap, credit, debit, managerWage, repriceManagerWage, stdManagerWage } from './economy';
 import { personName } from './players';
 import { addDecision, addNews, clamp, club as getClub, fmtExact, userClub } from './util';
 import { roundMoney } from './valuation';
@@ -505,6 +505,7 @@ export function confirmInterim(g: Game): MarketResult {
   delete m.interim;
   m.years = I.confirmYears;
   m.seasonsAtClub = 0;
+  repriceManagerWage(u);
   endSearch(g);
   const msg = `${m.name} queda confirmado como DT (nivel ${managerLevel(m)}) por ${I.confirmYears} años.`;
   addNews(g, msg);
@@ -524,7 +525,10 @@ export function signFromMarket(g: Game, candidateId: string): MarketResult {
     return { ok: false, message: `No alcanza la caja para la compensación de ${fmtExact(c.fee)}.` };
   if (c.fee > 0) debit(u, 'managerOut', c.fee);
   const holder = c.clubId ? getClub(g, c.clubId) : null;
+  // La compensación que paga el usuario la cobra el club de origen (no se destruye plata).
+  if (holder && c.fee > 0) credit(holder, 'managerIn', c.fee);
   u.manager = { ...JSON.parse(JSON.stringify(c.manager)), years: MANAGER.contractYears, seasonsAtClub: 0 } as Manager;
+  repriceManagerWage(u);
   if (c.approval) u.approval = clamp(u.approval + c.approval, 0, 100);
   g.soul.backedManager = null;
   g.soul.managerRenewBlocked = false;

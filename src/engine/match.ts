@@ -199,6 +199,7 @@ export function aftermath(g: Game, club: Club, xi: XISlot[], gf: number, ga: num
   const players = xi.map((x) => x.player).filter((p): p is Player => p !== null);
   for (const p of players) {
     p.apps++;
+    if (comp === 'Liga') p.leagueApps = (p.leagueApps ?? p.apps - 1) + 1;
     if (p.adaptLeft > 0) p.adaptLeft--;
   }
   const scorers: Player[] = [];
@@ -206,6 +207,7 @@ export function aftermath(g: Game, club: Club, xi: XISlot[], gf: number, ga: num
     if (players.length === 0) break;
     const s = weighted(g.rng, players.map((p) => [p, SCORER_W[p.pos]] as const));
     s.goals++;
+    if (comp === 'Liga') s.leagueGoals = (s.leagueGoals ?? s.goals - 1) + 1;
     scorers.push(s);
   }
   for (const p of players) {

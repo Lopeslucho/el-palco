@@ -98,6 +98,8 @@ export const CALENDAR = {
 /* Economía                                                            */
 /* ------------------------------------------------------------------ */
 export const ECONOMY = {
+  /** Tope de la suba permanente del consumo por espectador (`Club.consumptionBoost`, palcos corporativos): +30 %. */
+  consumptionBoostMax: 0.3,
   /** Demanda E(p): 1 + 0.35·(1 − p) si p ≤ 1; si no, p^−2.2. */
   elasticityBelow: 0.35,
   elasticityAbove: -2.2,
@@ -637,7 +639,7 @@ export const SOUL = {
     weeklyChance: 0.06,
     promotedChance: 0.5,
     weeks: [14, 36] as const,
-    /** Sueldo anual de referencia del DT para el blindaje, como fracción del ingreso anual de la división. */
+    /** Obsoleta (Fase 4.1): el blindaje usa el sueldo real del DT (`managerWage * semanas`). Queda solo por un test histórico. */
     salaryShare: 0.05,
     blockConfidence: -25,
     /** Bloqueado: no renueva hasta volver a esta confianza. */

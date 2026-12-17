@@ -1,7 +1,7 @@
 import { int } from './rng';
 import { APPROVAL, CALENDAR, ECONOMY, FFP, MANAGER, PLAYERS, TIERS, TIER_LIST, LOWEST_TIER, type Tier, PRICE_FAN_EFFECT, PRICE_PERCEPTION, PROMOTION_FANS } from './tiers.config';
 import { type Club, type FfpVerdict, type Game, type Player, type SeasonSummary, type ClosingState } from './types';
-import { collectSeasonTickets, credit, debit, fanCeiling, ledgerCash, ledgerExpense, ledgerIncome, tvMerit, weeklyRecurring, pitchRecover } from './economy';
+import { collectSeasonTickets, credit, debit, fanCeiling, ledgerCash, ledgerExpense, ledgerIncome, tvMerit, weeklyRecurring, pitchRecover, repriceManagerWage } from './economy';
 import { developPlayer, retires, weeklyWages, youthPlayer, neededPosition, loansOut } from './players';
 import { ffpSeasonNet, ffpVerdict } from './ffp';
 import { qualifyContinental } from './continental';
@@ -304,7 +304,10 @@ function closingSquad(g: Game, auto: boolean): void {
     if (m.years <= 0) {
       if (c.isUser && !auto) cl.managerExpired = true;
       else if (c.isUser && g.soul.managerRenewBlocked) replaceManager(g, c, 'no quiso renovar: la relación con la directiva estaba rota');
-      else m.years = MANAGER.renewYears;
+      else {
+        m.years = MANAGER.renewYears;
+        if (c.isUser) repriceManagerWage(c, cl.movements[c.id]?.next ?? c.tier);
+      }
     }
   }
   cl.step = 'STEP_2_SQUAD';
@@ -323,7 +326,10 @@ function closingYouth(g: Game, auto: boolean): void {
     cl.expired = [];
     if (cl.managerExpired) {
       if (g.soul.managerRenewBlocked) replaceManager(g, u, 'no quiso renovar: la relación con la directiva estaba rota');
-      else u.manager.years = MANAGER.renewYears;
+      else {
+        u.manager.years = MANAGER.renewYears;
+        repriceManagerWage(u, cl.movements[u.id]?.next ?? u.tier);
+      }
       cl.managerExpired = false;
     }
   }
@@ -352,6 +358,8 @@ function closingSummary(g: Game, auto: boolean): void {
   }
   const mv = cl.movements;
   const playedTier = u.tier;
+  // Un DT que nunca tuvo el sueldo fijado (primer DT de la carrera, partida vieja) lo fija con la división jugada, antes de moverla.
+  if (!u.manager.interim && u.manager.contractWage === undefined) repriceManagerWage(u);
   for (const c of Object.values(g.clubs)) {
     const m = mv[c.id];
     if (m) {

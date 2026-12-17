@@ -19,7 +19,7 @@ import type {
   Player,
   SeasonAwards,
 } from './types';
-import { credit, debit, matchIncome } from './economy';
+import { credit, debit, managerWage, matchIncome } from './economy';
 import { poachingCompensation, poachingReleaseConsequence, resolveManagerSearch, vacateUserManager } from './managerMarket';
 import { weeklyWages } from './players';
 import { soulRng } from './soulRng';
@@ -215,6 +215,10 @@ export function checkGiantKilling(g: Game, winnerId: string, loserId: string, ro
 /* ------------------------------------------------------------------ */
 const starterThreshold = (): number => SOUL.idols.starterShare * CALENDAR.matchdays;
 
+/** Partidos y goles de liga de la temporada (partidas viejas sin el dato: caen al total de todas las competiciones). */
+export const leagueAppsOf = (p: Player): number => p.leagueApps ?? p.apps;
+export const leagueGoalsOf = (p: Player): number => p.leagueGoals ?? p.goals;
+
 function inRecords(c: Club, p: Player): boolean {
   return c.records.allTimeTopApps?.playerId === p.id || c.records.allTimeTopScorer?.playerId === p.id;
 }
@@ -255,7 +259,7 @@ export function idolSeasonEnd(g: Game, c: Club, mv: ClosingMovement | undefined)
   const success = mv ? mv.promoted || mv.position === 1 : false;
   for (const p of c.squad) {
     if (p.loanFrom) continue;
-    const starter = p.apps >= starterThreshold();
+    const starter = leagueAppsOf(p) >= starterThreshold();
     if (starter) p.starterSeasons = (p.starterSeasons ?? 0) + 1;
     if (starter && success) p.keySuccesses = (p.keySuccesses ?? 0) + 1;
     if (!p.isIdol && idolMerit(c, p, p.seasonsAtClub + 1)) {
@@ -367,7 +371,7 @@ export function idolMoraleDamping(c: Club): number {
 /* Premios de fin de temporada                                         */
 /* ------------------------------------------------------------------ */
 function winner(p: Player, clubId: string): AwardWinner {
-  return { playerId: p.id, name: p.name, clubId, goals: p.goals, apps: p.apps };
+  return { playerId: p.id, name: p.name, clubId, goals: leagueGoalsOf(p), apps: leagueAppsOf(p) };
 }
 
 /** Paso 1: Goleador y Mejor Jugador de la división del usuario, y Jugador de la Hinchada del club. */
@@ -381,20 +385,20 @@ export function computeAwards(g: Game, tier: Tier): SeasonAwards {
     for (const p of c.squad) all.push({ p, c, pos });
   }
   const byScore = (score: (x: { p: Player; pos: number }) => number) =>
-    [...all].sort((a, b) => score(b) - score(a) || a.p.apps - b.p.apps || a.p.id - b.p.id)[0];
-  const top = byScore((x) => x.p.goals);
-  const best = byScore((x) => (x.p.apps >= starterThreshold() * 0.6 ? x.p.ovr + 0.4 * x.p.goals + 0.05 * x.p.apps + 0.3 * (21 - x.pos) : -1));
+    [...all].sort((a, b) => score(b) - score(a) || leagueAppsOf(a.p) - leagueAppsOf(b.p) || a.p.id - b.p.id)[0];
+  const top = byScore((x) => leagueGoalsOf(x.p));
+  const best = byScore((x) => (leagueAppsOf(x.p) >= starterThreshold() * 0.6 ? x.p.ovr + 0.4 * leagueGoalsOf(x.p) + 0.05 * leagueAppsOf(x.p) + 0.3 * (21 - x.pos) : -1));
   const fansPick = [...u.squad]
     .filter((p) => !p.loanFrom)
     .sort(
       (a, b) =>
-        b.apps * 0.1 + b.goals * 0.5 + (b.isIdol ? 3 : 0) + b.seasonsAtClub * 0.5 + (b.youth ? 1 : 0) -
-          (a.apps * 0.1 + a.goals * 0.5 + (a.isIdol ? 3 : 0) + a.seasonsAtClub * 0.5 + (a.youth ? 1 : 0)) || a.id - b.id,
+        leagueAppsOf(b) * 0.1 + leagueGoalsOf(b) * 0.5 + (b.isIdol ? 3 : 0) + b.seasonsAtClub * 0.5 + (b.youth ? 1 : 0) -
+          (leagueAppsOf(a) * 0.1 + leagueGoalsOf(a) * 0.5 + (a.isIdol ? 3 : 0) + a.seasonsAtClub * 0.5 + (a.youth ? 1 : 0)) || a.id - b.id,
     )[0];
   const awards: SeasonAwards = {
     season: g.season,
     tier,
-    topScorer: top && top.p.goals > 0 ? winner(top.p, top.c.id) : null,
+    topScorer: top && leagueGoalsOf(top.p) > 0 ? winner(top.p, top.c.id) : null,
     best: best ? winner(best.p, best.c.id) : null,
     fans: fansPick ? winner(fansPick, u.id) : null,
   };
@@ -417,9 +421,9 @@ export function computeAwards(g: Game, tier: Tier): SeasonAwards {
 /* ------------------------------------------------------------------ */
 /* Robo de DT                                                          */
 /* ------------------------------------------------------------------ */
-/** Sueldo anual de referencia del DT para el blindaje (el costo del cuerpo técnico vive dentro de Infra y staff). */
+/** Sueldo anual real del DT (el que paga el club) para el blindaje, igual que `poachingCompensation`. */
 export function managerSalary(c: Club): number {
-  return TIERS[c.tier].annualRevenue * SOUL.poaching.salaryShare;
+  return managerWage(c) * CALENDAR.weeks;
 }
 
 export function isLoyalManager(m: Manager): boolean {

@@ -229,7 +229,7 @@ export function reseedPitch(g: Game): ActionResult {
   const q = reseedQuote(u);
   if (!q.available) return { ok: false, message: 'El césped ya está en muy buen estado.' };
   if (u.balance - q.cost < -clubDebtCap(u) * ECONOMY.spendFloorShare) return { ok: false, message: 'No alcanza la caja para resembrar.' };
-  debit(u, 'works', q.cost);
+  debit(u, 'infra', q.cost); // mantenimiento: cuenta en FFP (las obras 'works' no)
   u.stadium.pitch = q.after;
   return { ok: true, message: 'Césped resembrado.' };
 }
@@ -241,7 +241,7 @@ export function reseedPitch(g: Game): ActionResult {
 export function pitchUpkeep(g: Game, c: Club): void {
   if (pitchOf(c) <= PITCH.min + 1e-9) {
     const cost = forcedReseedCost(c);
-    debit(c, 'works', cost);
+    debit(c, 'fines', cost); // multa de la liga: cuenta en FFP
     c.stadium.pitch = Math.min(PITCH.reseed.cap, pitchOf(c) + PITCH.reseed.gain);
     if (c.isUser) addNews(g, `La liga obligó a resembrar el césped (estaba en ${Math.round(PITCH.min * 100)} %): ${fmtExact(cost)}.`);
   }
@@ -343,7 +343,7 @@ export function fireManager(g: Game): ActionResult {
   if (blocked) return { ok: false, message: blocked };
   const u = userClub(g);
   const cost = managerFireCost(u);
-  debit(u, 'fines', cost);
+  debit(u, 'managerOut', cost); // gestión del DT, no multa
   const contradiction = contradictionPenalty(g);
   replaceManager(g, u, 'fue despedido');
   return { ok: true, message: `Indemnización: ${fmtExact(cost)}.${contradiction ? ' La hinchada lo vive como una contradicción.' : ''}` };

@@ -1,5 +1,5 @@
 import { chance, int, pick, weighted, type RngState } from './rng';
-import { CALENDAR, MERCH_SELLOUT, SOUL, TIERS, type Tier } from './tiers.config';
+import { CALENDAR, ECONOMY, MERCH_SELLOUT, SOUL, TIERS, type Tier } from './tiers.config';
 import type { Club, Decision, Game, LedgerKey, Player } from './types';
 import { INCOME_KEYS, credit, debit, pitchAfterEffect, pitchOf } from './economy';
 import { bestXI } from './players';
@@ -27,7 +27,7 @@ function protagonist(rng: RngState, c: Club, needs: Needs | undefined): Player |
   if (!needs) return null;
   const xi = bestXI(c)
     .map((x) => x.player)
-    .filter((p): p is Player => p !== null && !p.loanFrom && p.injury <= 0);
+    .filter((p): p is Player => p !== null && p.id >= 0 && !p.loanFrom && p.injury <= 0); // id < 0: juvenil de emergencia (no es del plantel)
   const own = c.squad.filter((p) => !p.loanFrom && p.injury <= 0);
   switch (needs) {
     case 'starter':
@@ -340,7 +340,7 @@ export function resolveDilemma(g: Game, d: Extract<Decision, { kind: 'dilemma' }
   if (e.squadMorale) for (const q of u.squad) q.morale = clamp(q.morale + e.squadMorale, 0, 100);
   if (e.fatigue) u.fatigue = clamp(u.fatigue + e.fatigue, 0, 2.5);
   if (e.reputation) u.reputation = clamp(u.reputation + e.reputation, 0, 1);
-  if (e.consumption) u.consumptionBoost = (u.consumptionBoost ?? 0) + e.consumption;
+  if (e.consumption) u.consumptionBoost = Math.min(ECONOMY.consumptionBoostMax, (u.consumptionBoost ?? 0) + e.consumption);
   if (e.pitch) u.stadium.pitch = pitchAfterEffect(u, e.pitch);
   if (e.poachBlock) g.soul.poachingSeason = g.season;
   if (e.merchBoost) u.merchBoost = Math.min(MERCH_SELLOUT.maxBoost, (u.merchBoost ?? 0) + e.merchBoost);

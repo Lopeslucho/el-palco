@@ -151,10 +151,10 @@ describe('Mercado de DTs — interino (sin interinato eterno)', () => {
   it('el despido deja un interino 6–8 puntos abajo, a sueldo estándar y sin bonus de desarrollo', () => {
     const g = careerAt(34, 4, 12);
     const u = userClub(g);
-    const fines = u.ledger.fines ?? 0;
+    const out = u.ledger.managerOut ?? 0; // la indemnización es gestión del DT, no multa (Fase 4.1)
     const cost = managerFireCost(u);
     expect(fireManager(g).ok).toBe(true);
-    expect((u.ledger.fines ?? 0) - fines).toBeCloseTo(cost, 6);
+    expect((u.ledger.managerOut ?? 0) - out).toBeCloseTo(cost, 6);
     const m = u.manager;
     expect(m.interim).toBe(true);
     const gap = stdManagerLevel(4) - managerLevel(m);
@@ -368,12 +368,11 @@ describe('Mercado de DTs — compensación acotada (sin granja de DTs)', () => {
     expect(pv?.fireCost).toBeCloseTo(managerFireCost(u), 6);
     expect(pv?.total).toBeCloseTo((pv?.fee ?? 0) + (pv?.fireCost ?? 0), 6);
     expect(pv?.cashAfter).toBeCloseTo(u.balance - (pv?.total ?? 0), 6);
-    const fines = u.ledger.fines ?? 0;
     const out = u.ledger.managerOut ?? 0;
     const bal = u.balance;
     expect(hireManager(g, target?.id as string).ok).toBe(true);
-    expect((u.ledger.fines ?? 0) - fines).toBeCloseTo(pv?.fireCost ?? 0, 6);
-    expect((u.ledger.managerOut ?? 0) - out).toBeCloseTo(pv?.fee ?? 0, 6);
+    // Fase 4.1: la indemnización y la compensación van las dos a la gestión del DT.
+    expect((u.ledger.managerOut ?? 0) - out).toBeCloseTo((pv?.fireCost ?? 0) + (pv?.fee ?? 0), 6);
     expect(u.balance).toBeCloseTo(bal - (pv?.total ?? 0), 6);
     expect(u.manager.name).toBe(target?.manager.name);
     expect(u.manager.interim).toBeUndefined();

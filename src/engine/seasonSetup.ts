@@ -265,6 +265,8 @@ export function startSeason(g: Game): void {
     for (const p of c.squad) {
       p.apps = 0;
       p.goals = 0;
+      p.leagueApps = 0;
+      p.leagueGoals = 0;
     }
     if (c.isUser) {
       g.preseason = { season: g.season, sponsorDone: c.sponsor !== null, pricingDone: false, directiveDone: false };
