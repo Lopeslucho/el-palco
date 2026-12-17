@@ -236,7 +236,7 @@ export function OptionRow({
   dense?: boolean;
   tone?: string;
 }) {
-  return <SelectRow selected={selected} onSelect={onSelect} tone={tone}><OptionContent o={o} idol={idol} label={label} dense={dense} /></SelectRow>;
+  return <SelectRow selected={selected} onSelect={onSelect} tone={tone} dense={dense}><OptionContent o={o} idol={idol} label={label} dense={dense} /></SelectRow>;
 }
 
 /** Caja seleccionable común (radio): anillo lima y fondo tenue al elegirla. */
@@ -246,6 +246,7 @@ export function SelectRow({
   children,
   tone,
   disabled,
+  dense,
   className = '',
 }: {
   selected: boolean;
@@ -253,6 +254,7 @@ export function SelectRow({
   children: ReactNode;
   tone?: string;
   disabled?: boolean;
+  dense?: boolean;
   className?: string;
 }) {
   return (
@@ -262,7 +264,7 @@ export function SelectRow({
       aria-checked={selected}
       disabled={disabled}
       onClick={onSelect}
-      className={`surface block min-h-[48px] w-full min-w-0 rounded-xl px-3.5 py-1.5 text-left transition-[background-color,box-shadow] duration-150 disabled:opacity-55 ${
+      className={`surface block min-h-[48px] w-full min-w-0 rounded-xl px-3.5 ${dense ? 'py-1' : 'py-1.5'} text-left transition-[background-color,box-shadow] duration-150 disabled:opacity-55 ${
         selected ? 'bg-accent/10 ring-2 ring-inset ring-accent' : `active:bg-raised ${tone ?? ''}`
       } ${className}`}
     >
