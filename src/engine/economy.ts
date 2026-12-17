@@ -636,22 +636,30 @@ function payLoans(club: Club, weeks: number): void {
   club.ledger.loanCapital = (club.ledger.loanCapital ?? 0) + capital;
 }
 
-/** Ingresos y costos recurrentes de una semana (sin taquilla). `shopMoment`: momento deportivo para la tienda. */
+/**
+ * Ingresos y costos recurrentes de una semana (sin taquilla). `shopMoment`: momento deportivo para la tienda.
+ * Con `weeks > 1` (receso) avanza semana a semana: el interés de descubierto se cobra sobre el saldo de cada semana,
+ * no 8 veces sobre el saldo final (que ya incluye todos los gastos del receso).
+ */
 export function weeklyRecurring(club: Club, week: number, weeks = 1, shopMoment = 0): void {
-  if (week >= CALENDAR.leagueStart && week <= CALENDAR.leagueEnd) credit(club, 'tv', tvFixedPerMatchday(club.tier) * weeks);
-  credit(club, 'sponsor', ((club.sponsor?.annual ?? 0) / CALENDAR.weeks) * weeks);
-  credit(club, 'naming', ((club.naming?.annual ?? 0) / CALENDAR.weeks) * weeks);
-  credit(club, 'merch', (merchAnnual(club, shopMoment) / CALENDAR.weeks) * weeks);
+  if (weeks > 1) {
+    for (let i = 0; i < weeks; i++) weeklyRecurring(club, week, 1, shopMoment);
+    return;
+  }
+  if (week >= CALENDAR.leagueStart && week <= CALENDAR.leagueEnd) credit(club, 'tv', tvFixedPerMatchday(club.tier));
+  credit(club, 'sponsor', (club.sponsor?.annual ?? 0) / CALENDAR.weeks);
+  credit(club, 'naming', (club.naming?.annual ?? 0) / CALENDAR.weeks);
+  credit(club, 'merch', merchAnnual(club, shopMoment) / CALENDAR.weeks);
   // Rebaja temporal de sueldos (rescate): el ahorro corre solo las semanas que quedan; el sueldo de cada jugador no cambia.
-  const cutWeeks = club.wageCut ? Math.min(weeks, club.wageCut.weeksLeft) : 0;
-  debit(club, 'wages', weeklyWages(club) * weeks - wageCutWeekly(club) * cutWeeks);
+  const cutWeeks = club.wageCut ? Math.min(1, club.wageCut.weeksLeft) : 0;
+  debit(club, 'wages', weeklyWages(club) - wageCutWeekly(club) * cutWeeks);
   if (club.wageCut) {
     club.wageCut.weeksLeft -= cutWeeks;
     if (club.wageCut.weeksLeft <= 0) delete club.wageCut;
   }
-  debit(club, 'infra', infraWeekly(club) * weeks);
-  payLoans(club, weeks);
-  if (club.balance < 0) debit(club, 'interest', -club.balance * (Math.pow(1 + ECONOMY.weeklyInterest, weeks) - 1));
+  debit(club, 'infra', infraWeekly(club));
+  payLoans(club, 1);
+  if (club.balance < 0) debit(club, 'interest', -club.balance * ECONOMY.weeklyInterest);
 }
 
 /* ------------------------------------------------------------------ */

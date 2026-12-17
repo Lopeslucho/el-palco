@@ -145,8 +145,12 @@ export interface Player {
   /** Disponible para cesión (marca del presidente): la cesión se confirma desde su ficha, nunca sola. */
   loanListed?: boolean;
   youth: boolean;
+  /** Partidos de la temporada en todas las competiciones (liga, copa, play-off y continental). */
   apps: number;
   goals: number;
+  /** Partidos y goles de liga de la temporada (premios e ídolos). Opcionales: una partida vieja cae a `apps`/`goals`. */
+  leagueApps?: number;
+  leagueGoals?: number;
   /** Partidos oficiales jugados en el club actual (solo se cuentan en el club del usuario). */
   careerApps: number;
   /** Goles oficiales en el club actual (solo se cuentan en el club del usuario). */

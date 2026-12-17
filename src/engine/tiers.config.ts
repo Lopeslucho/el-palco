@@ -98,6 +98,8 @@ export const CALENDAR = {
 /* Economía                                                            */
 /* ------------------------------------------------------------------ */
 export const ECONOMY = {
+  /** Tope de la suba permanente del consumo por espectador (`Club.consumptionBoost`, palcos corporativos): +30 %. */
+  consumptionBoostMax: 0.3,
   /** Demanda E(p): 1 + 0.35·(1 − p) si p ≤ 1; si no, p^−2.2. */
   elasticityBelow: 0.35,
   elasticityAbove: -2.2,
