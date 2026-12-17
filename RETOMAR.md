@@ -24,6 +24,7 @@ Archivo único de traspaso entre sesiones. Se lee primero y se actualiza (corto)
 
 - **Seguir fase tras fase sin frenar** ("seguí vos, metele, sin miedo, hasta que termines o se acaben los tokens"), salvo algo muy grave. Vale también para la auditoría (reemplaza su "frenar hasta que diga seguí"). El candado de `main` sigue: nada a `main` ni a Pages sin OK explícito.
 - Orden: unir los 3 agentes en curso → verificar → vista previa → Fase 3 del Bloque 5 → auditoría Fases 4, 5 y anexo (Fase 6) → lo que quede.
+- Gemini: se sigue consultando a mano (el usuario descartó conectarlo por API, CLI o Chrome: "mucho quilombo").
 - Progreso a prueba de cortes: cada agente con `scripts/autosave.sh` (commit y push cada minuto); el coordinador hace commit y push después de cada paso.
 
 ## Próximo paso (aprobado por el usuario el 2026-12-14, antes de la Fase 2)
