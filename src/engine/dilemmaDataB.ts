@@ -28,7 +28,7 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     balanced: 'A',
     options: [
       opt('A', 'Defenderlo con abogados', 0.006, 'infra', ['Costos legales', 'Puede zafar'], { outRisk: [0.5, 4] }, 'Podés evitar la sanción, pero pagás abogados y puede salir mal.'),
-      opt('B', 'Aceptar la suspensión', 0, 'infra', ['Cuatro semanas sin él', 'Tema cerrado'], { playerOut: 4, playerMorale: -6 }, 'Cerrás el tema y la imagen sale bien, pero perdés al jugador cuatro semanas.'),
+      opt('B', 'Aceptar la suspensión', 0, 'infra', ['Cuatro semanas sin él', 'Tema cerrado'], { playerOut: 4, playerMorale: -6, reputation: 0.01 }, 'Cerrás el tema y la imagen sale bien, pero perdés al jugador cuatro semanas.'),
     ],
   },
   {

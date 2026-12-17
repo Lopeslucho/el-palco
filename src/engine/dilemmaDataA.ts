@@ -245,7 +245,7 @@ export const DILEMMAS_A: readonly DilemmaDef[] = [
     balanced: 'B',
     options: [
       opt('A', 'Firmar por toda la temporada', -0.025, 'sponsor', ['Ingreso por convenio', 'Entrenamientos recargados', 'DT molesto'], { confidence: -8, squadMorale: -2 }, 'Buen ingreso todo el año, pero el DT se molesta con el plantel recargado.'),
-      opt('B', 'Solo un mes de prueba', -0.006, 'sponsor', ['Ingreso menor', 'Molestia acotada'], { confidence: -2 }, 'Ingreso menor y poca molestia, con una prueba de un mes.'),
+      opt('B', 'Solo un mes de prueba', -0.006, 'sponsor', ['Ingreso menor', 'Molestia acotada'], { confidence: -2 }, 'Ingreso menor y poca molestia, pero es solo una prueba de un mes.'),
     ],
   },
   {
@@ -324,7 +324,7 @@ export const DILEMMAS_A: readonly DilemmaDef[] = [
     strict: true,
     balanced: 'B',
     options: [
-      opt('A', 'Infiltrarlo', 0.002, 'infra', ['Juega la figura', 'Riesgo alto de lesión larga'], { injuryAfterMatch: [0.45, 8], approval: 2 }, 'Juega la figura y la gente se ilusiona, con riesgo alto de una lesión larga.'),
+      opt('A', 'Infiltrarlo', 0.002, 'infra', ['Juega la figura', 'Riesgo alto de lesión larga'], { injuryAfterMatch: [0.45, 8], approval: 2 }, 'Juega la figura y la gente se ilusiona, pero hay riesgo alto de lesión larga.'),
       opt('B', 'Que descanse', 0, 'infra', ['Llega sano al resto', 'Se pierde la semifinal'], { playerOut: 1, playerMorale: -4, confidence: 2 }, 'La figura llega sana al resto del año, pero se pierde la semifinal.'),
     ],
   },
