@@ -157,7 +157,7 @@ export function SummaryStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
                   className="surface flex min-h-[48px] min-w-0 items-center gap-2.5 rounded-2xl px-3 text-sm font-semibold text-warn"
                 >
                   <TrophyIcon className="shrink-0" />
-                  <span className="truncate">{t.name}</span>
+                  <span className="line-clamp-2 min-w-0 leading-tight">{t.name}</span>
                 </li>
               ))}
             </ul>
