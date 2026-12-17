@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { addNews, contractTerms, dilemmaCategoryOf, getDecisionConsequences, resolveDecisionOutcome, type Contract, type Decision, type Game } from '../../engine';
+import { addNews, contractTerms, dilemmaCategoryOf, getDecisionConsequences, getOptionImpact, resolveDecisionOutcome, type Contract, type Decision, type Game } from '../../engine';
 import { Card, Pill, type Act, type Say } from '../kit';
 import { fmtExact, fmtExactWeekly } from '../match/money';
 import { weeksText, weeksTone } from './flow';
+import { impactLine } from './impact';
 
 /** Las reacciones humanas se muestran solo como señal cualitativa: sin deltas numéricos de confianza o moral. */
 export function qualitative(reaction: string): string {
@@ -79,6 +80,10 @@ export interface OptionView {
   note: string;
   /** Reacción humana cualitativa (vacía si repite la nota). */
   reaction: string;
+  /** Impacto estimado en rendimiento, moral y club (solo dilemas; vacío si no cambia nada visible). */
+  impact: string;
+  /** Una línea de «por qué» de la opción (solo dilemas con el dato). */
+  why: string;
 }
 
 /**
@@ -119,7 +124,16 @@ export function optionViews(game: Game, d: Decision): OptionView[] {
       d.kind === 'sponsor' ? d.offers[Number(o.id)] : d.kind === 'naming' && o.id === 'accept' ? d.offer : d.kind === 'sponsorPoach' ? poachContract(d, o.id, i) : undefined;
     // En los dilemas el monto ya salió con el primer tramo; lo que queda con £ es el sueldo comprometido, que se ve.
     const text = terms ? contractTerms(terms) : money && !isDilemma ? withoutMoneySentences(note) : note;
-    return { id: o.id, label: o.label, money, note: text, reaction: reaction && !text.includes(reaction) && !reaction.includes(text) ? reaction : '' };
+    const impact = isDilemma ? getOptionImpact(game, d.id, o.id) : null;
+    return {
+      id: o.id,
+      label: o.label,
+      money,
+      note: text,
+      reaction: reaction && !text.includes(reaction) && !reaction.includes(text) ? reaction : '',
+      impact: impactLine(impact),
+      why: impact?.why ?? '',
+    };
   });
 }
 
@@ -186,6 +200,8 @@ function OptionContent({ o, idol, label, dense }: { o: OptionView; idol?: boolea
       )}
       {o.note && <span className={`mt-0.5 block text-xs leading-snug text-mute ${dense ? 'line-clamp-1' : 'line-clamp-2'}`}>{o.note}</span>}
       {o.reaction && <span className={`mt-0.5 block text-xs leading-snug text-info ${dense ? 'line-clamp-1' : 'line-clamp-2'}`}>{o.reaction}</span>}
+      {o.impact && <span data-impact className="mt-0.5 block text-xs font-semibold leading-snug tabular-nums text-ink">{o.impact}</span>}
+      {o.why && <span data-why className="mt-0.5 block line-clamp-2 text-xs leading-snug text-dim">{o.why}</span>}
     </>
   );
 }
