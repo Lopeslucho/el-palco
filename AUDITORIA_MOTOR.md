@@ -27,7 +27,7 @@ Registro de verificación por fase:
 
 - Fase 3 ✅: tsc OK · vitest 377/377 (36 archivos; 17 tests nuevos en `auditoriaFase3.test.ts`) · build OK · commit 80dedce. Ningún invariante se movió. Pendiente de la Fase 3: `dt-queja-lesiones` (3.6, tercer punto) → Bloque 5 · Fase 4.
 
-- Fase 4 ✅: tsc OK · vitest 410/410 (38 archivos; 16 tests nuevos en `auditoriaFase4.test.ts`) · build OK · commit HASH. Ningún invariante se movió.
+- Fase 4 ✅: tsc OK · vitest 410/410 (38 archivos; 16 tests nuevos en `auditoriaFase4.test.ts`) · build OK · commit 615db5f. Ningún invariante se movió.
 
 ---
 
