@@ -919,6 +919,8 @@ export interface MercadoVivoState {
   /** Tandas del DT ya hechas (la primera es la del presupuesto) y las previstas (una por semana de ventana). */
   tandas: number;
   totalTandas: number;
+  /** Semana en que se ve la última tanda generada. */
+  lastVisible?: number;
   /** Vetos de la ventana y puestos liberados una semana (no se piden hasta pasada `week`). */
   vetoes: number;
   freed: { pos: Pos; week: number }[];
