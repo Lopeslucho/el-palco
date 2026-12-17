@@ -27,6 +27,11 @@ Registro de verificación por fase:
 
 ---
 
+## Nota de la unión con el Bloque 5 (2026-12-17)
+- Esta auditoría se unió a `claude/bloque5` (commit `7370d45`). Desde ahí se trabaja en esa rama.
+- `season.ts` y `dilemmas.ts` ahora están partidos en módulos (`seasonSetup`, `seasonWeek`, `seasonClosing`, `seasonActions`, `dilemmaTypes`, `dilemmaDataA/B`, `dilemmaLogic`): las líneas citadas abajo son del código viejo; buscar por nombre de función.
+- Anexo A1 (ofertas de la última semana) ya está resuelto en el Bloque 5 (`ofertaUltimaSemana.test.ts`). Recomendación de Claude: el resto del anexo como Fase 6, después de la 5.
+
 ## FASE 1 — Críticos: contabilidad/FFP de préstamos y Copa Continental
 - [x] **1.1 Préstamos bancarios y FFP** (`season.ts`, `economy.ts`, `ffp.ts`, `types.ts`)
   - Bug: `takeLoan` (`season.ts:1452-1462`) suma `principal` a `u.balance` fuera del `ledger`, pero `weeklyRecurring` (`economy.ts:480`) debita la cuota completa (capital + interés) en `ledger.loans`, que entra en `EXPENSE_KEYS` y en `ffpSeasonNet` (`ffp.ts:13`). En N1 un préstamo de £30M genera ~£15M/año de pérdida fantasma en FFP y puede disparar una sanción grave sin gastar una libra.

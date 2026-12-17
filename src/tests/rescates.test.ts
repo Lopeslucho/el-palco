@@ -401,8 +401,10 @@ describe('principio: un rescate nunca conviene más que no haberlo necesitado', 
       advanceWeek(base, { auto: true });
     }
     // Con préstamo la caja es mayor hoy, pero el club terminó pagando cuotas: la deuda total devuelta supera lo recibido.
-    const paid = u.ledger.loans ?? 0;
-    expect(paid).toBeGreaterThan(0);
+    // Desde la auditoría 1.1 el libro separa cada cuota en intereses (`loans`) y capital devuelto (`loanCapital`):
+    // lo pagado es la suma de los dos, y los intereses solos ya son un costo real.
+    expect(u.ledger.loans ?? 0).toBeGreaterThan(0);
+    const paid = (u.ledger.loans ?? 0) + (u.ledger.loanCapital ?? 0);
     const l = u.loans[0];
     if (l) expect(l.weekly * l.weeksLeft + paid).toBeGreaterThan(l.principal);
   });
