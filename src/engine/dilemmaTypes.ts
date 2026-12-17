@@ -48,8 +48,10 @@ export interface DilemmaEffects {
   reputation?: number;
   /** Ultimátum: el presidente respalda al DT (penalización si lo despide pronto). */
   backManager?: boolean;
-  /** Mejora del césped (fracción de estado, 0–1; tope de una resiembra). */
+  /** Cambio del césped (fracción de estado, 0–1): positivo mejora (tope de una resiembra), negativo lo gasta (piso del césped). */
   pitch?: number;
+  /** Bloque 5 · Fase 4: frena el robo del DT por el resto de la temporada (blindaje real, no solo confianza). */
+  poachBlock?: boolean;
   /** Bloque 4: venta extra de camisetas hasta el cierre de la temporada (fracción del merchandising). */
   merchBoost?: number;
 }
@@ -114,6 +116,7 @@ export interface DilemmaContext {
   player: Player | null;
 }
 
+/** Opción de dilema. `why` (≤ 90 caracteres, sin montos): qué se gana y qué se pierde, en una línea de texto plano. */
 export const opt = (
   id: DilemmaOptionId,
   label: string,
@@ -121,7 +124,8 @@ export const opt = (
   ledger: LedgerKey,
   tags: readonly string[],
   effects: DilemmaEffects = {},
-): DilemmaOptionDef => ({ id, label, cost, ledger, tags, effects });
+  why?: string,
+): DilemmaOptionDef => ({ id, label, cost, ledger, tags, effects, ...(why ? { why } : {}) });
 
 export const inLeague = (c: DilemmaContext): boolean => c.week >= CALENDAR.leagueStart && c.week <= CALENDAR.leagueEnd;
 

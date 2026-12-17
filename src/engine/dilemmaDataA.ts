@@ -18,7 +18,7 @@ export const DILEMMAS_A: readonly DilemmaDef[] = [
     when: inLeague,
     balanced: 'A',
     options: [
-      opt('A', 'Reparar ya', 0.03, 'works', ['Cancha en condiciones', 'Caja resentida']),
+      opt('A', 'Reparar ya', 0.03, 'works', ['Cancha en condiciones', 'Caja resentida'], { pitch: 0.25 }),
       opt('B', 'Parche provisorio', 0, 'works', ['Riesgo de lesiones', 'Hinchas molestos'], { approval: -3, injuryRisk: [0.35, 3] }),
     ],
   },
@@ -48,8 +48,8 @@ export const DILEMMAS_A: readonly DilemmaDef[] = [
     text: 'El dueño del predio de entrenamiento sube el alquiler a mitad de temporada.',
     balanced: 'B',
     options: [
-      opt('A', 'Pagar el aumento', 0.02, 'infra', ['Rutina intacta', 'Caja ajustada']),
-      opt('B', 'Mudarse a una cancha municipal', 0, 'infra', ['Entrenamiento reducido este mes', 'Plantel incómodo'], { fatigue: 0.75, squadMorale: -2 }),
+      opt('A', 'Pagar el aumento', 0.012, 'infra', ['Rutina intacta', 'DT tranquilo', 'Caja ajustada'], { confidence: 3 }),
+      opt('B', 'Mudarse a una cancha municipal', 0, 'infra', ['Barrio contento', 'Entrenamiento reducido', 'Plantel incómodo'], { approval: 2, fatigue: 0.75, squadMorale: -2 }),
     ],
   },
   {
@@ -63,7 +63,7 @@ export const DILEMMAS_A: readonly DilemmaDef[] = [
     when: inLeague,
     balanced: 'A',
     options: [
-      opt('A', 'Alquilar un micro privado', 0.006, 'infra', ['Viaje en condiciones', 'Gasto no previsto']),
+      opt('A', 'Alquilar un micro privado', 0.006, 'infra', ['Viaje en condiciones', 'Gasto no previsto'], { squadMorale: 2 }),
       opt('B', 'Viajar en autos particulares', 0, 'infra', ['Plantel cansado', 'Malestar en el vestuario'], { fatigue: 1, squadMorale: -4 }),
     ],
   },
@@ -108,7 +108,7 @@ export const DILEMMAS_A: readonly DilemmaDef[] = [
     needs: 'starter',
     balanced: 'A',
     options: [
-      opt('A', 'Contratar un kinesiólogo', 0.008, 'infra', ['Atención profesional', 'Costo fijo nuevo']),
+      opt('A', 'Contratar un kinesiólogo', 0.008, 'infra', ['Atención profesional', 'Menos desgaste', 'Gasto extra'], { fatigue: -0.5 }),
       opt('B', 'Arreglarse con un botiquín', 0, 'infra', ['Riesgo de lesión', 'Recuperaciones lentas'], { injuryRisk: [0.4, 3], fatigue: 0.5 }),
     ],
   },
@@ -122,7 +122,7 @@ export const DILEMMAS_A: readonly DilemmaDef[] = [
     text: 'La escuelita del barrio pide usar la cancha tres tardes por semana para sus categorías infantiles.',
     balanced: 'A',
     options: [
-      opt('A', 'Prestar la cancha', 0.003, 'infra', ['Barrio agradecido', 'Césped más gastado'], { approval: 4, fatigue: 0.5 }),
+      opt('A', 'Prestar la cancha', 0.003, 'infra', ['Barrio agradecido', 'Césped más gastado'], { approval: 4, pitch: -0.08 }),
       opt('B', 'Negarse', 0, 'infra', ['Relación con el barrio dañada', 'Cancha protegida'], { approval: -4 }),
     ],
   },
@@ -166,7 +166,7 @@ export const DILEMMAS_A: readonly DilemmaDef[] = [
     text: 'Una empresa ofrece construir palcos sobre la tribuna popular, la más fiel del estadio.',
     balanced: 'B',
     options: [
-      opt('A', 'Construir los palcos', -0.07, 'hospitality', ['Consumo por partido en alza', 'Riesgo alto de protesta'], {
+      opt('A', 'Construir los palcos', -0.03, 'hospitality', ['Consumo por partido en alza', 'Riesgo alto de protesta'], {
         consumption: 0.06,
         protest: [0.6, -10],
       }),
@@ -185,7 +185,7 @@ export const DILEMMAS_A: readonly DilemmaDef[] = [
     balanced: 'B',
     options: [
       opt('A', 'Mejorarle el sueldo', 0, 'wages', ['Jugador conforme', 'Masa salarial en alza'], { wageRaise: 0.15, playerMorale: 8 }),
-      opt('B', 'No ceder', 0, 'wages', ['Moral del jugador en baja', 'Mensaje de firmeza'], { playerMorale: -10 }),
+      opt('B', 'No ceder', 0, 'wages', ['Mensaje de firmeza', 'Moral del jugador en baja', 'Puede pedir irse'], { playerMorale: -10, wantsOutChance: 0.25 }),
     ],
   },
   {
@@ -202,7 +202,7 @@ export const DILEMMAS_A: readonly DilemmaDef[] = [
     options: [
       opt('A', 'Respaldar al DT: multa y una fecha afuera', 0, 'wages', ['Autoridad del DT', 'Capitán sancionado'], { playerOut: 1, playerMorale: -8, confidence: 6 }),
       opt('B', 'Respaldar al capitán', 0, 'wages', ['Autoridad del DT dañada', 'Vestuario dividido'], { confidence: -12, squadMorale: -2, playerMorale: 4 }),
-      opt('C', 'Reunión de los tres para bajar el tono', 0.003, 'infra', ['Conflicto contenido', 'Ninguno queda conforme'], { confidence: -3, playerMorale: -3 }),
+      opt('C', 'Reunión de los tres para bajar el tono', 0, 'fines', ['Conflicto contenido', 'Ninguno queda conforme'], { confidence: -3, playerMorale: -3 }),
     ],
   },
   {
@@ -215,7 +215,7 @@ export const DILEMMAS_A: readonly DilemmaDef[] = [
     text: 'Un club de una división superior quiere llevarse a la mano derecha de {managerName}.',
     balanced: 'A',
     options: [
-      opt('A', 'Retenerlo con un aumento', 0.004, 'infra', ['Cuerpo técnico estable', 'Costo de staff']),
+      opt('A', 'Retenerlo con un aumento', 0.004, 'infra', ['Cuerpo técnico estable', 'Costo de staff'], { confidence: 4 }),
       opt('B', 'Dejarlo ir', 0, 'infra', ['DT molesto', 'Entrenamientos resentidos'], { confidence: -8, squadMorale: -2 }),
     ],
   },
@@ -258,7 +258,7 @@ export const DILEMMAS_A: readonly DilemmaDef[] = [
     text: 'Un exjugador reclama premios impagos de su última temporada en el club.',
     balanced: 'A',
     options: [
-      opt('A', 'Arreglar fuera de juicio', 0.008, 'severance', ['Tema cerrado', 'Gasto seguro']),
+      opt('A', 'Arreglar fuera de juicio', 0.008, 'severance', ['Tema cerrado', 'Gasto seguro'], { reputation: 0.005 }),
       opt('B', 'Ir a juicio', 0, 'severance', ['Puede salir más caro', 'Imagen en juego'], { costRisk: [0.5, 0.016], reputation: -0.005 }),
     ],
   },
@@ -290,8 +290,8 @@ export const DILEMMAS_A: readonly DilemmaDef[] = [
     odds: 0.2,
     balanced: 'A',
     options: [
-      opt('A', 'Aceptar la gira', -0.015, 'prizes', ['Ingreso extra', 'Plantel cansado al arrancar'], { fatigue: 1 }),
-      opt('B', 'Pretemporada en casa', 0, 'prizes', ['Preparación tranquila', 'Ingreso que se pierde'], { squadMorale: 2 }),
+      opt('A', 'Aceptar la gira', -0.015, 'gate', ['Ingreso extra', 'Plantel cansado al arrancar'], { fatigue: 1 }),
+      opt('B', 'Pretemporada en casa', 0, 'gate', ['Preparación tranquila', 'Ingreso que se pierde'], { squadMorale: 2 }),
     ],
   },
   {
@@ -324,8 +324,8 @@ export const DILEMMAS_A: readonly DilemmaDef[] = [
     strict: true,
     balanced: 'B',
     options: [
-      opt('A', 'Infiltrarlo', 0.002, 'infra', ['Juega la figura', 'Riesgo alto de lesión larga'], { injuryAfterMatch: [0.45, 8] }),
-      opt('B', 'Que descanse', 0, 'infra', ['Llega sano al resto', 'Se pierde la semifinal'], { playerOut: 1, playerMorale: -4 }),
+      opt('A', 'Infiltrarlo', 0.002, 'infra', ['Juega la figura', 'Riesgo alto de lesión larga'], { injuryAfterMatch: [0.45, 8], approval: 2 }),
+      opt('B', 'Que descanse', 0, 'infra', ['Llega sano al resto', 'Se pierde la semifinal'], { playerOut: 1, playerMorale: -4, confidence: 2 }),
     ],
   },
   {
@@ -353,7 +353,7 @@ export const DILEMMAS_A: readonly DilemmaDef[] = [
     when: inLeague,
     balanced: 'B',
     options: [
-      opt('A', 'Aceptar el cambio', -0.007, 'tv', ['Fatiga alta', 'DT muy molesto'], { fatigue: 2, confidence: -15 }),
+      opt('A', 'Aceptar el cambio', -0.02, 'tv', ['Fatiga alta', 'DT muy molesto'], { fatigue: 2, confidence: -15 }),
       opt('B', 'Mantener el horario', 0, 'tv', ['Plantel descansado', 'Relación con la TV tensa'], { reputation: -0.01 }),
     ],
   },
@@ -389,8 +389,8 @@ export const DILEMMAS_A: readonly DilemmaDef[] = [
     when: inLeague,
     balanced: 'B',
     options: [
-      opt('A', 'Viajar', -0.02, 'prizes', ['Ingreso alto', 'Fatiga alta', 'Riesgo de lesión'], { fatigue: 2, injuryRisk: [0.3, 3] }),
-      opt('B', 'Quedarse', 0, 'prizes', ['Plantel descansado', 'Ingreso que se pierde'], { confidence: 2 }),
+      opt('A', 'Viajar', -0.02, 'gate', ['Ingreso alto', 'Fatiga alta', 'Riesgo de lesión'], { fatigue: 2, injuryRisk: [0.3, 3] }),
+      opt('B', 'Quedarse', 0, 'gate', ['Plantel descansado', 'Ingreso que se pierde'], { confidence: 2 }),
     ],
   },
 ];
