@@ -327,7 +327,8 @@ export function generateProposals(g: Game, club: Club, opts: BatchOptions = {}):
     // Con presupuesto de ventana, cada pedido usa su parte del techo (caja y margen salarial) para que entren todos.
     const pool = { transfer: club.transferBudget, wage: club.wageBudget };
     if (fair) {
-      const left = n - made;
+      // Como mucho la mitad del techo restante por pedido: pedir más no estrecha al DT (si no entra, prueba con todo lo que queda).
+      const left = Math.min(n - made, 2);
       club.transferBudget = pool.transfer / left;
       club.wageBudget = weeklyWages(club) + Math.max(0, pool.wage - weeklyWages(club)) / left;
     }
@@ -335,7 +336,7 @@ export function generateProposals(g: Game, club: Club, opts: BatchOptions = {}):
     club.transferBudget = pool.transfer;
     club.wageBudget = pool.wage;
     // Si con su parte no aparece nadie, prueba con todo lo que queda del techo.
-    if (!prop && fair && n - made > 1) prop = buildProposal(g, club, taken, slot);
+    if (!prop && fair && n - made > 0) prop = buildProposal(g, club, taken, slot);
     if (!prop) continue;
     club.transferBudget -= prop.fee + prop.signingBonus;
     club.wageBudget -= prop.wage;
