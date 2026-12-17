@@ -126,10 +126,11 @@ export function planBatch(g: Game, club: Club, o: { first: boolean; visible: num
   const rng = mercadoRng(g, 'tanda', st?.tandas ?? 0);
   const e = o.replaceOnly ? 0 : expectedBatchSize(g, club, o.first);
   let count = Math.floor(e) + (chance(rng, e - Math.floor(e)) ? 1 : 0);
-  // Austeridad solo pide si hay necesidad (titulares bajo el piso de la división o plantel corto).
-  if (club.windowBudget?.tier === 'Austeridad' && count > 0 && club.squad.length >= PLAYERS.minSquad) {
+  // Austeridad solo pide si hay necesidad (titulares bajo el piso de la división o plantel corto): entonces, al menos 1 en la primera tanda.
+  if (club.windowBudget?.tier === 'Austeridad') {
     const floor = TIERS[club.tier].ovrMin + 1;
-    if (plannedXI(club).every((x) => x.eff >= floor)) count = 0;
+    const needy = club.squad.length < PLAYERS.minSquad || plannedXI(club).some((x) => x.eff < floor);
+    count = needy ? Math.max(count, o.first ? 1 : 0) : 0;
   }
   count = Math.max(count, replace.length);
   const left = st ? Math.max(1, st.totalTandas - st.tandas) : 1;
@@ -413,7 +414,18 @@ export function noteBidSale(g: Game, club: Club, player: Player, buyer: Club): {
   if (classic) club.approval = Math.max(0, club.approval - MERCADO_VIVO.bids.classicSaleApprovalHit);
   if (starter) {
     const st = mercadoState(g);
-    if (st) st.startersSold++;
+    if (st) {
+      st.startersSold++;
+      // Con el tope alcanzado, las otras ofertas por titulares se retiran solas (no se pueden aceptar).
+      if (st.startersSold >= MERCADO_VIVO.bids.maxStartersSold) {
+        const xi = new Set(plannedXI(club).map((x) => x.player?.id));
+        const out = g.decisions.filter((d) => d.kind === 'bid' && d.bid.playerId !== player.id && xi.has(d.bid.playerId));
+        if (out.length > 0) {
+          g.decisions = g.decisions.filter((d) => !out.includes(d));
+          addNews(g, `Ya vendiste ${MERCADO_VIVO.bids.maxStartersSold} titulares en la ventana: ${out.length === 1 ? 'se retiró otra oferta' : 'se retiraron otras ofertas'} por titulares.`);
+        }
+      }
+    }
   }
   return { starter, classic };
 }

@@ -684,9 +684,9 @@ export const MERCADO_VIVO = {
   /** Fracción del techo de la ventana que gasta la primera tanda (el resto se reparte en las siguientes). */
   firstBatchShare: 0.5,
   /** Pedidos esperados por tanda según el escalón (DT estándar). La primera tanda lleva `firstBatchWeight`; las demás, `laterBatchWeight`. */
-  batchBase: { Austeridad: 0.35, Bajo: 0.8, Medio: 1.2, Alto: 1.6 } as Record<BudgetTier, number>,
-  firstBatchWeight: 1.6,
-  laterBatchWeight: 0.8,
+  batchBase: { Austeridad: 0.45, Bajo: 1.6, Medio: 2.6, Alto: 3.6 } as Record<BudgetTier, number>,
+  firstBatchWeight: 1,
+  laterBatchWeight: 0.3,
   /** Factor del DT: scouting (por punto de S sobre el estándar de la división), confianza y perfil (por paciencia del DT). */
   scoutingK: 0.012,
   scoutingMin: 0.6,
