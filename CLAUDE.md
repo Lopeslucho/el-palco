@@ -15,7 +15,7 @@ Simulador móvil de presidencia de un club en el fútbol inglés. Moneda en libr
 - **Pregunta ≠ pedido:** si el usuario pregunta (p. ej. "¿qué cambiarías?"), solo se responde; se aplica únicamente lo que pide aplicar.
 - **Criterio de costo (del usuario):** la misma calidad, al menor costo de tokens y lo más rápido posible. Claude decide cómo lograrlo. Sin herramientas extra que haya que instalar en cada sesión (p. ej. Serena): el repo es chico y alcanza con `mapa-del-codigo` y búsqueda.
 - **Candado:** nunca merge ni push a `main` (publica en GitHub Pages) sin el OK explícito del usuario. Se trabaja en ramas `claude/<tema>`.
-- Gemini es una de las fuentes de diseño: si el usuario pasa sus prompts, seguirlos; un "resumen para Gemini" lleva tests, pantallas, verificación a 360 px y decisiones de diseño.
+- Sin Gemini (decisión del usuario, 2026-12-17): el diseño y las decisiones son solo entre Claude y el usuario.
 - Privacidad: ningún dato personal del usuario a servicios externos; el token y el ID del Gist viven solo en el dispositivo.
 
 ## Retomar en otra sesión
