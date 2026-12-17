@@ -5,7 +5,7 @@ import { clampDiscount, clampPrice, credit, debit, loanWeeklyPayment, clubDebtCa
 import { loansOut } from './players';
 import { expansionStartedMessage, startExpansionFor } from './expansion';
 import { resolveSponsorPoach } from './sponsorPoach';
-import { canSpend, windowBudgetPending, improveContract, resolveBid, resolveProposal, resolveRenewal, type ProposalStatus } from './transfers';
+import { canSpend, windowBudgetPending, improveContract, resolveBid, resolveBidSpecial, resolveProposal, resolveRenewal, type ProposalStatus } from './transfers';
 import { applyRescueMeasure } from './rescue';
 import { applyManagerConfidence, addNews, clamp, club as getClub, fmtExact, fmtMoney, userClub } from './util';
 import { confirmInterim, getHirePreview, managerFireCost, managerSearchBlocker, signFromMarket } from './managerMarket';
@@ -69,6 +69,11 @@ export function resolveDecisionOutcome(g: Game, id: number, option: string): Dec
   const d = g.decisions[i] as Decision;
   // Los pedidos del DT se quitan solo si la operación se cierra (o se veta, vence o se rompe la negociación).
   if (d.kind === 'proposal') return resolveProposal(g, d, option);
+  // Ofertas por tus jugadores (Fase 3): tope de titulares y contraoferta; la decisión puede seguir pendiente.
+  if (d.kind === 'bid') {
+    const special = resolveBidSpecial(g, d, option);
+    if (special) return special;
+  }
   // Blindar sin caja se bloquea: la tarjeta queda en pantalla para elegir otra opción.
   if (d.kind === 'poaching' && option === 'shield' && !canSpend(userClub(g), d.shield))
     return { message: `No hay caja para blindar al DT (${fmtExact(d.shield)}): superaría el piso de gasto.`, status: 'blocked' };

@@ -28,3 +28,4 @@ export * from './objective';
 export * from './expansion';
 export * from './sponsorPoach';
 export * from './readiness';
+export * from './mercadoVivo';
