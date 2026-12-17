@@ -198,7 +198,7 @@ function OptionContent({ o, idol, label, dense }: { o: OptionView; idol?: boolea
           ))}
         </span>
       )}
-      {o.note && <span className={`mt-0.5 block text-xs leading-snug text-mute ${dense ? 'line-clamp-1' : 'line-clamp-2'}`}>{o.note}</span>}
+      {o.note && !(dense && o.why) && <span className={`mt-0.5 block text-xs leading-snug text-mute ${dense ? 'line-clamp-1' : 'line-clamp-2'}`}>{o.note}</span>}
       {o.reaction && <span className={`mt-0.5 block text-xs leading-snug text-info ${dense ? 'line-clamp-1' : 'line-clamp-2'}`}>{o.reaction}</span>}
       {o.impact && <span data-impact className="mt-0.5 block text-xs font-semibold leading-snug tabular-nums text-ink">{o.impact}</span>}
       {o.why && <span data-why className="mt-0.5 block line-clamp-2 text-xs leading-snug text-dim">{o.why}</span>}
