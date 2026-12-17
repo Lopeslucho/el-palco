@@ -1,6 +1,6 @@
-import { chance, int, pick, range, shuffle } from './rng';
+import { chance, int, range, shuffle } from './rng';
 import { CALENDAR, ECONOMY, MANAGER, MERCADO_VIVO, PLAYERS, TIERS, TRANSFERS, WINDOW_BUDGET, tierMid, type BudgetTier, type Tier } from './tiers.config';
-import type { Bid, Club, Decision, DecisionOption, Directive, Game, Player, Pos, TransferProposal, WindowBudget } from './types';
+import type { Club, Decision, DecisionOption, Directive, Game, Player, Pos, TransferProposal, WindowBudget } from './types';
 import { approvalBand, clubDebtCap, credit, debit } from './economy';
 import { plannedXI, makePlayer, neededPosition, weeklyWages } from './players';
 import { playerValue, roundMoney, wRef } from './valuation';
@@ -8,7 +8,6 @@ import { addDecision, addNews, applyManagerConfidence, club as getClub, fmtExact
 import { noteTransferRecord, resetCareer } from './timeline';
 import { ffpTransferRoom } from './ffp';
 import { idolExitPenalty, markLegendExit, noteProposalExpiredForPromise, noteProposalForPromise } from './soul';
-import { soulRng } from './soulRng';
 import { afterStarterSold, bidBlock, bidOptions, counterBid, freedPositions, generateMarketBids, noteBatch, noteBidSale, noteVeto, planBatch } from './mercadoVivo';
 
 export { wRef, playerValue } from './valuation';
