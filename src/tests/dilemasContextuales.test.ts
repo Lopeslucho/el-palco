@@ -257,7 +257,7 @@ describe('Bloque 3 — impacto de cada opción', () => {
           expect(a.confidence - b.confidence, `${def.id}/${o.id} confianza`).toBeCloseTo(e.confidence ?? 0, 6);
           expect(a.squadMorale - b.squadMorale + 0, `${def.id}/${o.id} moral`).toBeCloseTo(e.squadMorale ?? 0, 0);
           expect(a.fatigue - b.fatigue, `${def.id}/${o.id} desgaste`).toBeCloseTo(e.fatigue ?? 0, 6);
-          if (e.pitch) expect(a.pitch, `${def.id}/${o.id} césped`).toBeGreaterThan(b.pitch);
+          if (e.pitch) expect(e.pitch > 0 ? a.pitch - b.pitch : b.pitch - a.pitch, `${def.id}/${o.id} césped`).toBeGreaterThan(0);
           else expect(a.pitch).toBe(b.pitch);
           if (e.playerMorale && d.playerId !== null && !e.squadMorale) expect(a.playerMorale - b.playerMorale, `${def.id}/${o.id} moral jugador`).toBeCloseTo(e.playerMorale, 0);
           if (e.wageRaise && d.playerId !== null) expect(a.wage, `${def.id}/${o.id} sueldo`).toBeGreaterThan(b.wage);

@@ -12,8 +12,8 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     text: 'Las entradas para los partidos grandes aparecen en redes a tres veces su precio.',
     balanced: 'A',
     options: [
-      opt('A', 'Entradas nominadas', 0.012, 'works', ['Hinchas protegidos', 'Inversión en sistemas'], { approval: 3 }),
-      opt('B', 'Tolerarlo', 0, 'works', ['Hinchas indignados', 'Imagen dañada'], { approval: -4 }),
+      opt('A', 'Entradas nominadas', 0.012, 'works', ['Hinchas protegidos', 'Inversión en sistemas'], { approval: 3 }, 'Los hinchas quedan protegidos, pero la inversión en sistemas es alta.'),
+      opt('B', 'Tolerarlo', 0, 'works', ['Hinchas indignados', 'Imagen dañada'], { approval: -4 }, 'No gastás, pero los hinchas se indignan y la imagen sufre.'),
     ],
   },
   {
@@ -27,8 +27,8 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     needs: 'starter',
     balanced: 'A',
     options: [
-      opt('A', 'Defenderlo con abogados', 0.006, 'infra', ['Costos legales', 'Puede zafar'], { outRisk: [0.5, 4] }),
-      opt('B', 'Aceptar la suspensión', 0, 'infra', ['Cuatro semanas sin él', 'Tema cerrado'], { playerOut: 4, playerMorale: -6 }),
+      opt('A', 'Defenderlo con abogados', 0.006, 'infra', ['Costos legales', 'Puede zafar'], { outRisk: [0.5, 4] }, 'Podés evitar la sanción, pero pagás abogados y puede salir mal.'),
+      opt('B', 'Aceptar la suspensión', 0, 'infra', ['Cuatro semanas sin él', 'Tema cerrado'], { playerOut: 4, playerMorale: -6, reputation: 0.01 }, 'Cerrás el tema y la imagen sale bien, pero perdés al jugador cuatro semanas.'),
     ],
   },
   {
@@ -41,8 +41,8 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     text: 'Un grupo de la tribuna local insultó a un jugador rival por su origen. La liga abrió una investigación.',
     balanced: 'A',
     options: [
-      opt('A', 'Identificarlos y prohibirles el ingreso', 0.01, 'works', ['Reputación protegida', 'Malestar en la barra'], { approval: -2, reputation: 0.02 }),
-      opt('B', 'Un comunicado y nada más', 0.008, 'fines', ['Multa de la liga', 'Reputación dañada'], { reputation: -0.03 }),
+      opt('A', 'Identificarlos y prohibirles el ingreso', 0.01, 'works', ['Reputación protegida', 'Malestar en la barra'], { approval: -2, reputation: 0.02 }, 'Cuidás la reputación del club, pero la barra se enoja y la medida cuesta.'),
+      opt('B', 'Un comunicado y nada más', 0.008, 'fines', ['Multa de la liga', 'Reputación dañada'], { reputation: -0.03 }, 'Gastás menos, pero la liga multa y la reputación cae.'),
     ],
   },
   {
@@ -55,8 +55,8 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     text: 'Una aseguradora ofrece pagar por ponerle su marca al centro de entrenamiento. La hinchada pide que lleve el nombre de un ídolo histórico.',
     balanced: 'A',
     options: [
-      opt('A', 'Vender el nombre', -0.02, 'sponsor', ['Ingreso comercial', 'Hinchada molesta'], { approval: -4 }),
-      opt('B', 'Homenajear a un ídolo', 0.001, 'works', ['Hinchada orgullosa', 'Ingreso que se pierde'], { approval: 3 }),
+      opt('A', 'Vender el nombre', -0.02, 'naming', ['Ingreso comercial', 'Hinchada molesta'], { approval: -4 }, 'Ingreso comercial por el nombre, pero la hinchada se molesta.'),
+      opt('B', 'Homenajear a un ídolo', 0.001, 'works', ['Hinchada orgullosa', 'Ingreso que se pierde'], { approval: 3 }, 'La hinchada se enorgullece, pero perdés el ingreso comercial.'),
     ],
   },
   {
@@ -70,8 +70,8 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     needs: 'veteran',
     balanced: 'B',
     options: [
-      opt('A', 'Extenderle un año', 0, 'wages', ['Vestuario agradecido', 'Sueldo comprometido'], { extendYear: true, squadMorale: 3 }),
-      opt('B', 'Esperar al final de la temporada', 0, 'wages', ['Capitán dolido', 'Decisión postergada'], { playerMorale: -10 }),
+      opt('A', 'Extenderle un año', 0.0025, 'signing', ['Vestuario agradecido', 'Prima de renovación', 'Sueldo comprometido'], { extendYear: true, squadMorale: 3 }, 'El vestuario lo agradece y el capitán sigue, pero pagás prima y comprometés sueldo.'),
+      opt('B', 'Esperar al final de la temporada', 0, 'wages', ['Capitán dolido', 'Decisión postergada'], { playerMorale: -10 }, 'No comprometés sueldo todavía, pero el capitán queda dolido.'),
     ],
   },
 
@@ -88,9 +88,9 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     strict: true,
     balanced: 'A',
     options: [
-      opt('A', 'Respaldar al DT', 0, 'fines', ['Confianza del DT en alza', 'Compromiso público', 'Hinchada escéptica'], { confidence: 15, approval: -3, backManager: true }),
-      opt('B', 'Todos bajo evaluación', 0, 'fines', ['Plantel con urgencia', 'Confianza del DT en picada'], { squadMorale: 5, confidence: -20 }),
-      opt('C', 'Plazo de tres fechas, sin respaldo total', 0, 'fines', ['DT en la cuerda floja', 'Plantel atento'], { squadMorale: 2, confidence: -6 }),
+      opt('A', 'Respaldar al DT', 0, 'fines', ['Confianza del DT en alza', 'Compromiso público', 'Hinchada escéptica'], { confidence: 15, approval: -3, backManager: true }, 'El DT gana confianza, pero comprometés tu palabra y la hinchada duda.'),
+      opt('B', 'Todos bajo evaluación', 0, 'fines', ['Plantel con urgencia', 'Confianza del DT en picada'], { squadMorale: 5, confidence: -20 }, 'El plantel se activa por la urgencia, pero el DT pierde mucha confianza.'),
+      opt('C', 'Hablar con el plantel sin respaldo total al DT', 0, 'fines', ['DT bajo presión', 'Plantel atento'], { squadMorale: 2, confidence: -6 }, 'El plantel queda atento sin respaldo total, pero el DT queda bajo presión.'),
     ],
   },
   {
@@ -105,9 +105,9 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     strict: true,
     balanced: 'B',
     options: [
-      opt('A', 'Respaldarlo en público', 0, 'fines', ['DT fortalecido', 'Hinchada molesta'], { confidence: 10, approval: -4 }),
-      opt('B', 'Silencio de la directiva', 0, 'fines', ['DT debilitado', 'Hinchada expectante'], { confidence: -8 }),
-      opt('C', 'Recibir a los hinchas y escucharlos', 0, 'fines', ['Hinchada contenida', 'DT desautorizado'], { approval: 3, confidence: -6 }),
+      opt('A', 'Respaldarlo en público', 0, 'fines', ['DT fortalecido', 'Hinchada molesta'], { confidence: 10, approval: -4 }, 'El DT se fortalece, pero los hinchas se molestan.'),
+      opt('B', 'Silencio de la directiva', 0, 'fines', ['DT debilitado', 'Hinchada expectante'], { confidence: -8 }, 'No gastás capital político, pero el DT se debilita.'),
+      opt('C', 'Recibir a los hinchas y escucharlos', 0, 'fines', ['Hinchada contenida', 'DT desautorizado'], { approval: 3, confidence: -6 }, 'La hinchada se calma, pero el DT queda desautorizado.'),
     ],
   },
   {
@@ -120,9 +120,9 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     text: 'Los referentes del plantel reclaman premios por objetivos que se prometieron la temporada pasada.',
     balanced: 'C',
     options: [
-      opt('A', 'Pagar los premios', 0.006, 'bonuses', ['Vestuario unido', 'Gasto extra'], { squadMorale: 5 }),
-      opt('B', 'Negarse', 0, 'bonuses', ['Moral del plantel en baja', 'Caja intacta'], { squadMorale: -7 }),
-      opt('C', 'Pagar la mitad y pactar el resto', 0.003, 'bonuses', ['Acuerdo parcial', 'DT incómodo'], { squadMorale: 1, confidence: -2 }),
+      opt('A', 'Pagar los premios', 0.006, 'bonuses', ['Vestuario unido', 'Gasto extra'], { squadMorale: 5 }, 'El vestuario se une, pero pagás los premios completos.'),
+      opt('B', 'Negarse', 0, 'severance', ['Moral del plantel en baja', 'Puede haber reclamos'], { squadMorale: -7, costRisk: [0.35, 0.01] }, 'No pagás ahora, pero el plantel se enoja y puede haber reclamos.'),
+      opt('C', 'Pagar la mitad y pactar el resto', 0.003, 'bonuses', ['Acuerdo parcial', 'DT incómodo'], { squadMorale: 1, confidence: -2 }, 'Acuerdo parcial que alivia al plantel, pero el DT queda incómodo.'),
     ],
   },
   {
@@ -135,8 +135,8 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     text: 'Se cumple un nuevo aniversario del club. La comisión propone un acto con exjugadores en el estadio.',
     balanced: 'B',
     options: [
-      opt('A', 'Gran celebración', 0.008, 'infra', ['Hinchada emocionada', 'Gasto alto'], { approval: 6 }),
-      opt('B', 'Acto sencillo', 0.001, 'infra', ['Hinchada fría', 'Gasto mínimo'], { approval: 1 }),
+      opt('A', 'Gran celebración', 0.008, 'infra', ['Hinchada emocionada', 'Gasto alto'], { approval: 6 }, 'La hinchada se emociona mucho, pero es un gasto alto.'),
+      opt('B', 'Acto sencillo', 0.001, 'infra', ['Hinchada fría', 'Gasto mínimo'], { approval: 1 }, 'Gasto mínimo, pero la hinchada queda más fría.'),
     ],
   },
   {
@@ -149,8 +149,8 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     text: 'Entraron a la sede durante la noche y se llevaron equipos y la recaudación de la cantina.',
     balanced: 'B',
     options: [
-      opt('A', 'Instalar seguridad', 0.007, 'infra', ['Sede protegida', 'Gasto extra']),
-      opt('B', 'Solo la denuncia', 0.003, 'gate', ['Pérdida asumida', 'Puede repetirse'], { costRisk: [0.4, 0.004] }),
+      opt('A', 'Instalar seguridad', 0.007, 'infra', ['Sede protegida', 'Gasto extra'], { approval: 2 }, 'La sede queda protegida y los socios tranquilos, pero es un gasto extra.'),
+      opt('B', 'Solo la denuncia', 0.003, 'hospitality', ['Pérdida asumida', 'Puede repetirse'], { costRisk: [0.4, 0.004] }, 'Gastás poco hoy, pero puede repetirse y salir más caro.'),
     ],
   },
   {
@@ -163,9 +163,9 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     text: 'Con el equipo {position} en la tabla, una productora quiere filmar la intimidad del plantel durante toda la temporada.',
     balanced: 'B',
     options: [
-      opt('A', 'Aceptar la filmación', -0.008, 'sponsor', ['DT incómodo', 'Vestuario expuesto'], { confidence: -6, squadMorale: -3, reputation: 0.01 }),
-      opt('B', 'Rechazarla', 0, 'sponsor', ['Vestuario protegido', 'Ingreso que se pierde'], { approval: -1 }),
-      opt('C', 'Tres episodios, sin entrar al vestuario', -0.004, 'sponsor', ['Ingreso menor', 'DT con reservas'], { confidence: -2, reputation: 0.005 }),
+      opt('A', 'Aceptar la filmación', -0.008, 'sponsor', ['DT incómodo', 'Vestuario expuesto'], { confidence: -6, squadMorale: -3, reputation: 0.01 }, 'Ingreso y más prestigio, pero el DT y el plantel pierden intimidad.'),
+      opt('B', 'Rechazarla', 0, 'sponsor', ['Vestuario protegido', 'Ingreso que se pierde'], { approval: -1 }, 'El vestuario queda protegido, pero perdés ingreso y algo de simpatía.'),
+      opt('C', 'Tres episodios, sin entrar al vestuario', -0.004, 'sponsor', ['Ingreso menor', 'DT con reservas'], { confidence: -2, reputation: 0.005 }, 'Ingreso menor y algo de prestigio sin entrar al vestuario, pero el DT duda.'),
     ],
   },
 
@@ -182,9 +182,9 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     when: inLeague,
     balanced: 'C',
     options: [
-      opt('A', 'Subirle el sueldo ahora', 0, 'wages', ['Referente conforme', 'Masa salarial en alza', 'Precedente en el vestuario'], { wageRaise: 0.12, playerMorale: 8, squadMorale: -1 }),
-      opt('B', 'Pedirle que espere a la renovación', 0, 'wages', ['Caja intacta', 'Referente dolido', 'Puede pedir irse'], { playerMorale: -7, wantsOutChance: 0.12 }),
-      opt('C', 'Premio extra por los objetivos', 0.004, 'bonuses', ['Gesto sin tocar el sueldo', 'Gasto único', 'El DT no fue consultado'], { playerMorale: 3, confidence: -2 }),
+      opt('A', 'Subirle el sueldo ahora', 0, 'wages', ['Referente conforme', 'Masa salarial en alza', 'Precedente en el vestuario'], { wageRaise: 0.12, playerMorale: 8, squadMorale: -1 }, 'El referente queda conforme, pero sube la masa salarial y sienta precedente.'),
+      opt('B', 'Pedirle que espere a la renovación', 0, 'wages', ['Caja intacta', 'Referente dolido', 'Puede pedir irse'], { playerMorale: -7, wantsOutChance: 0.12 }, 'No tocás el sueldo, pero el referente se enoja y puede pedir irse.'),
+      opt('C', 'Premio extra por los objetivos', 0.004, 'bonuses', ['Gesto sin tocar el sueldo', 'Gasto único', 'El DT no fue consultado'], { playerMorale: 3, confidence: -2 }, 'Reconocés al referente sin tocar el sueldo, pero el DT no fue consultado.'),
     ],
   },
   {
@@ -198,9 +198,9 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     needs: 'substitute',
     balanced: 'B',
     options: [
-      opt('A', 'Pedirle al DT que lo ponga', 0, 'wages', ['Suplente contento', 'DT molesto por la intromisión'], { playerMorale: 8, confidence: -7 }),
-      opt('B', 'Pedirle paciencia', 0, 'wages', ['Equipo que gana no se toca', 'Suplente inconforme'], { playerMorale: -6, wantsOutChance: 0.15 }),
-      opt('C', 'Prometerle un premio por partido jugado', 0.003, 'bonuses', ['Suplente más tranquilo', 'Gasto fijo'], { playerMorale: 3, confidence: -2 }),
+      opt('A', 'Pedirle al DT que lo ponga', 0, 'wages', ['Suplente contento', 'DT molesto por la intromisión'], { playerMorale: 8, confidence: -7 }, 'El suplente se motiva, pero el DT se molesta por la intromisión.'),
+      opt('B', 'Pedirle paciencia', 0, 'wages', ['Equipo que gana no se toca', 'Suplente inconforme'], { playerMorale: -6, wantsOutChance: 0.15 }, 'No tocás al equipo que gana, pero el suplente se enoja y puede pedir irse.'),
+      opt('C', 'Prometerle un premio por partido jugado', 0.003, 'bonuses', ['Suplente más tranquilo', 'Gasto fijo'], { playerMorale: 3, confidence: -2 }, 'El suplente se tranquiliza, pero pagás un premio fijo.'),
     ],
   },
   {
@@ -208,14 +208,14 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     category: 'PRENSA',
     mood: 'exito',
     band: 'Transversal',
-    tiers: [1, 6],
+    tiers: [2, 6],
     title: 'Rumores: un grande quiere al DT',
     text: 'Con el club {position}, la prensa vincula a {managerName} con un equipo más grande. Él no desmiente nada.',
     balanced: 'B',
     options: [
-      opt('A', 'Blindarlo con un aumento', 0.008, 'infra', ['DT leal', 'Costo de staff'], { confidence: 12 }),
-      opt('B', 'Dejar pasar el rumor', 0, 'infra', ['Caja intacta', 'DT con dudas'], { confidence: -3 }),
-      opt('C', 'Recordarle el contrato en público', 0, 'fines', ['Hinchada tranquila', 'DT incómodo'], { approval: 3, confidence: -9 }),
+      opt('A', 'Blindarlo con un aumento', 0.008, 'infra', ['DT leal', 'Sin robo este año', 'Costo de staff'], { confidence: 12, poachBlock: true }, 'El DT queda leal y sin robo este año, pero pagás un aumento.'),
+      opt('B', 'Dejar pasar el rumor', 0, 'infra', ['Caja intacta', 'DT con dudas'], { confidence: -3 }, 'No gastás, pero el DT se queda con dudas.'),
+      opt('C', 'Recordarle el contrato en público', 0, 'fines', ['Hinchada tranquila', 'DT incómodo'], { approval: 3, confidence: -9 }, 'La hinchada se tranquiliza, pero el DT se incomoda con el recordatorio.'),
     ],
   },
   {
@@ -229,9 +229,9 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     when: inLeague,
     balanced: 'B',
     options: [
-      opt('A', 'Declarar que van por todo', 0, 'fines', ['Hinchada ilusionada', 'Plantel presionado'], { approval: 5, squadMorale: -2, confidence: -3 }),
-      opt('B', 'Pedir prudencia', 0, 'fines', ['Cabeza fría', 'Hinchada tibia'], { approval: -1, confidence: 3 }),
-      opt('C', 'Fijar un premio por el objetivo', 0.01, 'bonuses', ['Plantel motivado', 'Gasto alto'], { squadMorale: 5, approval: 2 }),
+      opt('A', 'Declarar que van por todo', 0, 'fines', ['Hinchada ilusionada', 'Plantel presionado'], { approval: 5, squadMorale: -2, confidence: -3 }, 'La hinchada se ilusiona, pero el plantel siente la presión y el DT duda.'),
+      opt('B', 'Pedir prudencia', 0, 'fines', ['Cabeza fría', 'Hinchada tibia'], { approval: -1, confidence: 3 }, 'Cabeza fría y el DT conforme, pero la hinchada queda tibia.'),
+      opt('C', 'Adelantar un premio por el objetivo', 0.01, 'bonuses', ['Plantel motivado', 'Premio pagado ya'], { squadMorale: 5, approval: 2 }, 'El plantel se motiva y la gente lo valora, pero pagás el premio ya.'),
     ],
   },
   {
@@ -244,9 +244,9 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     text: 'En el mejor momento, una marca polémica ofrece auspiciar la camiseta. La hinchada se divide.',
     balanced: 'C',
     options: [
-      opt('A', 'Firmar toda la temporada', -0.03, 'sponsor', ['Ingreso alto', 'Hinchada molesta'], { approval: -6 }),
-      opt('B', 'Rechazarla', 0, 'sponsor', ['Imagen cuidada', 'Ingreso que se pierde'], { approval: 2 }),
-      opt('C', 'Solo un mes de prueba', -0.01, 'sponsor', ['Ingreso menor', 'Riesgo acotado'], { approval: -2 }),
+      opt('A', 'Firmar toda la temporada', -0.03, 'sponsor', ['Ingreso alto', 'Hinchada molesta'], { approval: -6 }, 'Ingreso alto todo el año, pero la hinchada se molesta.'),
+      opt('B', 'Rechazarla', 0, 'sponsor', ['Imagen cuidada', 'Ingreso que se pierde'], { approval: 2 }, 'Cuidás la imagen, pero perdés el ingreso.'),
+      opt('C', 'Solo un mes de prueba', -0.01, 'sponsor', ['Ingreso menor', 'Riesgo acotado'], { approval: -2 }, 'Ingreso menor con riesgo acotado, pero la hinchada igual protesta algo.'),
     ],
   },
 
@@ -266,9 +266,9 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
       opt('A', 'Encargar una tanda extra', 0.004, 'merch', ['Camisetas en toda la tribuna', 'Más venta hasta el cierre si la racha sigue', 'Plata por adelantado'], {
         merchBoost: MERCH_SELLOUT.boost,
         approval: 1,
-      }),
-      opt('B', 'Edición limitada más cara', -0.005, 'merch', ['Ingreso extra hoy', 'Hinchada molesta por el precio'], { approval: -4 }),
-      opt('C', 'Esperar la reposición normal', 0.001, 'merch', ['Sin riesgo de stock', 'Venta que se pierde', 'Hinchas sin camiseta'], { approval: -1 }),
+      }, 'Más venta hasta el cierre si la racha sigue, pero pagás el stock por adelantado.'),
+      opt('B', 'Edición limitada más cara', -0.005, 'merch', ['Ingreso extra hoy', 'Hinchada molesta por el precio'], { approval: -4 }, 'Ingreso extra hoy, pero los hinchas se molestan por el precio.'),
+      opt('C', 'Esperar la reposición normal', 0.001, 'merch', ['Sin riesgo de stock', 'Venta que se pierde', 'Hinchas sin camiseta'], { approval: -1 }, 'Sin riesgo de stock, pero perdés ventas y hay hinchas sin camiseta.'),
     ],
   },
 
@@ -284,9 +284,9 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     when: inLeague,
     balanced: 'C',
     options: [
-      opt('A', 'Pedirle que se retracte', 0, 'fines', ['Plantel aliviado', 'DT desautorizado'], { squadMorale: 4, confidence: -9 }),
-      opt('B', 'Respaldarlo sin matices', 0, 'fines', ['DT fortalecido', 'Vestuario resentido'], { confidence: 8, squadMorale: -5 }),
-      opt('C', 'Dejar que se enfríe', 0, 'fines', ['Sin escándalo extra', 'Tensión que sigue'], { confidence: -2 }),
+      opt('A', 'Pedirle que se retracte', 0, 'fines', ['Plantel aliviado', 'DT desautorizado'], { squadMorale: 4, confidence: -9 }, 'El plantel se alivia, pero el DT queda desautorizado.'),
+      opt('B', 'Respaldarlo sin matices', 0, 'fines', ['DT fortalecido', 'Vestuario resentido'], { confidence: 8, squadMorale: -5 }, 'El DT se fortalece, pero el vestuario se resiente.'),
+      opt('C', 'Dejar que se enfríe', 0, 'fines', ['Sin escándalo extra', 'Tensión que sigue'], { confidence: -2 }, 'Sin escándalo extra, pero la tensión sigue y el DT pierde algo de confianza.'),
     ],
   },
   {
@@ -301,9 +301,9 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     when: (c) => c.winless >= 2,
     balanced: 'B',
     options: [
-      opt('A', 'Multarlo y dejarlo afuera una fecha', 0, 'wages', ['Autoridad del DT', 'Jugador dolido'], { playerOut: 1, playerMorale: -12, confidence: 6 }),
-      opt('B', 'Que lo aclare con el DT', 0, 'wages', ['Conflicto contenido', 'DT todavía molesto'], { playerMorale: -3, confidence: -3 }),
-      opt('C', 'Darle parte de la razón', 0, 'wages', ['Jugador respaldado', 'DT desautorizado'], { playerMorale: 6, confidence: -10, approval: 1 }),
+      opt('A', 'Multarlo y dejarlo afuera una fecha', 0, 'wages', ['Autoridad del DT', 'Jugador dolido'], { playerOut: 1, playerMorale: -12, confidence: 6 }, 'Reforzás la autoridad del DT, pero el jugador queda dolido y pierde una fecha.'),
+      opt('B', 'Que lo aclare con el DT', 0, 'wages', ['Conflicto contenido', 'DT todavía molesto'], { playerMorale: -3, confidence: -3 }, 'Contenés el conflicto, pero el jugador y el DT siguen incómodos.'),
+      opt('C', 'Darle parte de la razón', 0, 'wages', ['Jugador respaldado', 'DT desautorizado'], { playerMorale: 6, confidence: -10, approval: 1 }, 'El jugador se siente respaldado, pero el DT pierde mucha autoridad.'),
     ],
   },
   {
@@ -316,9 +316,9 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     text: 'Tras la derrota se filtraron a la prensa los gritos de una discusión interna. Nadie sabe quién fue.',
     balanced: 'B',
     options: [
-      opt('A', 'Abrir una investigación interna', 0.003, 'infra', ['Busca al responsable', 'Clima de sospecha'], { squadMorale: -3, confidence: 3 }),
-      opt('B', 'Reunión de plantel a puertas cerradas', 0, 'infra', ['Vestuario más unido', 'DT incómodo'], { squadMorale: 3, confidence: -3 }),
-      opt('C', 'Negar el conflicto en público', 0, 'fines', ['Imagen protegida', 'Vestuario sin respuesta'], { approval: -2, squadMorale: -2 }),
+      opt('A', 'Abrir una investigación interna', 0, 'fines', ['Busca al responsable', 'Clima de sospecha'], { squadMorale: -3, confidence: 3 }, 'Buscás al responsable y el DT lo valora, pero el clima de sospecha baja la moral.'),
+      opt('B', 'Reunión de plantel a puertas cerradas', 0, 'infra', ['Vestuario más unido', 'DT incómodo'], { squadMorale: 3, confidence: -3 }, 'El vestuario se une, pero el DT se incomoda con la reunión.'),
+      opt('C', 'Negar el conflicto en público', 0, 'fines', ['Imagen protegida', 'Vestuario sin respuesta'], { approval: -2, squadMorale: -2 }, 'Protegés la imagen, pero el vestuario queda sin respuesta.'),
     ],
   },
   {
@@ -332,9 +332,9 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     when: inLeague,
     balanced: 'C',
     options: [
-      opt('A', 'Recibir a los referentes de la barra', 0, 'fines', ['Hinchada escuchada', 'DT desautorizado'], { approval: 5, confidence: -6 }),
-      opt('B', 'Entrenar a puertas cerradas y reforzar seguridad', 0.004, 'works', ['Plantel resguardado', 'Hinchada más enojada'], { approval: -3, squadMorale: 3 }),
-      opt('C', 'Salir a dar la cara en público', 0, 'fines', ['Compromiso público', 'DT incómodo por la exposición'], { approval: 1, confidence: -3 }),
+      opt('A', 'Recibir a los referentes de la barra', 0.002, 'gate', ['Hinchada escuchada', 'Entradas para la barra', 'DT desautorizado'], { approval: 5, confidence: -6 }, 'La hinchada se siente escuchada, pero el DT queda desautorizado y las entradas cuestan.'),
+      opt('B', 'Entrenar a puertas cerradas y reforzar seguridad', 0.004, 'works', ['Plantel resguardado', 'Hinchada más enojada'], { approval: -3, squadMorale: 3 }, 'El plantel queda resguardado, pero la hinchada se enoja más.'),
+      opt('C', 'Salir a dar la cara en público', 0, 'fines', ['Compromiso público', 'DT incómodo por la exposición'], { approval: 1, confidence: -3 }, 'Das la cara y ganás algo de crédito, pero el DT se incomoda.'),
     ],
   },
 
@@ -350,9 +350,9 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     needs: 'youth',
     balanced: 'C',
     options: [
-      opt('A', 'Apostar por la cantera', 0, 'wages', ['Juvenil motivado', 'DT molesto'], { playerMorale: 8, confidence: -6, approval: 2 }),
-      opt('B', 'Respaldar al DT y sus refuerzos', 0, 'wages', ['DT conforme', 'Cantera inquieta'], { confidence: 6, playerMorale: -8, wantsOutChance: 0.2 }),
-      opt('C', 'Minutos de copa y un refuerzo puntual', 0.005, 'infra', ['Equilibrio entre ambos', 'Gasto moderado'], { playerMorale: 2, confidence: -1 }),
+      opt('A', 'Apostar por la cantera', 0, 'wages', ['Juvenil motivado', 'DT molesto'], { playerMorale: 8, confidence: -6, approval: 2 }, 'El juvenil se motiva y la hinchada aplaude, pero el DT se molesta.'),
+      opt('B', 'Respaldar al DT y sus refuerzos', 0.012, 'signing', ['DT conforme', 'Refuerzos pagados', 'Cantera inquieta'], { confidence: 6, playerMorale: -8, wantsOutChance: 0.2 }, 'El DT queda conforme con sus refuerzos, pero la cantera se inquieta y puede irse.'),
+      opt('C', 'Minutos de copa y un refuerzo puntual', 0.005, 'signing', ['Equilibrio entre ambos', 'Gasto moderado'], { playerMorale: 2, confidence: -1 }, 'Equilibrio entre ambos con un refuerzo puntual, pero cuesta algo.'),
     ],
   },
   {
@@ -367,9 +367,9 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     when: inLeague,
     balanced: 'B',
     options: [
-      opt('A', 'Multa y una fecha afuera', 0, 'fines', ['Mensaje de disciplina', 'Jugador dolido'], { playerOut: 1, playerMorale: -9, squadMorale: 2, confidence: 4 }),
-      opt('B', 'Charla privada y multa interna', 0, 'fines', ['Tema encaminado', 'Vestuario atento'], { playerMorale: -2, confidence: -3 }),
-      opt('C', 'Dejar que lo resuelva el DT', 0, 'fines', ['DT con autoridad', 'Presidente ausente'], { confidence: 3, approval: -2 }),
+      opt('A', 'Multa y una fecha afuera', 0, 'fines', ['Mensaje de disciplina', 'Jugador dolido'], { playerOut: 1, playerMorale: -9, squadMorale: 2, confidence: 4 }, 'Mensaje fuerte de disciplina, pero el jugador queda dolido y falta una fecha.'),
+      opt('B', 'Charla privada y multa interna', 0, 'fines', ['Tema encaminado', 'Vestuario atento'], { playerMorale: -2, confidence: -3 }, 'El tema se encamina sin escándalo, pero el DT siente poca firmeza.'),
+      opt('C', 'Dejar que lo resuelva el DT', 0, 'fines', ['DT con autoridad', 'Presidente ausente'], { confidence: 3, approval: -2 }, 'El DT gana autoridad, pero la directiva parece ausente.'),
     ],
   },
   {
@@ -384,9 +384,9 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     strict: true,
     balanced: 'B',
     options: [
-      opt('A', 'Resembrar la cancha ya', 0.012, 'works', ['Cancha en condiciones', 'Caja resentida'], { pitch: PITCH.reseed.gain, confidence: 4 }),
-      opt('B', 'Reparación parcial', 0.005, 'works', ['Mejora a medias', 'Gasto moderado'], { pitch: 0.15 }),
-      opt('C', 'Seguir con el campo como está', 0, 'works', ['Caja intacta', 'DT molesto', 'Más desgaste'], { confidence: -8, fatigue: 0.5 }),
+      opt('A', 'Resembrar la cancha ya', 0.012, 'works', ['Cancha en condiciones', 'Caja resentida'], { pitch: PITCH.reseed.gain, confidence: 4 }, 'Cancha en condiciones y el DT conforme, pero la caja se resiente.'),
+      opt('B', 'Reparación parcial', 0.005, 'works', ['Mejora a medias', 'Gasto moderado'], { pitch: 0.15 }, 'Mejora el césped a medias con gasto moderado, pero el problema sigue.'),
+      opt('C', 'Seguir con el campo como está', 0, 'works', ['Caja intacta', 'DT molesto', 'Más desgaste'], { confidence: -8, fatigue: 0.5 }, 'No gastás, pero el DT se molesta y el césped sigue gastando al plantel.'),
     ],
   },
   {
@@ -401,9 +401,9 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     strict: true,
     balanced: 'B',
     options: [
-      opt('A', 'Reforzar el cuerpo médico', 0.008, 'infra', ['Recuperaciones más rápidas', 'Costo fijo nuevo'], { confidence: 6, fatigue: -0.5 }),
-      opt('B', 'Bajar la carga y rotar más', 0, 'infra', ['Plantel más descansado', 'DT con menos variantes'], { fatigue: -0.5, confidence: -3 }),
-      opt('C', 'Pedirle al DT que se arregle', 0, 'infra', ['Caja intacta', 'DT molesto', 'Más desgaste'], { confidence: -8, fatigue: 0.5 }),
+      opt('A', 'Reforzar el cuerpo médico', 0.008, 'infra', ['Menos desgaste acumulado', 'DT respaldado', 'Gasto extra'], { confidence: 6, fatigue: -0.5 }, 'Menos desgaste y el DT respaldado, pero es un gasto extra.'),
+      opt('B', 'Bajar la carga y rotar más', 0, 'infra', ['Plantel más descansado', 'DT con menos variantes'], { fatigue: -0.5, confidence: -3 }, 'El plantel descansa, pero el DT pierde variantes y confianza.'),
+      opt('C', 'Pedirle al DT que se arregle', 0, 'infra', ['Caja intacta', 'DT molesto', 'Más desgaste'], { confidence: -8, fatigue: 0.5 }, 'No gastás, pero el DT se molesta y el desgaste sigue.'),
     ],
   },
 ];
