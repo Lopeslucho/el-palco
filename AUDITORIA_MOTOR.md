@@ -30,7 +30,7 @@ Registro de verificación por fase:
 
 - Fase 4 ✅: tsc OK · vitest 410/410 (38 archivos; 16 tests nuevos en `auditoriaFase4.test.ts`) · build OK · commit 615db5f. Ningún invariante se movió.
 
-- Fase 6 (parcial, sin mercado) ✅: tsc OK · vitest 436/436 (40 archivos; 12 tests nuevos en `auditoriaFase6.test.ts`) · build OK · commit HASH. Ningún invariante se movió; un test de `rendimiento` se ajustó (admite el tramo de riesgo £ de A3, sin debilitarlo).
+- Fase 6 (parcial, sin mercado) ✅: tsc OK · vitest 436/436 (40 archivos; 12 tests nuevos en `auditoriaFase6.test.ts`) · build OK · commit 8167fd6. Ningún invariante se movió; un test de `rendimiento` se ajustó (admite el tramo de riesgo £ de A3, sin debilitarlo).
 
 ---
 
