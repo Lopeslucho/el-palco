@@ -309,7 +309,7 @@ function userPreseason(g: Game, c: Club): void {
         title: 'Naming del estadio',
         body: `${offer.name} quiere ponerle nombre al estadio.`,
         options: [
-          { id: 'accept', label: 'Aceptar', consequence: `${fmtExact(offer.annual)} por año. ${contractTerms(offer)}` },
+          { id: 'accept', label: 'Aceptar', consequence: `${fmtExact(offer.annual)} por año. ${contractTerms(offer)} Aprobación −${ECONOMY.namingApprovalHit} (a algunos hinchas no les gusta el nombre nuevo).` },
           { id: 'reject', label: 'Rechazar', consequence: 'El estadio conserva su nombre. Vuelve a ofrecerse la próxima temporada.' },
         ],
         defaultOption: 'accept',

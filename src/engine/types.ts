@@ -140,6 +140,8 @@ export interface Player {
   loanCover?: number;
   /** Puesto en venta por el presidente. */
   transferListed?: boolean;
+  /** Temporada en que ya se castigó poner en venta a este ídolo (el castigo se aplica una sola vez por temporada). */
+  idolListedSeason?: number;
   /** Disponible para cesión (marca del presidente): la cesión se confirma desde su ficha, nunca sola. */
   loanListed?: boolean;
   youth: boolean;

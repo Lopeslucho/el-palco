@@ -12,7 +12,7 @@ import { bestXI } from './players';
 import { EXIT_SUGGESTION, PLAYERS, TIERS } from './tiers.config';
 import { currentWindow, setTransferListed, windowEnd } from './transfers';
 import type { Club, Decision, DecisionOption, ExitReason, ExitRoute, Game, Player, ProposalKind, TransferProposal } from './types';
-import { addDecision, clamp, club as getClub, userClub } from './util';
+import { applyManagerConfidence, addDecision, club as getClub, userClub } from './util';
 import { wRef } from './valuation';
 
 /* ------------------------------------------------------------------ */
@@ -238,7 +238,7 @@ export function resolveExitSuggestion(g: Game, d: Extract<Decision, { kind: 'exi
   if (option === 'list') return setTransferListed(g, p.id, true).message;
   if (option === 'loan') return setLoanListed(g, p.id, true).message;
   if (exitNeeded(g, u)) {
-    u.manager.confidence = clamp(u.manager.confidence + EXIT_SUGGESTION.keepConfidence, 0, 100);
+    applyManagerConfidence(u.manager, EXIT_SUGGESTION.keepConfidence);
     return `${p.name} sigue en el plantel. Al DT no le gusta: necesitaba liberar un lugar.`;
   }
   return `${p.name} sigue en el plantel.`;

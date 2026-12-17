@@ -7,7 +7,7 @@ import { ffpSeasonNet, ffpVerdict } from './ffp';
 import { qualifyContinental } from './continental';
 import { recordSeason } from './achievements';
 import { aiDividend, aiManageSquad, aiRenewOrRelease, ensureMinimumSquad } from './ai';
-import { addNews, clamp, fmtMoney, standings, userClub } from './util';
+import { applyManagerConfidence, addNews, clamp, fmtMoney, standings, userClub } from './util';
 import { developmentCoach, syncManagerSearch } from './managerMarket';
 import { computeAwards, coolSportingRival, idolExitPenalty, idolSeasonEnd, noteRetiredIdol, organizeTribute, updateSportingRival } from './soul';
 import { expectedPoints, startSeason } from './seasonSetup';
@@ -161,7 +161,7 @@ export function beginClosing(g: Game, auto: boolean): void {
     const promoRate = m.promoted ? promotionConvergence(m.position, g.tables[c.tier][c.id]?.pts ?? 0, c.expectedRank) : undefined;
     c.fanbase = convergeFanbase(c.fanbase, fanCeiling(m.next, c.reputation, c.stadium.comfort), m.next, c.tier, c.pricing.p, promoRate);
     const dt = c.manager;
-    dt.confidence = clamp(dt.confidence + (c.expectedRank - m.position) * MANAGER.seasonConfidenceK + (m.promoted ? MANAGER.promotionConfidence : 0) - (m.relegated ? MANAGER.relegationConfidence : 0), 0, 100);
+    applyManagerConfidence(dt, (c.expectedRank - m.position) * MANAGER.seasonConfidenceK + (m.promoted ? MANAGER.promotionConfidence : 0) - (m.relegated ? MANAGER.relegationConfidence : 0));
     // El interino no progresa (sin bonus de desarrollo hasta que se elija DT).
     if (!dt.interim && (m.promoted || m.position < c.expectedRank)) {
       const gain = int(g.rng, MANAGER.progressGain[0], MANAGER.progressGain[1]);

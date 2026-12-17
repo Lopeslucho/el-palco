@@ -17,13 +17,15 @@ Rama de trabajo: `claude/auditoria-motor` (sale de `main` 91f2a90). Origen: audi
 ## Estado
 - [x] Fase 1 — Críticos: contabilidad/FFP de préstamos y Copa Continental
 - [x] Fase 2 — Críticos: mercado, pedidos del DT y cierre de temporada
-- [ ] Fase 3 — Altos: exploits, economía IA y candados
+- [x] Fase 3 — Altos: exploits, economía IA y candados
 - [ ] Fase 4 — Medios: precisión contable, premios, césped, receso y `emergencyKeeper`
 - [ ] Fase 5 — Bajos y deuda técnica
 
 Registro de verificación por fase:
 - Fase 1 ✅: tsc OK · vitest 199/199 (20 archivos, 13 invariantes + 14 tests nuevos) · build OK · commit 1ecdaa3. Nota: el invariante 6 pasó de 2 a 4 semillas con la misma exigencia estricta (gana el bot de arbitraje en patrimonio y en ascensos); con 2 semillas el fix 1.2 lo empataba 8 a 8 por ruido de trayectoria. Con 4: ascensos 21 vs 17, patrimonio/ingreso 72,93 vs 61,26 (8 semillas: 43 vs 32). Autorizado por el usuario.
 - Fase 2 ✅: tsc OK · vitest 219/219 (22 archivos; 20 tests nuevos en `fase2Mercado.test.ts` y `fase2Cierre.test.ts`) · build OK · commit 879515f. Ningún invariante se movió. Notas: (2.1) `resolveDecisionOutcome` informa `closed`/`blocked`/`renegotiating` y la UI deja la tarjeta en pantalla si el pedido quedó trabado; los bots reintentan una vez por semana. (2.2) el tope de sueldos rige al aprobar o contraofertar pedidos del usuario (`executeSigning(..., wageCap)`); la IA no cambia; holgura de £1 (`TRANSFERS.wageBudgetSlack`) por el redondeo de las cesiones al 50 %.
+
+- Fase 3 ✅: tsc OK · vitest 377/377 (36 archivos; 17 tests nuevos en `auditoriaFase3.test.ts`) · build OK · commit 80dedce. Ningún invariante se movió. Pendiente de la Fase 3: `dt-queja-lesiones` (3.6, tercer punto) → Bloque 5 · Fase 4.
 
 ---
 
@@ -57,20 +59,21 @@ Registro de verificación por fase:
   - Aceptación: un cedido del primer club de `g.clubs` al último (y viceversa) envejece +1, evoluciona y descuenta `years` igual.
 
 ## FASE 3 — Altos: exploits, economía IA y candados
-- [ ] **3.1 Exploit de `shieldPromise`** (`soul.ts`, `transfers.ts`): dejar vencer todos los pedidos (`expire`) no suma a `sp.proposals` (`soul.ts:531-573`) y evita el −15 de confianza. Contar los vencidos en `noteProposalForPromise` (sin doble castigo de veto).
-- [ ] **3.2 `idolExitPenalty` repetido al listar/deslistar** (`transfers.ts`, `types.ts`): marca opcional por ídolo/temporada (p. ej. `idolExitPenalized?: boolean`) para aplicar el castigo una sola vez.
-- [ ] **3.3 La IA crea dinero al abortar un fichaje** (`ai.ts`): en `aiManageSquad` (`ai.ts:153-157`), si `sign()` excede `WT * overTolerance`, `dropPlayer` acredita `playerValue(p) * 0.50` en N4–N1 por un jugador recién creado. Calcular `wRef(targetOvr)` antes o revertir el fichaje limpio (sacar y devolver `signingFee`) sin `dropPlayer`.
-- [ ] **3.4 Candados faltantes** (`season.ts`, `soul.ts`, `transfers.ts`):
+- [x] **3.1 Exploit de `shieldPromise`** (`soul.ts`, `transfers.ts`): dejar vencer todos los pedidos (`expire`) no suma a `sp.proposals` (`soul.ts:531-573`) y evita el −15 de confianza. Contar los vencidos en `noteProposalForPromise` (sin doble castigo de veto).
+- [x] **3.2 `idolExitPenalty` repetido al listar/deslistar** (`transfers.ts`, `types.ts`): marca opcional por ídolo/temporada (p. ej. `idolExitPenalized?: boolean`) para aplicar el castigo una sola vez.
+- [x] **3.3 La IA crea dinero al abortar un fichaje** (`ai.ts`): en `aiManageSquad` (`ai.ts:153-157`), si `sign()` excede `WT * overTolerance`, `dropPlayer` acredita `playerValue(p) * 0.50` en N4–N1 por un jugador recién creado. Calcular `wRef(targetOvr)` antes o revertir el fichaje limpio (sacar y devolver `signingFee`) sin `dropPlayer`.
+- [x] **3.4 Candados faltantes** (`season.ts`, `soul.ts`, `transfers.ts`):
   - `releasePlayer` (`season.ts:1464`): no rescindir al último arquero propio y validar `canSpend(u, cost)`.
   - `sendManagerToCourse` (`season.ts:1365`): validar `canSpend(u, cost)`.
   - `resolvePoaching` (`soul.ts:480-506`): `'shield'` sin caja se bloquea, y el vencimiento automático no hunde al club bajo el piso de gasto (fallback seguro).
   - `generateBid` con cláusula y `sellPlayer` (`transfers.ts:404-452`): no vender por cláusula si deja al usuario bajo `minSquad` o sin arquero; en compradores IA verificar `squad.length < PLAYERS.maxSquad` y `ffpTransferRoom(g, buyer) >= amount`.
-- [ ] **3.5 `manager.patience` consistente** (`transfers.ts`, `season.ts`, `soul.ts`, `dilemmas.ts`): hoy solo se aplica en `leagueEffects` (`season.ts:473`). Helper `applyManagerConfidence(m, delta)` que multiplique los deltas negativos por `m.patience ?? 1`, usado en todos los cambios de confianza.
-- [ ] **3.6 Consecuencias UI = motor** (`selectors.ts`, `transfers.ts`, `season.ts`, `dilemmas.ts`):
+- [x] **3.5 `manager.patience` consistente** (`transfers.ts`, `season.ts`, `soul.ts`, `dilemmas.ts`): hoy solo se aplica en `leagueEffects` (`season.ts:473`). Helper `applyManagerConfidence(m, delta)` que multiplique los deltas negativos por `m.patience ?? 1`, usado en todos los cambios de confianza.
+- [x] **3.6 Consecuencias UI = motor** (`selectors.ts`, `transfers.ts`, `season.ts`, `dilemmas.ts`):
   - `selectors.ts:391` (aceptar oferta por titular): aplicar una caída real y chica de confianza del DT al vender un titular sin `wantsOut` (constante en `tiers.config.ts`) o corregir el texto; preferido: impacto real.
   - `selectors.ts:369` (naming): alinear texto y efecto.
-  - `dilemmas.ts:912` (`dt-queja-lesiones`, A): alinear etiquetas con el efecto real o implementar lo que promete.
-- [ ] Tests de regresión para los 6 puntos.
+  - `dilemmas.ts:912` (`dt-queja-lesiones`, A): alinear etiquetas con el efecto real o implementar lo que promete. **Este punto NO se hizo acá: se hace en el Bloque 5 · Fase 4 (revisión de dilemas).**
+- [x] Tests de regresión (`src/tests/auditoriaFase3.test.ts`, 17 tests) para 3.1–3.5 y los dos primeros puntos de 3.6.
+- Decisiones: 3.2 con `Player.idolListedSeason` (una vez por temporada); 3.3 con `revertSign`; 3.5 con `applyManagerConfidence` en `util.ts`; 3.6: aceptar oferta por titular sin `wantsOut` ni venta propia = −3 de confianza (`TRANSFERS.starterSaleConfidenceHit`), naming aceptado = −2 de aprobación (`ECONOMY.namingApprovalHit`), con los textos tomados del mismo código.
 
 ## FASE 4 — Medios: precisión contable, premios, césped, receso y `emergencyKeeper`
 - [ ] **4.1 Rubros contables y FFP** (`season.ts`, `soul.ts`): `fireManager` (`season.ts:1527`) en `managerOut` (o `severance`), no en `fines`; `reseedPitch`/`pitchUpkeep` (`season.ts:1418, 1430`) en `infra` (o `fines` la obligatoria), no en `works`; `shieldCost` (`soul.ts:421-432`) sobre `managerWage(c) * CALENDAR.weeks`, como `poachingCompensation`.

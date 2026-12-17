@@ -7,8 +7,8 @@ import { aftermath, simulateMatch } from './match';
 import { bestXI, makeManager } from './players';
 import { playContinentalRound } from './continental';
 import { ensureMinimumSquad } from './ai';
-import { createRenewals, generateBid, generateLiquidationBids, activeWindowBudget, windowBudgetPending, applyWindowBudget, standardBudgetTier, inWindow } from './transfers';
-import { addNews, addResult, clamp, club as getClub, fmtMoney, standings, userClub } from './util';
+import { canSpend, createRenewals, generateBid, generateLiquidationBids, activeWindowBudget, windowBudgetPending, applyWindowBudget, standardBudgetTier, inWindow } from './transfers';
+import { applyManagerConfidence, addNews, addResult, clamp, club as getClub, fmtMoney, standings, userClub } from './util';
 import { managerSearchBlocker, managerWeekEnd, syncManagerSearch, vacateUserManager } from './managerMarket';
 import { finishUserMatch, injurySnapshot, liveFixture, startLiveMatchday, timelineSide } from './timeline';
 import { wRef } from './valuation';
@@ -47,7 +47,7 @@ function leagueEffects(g: Game, c: Club, gf: number, ga: number, home: boolean, 
   }
   c.approval = clamp(c.approval + delta, 0, 100);
   const dConf = MANAGER.confidenceK * 0.5 * (pts - exp);
-  c.manager.confidence = clamp(c.manager.confidence + (dConf < 0 ? dConf * (c.manager.patience ?? 1) : dConf), 0, 100);
+  applyManagerConfidence(c.manager, dConf);
   if (pts === 3) payWinBonus(c);
   c.boycottStreak = c.approval < APPROVAL.boycottLimit ? c.boycottStreak + 1 : 0;
   // La alerta de la Bandeja también queda en el historial de noticias (campana), al entrar en boicot.
@@ -329,7 +329,11 @@ export function replaceManager(g: Game, c: Club, why: string, afterMatches = fal
 
 export function autoResolve(g: Game, filter: (d: Decision) => boolean): void {
   const due = g.decisions.filter(filter);
-  for (const d of due) addNews(g, resolveDecision(g, d.id, d.defaultOption));
+  for (const d of due) {
+    // Vencer no hunde al club: si la opción por defecto del robo de DT (blindar) no entra en la caja, se niega el permiso (£0).
+    const safe = d.kind === 'poaching' && d.defaultOption === 'shield' && !canSpend(userClub(g), d.shield) ? 'block' : d.defaultOption;
+    addNews(g, resolveDecision(g, d.id, safe));
+  }
 }
 
 function windowsAndMarket(g: Game, u: Club): void {

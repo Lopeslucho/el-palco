@@ -23,7 +23,7 @@ import { credit, debit, matchIncome } from './economy';
 import { poachingCompensation, poachingReleaseConsequence, resolveManagerSearch, vacateUserManager } from './managerMarket';
 import { weeklyWages } from './players';
 import { soulRng } from './soulRng';
-import { addDecision, addNews, clamp, club as getClub, fmtExact, positionOf, standings, userClub } from './util';
+import { applyManagerConfidence, addDecision, addNews, clamp, club as getClub, fmtExact, positionOf, standings, userClub } from './util';
 import { roundMoney } from './valuation';
 
 /* ------------------------------------------------------------------ */
@@ -483,7 +483,7 @@ export function resolvePoaching(g: Game, d: Extract<Decision, { kind: 'poaching'
   const suitor = getClub(g, d.suitorId);
   const P = SOUL.poaching;
   if (option === 'block') {
-    m.confidence = clamp(m.confidence + P.blockConfidence, 0, 100);
+    applyManagerConfidence(m, P.blockConfidence);
     g.soul.managerRenewBlocked = true;
     return `Le negaste el permiso a ${suitor.name}. ${m.name} quedó dolido y no renovará hasta recomponer la relación.`;
   }
@@ -527,6 +527,17 @@ export function resolveManagerPick(g: Game, d: Extract<Decision, { kind: 'manage
   return `${c.manager.name} es el nuevo DT${c.fee > 0 ? ` (${fmtExact(c.fee)})` : ''}.`;
 }
 
+/**
+ * Promesa de blindaje: aprobar un pedido la cumple; vetar en la ventana duplica la penalización.
+ * Un pedido que vence sin decidir cuenta como pedido recibido (no cumple la promesa ni suma castigo propio):
+ * así dejar vencer todo no evita el golpe de la promesa rota.
+ */
+export function noteProposalExpiredForPromise(g: Game): void {
+  const sp = g.soul.shieldPromise;
+  if (!sp || sp.season !== g.season || g.week < sp.from || g.week > sp.to) return;
+  sp.proposals++;
+}
+
 /** Promesa de blindaje: aprobar un pedido la cumple; vetar en la ventana duplica la penalización. */
 export function noteProposalForPromise(g: Game, approved: boolean): number {
   const sp = g.soul.shieldPromise;
@@ -541,7 +552,7 @@ export function noteProposalForPromise(g: Game, approved: boolean): number {
   }
   // Veto con la promesa vigente: penalización doble (se suma otra vez la del veto).
   if (!approved && !sp.kept) {
-    m.confidence = clamp(m.confidence + MANAGER.vetoConfidence, 0, 100);
+    applyManagerConfidence(m, MANAGER.vetoConfidence);
     return MANAGER.vetoConfidence;
   }
   return 0;
@@ -565,8 +576,10 @@ export function soulWeekEnd(g: Game): void {
   }
   const sp = g.soul.shieldPromise;
   if (sp && sp.season === g.season && g.week >= sp.to) {
+    // Los pedidos que vencen justo esta semana se resuelven después de este gancho: también cuentan como recibidos.
+    sp.proposals += g.decisions.filter((d) => d.kind === 'proposal' && d.expires <= g.week).length;
     if (!sp.kept && sp.proposals > 0) {
-      u.manager.confidence = clamp(u.manager.confidence + SOUL.poaching.promiseBrokenConfidence, 0, 100);
+      applyManagerConfidence(u.manager, SOUL.poaching.promiseBrokenConfidence);
       addNews(g, `No cumpliste la promesa a ${u.manager.name}: la relación se resiente.`);
     }
     g.soul.shieldPromise = null;

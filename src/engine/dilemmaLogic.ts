@@ -3,7 +3,7 @@ import { CALENDAR, MERCH_SELLOUT, PITCH, SOUL, TIERS, type Tier } from './tiers.
 import type { Club, Decision, Game, LedgerKey, Player } from './types';
 import { INCOME_KEYS, credit, debit, pitchOf } from './economy';
 import { bestXI } from './players';
-import { addDecision, clamp, club as getClub, fmtExact, fmtExactWeekly, fmtOrdinal, positionOf, standings, userClub, winStreak, winlessRun } from './util';
+import { applyManagerConfidence, addDecision, clamp, club as getClub, fmtExact, fmtExactWeekly, fmtOrdinal, positionOf, standings, userClub, winStreak, winlessRun } from './util';
 import { soulRng } from './soulRng';
 import { roundMoney } from './valuation';
 import { type DilemmaCategory, type DilemmaMood, type Needs, type DilemmaOptionDef, type DilemmaDef, type DilemmaContext } from './dilemmaTypes';
@@ -336,7 +336,7 @@ export function resolveDilemma(g: Game, d: Extract<Decision, { kind: 'dilemma' }
   payCost(u, o.ledger, amount, o.cost < 0);
   const notes: string[] = [];
   if (e.approval) u.approval = clamp(u.approval + e.approval, 0, 100);
-  if (e.confidence) u.manager.confidence = clamp(u.manager.confidence + e.confidence, 0, 100);
+  if (e.confidence) applyManagerConfidence(u.manager, e.confidence);
   if (e.squadMorale) for (const q of u.squad) q.morale = clamp(q.morale + e.squadMorale, 0, 100);
   if (e.fatigue) u.fatigue = clamp(u.fatigue + e.fatigue, 0, 2.5);
   if (e.reputation) u.reputation = clamp(u.reputation + e.reputation, 0, 1);

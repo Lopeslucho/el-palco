@@ -64,6 +64,17 @@ function sign(g: Game, club: Club, pos: Pos, ovr: number, reserve: boolean): Pla
   return p;
 }
 
+/** Deshace un fichaje de `sign` recién hecho: sale del plantel y recupera la prima, sin cobrar una "venta" inexistente. */
+function revertSign(club: Club, p: Player): void {
+  const i = club.squad.indexOf(p);
+  if (i < 0) return;
+  club.squad.splice(i, 1);
+  // `debit` suma el gasto al libro: revertirlo lo resta (un `credit` lo duplicaría) y devuelve la caja.
+  const fee = p.wage * CALENDAR.weeks * AI.signingFee;
+  club.balance += fee;
+  club.ledger.signing = (club.ledger.signing ?? 0) - fee;
+}
+
 /** La IA gestiona el plantel entre temporadas: las rescisiones se calculan con el contrato completo de la temporada nueva. */
 const AI_MARKET_WEEK = 1;
 
@@ -153,7 +164,7 @@ export function aiManageSquad(g: Game, club: Club, maxChanges: number = AI.maxCh
     if (!weakest || weakest.eff >= T - 1) break;
     const p = sign(g, club, weakest.pos, T + range(g.rng, -1, 1.5), false);
     if (weeklyWages(club) > WT * AI.overTolerance) {
-      dropPlayer(club, p);
+      revertSign(club, p);
       break;
     }
     if (club.squad.length > PLAYERS.aiSquad && weakest.player) dropPlayer(club, weakest.player);

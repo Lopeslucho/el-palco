@@ -25,6 +25,8 @@ Las reglas generales (arquitectura, principios, verificación) están en `CLAUDE
   - Atributos: `C/M/S` (1–99: coaching, manejo de grupo, scouting), `Potencial`, `Estilo` (`Posesión/Mixto/Directo`) y `Confianza` (0–100).
   - Con confianza menor a 35, el aporte táctico se topea en 0 y hay −1.0 de OVR. Con menos de 15, renuncia.
   - Progresa si supera la expectativa o asciende, hasta su potencial.
+  - **Paciencia (Fase 3 de la auditoría):** toda caída de confianza por un evento negativo (resultado, veto, cambio de estilo, cesión o venta de urgencia de un titular, dilemas, cierre de temporada, negar el permiso en el robo, promesa rota) pasa por `applyManagerConfidence(m, delta)` (`util.ts`): multiplica los deltas negativos por `m.patience ?? 1`; los positivos no. Nunca escribir `confidence` crudo para un evento negativo (lo vigila un test).
+  - **IA:** `aiManageSquad` revierte un fichaje abortado (`revertSign`: saca al jugador y devuelve la prima, sin cobrar una venta). Los compradores IA de una oferta necesitan plantel < `maxSquad` y `ffpTransferRoom >= precio`.
 - **Acciones del presidente sobre el DT:**
   - **Curso de capacitación:** máximo 1 por temporada y 1 activo a la vez. Cuesta ~2 % del ingreso anual de la división, se paga al empezar y termina en 1–2 semanas: recién ahí suma +1 a +2 en C/M/S, hasta el potencial. Si el DT se va antes (despido, robo, renuncia), se pierde.
   - **Cambio de estilo:** confianza −10 y −1.0 de OVR táctico durante 6 partidos de adaptación.

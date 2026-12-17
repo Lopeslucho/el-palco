@@ -4,10 +4,10 @@ import type { Bid, Club, Decision, DecisionOption, Directive, Game, Player, Pos,
 import { approvalBand, clubDebtCap, credit, debit } from './economy';
 import { plannedXI, makePlayer, neededPosition, weeklyWages } from './players';
 import { playerValue, roundMoney, wRef } from './valuation';
-import { addDecision, addNews, club as getClub, fmtExact, fmtExactWeekly } from './util';
+import { addDecision, addNews, applyManagerConfidence, club as getClub, fmtExact, fmtExactWeekly, userClub } from './util';
 import { noteTransferRecord, resetCareer } from './timeline';
 import { ffpTransferRoom } from './ffp';
-import { idolExitPenalty, markLegendExit, noteProposalForPromise } from './soul';
+import { idolExitPenalty, markLegendExit, noteProposalExpiredForPromise, noteProposalForPromise } from './soul';
 import { soulRng } from './soulRng';
 
 export { wRef, playerValue } from './valuation';
@@ -429,11 +429,14 @@ export function resolveProposal(g: Game, d: Extract<Decision, { kind: 'proposal'
   // Falla recuperable: el pedido queda; si el jugador ya no está disponible, no hay nada que esperar y se cierra.
   const fail = (b: SigningBlock): ProposalOutcome => (b.fatal ? closed(b.message) : blocked(b.message));
   if (option === 'veto') {
-    m.confidence = Math.max(0, m.confidence + MANAGER.vetoConfidence);
+    applyManagerConfidence(m, MANAGER.vetoConfidence);
     const doubled = noteProposalForPromise(g, false) !== 0;
     return closed(`Vetaste el pedido de ${prop.player.name}.${doubled ? ' Rompe la promesa del blindaje: el DT lo siente el doble.' : ''}`);
   }
-  if (option === 'expire') return closed(`Venció el pedido de ${prop.player.name}.`);
+  if (option === 'expire') {
+    noteProposalExpiredForPromise(g);
+    return closed(`Venció el pedido de ${prop.player.name}.`);
+  }
   if (option !== 'approve' && option !== 'counter') return blocked('Opción desconocida: el pedido sigue pendiente.');
   const cost = option === 'counter' ? roundMoney(prop.fee * TRANSFERS.counterFee) + prop.signingBonus : prop.fee + prop.signingBonus;
   if (club.windowBudget && cost > club.transferBudget + 0.5)
@@ -490,6 +493,13 @@ export function sellPlayer(seller: Club, player: Player, buyer: Club, amount: nu
   buyer.squad.push(player);
 }
 
+/** Vender a `player` deja al club con al menos `minSquad` jugadores y con otro arquero propio si él es arquero. */
+export function canSellWithoutBreakingSquad(club: Club, player: Player): boolean {
+  if (club.squad.length - 1 < PLAYERS.minSquad) return false;
+  if (player.pos === 'POR' && !club.squad.some((x) => x.id !== player.id && x.pos === 'POR' && !x.loanFrom)) return false;
+  return true;
+}
+
 export function generateBid(g: Game, club: Club): Decision | null {
   if (!TIERS[club.tier].paidTransfers) return null;
   // Los jugadores que superan el nivel de la división (típico tras descender) atraen más ofertas.
@@ -515,7 +525,12 @@ export function generateBid(g: Game, club: Club): Decision | null {
     valueOf(player, club) * range(g.rng, TRANSFERS.bidMin, TRANSFERS.bidMax) * approvalBand(club.approval).offers,
   );
   if (buyer.balance < amount * TRANSFERS.bidBuyerCash) return null;
+  // El comprador IA necesita lugar en el plantel y margen FFP para lo que paga (el azar ya se consumió: no mueve g.rng).
+  const price = player.clause !== null && amount >= player.clause ? player.clause : amount;
+  if (buyer.squad.length >= PLAYERS.maxSquad || ffpTransferRoom(g, buyer) < price) return null;
   if (player.clause !== null && amount >= player.clause) {
+    // La cláusula se paga sola, sin decisión: nunca deja al usuario bajo el mínimo del plantel ni sin arquero.
+    if (club.isUser && !canSellWithoutBreakingSquad(club, player)) return null;
     if (club.isUser) markLegendExit(g, player, 'venta');
     sellPlayer(club, player, buyer, player.clause, g.season);
     addNews(g, `${buyer.name} pagó la cláusula de ${player.name}: ${fmtExact(player.clause)}.`);
@@ -552,7 +567,8 @@ export function setTransferListed(g: Game, playerId: number, listed: boolean): {
   if (p.loanFrom) return { ok: false, message: 'Es un cedido: no se puede vender.' };
   const wasListed = p.transferListed === true;
   p.transferListed = listed;
-  if (listed && !wasListed) idolExitPenalty(g, p, 'activo');
+  // Un ídolo que quiere quedarse: el castigo por ponerlo en venta se aplica una sola vez por temporada (no al listar/deslistar).
+  if (listed && !wasListed && p.idolListedSeason !== g.season && idolExitPenalty(g, p, 'activo') > 0) p.idolListedSeason = g.season;
   if (!listed) return { ok: true, message: `${p.name} sale de la lista de transferibles.` };
   const over = isOversized(club, p);
   return {
@@ -611,11 +627,22 @@ export function generateLiquidationBids(g: Game, club: Club): number {
   return made;
 }
 
+/**
+ * Golpe a la confianza del DT por aceptar la oferta por un titular que no quería irse y que el presidente no había
+ * puesto en venta (0 si no corresponde). Lo usan el motor (`resolveBid`) y el texto de consecuencias.
+ */
+export function starterSaleHit(g: Game, player: Player): number {
+  if (player.wantsOut || player.transferListed) return 0;
+  return plannedXI(userClub(g)).some((x) => x.player?.id === player.id) ? TRANSFERS.starterSaleConfidenceHit : 0;
+}
+
 export function resolveBid(g: Game, d: Extract<Decision, { kind: 'bid' }>, option: string): string {
   const club = getClub(g, g.userId);
   const player = club.squad.find((p) => p.id === d.bid.playerId);
   if (!player) return 'El jugador ya no está en el club.';
   if (option === 'accept') {
+    const hit = starterSaleHit(g, player);
+    if (hit > 0) applyManagerConfidence(club.manager, -hit);
     if (player.transferListed) markLegendExit(g, player, 'venta');
     else idolExitPenalty(g, player, 'venta');
     sellPlayer(club, player, getClub(g, d.bid.clubId), d.bid.amount, g.season);
