@@ -158,7 +158,11 @@ function migrateManagerMarket(g: Game): void {
     g.managerSearch ??= g.closing ? { season: g.season + 1, firstWeek: 1 } : { season: g.season, firstWeek: g.week };
   }
   if (u.manager.interim && !g.managerSearch) g.managerSearch = { season: g.season, firstWeek: g.week };
-  if (g.managerSearch) syncManagerSearch(g);
+  // Auditoría F6 · A9: solo se reconstruye la tarjeta del mercado si falta o quedó fuera de época; una vigente no se
+  // toca (antes se rehacía en cada carga y su copia del interino cambiaba, p. ej. la confianza).
+  const s = g.managerSearch;
+  const hasPick = g.decisions.some((d) => d.kind === 'managerPick' && d.search === true);
+  if (s && (!hasPick || !u.manager.interim || !!g.closing || s.season !== g.season)) syncManagerSearch(g);
   for (const d of g.decisions) {
     if (d.kind !== 'poaching') continue;
     d.clause = Math.min(d.clause, poachingCompensation(g));

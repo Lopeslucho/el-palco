@@ -167,7 +167,7 @@ export function ManagerMarketScreen({
     say(r?.message);
     if (r?.ok) done();
   };
-  const renew = v.renewsIn <= 1 ? 'Se renueva la semana que viene' : `Se renueva en ${v.renewsIn} sem.`;
+  const renew = v.renewsIn <= 1 ? 'Se renueva la semana que viene' : `Se renueva en ${v.renewsIn} sem`;
   return (
     <Screen
       title="Mercado de DTs"
@@ -209,7 +209,7 @@ export function ManagerMarketScreen({
             : it
               ? it.nextSeason
                 ? 'El interino arranca la temporada: elegís DT en la pretemporada.'
-                : `Si no elegís, al cerrar la Sem ${it.deadline} se contrata al mejor que la caja permite. ${renew}.`
+                : `Desde la Sem ${it.deadline} no se juega sin DT: contratá del mercado o confirmá al interino. ${renew}.`
               : `Contratar implica despedir a ${v.current.name} (${fmtExact(v.fireCost)}). ${renew}.`}
         </p>
       </div>
