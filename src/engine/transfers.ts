@@ -299,7 +299,9 @@ export function generateProposals(g: Game, club: Club, opts: BatchOptions = {}):
   const free = Math.max(0, club.transferBudget - pend.cost);
   club.transferBudget = Math.min(free * share, ffpTransferRoom(g, club));
   const wageNow = weeklyWages(club);
-  club.wageBudget = wageNow + Math.max(0, budgets.wage - pend.wage - wageNow) * share;
+  // El margen salarial es un límite real: la primera tanda usa buena parte y las siguientes, lo que quede (menos lo ya pedido).
+  const wageShare = first && fair ? MERCADO_VIVO.firstBatchWageShare : 1;
+  club.wageBudget = wageNow + Math.max(0, budgets.wage - pend.wage - wageNow) * wageShare;
   // Un pedido por puesto flojo del XI, del peor al mejor (si para uno no hay candidato, pasa al siguiente).
   let slotsList = weakSlots(club);
   const freed = fair ? freedPositions(g) : [];
@@ -602,11 +604,13 @@ export function generateLiquidationBids(g: Game, club: Club): number {
   const [w0, w1] = CALENDAR.windows[0];
   // También desde N5: el comprador es de una división con traspasos pagos (igual que la IA descendida).
   if (g.week < w0 || g.week > w1 || !TIERS[Math.max(1, club.tier - 1) as Tier].paidTransfers) return 0;
-  const pending = new Set(g.decisions.filter((d) => d.kind === 'bid').map((d) => (d as Extract<Decision, { kind: 'bid' }>).bid.playerId));
+  const pending = new Set(g.decisions.filter((d) => d.kind === 'bid' && d.title.startsWith('Liquidación')).map((d) => (d as Extract<Decision, { kind: 'bid' }>).bid.playerId));
   let made = 0;
   for (const p of club.squad) {
     if (!p.transferListed || p.loanFrom || pending.has(p.id) || !isOversized(club, p)) continue;
     const { buyerTier } = liquidationRange(club, p);
+    // La liquidación garantizada reemplaza a una oferta común pendiente por el mismo jugador.
+    g.decisions = g.decisions.filter((d) => !(d.kind === 'bid' && d.bid.playerId === p.id));
     const pool = g.divisions[buyerTier].map((id) => getClub(g, id)).filter((c) => !c.isUser);
     if (pool.length === 0) continue;
     // Garantizada: compra el club de arriba con más caja.

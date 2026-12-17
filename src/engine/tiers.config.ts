@@ -683,6 +683,8 @@ export const WINDOW_BUDGET = {
 export const MERCADO_VIVO = {
   /** Fracción del techo de la ventana que gasta la primera tanda (el resto se reparte en las siguientes). */
   firstBatchShare: 0.5,
+  /** Fracción del margen salarial que puede usar la primera tanda (las siguientes, todo lo que quede). */
+  firstBatchWageShare: 0.85,
   /** Pedidos esperados por tanda según el escalón (DT estándar). La primera tanda lleva `firstBatchWeight`; las demás, `laterBatchWeight`. */
   batchBase: { Austeridad: 0.45, Bajo: 1.6, Medio: 2.6, Alto: 3.6 } as Record<BudgetTier, number>,
   firstBatchWeight: 1,
