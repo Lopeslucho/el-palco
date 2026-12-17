@@ -25,7 +25,7 @@ Registro de verificación por fase:
 - Fase 1 ✅: tsc OK · vitest 199/199 (20 archivos, 13 invariantes + 14 tests nuevos) · build OK · commit 1ecdaa3. Nota: el invariante 6 pasó de 2 a 4 semillas con la misma exigencia estricta (gana el bot de arbitraje en patrimonio y en ascensos); con 2 semillas el fix 1.2 lo empataba 8 a 8 por ruido de trayectoria. Con 4: ascensos 21 vs 17, patrimonio/ingreso 72,93 vs 61,26 (8 semillas: 43 vs 32). Autorizado por el usuario.
 - Fase 2 ✅: tsc OK · vitest 219/219 (22 archivos; 20 tests nuevos en `fase2Mercado.test.ts` y `fase2Cierre.test.ts`) · build OK · commit 879515f. Ningún invariante se movió. Notas: (2.1) `resolveDecisionOutcome` informa `closed`/`blocked`/`renegotiating` y la UI deja la tarjeta en pantalla si el pedido quedó trabado; los bots reintentan una vez por semana. (2.2) el tope de sueldos rige al aprobar o contraofertar pedidos del usuario (`executeSigning(..., wageCap)`); la IA no cambia; holgura de £1 (`TRANSFERS.wageBudgetSlack`) por el redondeo de las cesiones al 50 %.
 
-- Fase 3 ✅: tsc OK · vitest 377/377 (36 archivos; 17 tests nuevos en `auditoriaFase3.test.ts`) · build OK · commit 045333a. Ningún invariante se movió. Pendiente de la Fase 3: `dt-queja-lesiones` (3.6, tercer punto) → Bloque 5 · Fase 4.
+- Fase 3 ✅: tsc OK · vitest 377/377 (36 archivos; 17 tests nuevos en `auditoriaFase3.test.ts`) · build OK · commit 80dedce. Ningún invariante se movió. Pendiente de la Fase 3: `dt-queja-lesiones` (3.6, tercer punto) → Bloque 5 · Fase 4.
 
 ---
 
