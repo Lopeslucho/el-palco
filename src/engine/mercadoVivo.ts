@@ -215,7 +215,7 @@ export function buyerNeed(buyer: Club, p: Player, prof: ClubNeedProfile = needPr
   const gain = p.ovr - prof.weak[p.pos];
   if (gain >= 1) best = { need: lerp(B.starterNeedMin, 1, (gain - 1) / 6), kind: 'titular' };
   if (prof.count[p.pos] <= MIN_BY_POS[p.pos] && p.ovr >= t.ovrMin - 3 && B.depthNeed > best.need) best = { need: B.depthNeed, kind: 'cobertura' };
-  if (p.age <= 21 && p.pot >= t.ovrMin + 2 && p.pot - p.ovr >= 8 && B.prospectNeed > best.need) best = { need: B.prospectNeed, kind: 'promesa' };
+  if (p.age <= 21 && p.pot >= t.ovrMin - 4 && p.pot - p.ovr >= 8 && B.prospectNeed > best.need) best = { need: B.prospectNeed, kind: 'promesa' };
   return best;
 }
 
@@ -308,7 +308,7 @@ export function generateMarketBids(g: Game, club: Club): Decision[] {
     const total = opts.reduce((s, o) => s + o.need.need, 0);
     if (total <= 0) continue;
     const boost = p.wantsOut || p.transferListed ? B.listedBoost : (p.valueBoost ?? 1) > 1 ? 1.5 : 1;
-    const odds = 1 - Math.exp(-B.interestK * total * boost);
+    const odds = 1 - Math.exp(-B.interestK * total * boost * (TIERS[club.tier].paidTransfers ? 1 : B.unpaidBoost));
     if (chance(rng, odds)) hits.push({ p, w: odds, opts });
   }
   const out: Decision[] = [];

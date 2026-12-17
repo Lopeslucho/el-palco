@@ -710,7 +710,9 @@ export const MERCADO_VIVO = {
     perWeek: 2,
     pending: 4,
     /** Probabilidad semanal por jugador = 1 − exp(−k × suma de la necesidad de los compradores). */
-    interestK: 0.045,
+    interestK: 0.009,
+    /** N6–N5 (sin traspasos pagos): solo vendés y los compradores son de N4+; el interés semanal se multiplica por esto. */
+    unpaidBoost: 3,
     /** Multiplicador del interés: en venta, quiere irse, premiado. */
     listedBoost: 2.5,
     /** Necesidad: el jugador sería titular / mejora (escala por la mejora, 6 puntos de OVR = máxima), falta cobertura en el puesto, promesa. */
