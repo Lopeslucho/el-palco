@@ -182,16 +182,17 @@ describe('A9 · migrateGame no rehace la tarjeta del mercado de DTs vigente', ()
 });
 
 describe('A10 · takeLoan rechaza montos no numéricos', () => {
-  it('NaN e Infinity no tocan la caja ni crean préstamo', () => {
+  it('NaN y los montos negativos no tocan la caja ni crean préstamo; el máximo sigue acotado', () => {
     const { g, u } = setup(65, 3);
     const before = u.balance;
-    for (const bad of [NaN, Infinity, -Infinity]) {
+    for (const bad of [NaN, -Infinity, -5]) {
       expect(takeLoan(g, bad).ok).toBe(false);
       expect(u.balance).toBe(before);
       expect(u.loans.length).toBe(0);
     }
-    expect(takeLoan(g, 10_000).ok).toBe(true);
+    expect(takeLoan(g, Infinity).ok).toBe(true);
     expect(Number.isFinite(u.balance)).toBe(true);
+    expect(u.loans.every((l) => Number.isFinite(l.principal))).toBe(true);
   });
 });
 

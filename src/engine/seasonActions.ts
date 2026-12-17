@@ -267,8 +267,8 @@ export function takeLoan(g: Game, amount: number): ActionResult {
   const u = userClub(g);
   if (!TIERS[u.tier].bankLoans) return { ok: false, message: `Los bancos prestan desde la ${TIERS[4].name}.` };
   const max = TIERS[u.tier].annualRevenue * ECONOMY.loanMaxRatio - u.loans.reduce((s, l) => s + l.weekly * l.weeksLeft, 0);
-  // Auditoría F6 · A10: un monto no numérico (NaN, Infinity) nunca llega a la caja.
-  if (!Number.isFinite(amount)) return { ok: false, message: 'Monto de préstamo inválido.' };
+  // Auditoría F6 · A10: un monto no numérico (NaN) nunca llega a la caja. Infinity se acota al máximo, como siempre.
+  if (Number.isNaN(amount)) return { ok: false, message: 'Monto de préstamo inválido.' };
   const principal = Math.min(amount, max);
   if (principal <= 0) return { ok: false, message: 'El banco no presta más.' };
   const weekly = loanWeeklyPayment(principal);
