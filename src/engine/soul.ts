@@ -19,7 +19,7 @@ import type {
   Player,
   SeasonAwards,
 } from './types';
-import { credit, debit, matchIncome } from './economy';
+import { credit, debit, managerWage, matchIncome } from './economy';
 import { poachingCompensation, poachingReleaseConsequence, resolveManagerSearch, vacateUserManager } from './managerMarket';
 import { weeklyWages } from './players';
 import { soulRng } from './soulRng';
@@ -417,9 +417,9 @@ export function computeAwards(g: Game, tier: Tier): SeasonAwards {
 /* ------------------------------------------------------------------ */
 /* Robo de DT                                                          */
 /* ------------------------------------------------------------------ */
-/** Sueldo anual de referencia del DT para el blindaje (el costo del cuerpo técnico vive dentro de Infra y staff). */
+/** Sueldo anual real del DT (el que paga el club) para el blindaje, igual que `poachingCompensation`. */
 export function managerSalary(c: Club): number {
-  return TIERS[c.tier].annualRevenue * SOUL.poaching.salaryShare;
+  return managerWage(c) * CALENDAR.weeks;
 }
 
 export function isLoyalManager(m: Manager): boolean {

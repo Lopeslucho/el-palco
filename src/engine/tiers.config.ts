@@ -637,7 +637,7 @@ export const SOUL = {
     weeklyChance: 0.06,
     promotedChance: 0.5,
     weeks: [14, 36] as const,
-    /** Sueldo anual de referencia del DT para el blindaje, como fracción del ingreso anual de la división. */
+    /** Obsoleta (Fase 4.1): el blindaje usa el sueldo real del DT (`managerWage * semanas`). Queda solo por un test histórico. */
     salaryShare: 0.05,
     blockConfidence: -25,
     /** Bloqueado: no renueva hasta volver a esta confianza. */
