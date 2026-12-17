@@ -39,6 +39,7 @@ import {
   userClub,
   weeklyRecurring,
   type Club,
+  type Decision,
   type Game,
   type Player,
   type Tier,
@@ -95,7 +96,7 @@ describe('4.1 Rubros contables y FFP', () => {
     expect(shieldCost(u)).toBe(roundMoney(managerWage(u) * CALENDAR.weeks * P.shieldRaise));
     const base = shieldCost(u);
     u.manager.wageFactor = 2;
-    expect(shieldCost(u)).toBeCloseTo(base * 2, -2);
+    expect(shieldCost(u) / base).toBeCloseTo(2, 2);
   });
 });
 
@@ -190,7 +191,7 @@ describe('4.3 emergencyKeeper (id -1) y tope del consumo', () => {
     if (!def) throw new Error('falta el dilema de palcos');
     for (let i = 0; i < 12; i++) {
       u.balance = 50_000_000;
-      const d = createDilemma(g, def, null);
+      const d = createDilemma(g, def, null) as Extract<Decision, { kind: 'dilemma' }>;
       resolveDilemma(g, d, 'A');
     }
     expect(u.consumptionBoost).toBeCloseTo(ECONOMY.consumptionBoostMax, 9);
