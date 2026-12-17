@@ -293,6 +293,12 @@ export const shopFactor = (club: Club, moment = 0): number =>
 /* ------------------------------------------------------------------ */
 /** Estado del césped (0–1). Partidas viejas: el estándar. */
 export const pitchOf = (club: Club): number => club.stadium.pitch ?? PITCH.start;
+
+/** Césped después de un efecto (dilemas y su vista previa): sube hasta el tope de la resiembra sin bajar un campo que ya está más alto, o baja hasta el piso. */
+export function pitchAfterEffect(club: Club, delta: number): number {
+  const now = pitchOf(club);
+  return delta > 0 ? Math.max(now, Math.min(PITCH.reseed.cap, now + delta)) : Math.max(PITCH.min, now + delta);
+}
 export const pitchCareOf = (club: Club): PitchCare => club.stadium.pitchCare ?? 'estandar';
 
 /** Costo semanal extra (o ahorro, negativo) del cuidado del césped frente al estándar incluido en infraestructura. */

@@ -3,9 +3,9 @@
  * forma, táctica, localía y físico a puntos de rendimiento con las mismas fórmulas del partido (`match.ts`), y el
  * antes → después estimado de una opción de dilema, del curso del DT o de un cambio de estilo.
  */
-import { APPROVAL_BANDS, MANAGER, MANAGER_MARKET, MATCH, PITCH, PLAYERS, READINESS, type Tier } from './tiers.config';
+import { APPROVAL_BANDS, MANAGER, MANAGER_MARKET, MATCH, PLAYERS, READINESS, type Tier } from './tiers.config';
 import type { Club, Game, Manager, Player, Style } from './types';
-import { approvalBand, pitchHomeFactor, pitchOf } from './economy';
+import { approvalBand, pitchAfterEffect, pitchHomeFactor, pitchOf } from './economy';
 import { formDelta, homeDelta, lambdas, moraleDelta, physicalDelta, tacticDelta } from './match';
 import { bestXI, teamOvr, xiMorale, xiOvr } from './players';
 import { clamp, fmtDecimal, userClub } from './util';
@@ -286,7 +286,8 @@ function applyChange(u: Club, p: Player | null, ch: Change): Club {
     const injury = p && q.id === p.id ? Math.max(q.injury, ch.playerOut ?? 0) : q.injury;
     return { ...q, morale: clamp(morale, 0, 100), injury };
   });
-  const pitch = ch.pitch ? Math.max(pitchOf(u), Math.min(PITCH.reseed.cap, pitchOf(u) + ch.pitch)) : pitchOf(u);
+  // Misma fórmula que aplica el dilema (sube con tope o baja con piso).
+  const pitch = ch.pitch ? pitchAfterEffect(u, ch.pitch) : pitchOf(u);
   return {
     ...u,
     squad,

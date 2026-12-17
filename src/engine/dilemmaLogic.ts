@@ -1,7 +1,7 @@
 import { chance, int, pick, weighted, type RngState } from './rng';
-import { CALENDAR, MERCH_SELLOUT, PITCH, SOUL, TIERS, type Tier } from './tiers.config';
+import { CALENDAR, MERCH_SELLOUT, SOUL, TIERS, type Tier } from './tiers.config';
 import type { Club, Decision, Game, LedgerKey, Player } from './types';
-import { INCOME_KEYS, credit, debit, pitchOf } from './economy';
+import { INCOME_KEYS, credit, debit, pitchAfterEffect, pitchOf } from './economy';
 import { bestXI } from './players';
 import { applyManagerConfidence, addDecision, clamp, club as getClub, fmtExact, fmtExactWeekly, fmtOrdinal, positionOf, standings, userClub, winStreak, winlessRun } from './util';
 import { soulRng } from './soulRng';
@@ -341,8 +341,7 @@ export function resolveDilemma(g: Game, d: Extract<Decision, { kind: 'dilemma' }
   if (e.fatigue) u.fatigue = clamp(u.fatigue + e.fatigue, 0, 2.5);
   if (e.reputation) u.reputation = clamp(u.reputation + e.reputation, 0, 1);
   if (e.consumption) u.consumptionBoost = (u.consumptionBoost ?? 0) + e.consumption;
-  if (e.pitch && e.pitch > 0) u.stadium.pitch = Math.max(pitchOf(u), Math.min(PITCH.reseed.cap, pitchOf(u) + e.pitch));
-  else if (e.pitch) u.stadium.pitch = Math.max(PITCH.min, pitchOf(u) + e.pitch);
+  if (e.pitch) u.stadium.pitch = pitchAfterEffect(u, e.pitch);
   if (e.poachBlock) g.soul.poachingSeason = g.season;
   if (e.merchBoost) u.merchBoost = Math.min(MERCH_SELLOUT.maxBoost, (u.merchBoost ?? 0) + e.merchBoost);
   if (e.backManager) g.soul.backedManager = { season: g.season, week: g.week, name: u.manager.name };

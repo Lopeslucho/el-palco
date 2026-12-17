@@ -225,7 +225,9 @@ describe('Impacto de las opciones (getOptionImpact)', () => {
           if (e.approval) expect(Math.sign(i.approval!.delta), tag).toBe(Math.sign(e.approval));
           if (e.confidence) expect(Math.sign(i.confidence!.delta), tag).toBe(Math.sign(e.confidence));
           if (e.fatigue && e.fatigue > 0) expect(i.performance.parts.physical, tag).toBeLessThanOrEqual(0);
-          if (e.pitch) expect(i.pitch!.delta, tag).toBeGreaterThanOrEqual(0);
+          // El césped sigue el signo del efecto (sube con tope de resiembra, baja con piso).
+          if (e.pitch && e.pitch > 0) expect(i.pitch?.delta ?? 0, tag).toBeGreaterThanOrEqual(0);
+          if (e.pitch && e.pitch < 0) expect(i.pitch?.delta ?? 0, tag).toBeLessThan(0);
           if (e.squadMorale && e.squadMorale > 0 && !e.fatigue && !e.playerOut) expect(i.performance.parts.moral, tag).toBeGreaterThan(0);
           const cash = o.cost < 0 ? 1 : o.cost > 0 ? -1 : 0;
           expect(Math.sign(i.cash?.delta ?? 0), tag).toBe(cash);
