@@ -20,6 +20,12 @@ Archivo único de traspaso entre sesiones. Se lee primero y se actualiza (corto)
   - **Fase 4 — rendimiento y dilemas:** "Nivel del plantel" (escala global) vs "Estado del equipo" (relativo a su máximo), deltas visibles en las opciones, el "por qué" de cada opción y 14 correcciones de dinero.
 - **Otra línea abierta — auditoría del motor:** rama `claude/auditoria-motor`, plan en su `AUDITORIA_MOTOR.md`. La Fase 3 espera que el usuario diga "seguí". Pregunta abierta: sumar los hallazgos del anexo como Fase 6.
 
+## Modo de trabajo autorizado (usuario, 2026-12-17)
+
+- **Seguir fase tras fase sin frenar** ("seguí vos, metele, sin miedo, hasta que termines o se acaben los tokens"), salvo algo muy grave. Vale también para la auditoría (reemplaza su "frenar hasta que diga seguí"). El candado de `main` sigue: nada a `main` ni a Pages sin OK explícito.
+- Orden: unir los 3 agentes en curso → verificar → vista previa → Fase 3 del Bloque 5 → auditoría Fases 4, 5 y anexo (Fase 6) → lo que quede.
+- Progreso a prueba de cortes: cada agente con `scripts/autosave.sh` (commit y push cada minuto); el coordinador hace commit y push después de cada paso.
+
 ## Próximo paso (aprobado por el usuario el 2026-12-14, antes de la Fase 2)
 
 1. ~~Dividir archivos gigantes~~ **HECHO** (`season*.ts`, `dilemma*.ts`; partida idéntica byte a byte en 18 casos; 254/254).
