@@ -1,6 +1,18 @@
-import type { Club, Decision, Game, TableRow, Tier } from './types';
+import type { Club, Decision, Game, Manager, TableRow, Tier } from './types';
 
 export const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
+
+/**
+ * Cambia la confianza del DT (0–100). Los deltas negativos se multiplican por su paciencia (`patience ?? 1`: un
+ * Exigente se enoja más, un Paciente menos); los positivos no. Único punto de entrada para todo evento que mueva la
+ * confianza (partidos, vetos, cesiones de titulares, dilemas, cierre). Devuelve el delta realmente aplicado
+ * (antes del límite 0–100).
+ */
+export function applyManagerConfidence(m: Pick<Manager, 'confidence' | 'patience'>, delta: number): number {
+  const d = delta < 0 ? delta * (m.patience ?? 1) : delta;
+  m.confidence = clamp(m.confidence + d, 0, 100);
+  return d;
+}
 
 /** Formato de dinero en libras, estilo rioplatense (texto plano). */
 export function fmtMoney(v: number): string {

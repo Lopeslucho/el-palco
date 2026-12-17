@@ -30,7 +30,7 @@ import { inWindow, sellPlayer, valueOf } from './transfers';
 import { idolExitPenalty, markLegendExit } from './soul';
 import { usualStarters } from './loans';
 import { soulRng } from './soulRng';
-import { addNews, clamp, club as getClub, fmtDecimal, fmtExact, standings, userClub } from './util';
+import { applyManagerConfidence, addNews, clamp, club as getClub, fmtDecimal, fmtExact, standings, userClub } from './util';
 import { roundMoney } from './valuation';
 
 type ActionResult = { ok: boolean; message: string };
@@ -407,7 +407,7 @@ export function applyRescueMeasure(g: Game, kind: RescueKind, playerId?: number)
       else idolExitPenalty(g, player, 'venta');
       sellPlayer(u, player, buyer, amount, g.season);
       player.transferListed = false;
-      if (starter) u.manager.confidence = clamp(u.manager.confidence - RESCUE.venta.starterConfidenceHit, 0, 100);
+      if (starter) applyManagerConfidence(u.manager, -RESCUE.venta.starterConfidenceHit);
       g.decisions = g.decisions.filter((d) => !(d.kind === 'bid' && d.bid.playerId === player.id));
       return done(`Venta de urgencia: ${player.name} se va a ${buyer.name} por ${fmtExact(amount)}.`);
     }

@@ -8,7 +8,7 @@ import { bestXI, makeManager } from './players';
 import { playContinentalRound } from './continental';
 import { ensureMinimumSquad } from './ai';
 import { createRenewals, generateBid, generateLiquidationBids, activeWindowBudget, windowBudgetPending, applyWindowBudget, standardBudgetTier, inWindow } from './transfers';
-import { addNews, addResult, clamp, club as getClub, fmtMoney, standings, userClub } from './util';
+import { applyManagerConfidence, addNews, addResult, clamp, club as getClub, fmtMoney, standings, userClub } from './util';
 import { managerSearchBlocker, managerWeekEnd, syncManagerSearch, vacateUserManager } from './managerMarket';
 import { finishUserMatch, injurySnapshot, liveFixture, startLiveMatchday, timelineSide } from './timeline';
 import { wRef } from './valuation';
@@ -47,7 +47,7 @@ function leagueEffects(g: Game, c: Club, gf: number, ga: number, home: boolean, 
   }
   c.approval = clamp(c.approval + delta, 0, 100);
   const dConf = MANAGER.confidenceK * 0.5 * (pts - exp);
-  c.manager.confidence = clamp(c.manager.confidence + (dConf < 0 ? dConf * (c.manager.patience ?? 1) : dConf), 0, 100);
+  applyManagerConfidence(c.manager, dConf);
   if (pts === 3) payWinBonus(c);
   c.boycottStreak = c.approval < APPROVAL.boycottLimit ? c.boycottStreak + 1 : 0;
   // La alerta de la Bandeja también queda en el historial de noticias (campana), al entrar en boicot.

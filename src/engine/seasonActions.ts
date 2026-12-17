@@ -7,7 +7,7 @@ import { expansionStartedMessage, startExpansionFor } from './expansion';
 import { resolveSponsorPoach } from './sponsorPoach';
 import { windowBudgetPending, improveContract, resolveBid, resolveProposal, resolveRenewal, type ProposalStatus } from './transfers';
 import { applyRescueMeasure } from './rescue';
-import { addNews, clamp, club as getClub, fmtExact, fmtMoney, userClub } from './util';
+import { applyManagerConfidence, addNews, clamp, club as getClub, fmtExact, fmtMoney, userClub } from './util';
 import { confirmInterim, getHirePreview, managerFireCost, managerSearchBlocker, signFromMarket } from './managerMarket';
 import { getLoanOutStatus, loanBlockMessage } from './loans';
 import { resolveDilemma } from './dilemmas';
@@ -194,7 +194,7 @@ export function requestStyleChange(g: Game, style: Style): ActionResult {
   const m = u.manager;
   if (m.style === style) return { ok: false, message: `Ya juega ${style}.` };
   m.style = style;
-  m.confidence = clamp(m.confidence + MANAGER.styleChangeConfidence, 0, 100);
+  applyManagerConfidence(m, MANAGER.styleChangeConfidence);
   m.styleAdaptLeft = MANAGER.styleAdaptMatches;
   return { ok: true, message: `Nuevo estilo: ${style}. Seis partidos de adaptación.` };
 }
@@ -305,7 +305,7 @@ export function loanOutPlayer(g: Game, playerId: number): ActionResult {
   p.transferListed = false;
   delete p.loanListed;
   u.loanedOut = [...loansOut(u), p];
-  if (offer.starter) u.manager.confidence = clamp(u.manager.confidence - LOANS.starterConfidenceHit, 0, 100);
+  if (offer.starter) applyManagerConfidence(u.manager, -LOANS.starterConfidenceHit);
   if (offer.moraleDrop) p.morale = clamp(p.morale - LOANS.adultMoraleHit, 0, 100);
   if (offer.idol) idolLoanPenalty(g, p);
   const dest = getClub(g, offer.destId).name;

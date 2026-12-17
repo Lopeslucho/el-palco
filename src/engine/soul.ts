@@ -23,7 +23,7 @@ import { credit, debit, matchIncome } from './economy';
 import { poachingCompensation, poachingReleaseConsequence, resolveManagerSearch, vacateUserManager } from './managerMarket';
 import { weeklyWages } from './players';
 import { soulRng } from './soulRng';
-import { addDecision, addNews, clamp, club as getClub, fmtExact, positionOf, standings, userClub } from './util';
+import { applyManagerConfidence, addDecision, addNews, clamp, club as getClub, fmtExact, positionOf, standings, userClub } from './util';
 import { roundMoney } from './valuation';
 
 /* ------------------------------------------------------------------ */
@@ -483,7 +483,7 @@ export function resolvePoaching(g: Game, d: Extract<Decision, { kind: 'poaching'
   const suitor = getClub(g, d.suitorId);
   const P = SOUL.poaching;
   if (option === 'block') {
-    m.confidence = clamp(m.confidence + P.blockConfidence, 0, 100);
+    applyManagerConfidence(m, P.blockConfidence);
     g.soul.managerRenewBlocked = true;
     return `Le negaste el permiso a ${suitor.name}. ${m.name} quedó dolido y no renovará hasta recomponer la relación.`;
   }
@@ -541,7 +541,7 @@ export function noteProposalForPromise(g: Game, approved: boolean): number {
   }
   // Veto con la promesa vigente: penalización doble (se suma otra vez la del veto).
   if (!approved && !sp.kept) {
-    m.confidence = clamp(m.confidence + MANAGER.vetoConfidence, 0, 100);
+    applyManagerConfidence(m, MANAGER.vetoConfidence);
     return MANAGER.vetoConfidence;
   }
   return 0;
@@ -566,7 +566,7 @@ export function soulWeekEnd(g: Game): void {
   const sp = g.soul.shieldPromise;
   if (sp && sp.season === g.season && g.week >= sp.to) {
     if (!sp.kept && sp.proposals > 0) {
-      u.manager.confidence = clamp(u.manager.confidence + SOUL.poaching.promiseBrokenConfidence, 0, 100);
+      applyManagerConfidence(u.manager, SOUL.poaching.promiseBrokenConfidence);
       addNews(g, `No cumpliste la promesa a ${u.manager.name}: la relación se resiente.`);
     }
     g.soul.shieldPromise = null;

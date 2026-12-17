@@ -4,7 +4,7 @@ import type { Bid, Club, Decision, DecisionOption, Directive, Game, Player, Pos,
 import { approvalBand, clubDebtCap, credit, debit } from './economy';
 import { plannedXI, makePlayer, neededPosition, weeklyWages } from './players';
 import { playerValue, roundMoney, wRef } from './valuation';
-import { addDecision, addNews, club as getClub, fmtExact, fmtExactWeekly } from './util';
+import { addDecision, addNews, applyManagerConfidence, club as getClub, fmtExact, fmtExactWeekly } from './util';
 import { noteTransferRecord, resetCareer } from './timeline';
 import { ffpTransferRoom } from './ffp';
 import { idolExitPenalty, markLegendExit, noteProposalForPromise } from './soul';
@@ -429,7 +429,7 @@ export function resolveProposal(g: Game, d: Extract<Decision, { kind: 'proposal'
   // Falla recuperable: el pedido queda; si el jugador ya no está disponible, no hay nada que esperar y se cierra.
   const fail = (b: SigningBlock): ProposalOutcome => (b.fatal ? closed(b.message) : blocked(b.message));
   if (option === 'veto') {
-    m.confidence = Math.max(0, m.confidence + MANAGER.vetoConfidence);
+    applyManagerConfidence(m, MANAGER.vetoConfidence);
     const doubled = noteProposalForPromise(g, false) !== 0;
     return closed(`Vetaste el pedido de ${prop.player.name}.${doubled ? ' Rompe la promesa del blindaje: el DT lo siente el doble.' : ''}`);
   }
