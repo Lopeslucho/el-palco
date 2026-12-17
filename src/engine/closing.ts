@@ -6,6 +6,7 @@ import { MANAGER, PLAYERS } from './tiers.config';
 import type { ClosingState, ClosingStep, Game, Player } from './types';
 import { offerRenewal, renewalTerms } from './transfers';
 import { replaceManager, type ActionResult } from './season';
+import { repriceManagerWage } from './economy';
 import { addNews, fmtExactWeekly, userClub } from './util';
 import { idolExitPenalty, markLegendExit } from './soul';
 
@@ -73,6 +74,8 @@ export function renewManager(g: Game): ActionResult {
   const m = userClub(g).manager;
   if (g.soul.managerRenewBlocked) return { ok: false, message: `${m.name} no quiere renovar: la relación quedó rota desde que le negaste la salida.` };
   m.years = MANAGER.renewYears;
+  const u = userClub(g);
+  repriceManagerWage(u, g.closing?.movements[u.id]?.next ?? u.tier);
   cl.managerExpired = false;
   addNews(g, `${m.name} renovó como DT por ${MANAGER.renewYears} años.`);
   return { ok: true, message: `${m.name} renovó por ${MANAGER.renewYears} años.` };

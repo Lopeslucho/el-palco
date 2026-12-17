@@ -462,8 +462,16 @@ export function infraWeekly(club: Club): number {
 /** Sueldo estándar semanal del DT en una división (ya incluido en infraestructura y staff). */
 export const stdManagerWage = (tier: Tier): number => TIERS[tier].weeklyInfraStaff * MANAGER.wageShareOfStaff;
 
-/** Sueldo semanal del DT del club: estándar, salvo el primer DT elegido con otro perfil. */
-export const managerWage = (club: Club): number => stdManagerWage(club.tier) * (club.manager.wageFactor ?? 1);
+/** Sueldo semanal del DT del club: el fijado en su contrato; sin contrato fijado, el estándar de la división × su factor. */
+export const managerWage = (club: Club): number => club.manager.contractWage ?? stdManagerWage(club.tier) * (club.manager.wageFactor ?? 1);
+
+/**
+ * Fase 4.5: fija el sueldo del DT al estándar de la división × su factor (al firmar o al renovar). Al renovar en el
+ * cierre se pasa la división de la temporada que viene (todavía no se aplicó el ascenso o descenso).
+ */
+export function repriceManagerWage(club: Club, tier: Tier = club.tier): void {
+  club.manager.contractWage = stdManagerWage(tier) * (club.manager.wageFactor ?? 1);
+}
 
 /** Diferencia semanal del sueldo del DT contra el estándar (positiva = gasto extra; negativa = ahorro). */
 export const managerWageExtra = (club: Club): number => managerWage(club) - stdManagerWage(club.tier);
