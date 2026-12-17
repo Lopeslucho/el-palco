@@ -366,8 +366,9 @@ export function applyRescueMeasure(g: Game, kind: RescueKind, playerId?: number)
     case 'prestamo': {
       const plan = loanPlan(u, mood);
       if (isReject(plan)) return { ok: false, message: plan.reason };
-      u.loans.push({ principal: plan.principal, weekly: plan.weekly, weeksLeft: RESCUE.prestamo.weeks });
-      u.balance += plan.principal;
+      u.loans.push({ principal: plan.principal, weekly: plan.weekly, weeksLeft: RESCUE.prestamo.weeks, weeks: RESCUE.prestamo.weeks });
+      // Igual que el préstamo bancario: el capital recibido es financiación (caja), no ingreso ni FFP.
+      credit(u, 'loanIn', plan.principal);
       return done(`Préstamo de emergencia: entran ${fmtExact(plan.principal)} y devolvés ${fmtExact(plan.total)} en ${RESCUE.prestamo.weeks} cuotas.`);
     }
     case 'colecta': {

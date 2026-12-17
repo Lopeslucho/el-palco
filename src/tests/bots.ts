@@ -392,9 +392,14 @@ export const BOTS = { competent, fair, lowball, zero, arbitrage };
 /** Juega una semana con el bot: decide todo lo pendiente y avanza. */
 export function botWeek(g: Game, bot: BotPolicy): void {
   bot.week(g);
-  let guard = 0;
-  while (g.decisions.length > 0 && guard++ < 50) {
-    const d = g.decisions[0] as Decision;
+  // Un pedido del DT que no se pudo concretar queda pendiente: se intenta una sola vez por semana (y por ronda de
+  // negociación), así un 25/25 o un tope de sueldos no genera un bucle ni traba el resto de las decisiones.
+  const tried = new Set<string>();
+  const keyOf = (d: Decision): string => `${d.id}:${d.kind === 'proposal' ? d.proposal.round : 0}`;
+  for (let guard = 0; guard < 50; guard++) {
+    const d = g.decisions.find((x) => !tried.has(keyOf(x)));
+    if (!d) break;
+    tried.add(keyOf(d));
     resolveDecision(g, d.id, bot.decide(g, d));
   }
   advanceWeek(g, { auto: true });

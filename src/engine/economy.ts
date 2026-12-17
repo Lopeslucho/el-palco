@@ -15,7 +15,7 @@ import {
   type ApprovalBand,
   type Tier,
 } from './tiers.config';
-import type { Club, Contract, Ledger, LedgerKey, PitchCare, VenueKind } from './types';
+import type { Club, Contract, Ledger, LedgerKey, Loan, PitchCare, VenueKind } from './types';
 import { weeklyWages } from './players';
 import { clamp, winStreak, winlessRun } from './util';
 import { roundMoney } from './valuation';
@@ -529,9 +529,68 @@ export function debit(club: Club, key: LedgerKey, amount: number): void {
   club.ledger[key] = (club.ledger[key] ?? 0) + amount;
 }
 
+/**
+ * Financiación: el capital de un préstamo bancario (recibido y devuelto) mueve la caja pero no es ingreso ni egreso.
+ * Queda fuera del resultado, del FFP y del neto de la temporada; los intereses van en `loans` (egreso operativo).
+ */
+export const FINANCING_KEYS: readonly LedgerKey[] = ['loanIn', 'loanCapital'];
+
 export const sumKeys = (l: Ledger, keys: readonly LedgerKey[]): number => keys.reduce((s, k) => s + (l[k] ?? 0), 0);
 export const ledgerIncome = (l: Ledger): number => sumKeys(l, INCOME_KEYS);
 export const ledgerExpense = (l: Ledger): number => sumKeys(l, EXPENSE_KEYS);
+/** Flujo neto de financiación: capital recibido menos capital devuelto. */
+export const ledgerFinancing = (l: Ledger): number => (l.loanIn ?? 0) - (l.loanCapital ?? 0);
+/** Movimiento de caja del libro: resultado más financiación (igual a la variación de la caja). */
+export const ledgerCash = (l: Ledger): number => ledgerIncome(l) - ledgerExpense(l) + ledgerFinancing(l);
+
+/* ------------------------------------------------------------------ */
+/* Préstamos bancarios                                                 */
+/* ------------------------------------------------------------------ */
+/** Cuota fija semanal de un préstamo: capital más interés simple anual por el plazo, en `ECONOMY.loanWeeks` cuotas. */
+export function loanWeeklyPayment(principal: number): number {
+  return (principal * (1 + ECONOMY.loanAnnualRate * (ECONOMY.loanWeeks / CALENDAR.weeks))) / ECONOMY.loanWeeks;
+}
+
+/** Parte de capital de cualquier cuota (la misma en todos los préstamos: cuota fija con interés simple). */
+export function loanCapitalShare(): number {
+  return 1 / (1 + ECONOMY.loanAnnualRate * (ECONOMY.loanWeeks / CALENDAR.weeks));
+}
+
+/** Capital que amortiza cada cuota (partes iguales sobre el plazo del préstamo). Vale también para partidas viejas. */
+export function loanWeeklyCapital(l: Loan): number {
+  const weeks = l.weeks !== undefined && l.weeks > 0 ? l.weeks : ECONOMY.loanWeeks;
+  return Math.min(l.weekly, l.principal / weeks);
+}
+
+/** Interés de cada cuota: lo que no es capital. */
+export function loanWeeklyInterest(l: Loan): number {
+  return l.weekly - loanWeeklyCapital(l);
+}
+
+export interface LoanWeekly {
+  /** Cuota total (lo que sale de la caja). */
+  total: number;
+  /** Intereses (egreso operativo: resultado y FFP). */
+  interest: number;
+  /** Devolución de capital (financiación: fuera del resultado y del FFP). */
+  capital: number;
+}
+
+/** Cuota semanal de todos los préstamos vigentes, separada en intereses y capital. */
+export function loansWeekly(club: Club): LoanWeekly {
+  let total = 0;
+  let capital = 0;
+  for (const l of club.loans) {
+    total += l.weekly;
+    capital += loanWeeklyCapital(l);
+  }
+  return { total, interest: total - capital, capital };
+}
+
+/** Intereses de préstamos de las próximas `weeks` semanas (las cuotas que quedan dentro de ese plazo). */
+export function loanInterestAhead(club: Club, weeks: number = CALENDAR.weeks): number {
+  return club.loans.reduce((s, l) => s + loanWeeklyInterest(l) * Math.min(weeks, l.weeksLeft), 0);
+}
 
 /* ------------------------------------------------------------------ */
 /* Flujos                                                              */
@@ -555,6 +614,28 @@ export function wageCutWeekly(club: Club): number {
   return club.squad.reduce((s, p) => (ids.has(p.id) && !p.loanFrom ? s + p.wage * cut.pct : s), 0);
 }
 
+/**
+ * Cuotas de los préstamos de `weeks` semanas (el receso paga las 8 en bloque). La caja paga la cuota completa, igual que
+ * siempre; el libro la separa en intereses (`loans`, egreso operativo) y devolución de capital (`loanCapital`,
+ * financiación fuera del resultado y del FFP).
+ */
+function payLoans(club: Club, weeks: number): void {
+  let loanPay = 0;
+  let capital = 0;
+  for (const l of club.loans) {
+    const n = Math.min(weeks, l.weeksLeft);
+    loanPay += l.weekly * n;
+    capital += loanWeeklyCapital(l) * n;
+    l.weeksLeft -= n;
+  }
+  club.loans = club.loans.filter((l) => l.weeksLeft > 0);
+  if (!(loanPay > 0)) return;
+  // Un solo movimiento de caja por la cuota completa (mismo redondeo que antes de separar los rubros).
+  club.balance -= loanPay;
+  club.ledger.loans = (club.ledger.loans ?? 0) + (loanPay - capital);
+  club.ledger.loanCapital = (club.ledger.loanCapital ?? 0) + capital;
+}
+
 /** Ingresos y costos recurrentes de una semana (sin taquilla). `shopMoment`: momento deportivo para la tienda. */
 export function weeklyRecurring(club: Club, week: number, weeks = 1, shopMoment = 0): void {
   if (week >= CALENDAR.leagueStart && week <= CALENDAR.leagueEnd) credit(club, 'tv', tvFixedPerMatchday(club.tier) * weeks);
@@ -569,14 +650,7 @@ export function weeklyRecurring(club: Club, week: number, weeks = 1, shopMoment 
     if (club.wageCut.weeksLeft <= 0) delete club.wageCut;
   }
   debit(club, 'infra', infraWeekly(club) * weeks);
-  let loanPay = 0;
-  for (const l of club.loans) {
-    const n = Math.min(weeks, l.weeksLeft);
-    loanPay += l.weekly * n;
-    l.weeksLeft -= n;
-  }
-  club.loans = club.loans.filter((l) => l.weeksLeft > 0);
-  debit(club, 'loans', loanPay);
+  payLoans(club, weeks);
   if (club.balance < 0) debit(club, 'interest', -club.balance * (Math.pow(1 + ECONOMY.weeklyInterest, weeks) - 1));
 }
 

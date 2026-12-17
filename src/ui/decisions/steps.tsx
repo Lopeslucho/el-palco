@@ -215,8 +215,8 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
   const dense = views.length > 2;
   const resolve = (id: string | null) => {
     if (!id) return;
-    resolveWith(act, say, d.id, id);
-    next();
+    // Auditoría 2.1: si el pedido del DT no se pudo concretar, sigue en pantalla con el aviso y el flujo no avanza.
+    if (resolveWith(act, say, d.id, id)) next();
   };
   const optionRows =
     (tone: Record<string, string> | undefined, labelOf?: (id: string, label: string) => string, idolIds?: Set<string>, noMoney?: (id: string) => boolean) =>

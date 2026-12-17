@@ -209,7 +209,7 @@ export function ResultDetail({ game, r }: { game: Game; r: UserResult }) {
     <div className="min-w-0">
       <Scorers events={t.events} />
       <p className="text-xs text-mute">
-        Rival generado de OVR <span className="tabular-nums">{fmtDec(t.rivalOvr)}</span>, {t.neutral ? 'en cancha neutral' : t.home ? 'de local' : 'de visitante'}.
+        {t.rivalClubId ? 'Derbi inglés, rival de OVR' : 'Rival generado de OVR'} <span className="tabular-nums">{fmtDec(t.rivalOvr)}</span>, {t.neutral ? 'en cancha neutral' : t.home ? 'de local' : 'de visitante'}.
       </p>
     </div>
   );

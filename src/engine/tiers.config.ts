@@ -214,6 +214,8 @@ export const CONTINENTAL = {
   /** Semanas fijas: octavos, cuartos, semifinal y final (sin choque con la Copa Nacional). */
   weeks: [13, 19, 25, 37] as const,
   rounds: ['Octavos de final', 'Cuartos de final', 'Semifinal', 'Final'] as const,
+  /** Cruces del cuadro de 16 por ronda: si hay más ingleses vivos que cruces, se enfrentan entre sí (derbis). */
+  bracketTies: [8, 4, 2, 1] as const,
   /** OVR de los rivales continentales generados por ronda. */
   rivalOvr: [[87, 90], [90, 93], [92, 95], [94, 96]] as const,
   /** Premios: clasificación (semana 1) y un escalón por cada ronda ganada (octavos, cuartos, semis, final). Campeón: £26,5M. */
@@ -445,6 +447,8 @@ export const TRANSFERS = {
   freeAgentTierReach: 3,
   proposalsPerWindow: [1, 3] as const,
   maxCounterRounds: 2,
+  /** Holgura (£/sem) al validar el tope de sueldos: las cesiones al 50 % redondean el sueldo del pedido hasta 0,5 por jugador. */
+  wageBudgetSlack: 1,
   counterFee: 0.85,
   counterWage: 0.9,
   askMin: 1,

@@ -1,7 +1,7 @@
 import { int } from './rng';
 import { APPROVAL, CALENDAR, ECONOMY, FFP, MANAGER, PLAYERS, TIERS, TIER_LIST, LOWEST_TIER, type Tier, PRICE_FAN_EFFECT, PRICE_PERCEPTION, PROMOTION_FANS } from './tiers.config';
 import { type Club, type FfpVerdict, type Game, type Player, type SeasonSummary, type ClosingState } from './types';
-import { collectSeasonTickets, credit, debit, fanCeiling, ledgerExpense, ledgerIncome, tvMerit, weeklyRecurring, pitchRecover } from './economy';
+import { collectSeasonTickets, credit, debit, fanCeiling, ledgerCash, ledgerExpense, ledgerIncome, tvMerit, weeklyRecurring, pitchRecover } from './economy';
 import { developPlayer, retires, weeklyWages, youthPlayer, neededPosition, loansOut } from './players';
 import { ffpSeasonNet, ffpVerdict } from './ffp';
 import { qualifyContinental } from './continental';
@@ -133,7 +133,7 @@ export function beginClosing(g: Game, auto: boolean): void {
     const merit = tvMerit(c.tier, m.position);
     credit(c, 'tvMerit', merit);
     if (c.sponsor?.kind === 'objective' && c.sponsor.target !== null && m.position <= c.sponsor.target) credit(c, 'sponsor', c.sponsor.bonus);
-    const netBefore = ledgerIncome(c.ledger) - ledgerExpense(c.ledger);
+    const cashBefore = ledgerCash(c.ledger);
     weeklyRecurring(c, CALENDAR.playoffFinal + 1, CALENDAR.recessWeeks);
     // Fase 2: la tribuna temporal se desarma al cierre; las demás obras siguen avanzando durante las 8 semanas del receso.
     disarmTemporaryStands(g, c);
@@ -143,7 +143,8 @@ export function beginClosing(g: Game, auto: boolean): void {
     for (const p of c.squad) p.injury = Math.max(0, p.injury - CALENDAR.recessWeeks);
     if (c.isUser) {
       tvMeritUser = merit;
-      recessUser = ledgerIncome(c.ledger) - ledgerExpense(c.ledger) - netBefore;
+      // Movimiento de caja del receso: cuotas completas de los préstamos incluidas (capital e intereses).
+      recessUser = ledgerCash(c.ledger) - cashBefore;
     }
     let a = c.approval + APPROVAL.positionK * (c.expectedRank - m.position);
     if (m.promoted) a += APPROVAL.promotion;
@@ -172,6 +173,7 @@ export function beginClosing(g: Game, auto: boolean): void {
     if (m.promoted) c.stats.promotions++;
     if (m.relegated) c.stats.relegations++;
     if (m.position === 1) c.stats.titles++;
+    // Resultado de la temporada: sin el capital de préstamos (recibido o devuelto), que es financiación.
     const net = ledgerIncome(c.ledger) - ledgerExpense(c.ledger);
     c.seasonNet.push(net);
     if (c.seasonNet.length > FFP.window) c.seasonNet.shift();
@@ -229,25 +231,48 @@ export function beginClosing(g: Game, auto: boolean): void {
 }
 
 /** Paso 2 (plantel): evolución, retiros y vencimientos. Los cedidos se desarrollan afuera y vuelven; su contrato corre igual. */
-function closingSquad(g: Game, auto: boolean): void {
-  const cl = g.closing as ClosingState;
-  for (const c of Object.values(g.clubs)) {
+/**
+ * Repatria todas las cesiones antes de cualquier evolución: los salientes de cada club vuelven a su plantel y los
+ * entrantes (`loanFrom`) a su club de origen. Así el resultado no depende del orden de `g.clubs`.
+ */
+function repatriateLoans(g: Game): void {
+  const all = Object.values(g.clubs);
+  for (const c of all) {
     for (const p of loansOut(c)) {
       p.loanTo = null;
       delete p.loanCover;
       c.squad.push(p);
     }
     if (c.loanedOut) c.loanedOut = [];
+  }
+  for (const c of all) {
+    const stay: Player[] = [];
+    for (const p of c.squad) {
+      if (!p.loanFrom) {
+        stay.push(p);
+        continue;
+      }
+      const origin = g.clubs[p.loanFrom];
+      p.loanFrom = null;
+      p.loanShare = 1;
+      if (origin) origin.squad.push(p);
+    }
+    c.squad = stay;
+  }
+}
+
+/**
+ * Paso 2 (plantel): evolución, retiros y vencimientos. Los cedidos se desarrollan afuera y vuelven; su contrato corre igual.
+ * Dos pasadas: (1) todas las cesiones vuelven a su club; (2) evolución, retiros y contratos sobre los planteles completos,
+ * en el orden natural de `g.clubs` y del plantel.
+ */
+function closingSquad(g: Game, auto: boolean): void {
+  const cl = g.closing as ClosingState;
+  repatriateLoans(g);
+  for (const c of Object.values(g.clubs)) {
     if (c.isUser) idolSeasonEnd(g, c, cl.movements[c.id]);
     const keep: Player[] = [];
     for (const p of c.squad) {
-      if (p.loanFrom) {
-        const origin = g.clubs[p.loanFrom];
-        p.loanFrom = null;
-        p.loanShare = 1;
-        if (origin) origin.squad.push(p);
-        continue;
-      }
       developPlayer(g.rng, p, developmentCoach(c.manager), c.stadium.academy);
       if (retires(g.rng, p)) {
         if (c.isUser && p.isIdol) noteRetiredIdol(g, p);

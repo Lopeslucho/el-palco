@@ -369,7 +369,7 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
   const report: WeekReport = { season: g.season, week: g.week, matches: [], news: [], income: 0, expense: 0 };
   if (g.gameOver) return report;
   const u = userClub(g);
-  const before = { inc: ledgerIncome(u.ledger), exp: ledgerExpense(u.ledger) };
+  const before = { inc: ledgerIncome(u.ledger), exp: ledgerExpense(u.ledger), capital: u.ledger.loanCapital ?? 0 };
   const lastNews = g.news[g.news.length - 1];
   if (g.closing) {
     if (!opts.auto) return report;
@@ -422,6 +422,9 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
 
   report.income = ledgerIncome(u.ledger) - before.inc;
   report.expense = ledgerExpense(u.ledger) - before.exp;
+  // Capital de préstamos devuelto: sale de la caja pero no es egreso (si el libro se reinició, no se informa).
+  const capital = (u.ledger.loanCapital ?? 0) - before.capital;
+  if (capital > 0) report.loanCapital = capital;
   if (w >= CALENDAR.playoffFinal) {
     beginClosing(g, opts.auto === true);
     if (opts.auto) runClosingAuto(g);

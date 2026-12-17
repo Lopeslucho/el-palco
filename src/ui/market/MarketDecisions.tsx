@@ -9,13 +9,12 @@ import {
   TRANSFERS,
   approvalBand,
   bestXI,
-  canSpend,
   exitOccupancy,
   exitReasonLabel,
-  ffpTransferRoom,
   fmtMoney,
   getIdolExitWarning,
   getProposalCostBreakdown,
+  signingBlock,
   valueOf,
   type Club,
   type Decision,
@@ -74,15 +73,12 @@ export function Warn({ tone = 'warn', children }: { tone?: 'warn' | 'info' | 'ba
   return <p className={`mt-2 line-clamp-3 rounded-xl px-2.5 py-1.5 text-xs leading-snug text-ink ${toneBox[tone]}`}>{children}</p>;
 }
 
-/** Motivo por el que aprobar hoy no se concretaría (mismas condiciones que executeSigning). */
+/** Motivo por el que aprobar hoy no se concretaría (el mismo que devuelve el motor al aprobar: el pedido queda pendiente). */
 export function approvalBlock(game: Game, club: Club, d: ProposalDecision): string | null {
   const pr = d.proposal;
-  const cost = pr.fee + pr.signingBonus;
-  if (club.squad.length >= PLAYERS.maxSquad) return `El plantel está completo (${PLAYERS.maxSquad}): liberá un lugar antes de aprobar.`;
-  if (pr.kind === 'loan' && club.squad.filter((p) => p.loanFrom).length >= PLAYERS.maxLoansIn) return `Ya hay ${PLAYERS.maxLoansIn} cedidos en el plantel: no entra otra cesión.`;
-  if (cost > ffpTransferRoom(game, club)) return `Sanción FFP: el gasto supera el margen de ${fmtMoney(ffpTransferRoom(game, club))}.`;
-  if (!canSpend(club, cost)) return 'No alcanza la caja: el pago pasaría el tope de deuda.';
-  return null;
+  if (club.windowBudget && pr.fee + pr.signingBonus > club.transferBudget + 0.5)
+    return `Supera el presupuesto restante de la ventana (${fmtExact(club.transferBudget)}).`;
+  return signingBlock(game, club, pr, true)?.message ?? null;
 }
 
 export const PROPOSAL_TONE: Record<string, string> = { approve: 'border-ok/50', counter: 'border-line', veto: 'border-bad/40' };
@@ -140,7 +136,7 @@ export function ProposalSummary({ game, club, d }: { game: Game; club: Club; d: 
           sub={pr.kind === 'loan' ? 'de temporada' : undefined}
         />
       </div>
-      {block && <Warn>Si aprobás hoy no se concreta: {block}</Warn>}
+      {block && <Warn>{block}</Warn>}
     </div>
   );
 }

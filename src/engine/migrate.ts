@@ -8,6 +8,7 @@ import { TIERS } from './tiers.config';
 import { REAL_CLUBS, REAL_RIVALS } from './clubs.catalog';
 import { DILEMMA_BY_ID } from './dilemmas';
 import { poachingCompensation, poachingReleaseConsequence, syncManagerSearch } from './managerMarket';
+import { loanCapitalShare } from './economy';
 
 export function emptyRecords(): ClubRecords {
   return { biggestWin: null, recordAttendance: null, recordSale: null, recordSigning: null, allTimeTopScorer: null, allTimeTopApps: null, giantKillings: [] };
@@ -210,6 +211,21 @@ function migrateRescue(c: Club): void {
   }
 }
 
+/**
+ * Auditoría 1.1: las cuotas de los préstamos se separan en intereses (`loans`, egreso) y capital (`loanCapital`,
+ * financiación fuera del resultado y del FFP). Un libro de una partida anterior trae las cuotas completas en `loans` y
+ * nada en `loanCapital` (en una partida actual toda cuota pagada deja capital > 0): se separa con la proporción fija de
+ * la cuota, igual para todos los préstamos. Idempotente. Las temporadas ya cerradas conservan su resultado.
+ */
+function migrateLoanLedger(c: Club): void {
+  const L = c.ledger;
+  const paid = L.loans ?? 0;
+  if (!(paid > 0) || L.loanCapital !== undefined) return;
+  const capital = paid * loanCapitalShare();
+  L.loans = paid - capital;
+  L.loanCapital = capital;
+}
+
 export function migrateGame(raw: Game): Game {
   const g = raw as Game & { version: number };
   let missingRival = false;
@@ -255,6 +271,7 @@ export function migrateGame(raw: Game): Game {
     // Bloque 4: tanda extra de camisetas (opcional, ausente = 0); un valor inválido se descarta y se recorta al tope.
     if (k.merchBoost !== undefined && !(typeof k.merchBoost === 'number' && Number.isFinite(k.merchBoost) && k.merchBoost > 0)) delete k.merchBoost;
     else if (k.merchBoost !== undefined) k.merchBoost = Math.min(MERCH_SELLOUT.maxBoost, k.merchBoost);
+    migrateLoanLedger(k);
   }
   for (const c of Object.values(g.clubs)) migrateRescue(c);
   if (missingRival) assignRivals(g);

@@ -3,7 +3,20 @@
  * La cuota de un préstamo se cotiza ejecutando takeLoan sobre una copia del club: la cifra es exactamente la del motor.
  */
 import { useState } from 'react';
-import { CALENDAR, ECONOMY, fmtMoney, roundMoney, takeLoan, userClub, type Contract, type Game, type Loan, type SponsorKind } from '../../engine';
+import {
+  CALENDAR,
+  ECONOMY,
+  fmtMoney,
+  loanWeeklyCapital,
+  loanWeeklyInterest,
+  roundMoney,
+  takeLoan,
+  userClub,
+  type Contract,
+  type Game,
+  type Loan,
+  type SponsorKind,
+} from '../../engine';
 import { DockButton } from '../shell/ActionDock';
 import { Btn, Card, Empty, Pill, Screen, Stat, type Act, type Say } from '../kit';
 import { Line } from './Solvency';
@@ -60,9 +73,20 @@ function quoteLoan(game: Game, amount: number): Loan | null {
 
 const SHARES = [0.25, 0.5, 0.75, 1] as const;
 
+/** La cuota separada: intereses (gasto del resultado y del FFP) y devolución de capital (solo caja). */
+function LoanSplit({ loan }: { loan: Loan }) {
+  return (
+    <>
+      <Line label="Intereses del préstamo" value={`−${fmtExactWeekly(loanWeeklyInterest(loan))}`} tone="bad" />
+      <Line label="Devolución de capital" value={`−${fmtExactWeekly(loanWeeklyCapital(loan))}`} tone="bad" />
+    </>
+  );
+}
+
 /**
  * Subpantalla «Préstamo bancario»: préstamos vigentes, cupo y cotización exacta. La confirmación reemplaza a la
- * subpantalla (no se apila encima) y muestra el impacto en caja antes de firmar.
+ * subpantalla (no se apila encima) y muestra el impacto en caja antes de firmar. Cada cuota se muestra separada en
+ * intereses (cuentan en el resultado y en el FFP) y devolución de capital (sale de la caja, no es gasto).
  */
 export function LoansScreen({ game, act, say, onBack, backLabel }: { game: Game; act: Act; say: Say; onBack: () => void; backLabel: string }) {
   const club = userClub(game);
@@ -103,7 +127,13 @@ export function LoansScreen({ game, act, say, onBack, backLabel }: { game: Game;
           <Stat label="Total a devolver" value={fmtExact(quote.weekly * quote.weeksLeft)} />
           <Stat label="Caja después" value={fmtExact(club.balance + quote.principal)} />
         </div>
-        <p className="mt-2 text-xs text-mute">La cuota se descuenta cada semana durante {Math.round(quote.weeksLeft / CALENDAR.weeks)} temporadas, también en el receso.</p>
+        <div className="mt-2 rounded-xl border border-line/60 bg-bg/50 px-2.5 py-1">
+          <LoanSplit loan={quote} />
+        </div>
+        <p className="mt-2 text-xs text-mute">
+          La cuota se descuenta cada semana durante {Math.round(quote.weeksLeft / CALENDAR.weeks)} temporadas, también en el receso. Solo los intereses cuentan en el resultado y en
+          el FFP: el capital devuelto sale de la caja, pero no es gasto.
+        </p>
       </Screen>
     );
 
@@ -129,14 +159,20 @@ export function LoansScreen({ game, act, say, onBack, backLabel }: { game: Game;
                   <span className="text-mute">Capital {fmtExact(l.principal)}</span>
                   <span className="shrink-0 font-semibold tabular-nums">−{fmtExactWeekly(l.weekly)}</span>
                 </div>
-                <div className="text-[11px] tabular-nums text-mute">
-                  Quedan {num(l.weeksLeft)} semanas · resta pagar {fmtExact(l.weekly * l.weeksLeft)}
+                <div className="flex items-baseline justify-between gap-2 text-[11px] tabular-nums text-mute">
+                  <span className="min-w-0 truncate">
+                    Intereses {fmtExact(loanWeeklyInterest(l))} · capital {fmtExact(loanWeeklyCapital(l))}
+                  </span>
+                  <span className="shrink-0">
+                    <span className="sr-only">Quedan </span>
+                    {num(l.weeksLeft)} sem.
+                  </span>
                 </div>
               </li>
             ))}
           </ul>
           {club.loans.length > 1 && <Line label="Cuota semanal total" value={`−${fmtExactWeekly(weekly)}`} tone="bad" strong />}
-          {club.loans.length > 1 && <Line label="Deuda bancaria pendiente" value={fmtExact(owed)} />}
+          <Line label="Deuda bancaria pendiente" value={fmtExact(owed)} />
         </Card>
       )}
       <Card title={club.loans.length > 0 ? 'Pedir otro préstamo' : 'Pedir un préstamo'} right={<Pill tone="info">{pct(ECONOMY.loanAnnualRate)} anual</Pill>}>
@@ -145,7 +181,8 @@ export function LoansScreen({ game, act, say, onBack, backLabel }: { game: Game;
         ) : (
           <>
             <p className="text-xs tabular-nums text-mute">
-              {share === 1 ? 'Todo el cupo disponible' : `Cupo disponible: ${fmtExact(max)}`}. Plazo {ECONOMY.loanWeeks} semanas, cuota fija.
+              {share === 1 ? 'Todo el cupo disponible' : `Cupo disponible: ${fmtExact(max)}`}. Plazo {ECONOMY.loanWeeks} semanas, cuota fija. En el FFP solo cuentan los
+              intereses.
             </p>
             <div role="group" aria-label="Monto del préstamo" className="mt-2 grid grid-cols-4 gap-1">
               {SHARES.map((s) => (
@@ -164,6 +201,10 @@ export function LoansScreen({ game, act, say, onBack, backLabel }: { game: Game;
               <div className="mt-2 rounded-xl border border-line/60 bg-bg/50 px-2.5 py-1">
                 <Line label="Entra en caja" value={`+${fmtExact(quote.principal)}`} tone="good" />
                 <Line label={`Cuota (${num(quote.weeksLeft)} sem.)`} value={`−${fmtExactWeekly(quote.weekly)}`} tone="bad" />
+                <div className="-mt-1 flex items-baseline justify-between gap-2 pb-1 text-[11px] tabular-nums text-mute">
+                  <span className="min-w-0 truncate">Intereses {fmtExactWeekly(loanWeeklyInterest(quote))}</span>
+                  <span className="shrink-0">Capital {fmtExactWeekly(loanWeeklyCapital(quote))}</span>
+                </div>
                 <Line label="Total a devolver" value={fmtExact(quote.weekly * quote.weeksLeft)} strong />
               </div>
             )}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TIERS, annualCosts, getFfpStatus, getPricingSimulation, ledgerExpense, ledgerIncome, projectAnnual, userClub, type Game } from '../../engine';
+import { TIERS, annualCosts, getFfpStatus, getPricingSimulation, ledgerExpense, ledgerIncome, loanInterestAhead, projectAnnual, userClub, type Game } from '../../engine';
 import { JumpRow, Screen, type Act, type Say, type TabProps } from '../kit';
 import { ContractCard, LoansScreen } from '../finance/Contracts';
 import { FfpCard } from '../finance/FfpCard';
@@ -141,7 +141,7 @@ export function FinanceTab({ game, act, say, goTo, openRescue }: TabProps) {
   const loanWeekly = club.loans.reduce((s, l) => s + l.weekly, 0);
   const used = ffp.allowedLimit > 0 ? ffp.accumulatedDeficit / ffp.allowedLimit : ffp.accumulatedDeficit > 0 ? 1 : 0;
   const ffpState = FFP_STATE[ffp.status];
-  const annualMargin = showFfp ? 0 : projectAnnual(club).total - annualCosts(club);
+  const annualMargin = showFfp ? 0 : projectAnnual(club).total - annualCosts(club) - loanInterestAhead(club);
   const sponsorSub =
     commercial > 0
       ? `${commercial} oferta${commercial === 1 ? '' : 's'} por elegir`

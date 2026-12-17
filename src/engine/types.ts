@@ -259,10 +259,16 @@ export interface GiantKilling {
   score: string;
 }
 
+/**
+ * Préstamo bancario de cuota fija. Cada cuota (`weekly`) se separa en capital (`principal / ECONOMY.loanWeeks`) e
+ * interés (el resto): ver `loanWeeklyCapital`. Sin campos nuevos: las partidas viejas se separan igual.
+ */
 export interface Loan {
   principal: number;
   weekly: number;
   weeksLeft: number;
+  /** Plazo total en semanas (ausente = `ECONOMY.loanWeeks`, el préstamo bancario). El de rescate dura `RESCUE.prestamo.weeks`. */
+  weeks?: number;
 }
 
 export type WorkKind = 'capacity' | 'comfort' | 'academy' | 'catering' | 'shop';
@@ -325,6 +331,7 @@ export type LedgerKey =
   | 'transfersOut'
   | 'signing'
   | 'severance'
+  /** Intereses de los préstamos bancarios (gasto operativo: cuenta en el resultado y en el FFP). */
   | 'loans'
   | 'fines'
   | 'works'
@@ -335,7 +342,11 @@ export type LedgerKey =
   /** Bloque 5: colecta de la afición (rescate), ingreso operativo. */
   | 'fanFund'
   /** Fase 3: gestión del DT (blindaje y contratación de un reemplazo). */
-  | 'managerOut';
+  | 'managerOut'
+  /** Financiación (fuera de ingresos, egresos, resultado y FFP): capital recibido de un préstamo bancario. */
+  | 'loanIn'
+  /** Financiación (fuera de ingresos, egresos, resultado y FFP): capital devuelto en las cuotas del préstamo. */
+  | 'loanCapital';
 
 export type Ledger = Partial<Record<LedgerKey, number>>;
 
@@ -643,6 +654,8 @@ export interface WeekReport {
   news: string[];
   income: number;
   expense: number;
+  /** Capital de préstamos devuelto en la semana (sale de la caja, fuera de ingresos y egresos). Ausente = £0. */
+  loanCapital?: number;
   /** Fechas 34–38: datos para la tabla en vivo. */
   live?: LiveMatchday | null;
   /** Partido continental del usuario en la semana. */
@@ -657,6 +670,8 @@ export interface WeekReport {
 export interface ContinentalTie {
   clubId: string;
   rival: string;
+  /** Derbi inglés: id del club rival real (ausente = rival generado). */
+  rivalClubId?: string;
   rivalOvr: number;
   home: boolean;
   neutral: boolean;
@@ -707,6 +722,7 @@ export interface ClosingState {
     promoted: boolean;
     relegated: boolean;
     tvMerit: number;
+    /** Movimiento de caja de las 8 semanas del receso (incluye el capital de préstamos devuelto). */
     recess: number;
     ffp: FfpVerdict | null;
   } | null;
