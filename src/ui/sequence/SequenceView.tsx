@@ -25,7 +25,7 @@ function Stage({ k, children }: { k: string; children: ReactNode }) {
   return (
     <div data-scroll-body="fixed" className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden pb-3 tabular-nums">
       <div aria-hidden className="flex-[3]" />
-      <div key={k} data-seq-card={k} className="flex min-w-0 shrink-0 animate-enter-up flex-col gap-4">
+      <div key={k} data-seq-card={k} className="flex min-w-0 shrink-0 animate-enter-up flex-col gap-4 [@media(max-height:720px)]:gap-3">
         {children}
       </div>
       <div aria-hidden className="flex-[2]" />

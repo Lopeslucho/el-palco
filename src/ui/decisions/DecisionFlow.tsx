@@ -55,7 +55,7 @@ export function DecisionFlow({
           >
             <div className="flex min-h-full min-w-0 flex-col">
               <div aria-hidden className="flex-[3]" />
-              <div key={head.key} data-flow-item={head.key} data-flow-block className="flex min-w-0 animate-enter-up flex-col gap-4">
+              <div key={head.key} data-flow-item={head.key} data-flow-block className="flex min-w-0 animate-enter-up flex-col gap-4 [@media(max-height:720px)]:gap-3">
                 {content}
               </div>
               <div aria-hidden className="flex-[2]" />
