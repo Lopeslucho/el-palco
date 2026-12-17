@@ -69,7 +69,10 @@ function revertSign(club: Club, p: Player): void {
   const i = club.squad.indexOf(p);
   if (i < 0) return;
   club.squad.splice(i, 1);
-  credit(club, 'signing', p.wage * CALENDAR.weeks * AI.signingFee);
+  // `debit` suma el gasto al libro: revertirlo lo resta (un `credit` lo duplicaría) y devuelve la caja.
+  const fee = p.wage * CALENDAR.weeks * AI.signingFee;
+  club.balance += fee;
+  club.ledger.signing = (club.ledger.signing ?? 0) - fee;
 }
 
 /** La IA gestiona el plantel entre temporadas: las rescisiones se calculan con el contrato completo de la temporada nueva. */
