@@ -452,7 +452,7 @@ export function maybePoaching(g: Game): Decision | null {
   if (suitors.length === 0) return null;
   const suitor = suitors[int(rng, 0, suitors.length - 1)] as Club;
   // Compensación: parte del sueldo semanal real por las semanas de contrato que le quedan, con tope por división.
-  const clause = poachingCompensation(g);
+  const clause = poachingCompensation(g, suitor);
   const shield = shieldCost(u);
   g.soul.poachingSeason = g.season;
   const m = u.manager;
@@ -489,6 +489,9 @@ export function resolvePoaching(g: Game, d: Extract<Decision, { kind: 'poaching'
   }
   if (option === 'release') {
     credit(u, 'managerIn', d.clause);
+    // La paga el club de arriba (antes no se le debitaba) y el reemplazo llega sin continuidad (ver `endSearch`).
+    debit(suitor, 'managerOut', d.clause);
+    g.soul.dtSold = true;
     const old = m.name;
     g.soul.backedManager = null;
     // Mismo circuito que cualquier salida del DT: interino y mercado de DTs.
