@@ -3,6 +3,7 @@
  * Los números salen de `getOptionImpact` (motor); acá solo se formatean. La caja no va: la línea de dinero ya la dice.
  */
 import { READINESS, fmtDecimal, type OptionImpact } from '../../engine';
+import { fmtExact } from '../match/money';
 
 /** Puntos de rendimiento con signo explícito y coma decimal: «+0,3», «−1,5». */
 export function fmtPoints(v: number): string {
@@ -23,6 +24,7 @@ export function impactParts(i: OptionImpact): string[] {
   if (i.moral && Math.round(i.moral.before) !== Math.round(i.moral.after)) out.push(`Moral ${Math.round(i.moral.before)}→${Math.round(i.moral.after)}`);
   if (i.approval && Math.round(i.approval.delta) !== 0) out.push(`Aprob. ${signedInt(i.approval.delta)}`);
   if (i.confidence && Math.round(i.confidence.delta) !== 0) out.push(`Conf. DT ${signedInt(i.confidence.delta)}`);
+  if (i.costRisk) out.push(`Riesgo ${Math.round(i.costRisk.chance * 100)} %: +${fmtExact(i.costRisk.amount)}`);
   if (i.fatigue && i.fatigue.delta > 0.05) out.push('Físico ↓');
   if (i.pitch && Math.round(i.pitch.delta) !== 0) out.push(`Césped ${signedInt(i.pitch.delta)} %`);
   return out;

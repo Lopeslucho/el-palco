@@ -7,7 +7,7 @@ import { expansionStartedMessage, startExpansionFor } from './expansion';
 import { resolveSponsorPoach } from './sponsorPoach';
 import { canSpend, windowBudgetPending, improveContract, resolveBid, resolveProposal, resolveRenewal, type ProposalStatus } from './transfers';
 import { applyRescueMeasure } from './rescue';
-import { applyManagerConfidence, addNews, clamp, club as getClub, fmtExact, fmtMoney, userClub } from './util';
+import { applyManagerConfidence, addNews, clamp, club as getClub, dropPlayerDecisions, fmtExact, fmtMoney, userClub } from './util';
 import { confirmInterim, getHirePreview, managerFireCost, managerSearchBlocker, signFromMarket } from './managerMarket';
 import { getLoanOutStatus, loanBlockMessage } from './loans';
 import { resolveDilemma } from './dilemmas';
@@ -290,6 +290,7 @@ export function releasePlayer(g: Game, playerId: number): ActionResult {
   debit(u, 'severance', cost);
   idolExitPenalty(g, p, 'libre');
   u.squad.splice(u.squad.indexOf(p), 1);
+  dropPlayerDecisions(g, p.id);
   return { ok: true, message: `Rescindiste a ${p.name}: ${fmtExact(cost)}.` };
 }
 

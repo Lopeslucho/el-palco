@@ -118,6 +118,11 @@ export function dilemmaAmount(o: DilemmaOptionDef, tier: Tier): number {
   return roundMoney(Math.abs(o.cost) * TIERS[tier].annualRevenue);
 }
 
+/** Monto exacto que se suma si «sale mal» una opción con `costRisk` (lo que se cobra y lo que se avisa antes de elegir). */
+export function dilemmaRiskAmount(o: DilemmaOptionDef, tier: Tier): number {
+  return o.effects.costRisk ? roundMoney(o.effects.costRisk[1] * TIERS[tier].annualRevenue) : 0;
+}
+
 function moneyText(o: DilemmaOptionDef, tier: Tier, p: Player | null): string {
   const e = o.effects;
   if (e.wageRaise && p) {
@@ -127,7 +132,7 @@ function moneyText(o: DilemmaOptionDef, tier: Tier, p: Player | null): string {
   if (e.extendYear && p) return `${fmtExactWeekly(p.wage)} un año más`;
   const amount = dilemmaAmount(o, tier);
   const base = o.cost < 0 ? `+${fmtExact(amount)}` : fmtExact(amount);
-  if (e.costRisk) return `${base} (riesgo de ${fmtExact(roundMoney(e.costRisk[1] * TIERS[tier].annualRevenue))} más)`;
+  if (e.costRisk) return `${base} (riesgo de ${fmtExact(dilemmaRiskAmount(o, tier))} más)`;
   return base;
 }
 
@@ -350,7 +355,7 @@ export function resolveDilemma(g: Game, d: Extract<Decision, { kind: 'dilemma' }
     notes.push('La hinchada protestó en la tribuna.');
   }
   if (e.costRisk && chance(rng, e.costRisk[0])) {
-    const extra = roundMoney(e.costRisk[1] * TIERS[u.tier].annualRevenue);
+    const extra = dilemmaRiskAmount(o, u.tier);
     payCost(u, o.ledger, extra, false);
     notes.push(`Salió mal: ${fmtExact(extra)} más.`);
   }

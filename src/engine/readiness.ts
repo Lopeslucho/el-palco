@@ -9,7 +9,7 @@ import { approvalBand, pitchAfterEffect, pitchHomeFactor, pitchOf } from './econ
 import { formDelta, homeDelta, lambdas, moraleDelta, physicalDelta, tacticDelta } from './match';
 import { bestXI, teamOvr, xiMorale, xiOvr } from './players';
 import { clamp, fmtDecimal, userClub } from './util';
-import { DILEMMA_BY_ID, dilemmaAmount } from './dilemmas';
+import { DILEMMA_BY_ID, dilemmaAmount, dilemmaRiskAmount } from './dilemmas';
 
 /* ------------------------------------------------------------------ */
 /* Chance de ganar por punto de rendimiento                            */
@@ -248,6 +248,8 @@ export interface OptionImpact {
   pitch: StatChange | null;
   fatigue: StatChange | null;
   performance: PerformanceImpact;
+  /** Riesgo de costo extra de una opción de dilema («sale mal»): probabilidad y monto exacto que se sumaría. */
+  costRisk?: { chance: number; amount: number };
   /** Efectos jugables en palabras (banda de aprobación, riesgos, umbrales de confianza). */
   gameplay: string[];
   why: string | null;
@@ -384,7 +386,8 @@ export function getOptionImpact(g: Game, decisionId: number, optionId: string): 
     ...(e.playerOut ? { playerOut: e.playerOut } : {}),
     cash: o.cost < 0 ? amount : -amount,
   };
-  return compare(u, p, ch, e.playerOut ?? null, { why: o.why ?? null, gameplay });
+  const imp = compare(u, p, ch, e.playerOut ?? null, { why: o.why ?? null, gameplay });
+  return e.costRisk ? { ...imp, costRisk: { chance: e.costRisk[0], amount: dilemmaRiskAmount(o, u.tier as Tier) } } : imp;
 }
 
 /** Capacitación del DT: mejora media de C y M (hasta su potencial) y su efecto en táctica y moral del plantel. */
