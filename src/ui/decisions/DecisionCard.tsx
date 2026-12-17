@@ -116,7 +116,8 @@ export function optionViews(game: Game, d: Decision): OptionView[] {
         ]
           .filter(Boolean)
           .join(' · ');
-    const reaction = c?.reaction ? poundsInText(qualitative(c.reaction)) : '';
+    // Robo de DT: la consecuencia del motor ya dice cómo queda el DT; la reacción repetiría lo mismo (auditoría F6 · U7).
+    const reaction = c?.reaction && d.kind !== 'poaching' ? poundsInText(qualitative(c.reaction)) : '';
     // El monto exacto ya va una vez en la línea de dinero: las frases del motor que lo repiten se omiten.
     // Sponsor y naming: la duración y la condición salen siempre del contrato ofrecido (también en partidas
     // guardadas con textos viejos), así ninguna oferta queda mostrando solo el monto anual.

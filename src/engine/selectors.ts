@@ -365,7 +365,8 @@ export function getContractNegotiationPreview(g: Game, playerId: number): Contra
     else if (p.personality === 'Profesional' && ratio >= PLAYERS.acceptRatio.Leal) response = 'Lo duda';
     else response = 'Rechaza';
     const underpaid = starter && o.wage < wRef(p.ovr) * PLAYERS.morale.underpaidRatio;
-    const mood: PlayerMood = underpaid ? 'Dolido' : ratio >= 1 ? 'Contento' : 'Conforme';
+    // Quien rechaza no puede figurar «Conforme» ni «Contento» (auditoría F6 · U7): queda dolido.
+    const mood: PlayerMood = underpaid || response === 'Rechaza' ? 'Dolido' : ratio >= 1 ? 'Contento' : 'Conforme';
     const note = p.wantsOut
       ? 'Quiere irse del club.'
       : p.noRenew && response === 'Rechaza'

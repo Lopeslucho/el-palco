@@ -136,7 +136,7 @@ export function SummaryStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
       </StepBody>
       <Footer
         label={`Empezar la temporada ${cl.season + 1}`}
-        sub={`${TIERS[u.tier].name} · pretemporada de ${CALENDAR.preseason[1]} semanas`}
+        sub={`${TIERS[u.tier].code} · pretemporada de ${CALENDAR.preseason[1]} semanas`}
         say={say}
         onClick={() => {
           const r = act((g) => advanceClosing(g));
