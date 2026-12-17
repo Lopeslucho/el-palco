@@ -93,7 +93,7 @@ Las reglas generales (arquitectura, principios, verificación) están en `CLAUDE
   4. Resumen: balance, cambio de división, administración, mercado de la IA, historial, trofeos y logros.
   - `advanceWeek(g, { auto: true })` resuelve el cierre solo (vencidos libres, juveniles hasta 25, DT renovado): **solo bots y simulaciones headless**. El humano siempre decide a mano.
 - **Pretemporada:** `confirmPricing` vende los abonos en el momento (una sola vez, Sem 1); `confirmDirective`; `skipToMatchday1` se frena en pedidos del DT, ofertas o alerta de administración. El humano tiene hasta el cierre de la Sem 4 para llegar a 16 jugadores con arquero; si no, autocompletado de emergencia.
-- **Selectores puros** (`selectors.ts`): dinero exacto; reacciones humanas como etiquetas cualitativas.
+- **Selectores puros** (`selectors.ts`, `readiness.ts`): £ exactas y rendimiento en puntos con signo (Fase 4); solo la probabilidad de firma y reacciones sueltas quedan como etiquetas cualitativas.
 
 ## Reglas del Bloque 2 (lesiones y estadio)
 
@@ -114,3 +114,11 @@ Las reglas generales (arquitectura, principios, verificación) están en `CLAUDE
   - Tienda: +40 % de camisetas por nivel (sigue a hinchada, división, figuras y, desde el Bloque 4, al momento deportivo). Recupero 3–3,4 temporadas de N4 para arriba; en N6–N5 no se paga.
 - **UI:** Estadio y obras en grilla 2×2 sin scroll (Estadio → Tribunas/Césped; Comercial → Comodidad y palcos/Gastronomía/Tienda), con costo, OpEx, neto y recupero exactos antes de confirmar. Lesionados con semanas en Plantel (lista, ficha y Alertas) y en Noticias; alerta "Sin arquero sano".
 - **Partidas viejas:** `migrateGame` valida y recorta césped, cuidado y niveles; los campos faltantes quedan en el valor base.
+
+## Bloque 5 · Fase 4: rendimiento visible (`readiness.ts`, constantes `READINESS`)
+
+- **`getTeamReadiness(g)`** (puro, sin `g.rng`): `level` (OVR del XI en escala global: puesto entre todos los clubes de todas las divisiones y en la propia, mejor/peor, promedio de la división) y Estado en %. El Estado suma los 5 factores del partido, con las mismas funciones de `match.ts` (`moraleDelta`, `formDelta`, `tacticDelta(club, null)`, `homeDelta`, `physicalDelta`; `homeDelta` se extrajo de `sideFactors`) y los lleva a % entre la suma de mínimos y la de máximos (moral −3…+2,5; forma ±1,5; táctica ±2; localía 0…2,5; físico −2,5…0). Cada factor trae valor con signo, %, causa y qué hacer; `top` = las `READINESS.topImprovements` (3) mayores brechas contra lo alcanzable (moral y localía al tope, táctica al potencial del DT, físico a 0; la forma no suma mejora porque no se compra).
+- **1 punto de rendimiento ≈ +3,3 % de chance de ganar** (`winChancePerPoint`: Poisson con las `lambdas` del partido alrededor de un partido parejo; no es 3,4 exacto).
+- **`getOptionImpact(g, decisionId, optionId)`** (solo dilemas; otras decisiones → null): arma un clon superficial del club con los efectos de la opción y compara las partes del partido antes y después (base del XI si el protagonista queda afuera, moral, táctica por confianza < 35, localía por banda de aprobación y césped, físico por fatiga). Devuelve moral media del XI, confianza, aprobación, caja, césped y fatiga como antes → después, `performance` (puntos por partido con la localía ponderada `READINESS.homeShare`, semanas del efecto dominante: la moral vuelve sola `moraleWeeks()` ≈ 3, el físico a 0,5 por semana; null = mientras no cambien los resultados, y `winChancePct`), `gameplay` (cambio de banda de aprobación con asistencia y localía; umbrales de confianza 35 / 15 / 40; probabilidades de lesión, protesta o pedido de salida) y `why` (campo opcional de `DilemmaOptionDef`). Los riesgos aleatorios no entran al antes → después (van como probabilidad).
+- `getCourseImpact(g)` y `getStyleChangeImpact(g, style)` son los equivalentes para el curso del DT (mejora media de C y M) y el cambio de estilo (−10 de confianza y 6 partidos de adaptación).
+- Tests: `src/tests/rendimiento.test.ts` (pureza, coherencia con `simulateMatch`, signos en todos los dilemas, extremos sin NaN, UI).

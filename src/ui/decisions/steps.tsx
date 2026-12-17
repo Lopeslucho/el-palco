@@ -67,7 +67,7 @@ export function Panel({
   children?: ReactNode;
 }) {
   return (
-    <section className="surface relative min-w-0 overflow-hidden rounded-2xl p-4">
+    <section className={`surface relative min-w-0 overflow-hidden rounded-2xl ${dense ? 'p-3.5' : 'p-4'}`}>
       {/* Filete de luz arriba: la tarjeta se lee como el foco de la pantalla. */}
       <span aria-hidden className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
       {(eyebrow || lead || badge) && (
@@ -82,8 +82,8 @@ export function Panel({
           {badge && <div className="shrink-0">{badge}</div>}
         </div>
       )}
-      {title && <h3 className={`font-display font-bold leading-[1.05] text-ink ${dense ? 'text-2xl' : 'text-[26px]'}`}>{title}</h3>}
-      {sub && <div className={`mt-1.5 text-sm leading-snug text-mute ${dense ? 'line-clamp-3' : 'line-clamp-6'}`}>{sub}</div>}
+      {title && <h3 className={`font-display font-bold leading-[1.05] text-ink ${dense ? 'text-[22px] [@media(max-height:720px)]:text-xl' : 'text-[26px]'}`}>{title}</h3>}
+      {sub && <div className={`mt-1.5 text-sm leading-snug text-mute ${dense ? 'line-clamp-3 [@media(max-height:720px)]:line-clamp-2' : 'line-clamp-6'}`}>{sub}</div>}
       {children && <div className={title || sub ? 'mt-3' : ''}>{children}</div>}
     </section>
   );

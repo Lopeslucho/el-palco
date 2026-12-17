@@ -1175,3 +1175,19 @@ export const SPONSOR_POACH = {
   renewYears: 2,
   relegationCut: 0.4,
 } as const;
+
+/* ------------------------------------------------------------------ */
+/* Bloque 5 · Fase 4: rendimiento visible (Estado del equipo, impacto de opciones)           */
+/* ------------------------------------------------------------------ */
+export const READINESS = {
+  /** Un efecto de moral "dura" hasta que le queda esta fracción (la moral vuelve a su objetivo `PLAYERS.morale.drift` por semana). */
+  decayShare: 0.3,
+  /** Cantidad de mejoras que se destacan arriba del Estado del equipo. */
+  topImprovements: 3,
+  /** Por debajo de esto (en puntos de rendimiento) un cambio se considera ruido y no se muestra. */
+  noiseFloor: 0.05,
+  /** Tope de goles al integrar la distribución de Poisson (la chance de ganar por punto). */
+  goalsCap: 12,
+  /** Fracción de los partidos de liga que se juegan de local (la localía pesa esa parte del rendimiento medio). */
+  homeShare: 0.5,
+} as const;

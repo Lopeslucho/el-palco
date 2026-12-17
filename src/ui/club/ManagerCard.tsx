@@ -8,6 +8,7 @@ import {
   fireManager,
   fmtMoney,
   getInterimStatus,
+  getStyleChangeImpact,
   managerFireCost,
   requestStyleChange,
   userClub,
@@ -17,6 +18,7 @@ import {
 } from '../../engine';
 import { Btn, Pill, Screen, Sheet, Stat, tint, type Act, type Say } from '../kit';
 import { fmtExact } from '../match/money';
+import { fmtPoints } from '../decisions/impact';
 import { CourseSheet } from './CourseSheet';
 import { ManagerMarketScreen } from './ManagerMarket';
 import { Badge, CashAfter, KV, confidenceState, type Tone } from './parts';
@@ -112,6 +114,11 @@ function StyleSheet({ open, onClose, game, act, say }: { open: boolean; onClose:
           <Badge tone="bad">Entra en zona de alerta</Badge>
         ) : null}
       </div>
+      {pick && (
+        <p className="mb-3 text-xs font-semibold tabular-nums text-ink">
+          ≈ {fmtPoints(getStyleChangeImpact(game, pick).performance.points)} de rendimiento por {MANAGER.styleAdaptMatches} partidos · Confianza del DT {MANAGER.styleChangeConfidence}
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-2">
         <Btn tone="ghost" onClick={close}>
           Cancelar

@@ -38,13 +38,18 @@ export function physicalDelta(club: Club): number {
   return clamp(-(club.fatigue + thin), MATCH.physical.min, 0);
 }
 
+/** Ventaja de localía de un club: banda de aprobación × estado del césped. */
+export function homeDelta(club: Club): number {
+  return approvalBand(club.approval).home * pitchHomeFactor(club);
+}
+
 export function sideFactors(club: Club, xi: XISlot[], opts: { home: boolean; neutral: boolean; opponent: Club | null }): SideFactors {
   return {
     base: xiOvr(xi),
     moral: moraleDelta(xiMorale(xi)),
     form: formDelta(club.form),
     tactic: tacticDelta(club, opts.opponent),
-    home: opts.home && !opts.neutral ? approvalBand(club.approval).home * pitchHomeFactor(club) : 0,
+    home: opts.home && !opts.neutral ? homeDelta(club) : 0,
     physical: physicalDelta(club),
   };
 }

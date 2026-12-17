@@ -21,6 +21,7 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 - `sponsorPoach.ts`: oferta de otro sponsor al ir bien (A/B/C), consecuencias y cláusula de descenso (`SPONSOR_POACH`).
 - `furor.ts`: recta final, zona de pelea, furor y momento de la tienda.
 - `rescue.ts`: `getSolvencyForecast`, ánimo, opciones y aplicación de rescates.
+- `readiness.ts`: Fase 4 (Estado del equipo, impacto de opciones, curso y estilo; constantes `READINESS`).
 - `selectors.ts`: lo que lee la UI (`getUrgentDecisions`, `getFanCapBreakdown`, `getPricingSimulation`, `getOccupancyScenarios`…). La UI nunca recalcula fórmulas.
 - `match.ts`: `simulateMatch`, deltas de moral/forma/táctica/físico, penales, lesiones.
 - `transfers.ts`: valuación de mercado, pedidos del DT (`buildProposal`), ofertas (`generateBid`), `windowEnd`.
@@ -35,11 +36,12 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 ## UI (`src/ui/`, React)
 
 - `App.tsx` arma el shell; `kit.tsx` componentes base y `COLORS`; `storage.ts` guardado/JSON/Gist.
-- `shell/` (Header, BottomNav, PrimaryAction, NewsDrawer, Settings, StartScreen, GameOver), `tabs/` (las 5 pestañas), `decisions/` (DecisionCard, DecisionFlow, `flow.ts`), `club/` (`Expansion.tsx` pantalla Tribunas con las 4 ampliaciones y la obra en curso), `squad/`, `market/`, `finance/` (`format.ts` etiquetas de caja, `GateScreen.tsx` Taquilla por partido), `table/`, `match/` (partido en vivo), `closing/` (asistente de cierre), `guide/` (`tips.ts` consejos «Cómo funciona» y su lógica pura, `useGuide.ts`, `TipCard.tsx`, `Objective.tsx` línea/tarjeta/subpantalla del objetivo, `ClosingGate.tsx` consejo previo al cierre).
+- `shell/` (Header, BottomNav, PrimaryAction, NewsDrawer, Settings, StartScreen, GameOver), `tabs/` (las 5 pestañas), `decisions/` (DecisionCard, DecisionFlow, `flow.ts`, `impact.ts` línea de impacto), `club/` (`Expansion.tsx` pantalla Tribunas con las 4 ampliaciones y la obra en curso), `squad/` (incluye `ReadinessScreen.tsx`, Estado del equipo), `market/`, `finance/` (`format.ts` etiquetas de caja, `GateScreen.tsx` Taquilla por partido), `table/`, `match/` (partido en vivo), `closing/` (asistente de cierre), `guide/` (`tips.ts` consejos «Cómo funciona» y su lógica pura, `useGuide.ts`, `TipCard.tsx`, `Objective.tsx` línea/tarjeta/subpantalla del objetivo, `ClosingGate.tsx` consejo previo al cierre).
 
 ## Tests (`src/tests/`)
 
 - Invariantes: `balance`, `economy`, `reglas`, `transfers`, `timeline`, `fase2a`, `fase3`. Bots en `bots.ts` (`BOTS.arbitrage`, `BOTS.zero`, `botSeason`, `netWorth`).
+- Fase 4 del Bloque 5: `rendimiento` (Estado del equipo e impacto de opciones).
 - Fase 2 del Bloque 5: `canchaLlena` (ocupación, economía por puesto, taquilla por partido, ampliaciones, ascenso, extremos) y `sponsorPoach`.
 - Uno por bloque: `ui-bloque5-f2` (UI de la Fase 2 con datos falsos), `objetivo`, `guiaPrimerasVeces`, `abonos`, `asistenciaFuror`, `lesionesEstadio`, `dilemasContextuales`, `mercadoDt`, `pedidoDt`, `primerDt`, `quiebraAviso`, `rescates`, `ofertaUltimaSemana`…
 - Ojo: cambiar cuánto consume `g.rng` mueve trayectorias y puede voltear invariantes de muestra chica (Inv6). Para azar nuevo usar `soulRng(g, etiqueta)` o `createRng(hashSeed(...))`.
