@@ -1,6 +1,7 @@
-import { MANAGER, MANAGER_MARKET, courseBlocker, courseCost, fmtMoney, sendManagerToCourse, userClub, type Game } from '../../engine';
+import { MANAGER, MANAGER_MARKET, courseBlocker, courseCost, fmtMoney, getCourseImpact, sendManagerToCourse, userClub, type Game } from '../../engine';
 import { Btn, Sheet, type Act, type Say } from '../kit';
 import { fmtExact } from '../match/money';
+import { fmtPoints } from '../decisions/impact';
 import { CashAfter, KV } from './parts';
 
 /** Capacitación del DT (diferida, una por temporada): costo exacto, duración y efecto antes de pagar. */
@@ -11,6 +12,7 @@ export function CourseSheet({ open, onClose, game, act, say }: { open: boolean; 
   const [a, b] = MANAGER.courseGain;
   const [w1, w2] = MANAGER_MARKET.course.weeks;
   const blocked = courseBlocker(game);
+  const perf = getCourseImpact(game).performance;
   const capped = m.C >= m.pot && m.M >= m.pot && m.S >= m.pot;
   return (
     <Sheet open={open} onClose={onClose} title="Capacitación del DT">
@@ -19,6 +21,7 @@ export function CourseSheet({ open, onClose, game, act, say }: { open: boolean; 
         <CashAfter club={club} cost={cost} />
         <KV label="Duración" value={`${w1} a ${w2} semanas`} />
         <KV label="Efecto al terminar" value={`+${a} a +${b} en C, M y S`} tone="good" strong />
+        <KV label="Rendimiento estimado" value={`≈ ${fmtPoints(perf.points)} (permanente)`} tone={perf.points > 0 ? 'good' : undefined} />
         <KV label="Tope" value="su potencial" />
         <KV label="Límite" value="1 a la vez · 1 por temporada" />
       </div>

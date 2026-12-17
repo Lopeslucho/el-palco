@@ -139,8 +139,8 @@ export function getTeamReadiness(g: Game, club: Club = userClub(g)): TeamReadine
 
   const moralCause =
     underpaid > 0
-      ? `Moral del once ${Math.round(moralAvg)} (neutra ${MATCH.moral.center}): ${underpaid} ${underpaid === 1 ? 'titular mal pago' : 'titulares mal pagos'}.`
-      : `Moral del once ${Math.round(moralAvg)} (neutra ${MATCH.moral.center}).`;
+      ? `El once tiene moral ${Math.round(moralAvg)} (neutra ${MATCH.moral.center}): ${underpaid} ${underpaid === 1 ? 'titular mal pago' : 'titulares mal pagos'}.`
+      : `El once tiene moral ${Math.round(moralAvg)} (neutra ${MATCH.moral.center}).`;
   const moralAction =
     underpaid > 0
       ? 'Subí el sueldo de los titulares mal pagos.'
