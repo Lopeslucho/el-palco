@@ -687,6 +687,11 @@ export const MERCADO_VIVO = {
   firstBatchShare: 0.5,
   /** Fracción del margen salarial que puede usar la primera tanda (las siguientes, todo lo que quede). */
   firstBatchWageShare: 0.85,
+  /**
+   * Parte de lo cobrado por vender un jugador (oferta aceptada o cláusula) que vuelve al techo de la ventana en curso:
+   * el DT puede reponer sin que vender lo deje con el techo viejo. Menos de 1: reponer nunca sale gratis.
+   */
+  saleToCeilingShare: 0.6,
   /** Pedidos esperados por tanda según el escalón (DT estándar). La primera tanda lleva `firstBatchWeight`; las demás, `laterBatchWeight`. */
   batchBase: { Austeridad: 0.45, Bajo: 1.6, Medio: 2.6, Alto: 3.6 } as Record<BudgetTier, number>,
   firstBatchWeight: 1,

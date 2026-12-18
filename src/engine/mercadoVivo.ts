@@ -19,7 +19,7 @@ import { stdManagerLevel } from './managerMarket';
 import { ffpTransferRoom } from './ffp';
 import { playerValue, roundMoney } from './valuation';
 import { addDecision, addNews, club as getClub, fmtExact, fmtExactWeekly, userClub } from './util';
-import { activeWindowBudget, canSellWithoutBreakingSquad, currentWindow, generateProposals, inWindow, sellPlayer, valueOf, windowEnd } from './transfers';
+import { activeWindowBudget, canSellWithoutBreakingSquad, currentWindow, generateProposals, inWindow, returnSaleToCeiling, sellPlayer, valueOf, windowEnd } from './transfers';
 
 const MIN_BY_POS: Record<Pos, number> = { POR: 2, DEF: 6, MED: 6, DEL: 4 };
 const clamp01 = (x: number): number => Math.max(0, Math.min(1, x));
@@ -333,6 +333,7 @@ function placeBid(g: Game, club: Club, p: Player, o: BuyerOption, full: boolean)
     if (club.isUser) markLegendExit(g, p, 'venta');
     const { starter } = noteBidSale(g, club, p, buyer);
     sellPlayer(club, p, buyer, p.clause, g.season);
+    returnSaleToCeiling(g, club, p.clause);
     addNews(g, `${buyer.name} pagó la cláusula de ${p.name}: ${fmtExact(p.clause)}.`);
     if (starter && club.isUser) afterStarterSold(g, club, p.pos);
     return null;

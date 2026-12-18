@@ -644,6 +644,15 @@ export function starterSaleHit(g: Game, player: Player): number {
   return plannedXI(userClub(g)).some((x) => x.player?.id === player.id) ? TRANSFERS.starterSaleConfidenceHit : 0;
 }
 
+/**
+ * Una venta del club del usuario durante la ventana devuelve una parte de lo cobrado al techo de traspasos de la
+ * ventana (`MERCADO_VIVO.saleToCeilingShare`): el DT repone con ese dinero y no con el techo anterior a la venta.
+ */
+export function returnSaleToCeiling(g: Game, club: Club, amount: number): void {
+  if (!club.isUser || !activeWindowBudget(g, club) || !TIERS[club.tier].paidTransfers) return;
+  club.transferBudget += roundMoney(amount * MERCADO_VIVO.saleToCeilingShare);
+}
+
 /** Cierra la venta de `player` al comprador de la oferta por `amount` (confianza, ídolo, clásico, titular vendido y reemplazo). */
 export function completeBidSale(g: Game, player: Player, buyerId: string, amount: number): string {
   const club = getClub(g, g.userId);
@@ -654,6 +663,7 @@ export function completeBidSale(g: Game, player: Player, buyerId: string, amount
   else idolExitPenalty(g, player, 'venta');
   const { starter, classic } = noteBidSale(g, club, player, buyer);
   sellPlayer(club, player, buyer, amount, g.season);
+  returnSaleToCeiling(g, club, amount);
   player.transferListed = false;
   if (starter) afterStarterSold(g, club, player.pos);
   const tail = classic ? ` Le vendiste a tu clásico: la hinchada no lo perdona (aprobación −${MERCADO_VIVO.bids.classicSaleApprovalHit}).` : '';
