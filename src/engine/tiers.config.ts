@@ -734,7 +734,7 @@ export const MERCADO_VIVO = {
   },
   /** N6–N5, clubes IA entre sí ("compensación"): tope por jugador como fracción del ingreso anual del comprador. */
   aiSwaps: {
-    perWeek: 1.5,
+    perWeek: 1,
     revenueCap: 0.012,
     /** Fracción del valor del jugador (en la división del comprador) que se paga, antes del tope. */
     valueShare: 0.5,
