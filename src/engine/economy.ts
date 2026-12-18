@@ -159,7 +159,7 @@ export function positionDemand(position: number | null, matchday: number, teams 
 export function seasonTicketHolders(club: Club): number {
   const pst = club.pricing.p * (1 - club.pricing.d);
   const rate = elasticity(STANDARD_SEASON_TICKET_PRICE) * seasonTicketConversion(pst);
-  const h = club.fanbase * ECONOMY.seasonTicketShare * rate * approvalBand(club.approval).seasonTickets;
+  const h = club.fanbase * ECONOMY.seasonTicketShare * rate * approvalBand(club.approval).seasonTickets * (1 + (club.euphoria?.tickets ?? 0));
   return Math.round(Math.min(h, club.stadium.capacity * ECONOMY.seasonTicketCapShare));
 }
 
@@ -249,7 +249,7 @@ export function matchIncome(club: Club, att: Attendance): GateIncome {
 export const tvAnnual = (tier: Tier): number => TIERS[tier].nonGateBlock * ECONOMY.tvShare;
 export const tvFixedPerMatchday = (tier: Tier): number => (tvAnnual(tier) * ECONOMY.tvFixed) / CALENDAR.matchdays;
 
-/** Mérito por puesto: lineal de 1.5 (1°) a 0.5 (20°), media exacta 1.0. */
+/** Mérito por puesto: lineal de (1 + `tvMeritSpread`) el 1.º a (1 − spread) el último, media exacta 1.0 (el pozo no cambia). */
 export function tvMerit(tier: Tier, position: number, teams = 20): number {
   const mid = (teams + 1) / 2;
   const f = 1 + (ECONOMY.tvMeritSpread * (mid - position)) / (mid - 1);
@@ -280,6 +280,7 @@ export function merchAnnual(club: Club, moment = 0): number {
     idolMerchFactor(club) *
     shopFactor(club, moment) *
     (1 + (club.merchBoost ?? 0)) *
+    (1 + (club.euphoria?.merch ?? 0)) *
     (1 - (club.merchCut ?? 0))
   );
 }
@@ -525,7 +526,7 @@ export function worksQuote(club: Club, kind: WorksQuote['kind']): WorksQuote {
 /* Libro mayor                                                         */
 /* ------------------------------------------------------------------ */
 export const INCOME_KEYS: readonly LedgerKey[] = [
-  'tv', 'tvMerit', 'sponsor', 'merch', 'naming', 'seasonTickets', 'gate', 'hospitality', 'cup', 'prizes', 'transfersIn', 'continental', 'managerIn', 'fanFund',
+  'tv', 'tvMerit', 'promoPrize', 'sponsor', 'merch', 'naming', 'seasonTickets', 'gate', 'hospitality', 'cup', 'prizes', 'transfersIn', 'continental', 'managerIn', 'fanFund',
 ];
 export const EXPENSE_KEYS: readonly LedgerKey[] = [
   'wages', 'bonuses', 'infra', 'interest', 'transfersOut', 'signing', 'severance', 'loans', 'fines', 'works', 'course', 'managerOut',

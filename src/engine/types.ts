@@ -327,6 +327,8 @@ export interface Stadium {
 export type LedgerKey =
   | 'tv'
   | 'tvMerit'
+  /** Bloque 5 · Premios: premio por ascenso (ingreso único del cierre, fuera del FFP). */
+  | 'promoPrize'
   | 'sponsor'
   | 'merch'
   | 'naming'
@@ -438,6 +440,13 @@ export interface Club {
    * como fracción del merchandising. Ausente = 0; se borra al empezar la temporada siguiente.
    */
   merchBoost?: number;
+  /**
+   * Bloque 5 · Premios: euforia del ascenso para la temporada siguiente (abonados, camisetas, moral y descuento de sueldo
+   * que aceptan los jugadores). Se fija en el cierre en que se asciende y se borra en el cierre siguiente.
+   */
+  euphoria?: { tickets: number; merch: number; morale: number; wage: number };
+  /** Bloque 5 · Premios: última vez que el club bajó de división (anti-abuso del premio de ascenso repetido). */
+  lastRelegation?: { tier: Tier; season: number };
   /** Bloque 5 · Fase 1: medidas de rescate ya usadas esta temporada (se vacía al empezar la siguiente). */
   rescueUsed?: RescueKind[];
   /** Bloque 5: presión de la hinchada por la colecta (múltiplo ≥ 1 de las caídas de aprobación por derrota) hasta el cierre. */
@@ -661,6 +670,8 @@ export interface SeasonSummary {
   relegated: boolean;
   cup: string;
   net: number;
+  /** Bloque 5 · Premios: parte de `net` que fue el premio único de ascenso (ausente si no se ascendió). */
+  promoPrize?: number;
   balance: number;
   approval: number;
 }
@@ -727,6 +738,19 @@ export interface ClosingMovement {
   position: number;
 }
 
+/** Bloque 5 · Premios: lo cobrado y lo que viene al ascender (veredicto del cierre). */
+export interface PromotionReport {
+  kind: 'champion' | 'second' | 'playoff';
+  /** División nueva. */
+  next: Tier;
+  /** Premio por ascenso cobrado (ya con la reducción si repite). */
+  prize: number;
+  /** Bono único del sponsor principal vigente (0 sin sponsor). */
+  sponsorBonus: number;
+  /** El club ya había bajado de esa división hace pocas temporadas: premio reducido. */
+  repeat: boolean;
+}
+
 export interface ClosingState {
   /** Paso ya aplicado (sus efectos ocurrieron una sola vez). */
   step: ClosingStep;
@@ -740,6 +764,8 @@ export interface ClosingState {
     promoted: boolean;
     relegated: boolean;
     tvMerit: number;
+    /** Bloque 5 · Premios: premio y bono del sponsor del ascenso (ausente si no se ascendió). */
+    promotion?: PromotionReport;
     /** Movimiento de caja de las 8 semanas del receso (incluye el capital de préstamos devuelto). */
     recess: number;
     ffp: FfpVerdict | null;

@@ -1,6 +1,7 @@
-import { int } from './rng';
-import { APPROVAL, CALENDAR, ECONOMY, FFP, MANAGER, PLAYERS, TIERS, TIER_LIST, LOWEST_TIER, type Tier, PRICE_FAN_EFFECT, PRICE_PERCEPTION, PROMOTION_FANS } from './tiers.config';
-import { type Club, type FfpVerdict, type Game, type Player, type SeasonSummary, type ClosingState } from './types';
+import { createRng, hashSeed, int, next } from './rng';
+import { APPROVAL, CALENDAR, ECONOMY, FFP, MANAGER, PLAYERS, TIERS, TIER_LIST, LOWEST_TIER, type Tier, PRICE_FAN_EFFECT, PRICE_PERCEPTION, PROMOTION_FANS, CLOSING_RULES, MANAGER_AGING } from './tiers.config';
+import { type Club, type FfpVerdict, type Game, type Player, type PromotionReport, type SeasonSummary, type ClosingState } from './types';
+import { applyPromotion, noteRelegation, setEuphoria } from './promotion';
 import { collectSeasonTickets, credit, debit, fanCeiling, ledgerCash, ledgerExpense, ledgerIncome, tvMerit, weeklyRecurring, pitchRecover, repriceManagerWage, severanceCost } from './economy';
 import { developPlayer, retires, weeklyWages, youthPlayer, neededPosition, loansOut } from './players';
 import { ffpSeasonNet, ffpVerdict } from './ffp';
@@ -125,6 +126,7 @@ export function beginClosing(g: Game, auto: boolean): void {
   }
   const mv = movements(g);
   let tvMeritUser = 0;
+  let promotionUser: PromotionReport | undefined;
   let recessUser = 0;
   let ffpUser: FfpVerdict | null = null;
 
@@ -133,6 +135,10 @@ export function beginClosing(g: Game, auto: boolean): void {
     if (!m) continue;
     const merit = tvMerit(c.tier, m.position);
     credit(c, 'tvMerit', merit);
+    // Premios: si ascendió, cobra el premio y el bono del sponsor (la euforia de la temporada que viene se arma tras el receso).
+    const promo = m.promoted ? applyPromotion(g, c, m.position, m.next) : undefined;
+    if (m.relegated && m.next !== c.tier) noteRelegation(c, g.season);
+    if (c.isUser) promotionUser = promo;
     if (c.sponsor?.kind === 'objective' && c.sponsor.target !== null && m.position <= c.sponsor.target) credit(c, 'sponsor', c.sponsor.bonus);
     const cashBefore = ledgerCash(c.ledger);
     weeklyRecurring(c, CALENDAR.playoffFinal + 1, CALENDAR.recessWeeks);
@@ -147,6 +153,9 @@ export function beginClosing(g: Game, auto: boolean): void {
       // Movimiento de caja del receso: cuotas completas de los préstamos incluidas (capital e intereses).
       recessUser = ledgerCash(c.ledger) - cashBefore;
     }
+    // La euforia de la temporada que termina se agota (cubrió también el receso); si ascendió, arranca la de la que viene.
+    delete c.euphoria;
+    if (promo) setEuphoria(c, promo.kind);
     let a = c.approval + APPROVAL.positionK * (c.expectedRank - m.position);
     if (m.promoted) a += APPROVAL.promotion;
     if (m.relegated) a += APPROVAL.relegation;
@@ -194,6 +203,7 @@ export function beginClosing(g: Game, auto: boolean): void {
     relegated: um?.relegated ?? false,
     cup: g.cup.winner === u.id ? 'Campeón' : (g.cup.eliminated[u.id] ?? '—'),
     net: ledgerIncome(u.ledger) - ledgerExpense(u.ledger),
+    ...(u.ledger.promoPrize ? { promoPrize: u.ledger.promoPrize } : {}),
     balance: u.balance,
     approval: u.approval,
   };
@@ -211,6 +221,7 @@ export function beginClosing(g: Game, auto: boolean): void {
       promoted: summary.promoted,
       relegated: summary.relegated,
       tvMerit: tvMeritUser,
+      ...(promotionUser ? { promotion: promotionUser } : {}),
       recess: recessUser,
       ffp: ffpUser,
     },
@@ -231,7 +242,14 @@ export function beginClosing(g: Game, auto: boolean): void {
   }
 }
 
-/** Paso 2 (plantel): evolución, retiros y vencimientos. Los cedidos se desarrollan afuera y vuelven; su contrato corre igual. */
+/** Auditoría 5.3: ¿el DT del club se retira este cierre? Sorteo con sub-semilla (no mueve `g.rng`). */
+export function managerRetires(g: Game, c: Club): boolean {
+  const m = c.manager;
+  if (m.interim || m.age < MANAGER_AGING.retireFrom) return false;
+  if (m.age >= MANAGER_AGING.retireAlways) return true;
+  return next(createRng(hashSeed(g.seed, g.season, 'dtRetire', c.id))) < (m.age - MANAGER_AGING.retireFrom + 1) * MANAGER_AGING.perYear;
+}
+
 /**
  * Repatria todas las cesiones antes de cualquier evolución: los salientes de cada club vuelven a su plantel y los
  * entrantes (`loanFrom`) a su club de origen. Así el resultado no depende del orden de `g.clubs`.
@@ -300,6 +318,11 @@ function closingSquad(g: Game, auto: boolean): void {
     m.age++;
     // El interino no tiene contrato que venza: sigue hasta que se elija DT en la pretemporada.
     if (m.interim) continue;
+    // Auditoría 5.3: un DT mayor se retira (chance creciente desde `retireFrom`, seguro desde `retireAlways`); sorteo aislado de `g.rng`.
+    if (managerRetires(g, c)) {
+      replaceManager(g, c, `se retiró por la edad (${m.age} años)`);
+      continue;
+    }
     m.years--;
     if (c.isUser) m.seasonsAtClub = (m.seasonsAtClub ?? 0) + 1;
     if (m.years <= 0) {
@@ -411,7 +434,7 @@ function closingSummary(g: Game, auto: boolean): void {
   const um = mv[u.id];
   if (um?.promoted) addNews(g, `¡Ascenso! ${u.name} jugará en la ${TIERS[u.tier].name}.`);
   if (um?.relegated) addNews(g, `Descenso: ${u.name} jugará en la ${TIERS[u.tier].name}.`);
-  u.wageBudget = Math.max(u.wageBudget, Math.round(weeklyWages(u) * 1.05));
+  u.wageBudget = Math.max(u.wageBudget, Math.round(weeklyWages(u) * CLOSING_RULES.wageBudgetRoom));
   recordSeason(g, playedTier, um);
   cl.step = 'STEP_4_SUMMARY';
 }
