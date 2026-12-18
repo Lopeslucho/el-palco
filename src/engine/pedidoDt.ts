@@ -9,7 +9,7 @@
  */
 import { getLoanOutStatus } from './loans';
 import { bestXI } from './players';
-import { EXIT_SUGGESTION, PLAYERS, TIERS } from './tiers.config';
+import { EXIT_SUGGESTION, SQUAD, TIERS } from './tiers.config';
 import { currentWindow, setTransferListed, windowEnd } from './transfers';
 import type { Club, Decision, DecisionOption, ExitReason, ExitRoute, Game, Player, ProposalKind, TransferProposal } from './types';
 import { applyManagerConfidence, addDecision, club as getClub, userClub } from './util';
@@ -106,9 +106,9 @@ export function exitOccupancy(g: Game, club: Club = userClub(g)): number {
   return club.squad.length + pendingProposals(g);
 }
 
-/** El descarte es necesario: el plantel está 25/25 contando los pedidos pendientes. */
+/** El descarte es necesario: el plantel ya es largo (desde `SQUAD.longFrom` contando los pedidos pendientes). */
 export function exitNeeded(g: Game, club: Club = userClub(g)): boolean {
-  return exitOccupancy(g, club) >= PLAYERS.maxSquad;
+  return exitOccupancy(g, club) >= SQUAD.longFrom;
 }
 
 /** Titulares habituales: el mejor XI sin contar lesiones. */
@@ -130,7 +130,7 @@ function routeFor(g: Game, club: Club, p: Player, prefer: ExitRoute, strict = fa
 
 /**
  * Candidato a salida según el motor (puro, sin RNG). Motivos, en este orden:
- * 1. Plantel cerca del tope (24–25/25 contando pedidos): el suplente más flojo.
+ * 1. Plantel largo (desde `SQUAD.longFrom` contando pedidos): el suplente más flojo.
  * 2. Juvenil (<= 21) con potencial y sin minutos: el de más margen, a cesión.
  * 3. Suplente caro fuera del XI (sueldo >= 1,3 × W_ref): el que más se pasa.
  * Nunca propone a un titular habitual, a un ídolo, a un cedido, a quien ya está marcado o tiene una oferta
@@ -178,7 +178,7 @@ export function getExitSuggestionCandidate(g: Game): ExitCandidate | null {
 
 /** Rótulo corto del motivo (insignia de la tarjeta). */
 export function exitReasonLabel(reason: ExitReason): string {
-  if (reason === 'plantelLleno') return 'Plantel casi completo';
+  if (reason === 'plantelLleno') return 'Plantel largo';
   if (reason === 'juvenilSinMinutos') return 'Juvenil sin minutos';
   return 'Suplente caro';
 }
@@ -188,7 +188,7 @@ function exitBody(u: Club, c: ExitCandidate): string {
   const p = c.player;
   const what = c.route === 'transfer' ? 'ponerlo en transferibles' : 'buscarle una cesión';
   if (c.reason === 'plantelLleno')
-    return `${m} pide liberar un lugar: el plantel está casi completo contando sus pedidos. ${p.name} no entra en el XI; sugiere ${what}.`;
+    return `${m} pide aliviar el plantel: ya es largo contando sus pedidos y cada jugador cobra sueldo. ${p.name} no entra en el XI; sugiere ${what}.`;
   if (c.reason === 'juvenilSinMinutos') return `${m} quiere que ${p.name} sume minutos: tiene potencial y no entra en el XI. Sugiere ${what}.`;
   return `${p.name} cobra muy por encima de su nivel y no entra en el XI. ${m} sugiere ${what}.`;
 }
