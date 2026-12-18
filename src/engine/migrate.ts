@@ -208,6 +208,14 @@ function migrateRescue(c: Club): void {
   else if (k.fanPressure !== undefined) k.fanPressure = Math.min(k.fanPressure, 3);
   if (k.merchCut !== undefined && !(num(k.merchCut) && k.merchCut > 0)) delete k.merchCut;
   else if (k.merchCut !== undefined) k.merchCut = Math.min(k.merchCut, 1);
+  // Bloque 5 · Premios: euforia del ascenso y último descenso (opcionales; un valor inválido se descarta).
+  const eu = k.euphoria;
+  if (eu !== undefined) {
+    const fine = (v: unknown, max: number): v is number => num(v) && v >= 0 && v <= max;
+    if (!(eu && fine(eu.tickets, 1) && fine(eu.merch, 1) && fine(eu.morale, 30) && fine(eu.wage, 0.5))) delete k.euphoria;
+  }
+  const lr = k.lastRelegation;
+  if (lr !== undefined && !(lr && num(lr.tier) && lr.tier >= 1 && lr.tier <= 6 && num(lr.season))) delete k.lastRelegation;
   const w = k.wageCut;
   if (w !== undefined) {
     const ok = w && num(w.pct) && w.pct > 0 && w.pct < 1 && num(w.weeksLeft) && w.weeksLeft > 0 && Array.isArray(w.ids) && w.ids.every(num);
