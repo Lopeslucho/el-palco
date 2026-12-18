@@ -465,39 +465,44 @@ export function aiSmallTransfers(g: Game): number {
       const pool = [...g.divisions[tier], ...(tier > 1 ? g.divisions[(tier - 1) as Tier] : [])].filter((id) => id !== buyer.id);
       const sellers = pool.map((id) => getClub(g, id)).filter((c) => !c.isUser && c.squad.length > PLAYERS.minSquad + 1);
       const info = new Map(sellers.map((c) => [c.id, { prof: needProfile(c), xi: new Set(plannedXI(c).map((x) => x.player?.id)) }] as const));
-      let best = null as { seller: Club; p: Player; gain: number } | null;
+      // Es una compensación con intercambio: el comprador entrega a un suplente prescindible (de un puesto que le sobra) y
+      // la masa salarial de ninguno de los dos sube más que la tolerancia (el plantel de cada uno queda del mismo tamaño).
+      const xiBuyer = new Set(plannedXI(buyer).map((x) => x.player?.id));
+      const outs = buyer.squad.filter((x) => !x.loanFrom && !xiBuyer.has(x.id) && x.pos !== 'POR').sort((a, b2) => a.ovr - b2.ovr || a.id - b2.id);
+      const buyerBill = weeklyWages(buyer);
+      let best = null as { seller: Club; p: Player; out: Player; gain: number } | null;
       for (const cand of order) {
         const lacks = prof.count[cand] <= MIN_BY_POS[cand];
         for (const seller of sellers) {
           const si = info.get(seller.id);
           if (!si || si.prof.count[cand] <= MIN_BY_POS[cand]) continue;
+          const sellerBill = weeklyWages(seller);
           for (const p of seller.squad) {
             if (p.pos !== cand || p.loanFrom || p.injury > 0 || si.xi.has(p.id) || p.age < 18) continue;
             const gain = p.ovr - prof.weak[cand];
             if (!lacks && gain < 1) continue;
-            if (!best || gain > best.gain || (gain === best.gain && p.id < best.p.id)) best = { seller, p, gain };
+            const out = outs.find(
+              (x) =>
+                prof.count[x.pos] > MIN_BY_POS[x.pos] + (x.pos === cand ? 1 : 0) &&
+                p.wage - x.wage <= buyerBill * (S.wageTolerance - 1) &&
+                x.wage - p.wage <= sellerBill * (S.wageTolerance - 1),
+            );
+            if (!out) continue;
+            if (!best || gain > best.gain || (gain === best.gain && p.id < best.p.id)) best = { seller, p, out, gain };
           }
         }
         if (best) break;
       }
-      console.log('DBG best', !!best, buyer.name);
       if (!best) continue;
       const fee = Math.min(roundMoney(playerValue(best.p, buyer.tier) * S.valueShare), aiSwapCap(buyer.tier));
-      console.log('DBG fee', fee, buyer.balance);
       if (fee <= 0 || buyer.balance < fee * 2) continue;
-      // Es una compensación con intercambio: el comprador entrega a su suplente más prescindible (en un puesto que le sobra)
-      // y la masa salarial de ninguno sube más que la tolerancia (el plantel de cada uno queda del mismo tamaño).
-      const xiBuyer = new Set(plannedXI(buyer).map((x) => x.player?.id));
-      const out = buyer.squad
-        .filter((x) => !x.loanFrom && !xiBuyer.has(x.id) && x.pos !== 'POR' && prof.count[x.pos] > MIN_BY_POS[x.pos] + (x.pos === best.p.pos ? 1 : 0))
-        .sort((a, b) => a.ovr - b.ovr || a.id - b.id)[0];
-      console.log('DBG out', !!out, fee);
-      if (!out) continue;
-      console.log('DBG wages', best.p.wage, out.wage, weeklyWages(buyer), out.wage, weeklyWages(best.seller));
-      if (best.p.wage - out.wage > weeklyWages(buyer) * (S.wageTolerance - 1)) continue;
-      if (out.wage - best.p.wage > weeklyWages(best.seller) * (S.wageTolerance - 1)) continue;
+      const out = best.out;
+      // Cada uno conserva su contrato (`sellPlayer` sube el sueldo al de referencia: acá no, o la masa salarial se inflaría).
+      const wages: [number, number] = [best.p.wage, out.wage];
       sellPlayer(best.seller, best.p, buyer, fee, g.season);
       sellPlayer(buyer, out, best.seller, 0, g.season);
+      best.p.wage = wages[0];
+      out.wage = wages[1];
       made++;
       if (st) st.aiSwaps++;
       addNews(g, `${buyer.name} se llevó a ${best.p.name} (${best.p.pos}, OVR ${best.p.ovr}) de ${best.seller.name} por ${fmtExact(fee)} y ${out.name} (OVR ${out.ovr}) de vuelta.`);
