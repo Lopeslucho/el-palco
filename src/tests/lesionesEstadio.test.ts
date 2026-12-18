@@ -242,7 +242,8 @@ describe('Bloque 2 — estadio: césped, gastronomía y tienda', () => {
   });
 
   it('la IA en estándar sigue sana 19 temporadas en todas las divisiones: nunca debajo del 35 % ni arriba del techo', () => {
-    const g = createCareer({ seed: 501, tier: 1 });
+    // El usuario va en automático y no es lo que se mide (solo los clubes IA): caja enorme para que no termine la partida en administración.
+    const g = createCareer({ seed: 501, tier: 1, balance: 5_000_000_000 });
     const cap = PITCH.care.estandar.cap;
     const range = new Map<number, [number, number]>();
     let seasons = 0;

@@ -670,6 +670,8 @@ export interface SeasonSummary {
   relegated: boolean;
   cup: string;
   net: number;
+  /** Bloque 5 · Premios: parte de `net` que fue el premio único de ascenso (ausente si no se ascendió). */
+  promoPrize?: number;
   balance: number;
   approval: number;
 }

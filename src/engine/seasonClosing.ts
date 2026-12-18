@@ -203,6 +203,7 @@ export function beginClosing(g: Game, auto: boolean): void {
     relegated: um?.relegated ?? false,
     cup: g.cup.winner === u.id ? 'Campeón' : (g.cup.eliminated[u.id] ?? '—'),
     net: ledgerIncome(u.ledger) - ledgerExpense(u.ledger),
+    ...(u.ledger.promoPrize ? { promoPrize: u.ledger.promoPrize } : {}),
     balance: u.balance,
     approval: u.approval,
   };

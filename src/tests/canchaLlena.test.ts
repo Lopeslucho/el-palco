@@ -66,7 +66,7 @@ function readSeason(g: Game, bot: BotPolicy): SeasonRead {
     for (const m of rep.matches) if (m.comp === 'Liga' && m.home === g.userId && m.attendance !== null && m.capacity) occ.push(m.attendance / m.capacity);
   }
   const l = userClub(g).ledger;
-  const incEx = (l.transfersIn ?? 0) + (l.managerIn ?? 0) + (l.fanFund ?? 0);
+  const incEx = (l.transfersIn ?? 0) + (l.managerIn ?? 0) + (l.fanFund ?? 0) + (l.promoPrize ?? 0);
   const expEx = (l.transfersOut ?? 0) + (l.signing ?? 0) + (l.managerOut ?? 0) + (l.works ?? 0) + (l.fines ?? 0) + (l.severance ?? 0) + (l.loans ?? 0);
   const op = (ledgerIncome(l) - incEx - (ledgerExpense(l) - expEx)) / TIERS[tier].annualRevenue;
   const table = standings(g, tier);
