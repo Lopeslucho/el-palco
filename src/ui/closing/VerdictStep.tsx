@@ -1,4 +1,4 @@
-import { APPROVAL, CALENDAR, FFP, MANAGER, PLAYERS, PROMOTION_PRIZE, TIERS, advanceClosing, getPromotionOutlook, approvalBand, OBJECTIVE, getSeasonObjective, userClub, type AwardWinner, type ClosingState, type Game } from '../../engine';
+import { APPROVAL, CALENDAR, FFP, MANAGER, PLAYERS, PROMOTION_BENEFITS, PROMOTION_PRIZE, TIERS, advanceClosing, getPromotionOutlook, approvalBand, OBJECTIVE, getSeasonObjective, userClub, type AwardWinner, type ClosingState, type Game } from '../../engine';
 import { useState } from 'react';
 import { COLORS, Card, JumpRow, Pill, Screen, Stat, tint, type Act, type Say } from '../kit';
 import { Crest } from '../Crest';
@@ -179,7 +179,7 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
                 <li>
                   Temporada que viene: +{Math.round(eu.tickets * 100)} % de abonados y +{Math.round(eu.merch * 100)} % de camisetas.
                 </li>
-                <li>Moral del plantel +{eu.morale}; los jugadores aceptan {Math.round(eu.wage * 100)} % menos de sueldo para venir.</li>
+                <li>Moral del plantel +{PROMOTION_BENEFITS.byKind[promo.kind].bump}; los jugadores aceptan {Math.round(eu.wage * 100)} % menos de sueldo para venir.</li>
                 <li>Además: +{APPROVAL.promotion} de aprobación y +{MANAGER.promotionConfidence} de confianza del DT.</li>
                 {promo.repeat && (
                   <li className="text-warn">
