@@ -108,10 +108,11 @@ describe('Premio por ascenso', () => {
       expect(s).toBeGreaterThan(p);
       expect(p / TIERS[next].annualRevenue).toBeGreaterThanOrEqual(0.25);
       expect(c / TIERS[next].annualRevenue).toBeLessThanOrEqual(0.4);
+      expect(c / TIERS[next].annualRevenue).toBeGreaterThanOrEqual(0.3);
     }
-    // N6 → N5: £125k–£200k, más que todo un año de N6.
+    // N6 → N5: £125k–£175k, más que todo un año de N6 (£120k).
     expect(promotionPrizeFull('playoff', 5)).toBe(125_000);
-    expect(promotionPrizeFull('champion', 5)).toBe(200_000);
+    expect(promotionPrizeFull('champion', 5)).toBe(175_000);
     expect(promotionPrizeFull('playoff', 5)).toBeGreaterThan(TIERS[6].annualRevenue);
     expect(promotionKind(1)).toBe('champion');
     expect(promotionKind(2)).toBe('second');
@@ -176,7 +177,7 @@ describe('Beneficios del ascenso', () => {
     const r = applyPromotion(g, c, 1, 5);
     expect(r.sponsorBonus).toBe(10_000);
     expect(c.ledger.sponsor).toBe(before + 10_000);
-    expect(c.ledger.promoPrize).toBe(200_000);
+    expect(c.ledger.promoPrize).toBe(175_000);
     c.sponsor = null;
     expect(applyPromotion(g, c, 2, 5).sponsorBonus).toBe(0);
   });
@@ -203,10 +204,10 @@ describe('Beneficios del ascenso', () => {
     const c = userClub(g);
     for (const p of c.squad) p.morale = 50;
     setEuphoria(c, 'second');
-    for (const p of c.squad) expect(p.morale).toBe(50 + PROMOTION_BENEFITS.byKind.second.morale);
+    for (const p of c.squad) expect(p.morale).toBe(50 + PROMOTION_BENEFITS.byKind.second.bump);
     for (const p of c.squad) p.morale = 50;
     euphoriaMoraleLift(c);
-    for (const p of c.squad.filter((x) => !x.underpaid)) expect(p.morale).toBeCloseTo(50 + PLAYERS.morale.drift * PROMOTION_BENEFITS.byKind.second.morale, 9);
+    for (const p of c.squad.filter((x) => !x.underpaid)) expect(p.morale).toBeCloseTo(50 + PLAYERS.morale.drift * PROMOTION_BENEFITS.byKind.second.lift, 9);
   });
 
   it('los jugadores aceptan menos sueldo para ir a un club recién ascendido (factor listo para demandedWage)', () => {
@@ -249,7 +250,7 @@ describe('Anti-abuso: el ciclo ascenso/descenso nunca rinde más que mantenerse'
     expect(isRepeatPromotion(c, 5, g.season)).toBe(true);
     const r = applyPromotion(g, c, 1, 5);
     expect(r.repeat).toBe(true);
-    expect(r.prize).toBe(Math.round(200_000 * PROMOTION_PRIZE.repeatShare));
+    expect(r.prize).toBe(Math.round(175_000 * PROMOTION_PRIZE.repeatShare));
     expect(r.sponsorBonus).toBe(Math.round(10_000 * PROMOTION_PRIZE.repeatShare));
     // Pasadas más de 3 temporadas, o subiendo a otra división: premio completo.
     expect(isRepeatPromotion(c, 5, g.season - 1 + PROMOTION_PRIZE.repeatSeasons)).toBe(true);

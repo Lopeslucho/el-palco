@@ -46,8 +46,8 @@ export function applyPromotion(g: Game, c: Club, position: number, next: Tier): 
 /** Euforia del ascenso para la temporada siguiente (abonos, camisetas, descuento de sueldo) y moral del plantel de golpe. */
 export function setEuphoria(c: Club, kind: PromotionKind): void {
   const b = PROMOTION_BENEFITS.byKind[kind];
-  c.euphoria = { tickets: b.tickets, merch: b.merch, morale: b.morale, wage: b.wage };
-  for (const p of c.squad) p.morale = clamp(p.morale + b.morale, 0, 100);
+  c.euphoria = { tickets: b.tickets, merch: b.merch, morale: b.lift, wage: b.wage };
+  for (const p of c.squad) p.morale = clamp(p.morale + b.bump, 0, 100);
 }
 
 /** Descuento de sueldo (0–1) que aceptan los jugadores para ir a un club recién ascendido; 0 si no ascendió. */

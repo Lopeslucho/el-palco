@@ -1277,13 +1277,13 @@ export const READINESS = {
 /* ------------------------------------------------------------------ */
 /**
  * Premio por ascenso (al cierre, renglón propio `promoPrize`, igual para la IA): fracción del ingreso anual de la
- * división NUEVA según cómo se ascendió. "Ascender es hacerse rico de golpe": N6 → N5 = £125k–£200k (más que un año
- * entero de N6). Anti-abuso: si el club ya había bajado de esa división hace `repeatSeasons` temporadas o menos, el premio
+ * división NUEVA según cómo se ascendió. "Ascender es hacerse rico de golpe": N6 → N5 = £125k–£175k (más que un año
+ * entero de N6; con 40 % de campeón el bot competente subía de N6 a N1 en 11–13 temporadas, y Inv10 pide 14–24). Anti-abuso: si el club ya había bajado de esa división hace `repeatSeasons` temporadas o menos, el premio
  * y el bono del sponsor valen solo `repeatShare` (el ciclo ascenso/descenso nunca rinde más que mantenerse).
  * No cuenta en el FFP (es un premio único, no un resultado operativo).
  */
 export const PROMOTION_PRIZE = {
-  share: { champion: 0.4, second: 0.32, playoff: 0.25 },
+  share: { champion: 0.35, second: 0.3, playoff: 0.25 },
   repeatSeasons: 3,
   repeatShare: 0.1,
 } as const;
@@ -1292,15 +1292,17 @@ export const PROMOTION_PRIZE = {
  * Beneficios del ascenso (además de la aprobación, la confianza del DT y la hinchada que ya existían):
  * - `sponsorBonus`: bono único del sponsor principal vigente, fracción de su monto anual (ledger `sponsor`).
  * - `byKind` (campeón / 2.º / play-off), todo para la temporada siguiente (`Club.euphoria`, se borra al cierre):
- *   `tickets` suma a los abonados, `merch` a las camisetas, `morale` sube el plantel (de golpe y como piso de equilibrio
- *   semanal) y `wage` es el descuento de sueldo que aceptan los jugadores para ir a un club recién ascendido.
+ *   `tickets` suma a los abonados, `merch` a las camisetas, la moral del plantel sube de golpe (`bump`) y el equilibrio
+ *   semanal queda `lift` puntos más alto, y `wage` es el descuento de sueldo que aceptan los jugadores para ir a un
+ *   club recién ascendido. La moral se mide fuerte (pega directo en los resultados): con 6 de piso el bot competente
+ *   subía de N6 a N1 en 11 temporadas (Inv10 pide 14–24).
  */
 export const PROMOTION_BENEFITS = {
   sponsorBonus: 0.5,
   byKind: {
-    champion: { tickets: 0.1, merch: 0.2, morale: 6, wage: 0.06 },
-    second: { tickets: 0.08, merch: 0.15, morale: 5, wage: 0.05 },
-    playoff: { tickets: 0.05, merch: 0.1, morale: 4, wage: 0.04 },
+    champion: { tickets: 0.1, merch: 0.2, bump: 8, lift: 2, wage: 0.06 },
+    second: { tickets: 0.08, merch: 0.15, bump: 6, lift: 1.5, wage: 0.05 },
+    playoff: { tickets: 0.05, merch: 0.1, bump: 5, lift: 1, wage: 0.04 },
   },
 } as const;
 
