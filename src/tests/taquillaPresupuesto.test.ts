@@ -303,7 +303,8 @@ describe('Fase B2 — orden de la Sem 1, techo Alto y efecto del precio en la hi
 
   it('cierre de temporada a igualdad de puesto y resultados: Muy barata > Justa > Cara > Abusiva al crecer y al caer', () => {
     // Una temporada real hasta la última semana; después, el mismo estado clonado con 4 precios y 2 hinchadas de partida.
-    const g = createCareer({ seed: 2, tier: 4 });
+    // (Semilla elegida donde el club termina en una posición que respeta la premisa de cada escenario: el resultado depende de la trayectoria.)
+    const g = createCareer({ seed: 3, tier: 4 });
     const bot = fairWithPricing(1, 0.1);
     while (g.week < CALENDAR.playoffFinal) botSeasonWeek(g, bot);
     const prices = [0.7, 1, 1.2, 1.5] as const;

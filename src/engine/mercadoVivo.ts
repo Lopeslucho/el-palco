@@ -296,7 +296,6 @@ export function generateMarketBids(g: Game, club: Club): Decision[] {
   const rng = createRng(hashSeed(Math.floor(next(g.rng) * 2 ** 31), g.season, g.week, 'ofertas-vivas'));
   if (!inWindow(g.week) || windowEnd(g.week) <= g.week) return [];
   const pendingBids = g.decisions.filter((d) => d.kind === 'bid');
-  if (pendingBids.length >= B.pending) return [];
   const withBid = new Set(pendingBids.map((d) => (d as BidDecision).bid.playerId));
   const profiles = new Map<string, ClubNeedProfile>();
   const hits: { p: Player; w: number; opts: BuyerOption[] }[] = [];
@@ -313,18 +312,20 @@ export function generateMarketBids(g: Game, club: Club): Decision[] {
   }
   const out: Decision[] = [];
   for (const h of hits.sort((a, b) => b.w - a.w || a.p.id - b.p.id)) {
-    if (out.length >= B.perWeek || pendingBids.length + out.length >= B.pending) break;
+    if (out.length >= B.perWeek) break;
     // El comprador sale ponderado por su necesidad.
     const total = h.opts.reduce((s, o) => s + o.need.need, 0);
     let roll = range(rng, 0, total);
     const chosen = h.opts.find((o) => (roll -= o.need.need) <= 0) ?? (h.opts[h.opts.length - 1] as BuyerOption);
-    const d = placeBid(g, club, h.p, chosen);
+    const full = pendingBids.length + out.length >= B.pending;
+    const d = placeBid(g, club, h.p, chosen, full);
     if (d) out.push(d);
   }
   return out;
 }
 
-function placeBid(g: Game, club: Club, p: Player, o: BuyerOption): Decision | null {
+/** `full`: ya hay demasiadas ofertas abiertas (solo se concreta el pago de una cláusula, que no es una decisión). */
+function placeBid(g: Game, club: Club, p: Player, o: BuyerOption, full: boolean): Decision | null {
   const { buyer, amount } = o;
   // Una oferta que alcanza la cláusula se paga sola, sin decisión (la cláusula nunca deja al plantel bajo el mínimo ni sin arquero).
   if (p.clause !== null && amount >= p.clause) {
@@ -336,6 +337,7 @@ function placeBid(g: Game, club: Club, p: Player, o: BuyerOption): Decision | nu
     if (starter && club.isUser) afterStarterSold(g, club, p.pos);
     return null;
   }
+  if (full) return null;
   const bid: Bid = { clubId: buyer.id, playerId: p.id, amount, reserve: o.reserve, need: o.need.kind };
   return addDecision(g, {
     kind: 'bid',
