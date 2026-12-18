@@ -328,12 +328,12 @@ export function JumpTile({
 }
 
 /** Fila grande de salto (Mercado, Finanzas): rótulo, detalle de una línea y contador. */
-export function JumpRow({ title, sub, count, onClick, tone }: { title: string; sub?: ReactNode; count?: number; onClick: () => void; tone?: 'warn' | 'bad' }) {
+export function JumpRow({ title, sub, count, onClick, tone, compact }: { title: string; sub?: ReactNode; count?: number; onClick: () => void; tone?: 'warn' | 'bad'; compact?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="surface flex min-h-[56px] w-full min-w-0 items-center gap-2 rounded-2xl px-3.5 text-left active:bg-raised"
+      className={`surface flex w-full min-w-0 items-center gap-2 rounded-2xl px-3.5 text-left active:bg-raised ${compact ? 'min-h-[48px]' : 'min-h-[56px]'}`}
     >
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold text-ink">{title}</span>

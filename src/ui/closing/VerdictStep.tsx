@@ -105,16 +105,17 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
           )}
         </section>
         <div className="stagger grid shrink-0 grid-cols-2 gap-2">
-          <PrizeStat label="Premio por el puesto" value={fmtExact(v.tvMerit)} sub={`${v.position}° de ${clubs} · TV por mérito`} />
+          <PrizeStat label="Premio por el puesto" value={fmtExact(v.tvMerit)} sub={`${v.position}° de ${clubs}`} />
           {promo ? (
             <PrizeStat label="Premio por ascenso" value={fmtExact(promo.prize)} sub={PROMO_LABEL[promo.kind] + (promo.repeat ? ' · reducido' : '')} />
           ) : (
-            <Stat label="Receso" value={fmtExact(v.recess)} sub={`${CALENDAR.recessWeeks} semanas sin partidos`} tone={v.recess < 0 ? 'bad' : 'good'} />
+            <PrizeStat label="Receso" value={fmtExact(v.recess)} sub={`${CALENDAR.recessWeeks} semanas sin partidos`} tone={v.recess < 0 ? 'bad' : 'good'} />
           )}
         </div>
         <div className="stagger flex shrink-0 flex-col gap-2">
           {ffp && (
             <JumpRow
+              compact
               title="Fair Play Financiero"
               sub={ffp.level === 'ok' ? `En regla · déficit ${fmtExact(ffp.accumulatedDeficit)}` : `${ffpLabel}: multa y −${ffp.points} puntos`}
               tone={ffp.level === 'ok' ? undefined : 'bad'}
@@ -124,12 +125,13 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
           <div className={`grid gap-2 ${cl.awards ? 'grid-cols-2' : 'grid-cols-1'}`}>
             {cl.awards && (
               <JumpRow
+                compact
                 title="Premios"
-                sub={cl.awards.topScorer ? `Goleador: ${cl.awards.topScorer.name}` : 'Goleador y más'}
+                sub="de la división"
                 onClick={() => setSub('awards')}
               />
             )}
-            <JumpRow title="El club" sub={`${band.name} · DT ${conf.label.toLowerCase()}`} onClick={() => setSub('club')} />
+            <JumpRow compact title="El club" sub={band.name} onClick={() => setSub('club')} />
           </div>
         </div>
       </StepBody>
@@ -198,9 +200,9 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
  * Va al pie del veredicto (mt-auto): con alto de sobra, el bloque del puesto respira arriba.
  */
 /** Premio del veredicto: el rótulo y el monto achican su letra antes de cortarse (a 320 px un £48.000.000 no entra al tamaño normal). */
-function PrizeStat({ label, value, sub }: { label: string; value: string; sub: string }) {
+function PrizeStat({ label, value, sub, tone = 'good' }: { label: string; value: string; sub: string; tone?: 'good' | 'bad' }) {
   return (
-    <div className="min-w-0 rounded-xl border border-line/60 bg-bg/50 px-2.5 py-2">
+    <div className="min-w-0 rounded-xl border border-line/60 bg-bg/50 px-2.5 py-1.5">
       <FitText
         className="block font-semibold text-mute"
         variants={[
@@ -211,7 +213,7 @@ function PrizeStat({ label, value, sub }: { label: string; value: string; sub: s
         label={label}
       />
       <FitText
-        className="block font-display font-bold leading-tight tabular-nums text-ok"
+        className={`block font-display font-bold leading-tight tabular-nums ${tone === 'bad' ? 'text-bad' : 'text-ok'}`}
         variants={[
           { text: value, className: 'text-xl' },
           { text: value, className: 'text-lg' },
@@ -231,7 +233,7 @@ function SeasonBar({ w, d, l, pts, gd }: { w: number; d: number; l: number; pts:
     { n: l, label: 'P', bar: 'bg-bad', text: 'text-bad' },
   ];
   return (
-    <div className="relative mt-auto pt-2.5" aria-label={`${pts} puntos: ${w} ganados, ${d} empatados y ${l} perdidos; diferencia de gol ${signed(gd)}`}>
+    <div className="relative mt-auto pt-2.5 max-[339px]:pt-1.5" aria-label={`${pts} puntos: ${w} ganados, ${d} empatados y ${l} perdidos; diferencia de gol ${signed(gd)}`}>
       <div className="flex min-w-0 items-baseline justify-between gap-2 text-xs tabular-nums text-mute" aria-hidden>
         <span className="animate-enter-up" style={delay(440)}>
           <span className="font-display text-xl font-bold leading-none text-ink">{pts}</span> pts · DG {signed(gd)}
