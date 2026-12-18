@@ -292,7 +292,6 @@ describe('Anti-abuso: el ciclo ascenso/descenso nunca rinde más que mantenerse'
     const yearly = (prizeShare: number): number => (prizeShare + opLTop * ratio + opURel) / 2;
     const withRule = yearly(PROMOTION_PRIZE.share.champion * PROMOTION_PRIZE.repeatShare);
     const withoutRule = yearly(PROMOTION_PRIZE.share.champion);
-    if (process.env.DBG) console.log({ opURel, opUMid, opLTop, ratio, withRule, withoutRule });
     expect(withRule).toBeLessThan(opUMid);
     expect(withoutRule).toBeGreaterThan(opUMid);
   });
