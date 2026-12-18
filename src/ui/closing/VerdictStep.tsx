@@ -1,4 +1,4 @@
-import { CALENDAR, FFP, PLAYERS, TIERS, advanceClosing, approvalBand, OBJECTIVE, getSeasonObjective, userClub, type AwardWinner, type ClosingState, type Game } from '../../engine';
+import { APPROVAL, CALENDAR, FFP, MANAGER, PLAYERS, PROMOTION_PRIZE, TIERS, advanceClosing, getPromotionOutlook, approvalBand, OBJECTIVE, getSeasonObjective, userClub, type AwardWinner, type ClosingState, type Game } from '../../engine';
 import { useState } from 'react';
 import { COLORS, Card, JumpRow, Pill, Screen, Stat, tint, type Act, type Say } from '../kit';
 import { Crest } from '../Crest';
@@ -22,9 +22,11 @@ function headline(v: NonNullable<ClosingState['verdict']>, expected: number, sea
   return { tone: 'warn', title: 'Debajo de lo esperado', sub: `Se esperaba terminar ${expected}°.` };
 }
 
+const PROMO_LABEL = { champion: 'Campeón', second: 'Ascenso directo', playoff: 'Play-off' } as const;
+
 const HERO_GLOW: Record<Tone, string> = { good: COLORS.green, bad: COLORS.red, warn: COLORS.amber, neutral: '' };
 
-/** Paso 1: veredicto de la temporada (puesto, premio de TV por mérito, receso, FFP y estado del club). */
+/** Paso 1: veredicto de la temporada (puesto, premio por el puesto y por ascenso, lo que viene, receso, FFP y estado del club). */
 export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingState; act: Act; say: Say }) {
   const v = cl.verdict;
   const u = userClub(game);
@@ -47,6 +49,9 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
       : objective.status === 'on'
         ? `a ±${OBJECTIVE.onLine} puestos de lo esperado`
         : `a más de ${OBJECTIVE.onLine} puestos por debajo`;
+  const promo = v.promotion;
+  const outlook = promo ? getPromotionOutlook(v.tier, promo.next) : null;
+  const eu = u.euphoria;
   const glow = HERO_GLOW[h.tone] || u.primary;
   const ffpLabel = ffp ? (ffp.level === 'ok' ? 'En regla' : ffp.level === 'leve' ? 'Infracción leve' : 'Infracción grave') : '';
 
@@ -86,6 +91,11 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
             <p className={`mt-0.5 animate-enter-up text-xs font-semibold leading-snug ${objective.met ? 'text-ok' : 'text-warn'}`} style={delay(400)}>
               Objetivo: {objective.met ? 'cumplido' : 'no cumplido'} · {objectiveWhy}
             </p>
+            {promo && outlook && (
+              <p className="mt-0.5 animate-enter-up text-xs font-semibold leading-snug text-ok" style={delay(410)}>
+                Lo que viene: ingreso esperado de {fmtExact(outlook.expectedIncome)} al año (×{outlook.multiple.toLocaleString('es-AR', { maximumFractionDigits: 1 })}).
+              </p>
+            )}
             {cut > 0 && (
               <p className="mt-0.5 animate-enter-up text-xs leading-snug text-warn" style={delay(420)}>
                 Cláusula de descenso: {cut} {cut === 1 ? 'sueldo baja' : 'sueldos bajan'} {Math.round(PLAYERS.relegationCut * 100)} %.
@@ -100,8 +110,12 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
           )}
         </section>
         <div className="stagger grid shrink-0 grid-cols-2 gap-2">
-          <Stat label="TV por mérito" value={fmtExact(v.tvMerit)} sub="Premio por el puesto" tone="good" />
-          <Stat label="Receso" value={fmtExact(v.recess)} sub={`${CALENDAR.recessWeeks} semanas sin partidos`} tone={v.recess < 0 ? 'bad' : 'good'} />
+          <Stat label="Premio por el puesto" value={fmtExact(v.tvMerit)} sub={`${v.position}° de ${clubs}: TV por mérito`} tone="good" />
+          {promo ? (
+            <Stat label="Premio por ascenso" value={fmtExact(promo.prize)} sub={PROMO_LABEL[promo.kind] + (promo.repeat ? ' · reducido' : '')} tone="good" />
+          ) : (
+            <Stat label="Receso" value={fmtExact(v.recess)} sub={`${CALENDAR.recessWeeks} semanas sin partidos`} tone={v.recess < 0 ? 'bad' : 'good'} />
+          )}
         </div>
         <div className="stagger flex shrink-0 flex-col gap-2">
           {ffp && (
@@ -156,7 +170,26 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
             <Stat label="Hinchada" value={u.fanbase.toLocaleString('es-AR')} sub="Temporada que viene" />
             <Stat label="Confianza del DT" value={conf.label} sub={u.manager.name} tone={conf.tone === 'info' ? undefined : conf.tone} />
             <Stat label="Caja" value={fmtExact(u.balance)} tone={u.balance < 0 ? 'bad' : undefined} />
+            {promo && <Stat label="Receso" value={fmtExact(v.recess)} sub={`${CALENDAR.recessWeeks} semanas sin partidos`} tone={v.recess < 0 ? 'bad' : 'good'} />}
           </div>
+          {promo && eu && (
+            <div className="mt-3 text-[11px] leading-snug text-mute">
+              <p className="font-semibold text-ink">Beneficios del ascenso</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                {promo.sponsorBonus > 0 && <li>Bono del sponsor: {fmtExact(promo.sponsorBonus)}.</li>}
+                <li>
+                  Temporada que viene: +{Math.round(eu.tickets * 100)} % de abonados y +{Math.round(eu.merch * 100)} % de camisetas.
+                </li>
+                <li>Moral del plantel +{eu.morale}; los jugadores aceptan {Math.round(eu.wage * 100)} % menos de sueldo para venir.</li>
+                <li>Además: +{APPROVAL.promotion} de aprobación y +{MANAGER.promotionConfidence} de confianza del DT.</li>
+                {promo.repeat && (
+                  <li className="text-warn">
+                    Premio y bono reducidos al {Math.round(PROMOTION_PRIZE.repeatShare * 100)} %: ya habíamos bajado de esta división hace {PROMOTION_PRIZE.repeatSeasons} temporadas o menos.
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
         </Screen>
       )}
     </>
