@@ -247,7 +247,7 @@ function weeklyPlayers(g: Game, c: Club): void {
     let target = M.base + (c.manager.M - 50) / 10 + formAdj + (starter ? M.starter : p.injury > 0 ? 0 : M.unused);
     if (p.idleWeeks) target -= Math.min(I.maxDrop, p.idleWeeks * I.weeklyDrop);
     if (p.wantsOut) target += M.wantsOut;
-    if (starter && !p.loanFrom && p.wage < M.underpaidRatio * wRef(p.ovr)) {
+    if (starter && !p.loanFrom && (p.pendingWage ?? p.wage) < M.underpaidRatio * wRef(p.ovr)) {
       if (!p.underpaid) c.stats.underpaidCapped++;
       p.underpaid = true;
       p.noRenew = true;
