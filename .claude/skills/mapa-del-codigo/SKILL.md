@@ -45,6 +45,7 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 - Fase 3 del Bloque 5: `mercadoVivo` (mercado vivo y venta del DT).
 - Fase 4 del Bloque 5: `rendimiento` (Estado del equipo e impacto de opciones).
 - Fase 2 del Bloque 5: `canchaLlena` (ocupación, economía por puesto, taquilla por partido, ampliaciones, ascenso, extremos) y `sponsorPoach`.
+- Tanda de mercado: `tandaMercado` (Inv6, plantel sin tope, A2/A6/A7/A8, U2, 5.2).
 - Auditoría: `auditoriaFase3`, `auditoriaFase4`, `auditoriaFase6` (un test por punto del anexo).
 - Uno por bloque: `ui-bloque5-f2` (UI de la Fase 2 con datos falsos), `objetivo`, `guiaPrimerasVeces`, `abonos`, `asistenciaFuror`, `lesionesEstadio`, `dilemasContextuales`, `mercadoDt`, `pedidoDt`, `primerDt`, `quiebraAviso`, `rescates`, `ofertaUltimaSemana`…
 - Ojo: cambiar cuánto consume `g.rng` mueve trayectorias y puede voltear invariantes de muestra chica (Inv6). Para azar nuevo usar `soulRng(g, etiqueta)` o `createRng(hashSeed(...))`.

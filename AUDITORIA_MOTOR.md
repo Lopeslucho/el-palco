@@ -20,7 +20,7 @@ Rama de trabajo: `claude/auditoria-motor` (sale de `main` 91f2a90). Origen: audi
 - [x] Fase 3 — Altos: exploits, economía IA y candados
 - [x] Fase 4 — Medios: precisión contable, premios, césped, receso y `emergencyKeeper`
 - [ ] Fase 5 — Bajos y deuda técnica
-- [~] Fase 6 — Anexo: hecho A3, A4, A5, A9, A10, U1, U3–U7; pendiente (mercado) A2, A6, A7, A8, U2
+- [~] Fase 6 — Anexo: hecho A2–A10 y U1–U7 (A2, A6, A7, A8 y U2 en la tanda de mercado; A5 reemplazado por «plantel sin tope»); queda solo la Fase 5 (menos 5.2)
 
 Registro de verificación por fase:
 - Fase 1 ✅: tsc OK · vitest 199/199 (20 archivos, 13 invariantes + 14 tests nuevos) · build OK · commit 1ecdaa3. Nota: el invariante 6 pasó de 2 a 4 semillas con la misma exigencia estricta (gana el bot de arbitraje en patrimonio y en ascensos); con 2 semillas el fix 1.2 lo empataba 8 a 8 por ruido de trayectoria. Con 4: ascensos 21 vs 17, patrimonio/ingreso 72,93 vs 61,26 (8 semillas: 43 vs 32). Autorizado por el usuario.
@@ -91,7 +91,7 @@ Registro de verificación por fase:
 
 ## FASE 5 — Bajos y deuda técnica (sin tocar balance)
 - [ ] **5.1** `weeklyPlayers` (`season.ts:628-630`): tomar `wasInjured = p.injury > 0` antes de `p.injury--`.
-- [ ] **5.2** Contraofertas (`transfers.ts:368-385`): que la ronda 2 no sea un clon de la 1 (paso o probabilidad en `tiers.config.ts`).
+- [x] **5.2** (hecho en la tanda de mercado: `counterRound2`) Contraofertas (`transfers.ts:368-385`): que la ronda 2 no sea un clon de la 1 (paso o probabilidad en `tiers.config.ts`).
 - [ ] **5.3** Retiro de DTs por edad (`season.ts:1081`, `tiers.config.ts`), p. ej. desde 68–72 años.
 - [ ] **5.4** Números mágicos a `tiers.config.ts`: `1.085` (`transfers.ts:579`, `selectors.ts:313`) desde `PLAYERS.noBonusesRaise`; curvas de `developPlayer`/`coach` (`players.ts:287-297`); `1.37` y `[-8, 8]` (`season.ts:623-624`); `1.05` (`season.ts:1164`); `0.37` (`ai.ts:8`); divisores de scouting `/25`, `/12`, `/150` (`transfers.ts:99, 135, 346`).
 - [ ] **5.5** Verificación integral final: `tsc`, `npm test` (13 invariantes + regresiones) y `build` en verde; marcar este archivo como completado.
@@ -103,19 +103,19 @@ Origen: 3 agentes (fuzz de ~1.900 temporadas, revisión del motor, juego real en
 
 Motor:
 - [x] **A1 [medio-alto]** (ya resuelto en el Bloque 5, `ofertaUltimaSemana.test.ts`) Ofertas generadas en la última semana de ventana (Sem 4 y 27) se rechazan solas en el mismo `advanceWeek` sin que el humano las vea, y bajan −10 la moral del Ambicioso (`transfers.ts` ~468 `expires: windowEnd(g.week)` + `season.ts` ~814). 31 % de las corridas en N4.
-- [ ] **A2 pendiente (mercado) [medio]** `resolveBid('accept')` no valida mínimo 16 ni arquero: el usuario juega fechas con 15 en Sem 24–26 (`transfers.ts` ~539).
+- [x] **A2 (mercado, rama b5-tanda-mercado) [medio]** `resolveBid('accept')` no valida mínimo 16 ni arquero: el usuario juega fechas con 15 en Sem 24–26 (`transfers.ts` ~539).
 - [x] **A3 [medio]** Dilemas con `costRisk`: la tarjeta muestra £360 y se cobraron £840 ("Salió mal"); el riesgo no se ve antes de elegir (`dilemmas.ts` ~1276, texto de riesgo en ~1056 que la UI no muestra).
 - [x] **A4 [bajo]** Decisiones colgadas: oferta o renovación de un jugador ya cedido o rescindido queda en Pendientes (`loanOutPlayer`/`releasePlayer` no limpian `g.decisions`).
 - [x] **A5 [bajo]** Plantel del usuario en 26–28 tras el cierre (cedidos que vuelven + juveniles), sin recorte.
-- [ ] **A6 pendiente (mercado) [bajo]** Plantel IA > 25 (hasta 32) por `sellPlayer` sin tope; liquidaciones siempre al de más caja (parcialmente en 3.4).
-- [ ] **A7 pendiente (mercado) [bajo]** Austeridad en N1 nunca genera pedidos (`freeAgentProposal` descarta todo con prima; cesiones buscan en divisiones de arriba, vacías en N1).
-- [ ] **A8 pendiente (mercado) [bajo]** `offerRenewal` aplica el sueldo nuevo en plena temporada (el comentario dice "desde la próxima").
+- [x] **A6 (mercado, rama b5-tanda-mercado) [bajo]** Plantel IA > 25 (hasta 32) por `sellPlayer` sin tope; liquidaciones siempre al de más caja (parcialmente en 3.4).
+- [x] **A7 (mercado, rama b5-tanda-mercado) [bajo]** Austeridad en N1 nunca genera pedidos (`freeAgentProposal` descarta todo con prima; cesiones buscan en divisiones de arriba, vacías en N1).
+- [x] **A8 (mercado, rama b5-tanda-mercado) [bajo]** `offerRenewal` aplica el sueldo nuevo en plena temporada (el comentario dice "desde la próxima").
 - [x] **A9 [bajo]** `migrateGame` no es idempotente con búsqueda de DT en curso (rehace `managerPick`; confianza 62 → 70 en la tarjeta).
 - [x] **A10 [bajo]** `takeLoan(g, NaN)` deja caja `NaN` (sin guarda en el motor).
 
 UI:
 - [x] **U1 [medio]** Mercado de DTs (`ManagerMarket.tsx:215`): "Si no elegís… se contrata al mejor" es falso para el humano (el motor bloquea).
-- [ ] **U2 pendiente (mercado) [bajo-medio]** El botón "Jugar Fecha N vs. <rival>" corta el nombre del rival a 360 y casi siempre a 320 (`PrimaryAction.tsx` ~44).
+- [x] **U2 (mercado: el botón fijo ya acomoda el rival en 2 renglones) [bajo-medio]** El botón "Jugar Fecha N vs. <rival>" corta el nombre del rival a 360 y casi siempre a 320 (`PrimaryAction.tsx` ~44).
 - [x] **U3 [bajo]** Textos cortados a 320: subtítulo de pretemporada, "También esta semana…", "TE QUIEREN ROBAR AL DT", trofeos "National League North/South", premios.
 - [x] **U4 [bajo]** Montos redondeados contra la regla de £ exactas: `confirmPricing` (`season.ts:1232`, "£20 mil") y `StadiumCard.tsx:105` ("£27 mil").
 - [x] **U5 [bajo]** Doble punto "Se renueva en 2 sem.." (`ManagerMarket.tsx` 169 + 215).
