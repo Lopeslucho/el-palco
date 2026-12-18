@@ -106,7 +106,7 @@ export function NextMatch({ game }: { game: Game }) {
       ) : (
         <p className="min-w-0 truncate text-sm text-mute">{extras.length > 0 ? 'Esta semana no hay liga.' : `Sin liga por ahora (${weekLabel(game.week)}).`}</p>
       )}
-      {extras.length > 0 && <p className="mt-1.5 truncate text-center text-xs font-semibold text-info">También esta semana: {extras.join(' · ')} (rival por sorteo)</p>}
+      {extras.length > 0 && <p className="mt-1.5 line-clamp-2 text-center text-xs font-semibold leading-snug text-info">Además: {extras.join(' · ')} · rival por sorteo</p>}
     </section>
   );
 }

@@ -83,6 +83,16 @@ export function addDecision(g: Game, d: NewDecision): Decision {
   return full;
 }
 
+/**
+ * Auditoría F6 · A4: quita de Pendientes lo que habla de un jugador que ya no está disponible (cedido o rescindido):
+ * ofertas por él, su renovación y la sugerencia de salida del DT. Devuelve cuántas quitó.
+ */
+export function dropPlayerDecisions(g: Game, playerId: number): number {
+  const before = g.decisions.length;
+  g.decisions = g.decisions.filter((d) => !((d.kind === 'bid' && d.bid.playerId === playerId) || (d.kind === 'renewal' && d.playerId === playerId) || (d.kind === 'exitSuggestion' && d.playerId === playerId)));
+  return before - g.decisions.length;
+}
+
 /** Suma un resultado a dos filas de tabla (PJ, G/E/P, GF, GC y PTS). */
 export function addResult(H: TableRow, A: TableRow, hg: number, ag: number): void {
   H.p++;

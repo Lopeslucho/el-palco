@@ -103,7 +103,7 @@ function WorksSheet({ kind, onClose, game, act, say }: { kind: WorkKind | null; 
             onClose();
           }}
         >
-          Iniciar · <span className="whitespace-nowrap">{fmtMoney(q.cost)}</span>
+          Iniciar · <span className="whitespace-nowrap">{fmtExact(q.cost)}</span>
         </Btn>
       </div>
     </Sheet>
@@ -184,7 +184,7 @@ function PitchSheet({ open, onClose, game, act, say }: { open: boolean; onClose:
           Volver
         </Btn>
         <Btn tone="primary" disabled={!dry?.ok} onClick={() => say(act((g) => reseedPitch(g).message))}>
-          Resembrar · <span className="whitespace-nowrap">{fmtMoney(rq.cost)}</span>
+          Resembrar · <span className="whitespace-nowrap">{fmtExact(rq.cost)}</span>
         </Btn>
       </div>
     </Sheet>
@@ -265,7 +265,7 @@ function VenueSheet({ kind, onClose, game, act, say }: { kind: VenueKind | null;
               onClose();
             }}
           >
-            Construir · <span className="whitespace-nowrap">{fmtMoney(v.cost)}</span>
+            Construir · <span className="whitespace-nowrap">{fmtExact(v.cost)}</span>
           </Btn>
         </div>
       )}

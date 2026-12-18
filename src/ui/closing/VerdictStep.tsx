@@ -2,6 +2,8 @@ import { CALENDAR, FFP, PLAYERS, TIERS, advanceClosing, approvalBand, OBJECTIVE,
 import { useState } from 'react';
 import { COLORS, Card, JumpRow, Pill, Screen, Stat, tint, type Act, type Say } from '../kit';
 import { Crest } from '../Crest';
+import { FitText } from '../FitText';
+import { tierVariants } from '../clubLabel';
 import { confidenceState } from '../club/parts';
 import { Footer, StepBody, TONE_TEXT, delay, fmtExact, signed, type Tone } from './parts';
 
@@ -61,7 +63,7 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
           <span aria-hidden className="pointer-events-none absolute -right-10 top-1/2 -translate-y-1/2 opacity-[0.09]">
             <Crest crest={u.crest} size={200} />
           </span>
-          <p className="label relative truncate">{TIERS[v.tier].name}</p>
+          <FitText className="label relative" variants={tierVariants(v.tier)} />
           {/* Con alto de sobra, el puesto queda centrado entre la división y la campaña (dos márgenes automáticos). */}
           <div className="relative mt-auto pt-1">
             <div className="flex min-w-0 items-end gap-3">
@@ -205,10 +207,10 @@ function AwardLine({ game, label, w, stat }: { game: Game; label: string; w: Awa
     <div className={`surface flex min-h-[56px] min-w-0 items-center gap-2.5 rounded-2xl px-3 py-2 ${mine ? 'ring-1 ring-inset ring-ok/40' : ''}`}>
       {club && <Crest crest={club.crest} size={30} />}
       <div className="min-w-0 flex-1">
-        <div className="label truncate">{label}</div>
-        <div className="truncate text-sm font-semibold text-ink">{w ? w.name : 'Sin ganador'}</div>
+        <div className="label line-clamp-2 leading-tight">{label}</div>
+        <div className="line-clamp-2 text-sm font-semibold leading-tight text-ink">{w ? w.name : 'Sin ganador'}</div>
         {w && (
-          <div className="truncate text-[11px] tabular-nums text-mute">
+          <div className="line-clamp-2 text-[11px] leading-snug tabular-nums text-mute">
             {club?.name ?? ''} · {stat(w)}
           </div>
         )}

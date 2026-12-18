@@ -117,7 +117,7 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     band: 'Transversal',
     tiers: [1, 6],
     title: 'El vestuario reclama premios atrasados',
-    text: 'Los referentes del plantel reclaman premios por objetivos que se prometieron la temporada pasada.',
+    text: 'Los referentes del plantel reclaman premios por objetivos que se les prometieron y todavía no cobraron.',
     balanced: 'C',
     options: [
       opt('A', 'Pagar los premios', 0.006, 'bonuses', ['Vestuario unido', 'Gasto extra'], { squadMorale: 5 }, 'El vestuario se une, pero pagás los premios completos.'),

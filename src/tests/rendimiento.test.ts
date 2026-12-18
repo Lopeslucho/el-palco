@@ -287,7 +287,7 @@ describe('Impacto de las opciones (getOptionImpact)', () => {
 });
 
 describe('UI de rendimiento (render)', () => {
-  it('la línea de impacto no lleva montos y usa signo con coma decimal', () => {
+  it('la línea de impacto no lleva montos (salvo el riesgo de costo, A3) y usa signo con coma decimal', () => {
     expect(fmtPoints(0.34)).toBe('+0,3');
     expect(fmtPoints(-1.5)).toBe('−1,5');
     const g = career();
@@ -296,7 +296,10 @@ describe('UI de rendimiento (render)', () => {
       const d = createDilemma(c, def, userClub(c).squad[0] ?? null);
       for (const o of d.options) {
         const line = impactLine(getOptionImpact(c, d.id, o.id));
-        expect(line, `${def.id}/${o.id}`).not.toContain('£');
+        // Auditoría F6 · A3: el único monto permitido es el del riesgo de costo («Riesgo 40 %: +£480»), exacto y solo si la opción lo tiene.
+        const sinRiesgo = line.replace(/Riesgo \d+ %: \+£[\d.]+/, '');
+        expect(sinRiesgo, `${def.id}/${o.id}`).not.toContain('£');
+        expect(line.includes('Riesgo'), `${def.id}/${o.id}`).toBe(!!def.options.find((x) => x.id === o.id)?.effects.costRisk);
         expect(line, `${def.id}/${o.id}`).not.toContain('NaN');
         expect(impactParts(getOptionImpact(c, d.id, o.id)!).length).toBeLessThanOrEqual(6);
       }

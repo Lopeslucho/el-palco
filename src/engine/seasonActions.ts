@@ -7,7 +7,7 @@ import { expansionStartedMessage, startExpansionFor } from './expansion';
 import { resolveSponsorPoach } from './sponsorPoach';
 import { canSpend, windowBudgetPending, improveContract, resolveBid, resolveProposal, resolveRenewal, type ProposalStatus } from './transfers';
 import { applyRescueMeasure } from './rescue';
-import { applyManagerConfidence, addNews, clamp, club as getClub, fmtExact, fmtMoney, userClub } from './util';
+import { applyManagerConfidence, addNews, clamp, club as getClub, dropPlayerDecisions, fmtExact, userClub } from './util';
 import { confirmInterim, getHirePreview, managerFireCost, managerSearchBlocker, signFromMarket } from './managerMarket';
 import { getLoanOutStatus, loanBlockMessage } from './loans';
 import { resolveDilemma } from './dilemmas';
@@ -267,13 +267,15 @@ export function takeLoan(g: Game, amount: number): ActionResult {
   const u = userClub(g);
   if (!TIERS[u.tier].bankLoans) return { ok: false, message: `Los bancos prestan desde la ${TIERS[4].name}.` };
   const max = TIERS[u.tier].annualRevenue * ECONOMY.loanMaxRatio - u.loans.reduce((s, l) => s + l.weekly * l.weeksLeft, 0);
+  // Auditoría F6 · A10: un monto no numérico (NaN) nunca llega a la caja. Infinity se acota al máximo, como siempre.
+  if (Number.isNaN(amount)) return { ok: false, message: 'Monto de préstamo inválido.' };
   const principal = Math.min(amount, max);
   if (principal <= 0) return { ok: false, message: 'El banco no presta más.' };
   const weekly = loanWeeklyPayment(principal);
   u.loans.push({ principal, weekly, weeksLeft: ECONOMY.loanWeeks });
   // El capital recibido es financiación: entra en la caja, no en los ingresos ni en el FFP.
   credit(u, 'loanIn', principal);
-  return { ok: true, message: `Préstamo de ${fmtMoney(principal)}: ${fmtMoney(weekly)} por semana durante 2 años.` };
+  return { ok: true, message: `Préstamo de ${fmtExact(principal)}: ${fmtExact(weekly)} por semana durante 2 años.` };
 }
 
 export function releasePlayer(g: Game, playerId: number): ActionResult {
@@ -290,6 +292,7 @@ export function releasePlayer(g: Game, playerId: number): ActionResult {
   debit(u, 'severance', cost);
   idolExitPenalty(g, p, 'libre');
   u.squad.splice(u.squad.indexOf(p), 1);
+  dropPlayerDecisions(g, p.id);
   return { ok: true, message: `Rescindiste a ${p.name}: ${fmtExact(cost)}.` };
 }
 
@@ -314,6 +317,7 @@ export function loanOutPlayer(g: Game, playerId: number): ActionResult {
   p.transferListed = false;
   delete p.loanListed;
   u.loanedOut = [...loansOut(u), p];
+  dropPlayerDecisions(g, p.id);
   if (offer.starter) applyManagerConfidence(u.manager, -LOANS.starterConfidenceHit);
   if (offer.moraleDrop) p.morale = clamp(p.morale - LOANS.adultMoraleHit, 0, 100);
   if (offer.idol) idolLoanPenalty(g, p);

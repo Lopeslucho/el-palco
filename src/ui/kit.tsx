@@ -2,7 +2,7 @@
  * Piezas compartidas de la UI (Broadcast Deportivo). Las usan todos los módulos:
  * no agregar acá lógica de una pantalla; cada módulo crea sus componentes en su propia carpeta.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CALENDAR, type Game, type UrgentItem } from '../engine';
 import { NAV_SPACE } from './shell/ActionDock';
 
@@ -192,6 +192,23 @@ export const HEADER_H = 48;
  * pestañas), con encabezado fijo "← Volver" + título. El cuerpo es fijo (0 scroll) salvo en las vistas de lista
  * marcadas con `scroll`; `footer` deja los botones de acción fijos abajo.
  */
+/**
+ * Auditoría F6 · U6: pila de subpantallas abiertas. Escape (escritorio) cierra solo la de arriba, no todas las apiladas.
+ * `registerScreen` devuelve su ficha: `isTop()` dice si es la última abierta y `release()` la saca al desmontar.
+ */
+const screenStack: symbol[] = [];
+export function registerScreen(): { isTop: () => boolean; release: () => void } {
+  const token = Symbol('screen');
+  screenStack.push(token);
+  return {
+    isTop: () => screenStack[screenStack.length - 1] === token,
+    release: () => {
+      const i = screenStack.indexOf(token);
+      if (i >= 0) screenStack.splice(i, 1);
+    },
+  };
+}
+
 export function Screen({
   title,
   onBack,
@@ -212,11 +229,18 @@ export function Screen({
   scroll?: boolean;
   right?: ReactNode;
 }) {
+  // La ficha se registra una sola vez al montar (el orden de la pila es el orden de apertura); `onBack` va por ref.
+  const backRef = useRef(onBack);
+  backRef.current = onBack;
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onBack();
+    const me = registerScreen();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && me.isTop() && backRef.current();
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onBack]);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      me.release();
+    };
+  }, []);
   return (
     <div
       role="dialog"

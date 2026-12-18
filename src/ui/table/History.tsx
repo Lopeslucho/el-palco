@@ -188,7 +188,7 @@ export function SeasonHistory({ game }: { game: Game }) {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
-                      <span className="min-w-0 truncate text-sm font-semibold">{TIERS[s.tier].name}</span>
+                      <span className="min-w-0 text-sm font-semibold leading-tight">{TIERS[s.tier].name}</span>
                       <span className="flex shrink-0 gap-1">
                         {sum?.promoted && <Pill tone="good">Ascenso</Pill>}
                         {sum?.relegated && <Pill tone="bad">Descenso</Pill>}
