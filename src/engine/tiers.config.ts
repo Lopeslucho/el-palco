@@ -127,8 +127,11 @@ export const ECONOMY = {
   tvShare: 0.55,
   tvFixed: 0.6,
   tvMerit: 0.4,
-  /** Mérito por posición: lineal de (1 + spread) a (1 − spread), media 1.0. */
-  tvMeritSpread: 0.5,
+  /**
+   * Mérito por posición: lineal de (1 + spread) a (1 − spread), media 1.0 (el pozo de la división no cambia).
+   * Bloque 5 · Premios: 0,75 (era 0,5) → el 1.º cobra 7 veces lo del 20.º (antes 3).
+   */
+  tvMeritSpread: 0.75,
   merchShare: 0.1,
   namingShare: 0.1,
   /** Aceptar un naming del estadio le cuesta este golpe único a la aprobación (a algunos hinchas no les gusta el nombre nuevo). */
@@ -1268,3 +1271,75 @@ export const READINESS = {
   /** Fracción de los partidos de liga que se juegan de local (la localía pesa esa parte del rendimiento medio). */
   homeShare: 0.5,
 } as const;
+
+/* ------------------------------------------------------------------ */
+/* Bloque 5 · Premios: premio por ascenso y beneficios                 */
+/* ------------------------------------------------------------------ */
+/**
+ * Premio por ascenso (al cierre, renglón propio `promoPrize`, igual para la IA): fracción del ingreso anual de la
+ * división NUEVA según cómo se ascendió. "Ascender es hacerse rico de golpe": N6 → N5 = £125k–£200k (más que un año
+ * entero de N6). Anti-abuso: si el club ya había bajado de esa división hace `repeatSeasons` temporadas o menos, el premio
+ * y el bono del sponsor valen solo `repeatShare` (el ciclo ascenso/descenso nunca rinde más que mantenerse).
+ * No cuenta en el FFP (es un premio único, no un resultado operativo).
+ */
+export const PROMOTION_PRIZE = {
+  share: { champion: 0.4, second: 0.32, playoff: 0.25 },
+  repeatSeasons: 3,
+  repeatShare: 0.1,
+} as const;
+
+/**
+ * Beneficios del ascenso (además de la aprobación, la confianza del DT y la hinchada que ya existían):
+ * - `sponsorBonus`: bono único del sponsor principal vigente, fracción de su monto anual (ledger `sponsor`).
+ * - `byKind` (campeón / 2.º / play-off), todo para la temporada siguiente (`Club.euphoria`, se borra al cierre):
+ *   `tickets` suma a los abonados, `merch` a las camisetas, `morale` sube el plantel (de golpe y como piso de equilibrio
+ *   semanal) y `wage` es el descuento de sueldo que aceptan los jugadores para ir a un club recién ascendido.
+ */
+export const PROMOTION_BENEFITS = {
+  sponsorBonus: 0.5,
+  byKind: {
+    champion: { tickets: 0.1, merch: 0.2, morale: 6, wage: 0.06 },
+    second: { tickets: 0.08, merch: 0.15, morale: 5, wage: 0.05 },
+    playoff: { tickets: 0.05, merch: 0.1, morale: 4, wage: 0.04 },
+  },
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Auditoría · Fase 5: retiro de DTs y números mágicos                 */
+/* ------------------------------------------------------------------ */
+/** Retiro de DTs por edad: desde `retireFrom` retira con (edad − retireFrom + 1) × `perYear` de chance al cierre; desde `retireAlways`, siempre. */
+export const MANAGER_AGING = { retireFrom: 68, retireAlways: 75, perYear: 0.2 } as const;
+
+/** Evolución anual de los jugadores (`developPlayer`): rango por edad `[mín, máx]` y efecto del DT y la cantera. */
+export const DEVELOPMENT = {
+  /** Efecto del desarrollo del DT: `coachBase + C / coachDiv`. */
+  coachBase: 0.8,
+  coachDiv: 250,
+  /** Cada nivel de cantera suma este % al crecimiento de los juveniles. */
+  academyYouthK: 0.04,
+  /** Hasta la edad `upTo` (inclusive) el cambio anual es uniforme en `[min, max]`; la última fila no tiene tope. */
+  curve: [
+    { upTo: 20, min: 2, max: 5.5 },
+    { upTo: 23, min: 1, max: 4 },
+    { upTo: 27, min: -0.5, max: 2 },
+    { upTo: 30, min: -1.5, max: 1 },
+    { upTo: 32, min: -3, max: -0.5 },
+    { upTo: 99, min: -4.5, max: -1.5 },
+  ] as const,
+} as const;
+
+/** Forma → moral semanal (`weeklyPlayers`): puntos por partido neutros (sin partidos jugados) y tope del ajuste. */
+export const FORM_MORALE = { neutralPts: 1.37, adjCap: 8 } as const;
+
+/** Cierre: el tope de sueldos nunca queda por debajo de la masa salarial actual × este margen. */
+export const CLOSING_RULES = { wageBudgetRoom: 1.05 } as const;
+
+/** Renovar sin bonos: el jugador pide el punto medio de `PLAYERS.noBonusesRaise` (1,085). */
+export const NO_BONUSES_FACTOR = 1 + (PLAYERS.noBonusesRaise[0] + PLAYERS.noBonusesRaise[1]) / 2;
+
+/**
+ * Pendientes de cablear en archivos del mercado (`transfers.ts`, `ai.ts`): 1,085 de `transfers.ts:727` → `NO_BONUSES_FACTOR`;
+ * 0,37 de `ai.ts:8` → `AI_EXPECTED_WIN_RATE`; divisores de scouting de `transfers.ts` (`/25`, `/12`, `/150`) → `SCOUTING_DIV`.
+ */
+export const AI_EXPECTED_WIN_RATE = 0.37;
+export const SCOUTING_DIV = { freeAgentReach: 25, proposals: 12, adaptation: 150 } as const;
