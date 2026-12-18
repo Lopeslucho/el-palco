@@ -319,7 +319,12 @@ export const PLAYERS = {
   starterSpread: 0.8,
   reserveSpread: 1.2,
   minSquad: 16,
-  maxSquad: 25,
+  /**
+   * Freno TÉCNICO del plantel (no es una regla de juego: nunca se ve jugando). Lo que limita el tamaño del plantel es la
+   * plata (sueldos) y la moral de los que no juegan (`SQUAD.idle`). Ver `SQUAD`.
+   */
+  maxSquad: 40,
+  /** Tamaño que la IA mantiene por su propia lógica de sueldos (suelta los peores sobre este número + 1 al cerrar). */
   aiSquad: 22,
   youthIntake: [3, 5] as const,
   retireFrom: 34,
@@ -362,6 +367,38 @@ export const PLAYERS = {
   /** Aceptación de una oferta por debajo de lo exigido (ratio mínimo). */
   acceptRatio: { Leal: 0.6, Profesional: 0.9, Ambicioso: 1 } as const,
 };
+
+/**
+ * Plantel sin tope (decisión del usuario, 2026-12-18): el club del usuario y la IA usan la misma regla. Cada jugador
+ * cobra su sueldo y los que no juegan pierden moral semana a semana (los juveniles, la mitad) y pueden pedir irse.
+ */
+export const SQUAD = {
+  /** Umbral (no tope): con jugadores + pedidos pendientes desde este número, el DT no pide más refuerzos. */
+  longFrom: 28,
+  /** Convocados por fecha: XI + banco. Quien queda afuera (sano y no cedido) acumula semanas sin entrar. */
+  matchday: 18,
+  idle: {
+    /** Puntos que se restan por semana acumulada sin entrar en la convocatoria al objetivo de moral del jugador. */
+    weeklyDrop: 1,
+    /** Máximo que puede restar el desuso al objetivo de moral. */
+    maxDrop: 30,
+    /** Juveniles (<= esta edad) pierden la mitad de rápido. */
+    youthMaxAge: 21,
+    youthFactor: 0.5,
+    /** Semanas acumuladas que se descuentan por cada semana que vuelve a la convocatoria. */
+    recover: 2,
+    /** Con la moral por debajo de esto, el jugador sin minutos pide irse. */
+    wantsOutBelow: 40,
+    /** Pide irse otra vez recién cuando recupera esta moral (histéresis: no oscila). */
+    clearAbove: 55,
+  },
+  /** IA: un club con este plantel o más no ofrece por jugadores del usuario (su propia lógica; antes el tope de 25). */
+  aiBuyMax: 25,
+  /** IA: la cantera solo suma juveniles mientras el plantel tenga menos que esto (como antes del tope: 25). */
+  aiIntakeMax: 25,
+  /** Auto-DT (partidas automáticas): sube juveniles de la cantera solo hasta este plantel. */
+  autoPromoteTo: 28,
+} as const;
 
 /**
  * Cesiones salientes a toda edad. La demanda se evalúa una vez por ventana (semilla por temporada + ventana + jugador)
@@ -850,8 +887,8 @@ export const VISUAL_POLISH = {
 export const EXIT_SUGGESTION = {
   /** Sugerencias como máximo por ventana de mercado (no cuentan como pedidos de fichaje). */
   perWindow: 1,
-  /** Plantel cerca del tope: jugadores + pedidos de fichaje pendientes desde este número (tope `PLAYERS.maxSquad`). */
-  fullSquadFrom: 24,
+  /** Plantel largo: jugadores + pedidos de fichaje pendientes desde este número el DT sugiere una salida (igual al umbral `SQUAD.longFrom`). */
+  fullSquadFrom: SQUAD.longFrom,
   /** Juvenil con potencial sin minutos: edad máxima, margen mínimo POT − OVR y partidos jugados (fracción de los del club). */
   youthMaxAge: 21,
   youthPotGap: 5,
@@ -860,7 +897,7 @@ export const EXIT_SUGGESTION = {
   expensiveRatio: 1.3,
   /** Arqueros propios que el DT nunca propone dejar ir (se queda con al menos estos). */
   minKeepers: 2,
-  /** Confianza del DT si el presidente bloquea un descarte necesario (plantel lleno, 25/25 contando pedidos). */
+  /** Confianza del DT si el presidente bloquea un descarte necesario (plantel largo, desde `fullSquadFrom` contando pedidos). */
   keepConfidence: -2,
 } as const;
 

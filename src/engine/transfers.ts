@@ -1,5 +1,5 @@
 import { chance, int, range, shuffle } from './rng';
-import { CALENDAR, ECONOMY, MANAGER, MERCADO_VIVO, PLAYERS, TIERS, TRANSFERS, WINDOW_BUDGET, tierMid, type BudgetTier, type Tier } from './tiers.config';
+import { CALENDAR, ECONOMY, MANAGER, MERCADO_VIVO, PLAYERS, SQUAD, TIERS, TRANSFERS, WINDOW_BUDGET, tierMid, type BudgetTier, type Tier } from './tiers.config';
 import type { Club, Decision, DecisionOption, Directive, Game, Player, Pos, TransferProposal, WindowBudget } from './types';
 import { approvalBand, clubDebtCap, credit, debit } from './economy';
 import { plannedXI, makePlayer, neededPosition, weeklyWages } from './players';
@@ -284,13 +284,15 @@ export function generateProposals(g: Game, club: Club, opts: BatchOptions = {}):
   // Más pedidos cuantos más titulares estén por debajo del piso de la división.
   const floor = TIERS[club.tier].ovrMin + 1;
   const weak = plannedXI(club).filter((x) => x.eff < floor).length;
-  // El DT respeta el tope de plantel: cada pedido pendiente ocupa un lugar.
+  // Sin tope de plantel: el DT no pide refuerzos si el plantel (con los pedidos pendientes) ya es largo. Es un umbral;
+  // lo que frena un plantel grande es la plata (sueldos) y la moral de los que no juegan.
   const pend = pendingCommitment(g);
   const pending = pend.pos.length;
-  const slots = PLAYERS.maxSquad - club.squad.length - pending;
+  const occupancy = club.squad.length + pending;
+  const slots = PLAYERS.maxSquad - occupancy;
   const fair = club.windowBudget !== undefined;
-  if (slots <= 0) {
-    if (first) addNews(g, `El DT no pide refuerzos: el plantel está completo (${PLAYERS.maxSquad}). Liberá lugares para recibir pedidos.`);
+  if (slots <= 0 || occupancy >= SQUAD.longFrom) {
+    if (first) addNews(g, `El DT no pide refuerzos: el plantel ya es largo (${occupancy} contando pedidos). Liberá lugares para recibir pedidos.`);
     if (fair) noteBatch(g, visible, [], !opts.replaceOnly);
     return 0;
   }
@@ -394,7 +396,7 @@ export function signingBlock(g: Game, buyer: Club, prop: TransferProposal, wageC
   }
   const cost = prop.fee + prop.signingBonus;
   if (buyer.squad.length >= PLAYERS.maxSquad)
-    return { message: `No hay lugar para ${name}: el plantel está completo (${PLAYERS.maxSquad}). Liberá un lugar.`, fatal: false };
+    return { message: `No hay lugar para ${name}: el plantel llegó al máximo técnico (${PLAYERS.maxSquad}). Liberá un lugar.`, fatal: false };
   if (prop.kind === 'loan' && buyer.squad.filter((p) => p.loanFrom).length >= PLAYERS.maxLoansIn)
     return { message: `No entra otra cesión: ya hay ${PLAYERS.maxLoansIn} cedidos en el plantel.`, fatal: false };
   const room = ffpTransferRoom(g, buyer);
