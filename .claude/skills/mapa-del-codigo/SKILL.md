@@ -26,6 +26,7 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 - `match.ts`: `simulateMatch`, deltas de moral/forma/táctica/físico, penales, lesiones.
 - `transfers.ts`: valuación de mercado, pedidos del DT (`buildProposal`), ofertas (`generateBid`), `windowEnd`.
 - `pedidoDt.ts`: textos y costos de pedidos, sugerencia de salida. `loans.ts`: cesiones salientes. `managerMarket.ts`: mercado de DTs e interino. `initialManager.ts`: primer DT.
+- `mercadoVivo.ts`: Fase 3 del Bloque 5 (tandas del DT, ofertas por necesidad, contraoferta, tope de titulares, compensaciones IA en N6–N5; `MERCADO_VIVO`).
 - `objective.ts`: `getSeasonObjective` (meta, puesto, estado y qué está en juego al cierre; puro).
 - `ai.ts`: gestión de los clubes IA. `closing.ts`: renovaciones, cantera. `ffp.ts`, `continental.ts`.
 - `dilemmas.ts`: punto de entrada que re-exporta `dilemma*.ts`.
@@ -41,6 +42,7 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 ## Tests (`src/tests/`)
 
 - Invariantes: `balance`, `economy`, `reglas`, `transfers`, `timeline`, `fase2a`, `fase3`. Bots en `bots.ts` (`BOTS.arbitrage`, `BOTS.zero`, `botSeason`, `netWorth`).
+- Fase 3 del Bloque 5: `mercadoVivo` (mercado vivo y venta del DT).
 - Fase 4 del Bloque 5: `rendimiento` (Estado del equipo e impacto de opciones).
 - Fase 2 del Bloque 5: `canchaLlena` (ocupación, economía por puesto, taquilla por partido, ampliaciones, ascenso, extremos) y `sponsorPoach`.
 - Uno por bloque: `ui-bloque5-f2` (UI de la Fase 2 con datos falsos), `objetivo`, `guiaPrimerasVeces`, `abonos`, `asistenciaFuror`, `lesionesEstadio`, `dilemasContextuales`, `mercadoDt`, `pedidoDt`, `primerDt`, `quiebraAviso`, `rescates`, `ofertaUltimaSemana`…

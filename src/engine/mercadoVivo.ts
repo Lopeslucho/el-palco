@@ -358,7 +358,7 @@ export function bidOptions(p: Player, amount: number, countered: boolean): Decis
     opts.push({
       id: 'counter',
       label: 'Contraofertar',
-      consequence: `Pedís un ${Math.round((MERCADO_VIVO.bids.counterAsk - 1) * 100)} % más: el comprador acepta, rebaja o se va. Se puede una sola vez.`,
+      consequence: `Pedís un ${Math.round((MERCADO_VIVO.bids.counterAsk - 1) * 100)} % más. Se puede una sola vez.`,
     });
   opts.push({
     id: 'reject',

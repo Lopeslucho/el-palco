@@ -442,7 +442,7 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
           // Se pide `counterAsk` × la oferta: el monto que se pide figura una sola vez, en la línea de dinero.
           c.cash = counterAskFor(d.bid.amount);
           c.weeklyWages = -(p?.wage ?? 0);
-          c.reaction = 'El comprador puede aceptar, rebajar o retirarse. Una sola vez.';
+          c.reaction = 'El comprador acepta, rebaja o se retira.';
         } else {
           c.reaction = p && (p.wantsOut || p.personality === 'Ambicioso') ? 'El jugador se enoja: baja su moral.' : 'Sin drama.';
         }
