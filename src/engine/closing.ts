@@ -32,7 +32,7 @@ export function renewExpired(g: Game, playerId: number, option = 'renew'): Actio
   const u = userClub(g);
   const p = cl.expired.find((x) => x.id === playerId);
   if (!p) return { ok: false, message: 'Ese jugador no tiene una renovación pendiente.' };
-  if (u.squad.length >= PLAYERS.maxSquad) return { ok: false, message: `El plantel está completo (${PLAYERS.maxSquad}).` };
+  if (u.squad.length >= PLAYERS.maxSquad) return { ok: false, message: `El plantel llegó al máximo técnico (${PLAYERS.maxSquad}).` };
   const terms = renewalTerms(g, u, p, option);
   if (!terms) return { ok: false, message: 'Opción de renovación inválida.' };
   take(cl.expired, playerId);
@@ -96,7 +96,7 @@ export function promoteYouth(g: Game, playerId: number): ActionResult {
   if (!cl) return { ok: false, message: STEP3 };
   const u = userClub(g);
   if (!cl.youth.some((p) => p.id === playerId)) return { ok: false, message: 'Ese juvenil no está a la espera.' };
-  if (u.squad.length >= PLAYERS.maxSquad) return { ok: false, message: `El plantel está completo (${PLAYERS.maxSquad}): descartá o liberá lugar.` };
+  // Los canteranos siempre pueden subir: cobran sueldo de juvenil y, si no juegan, pierden moral más despacio (`SQUAD.idle`).
   const p = take(cl.youth, playerId) as Player;
   u.squad.push(p);
   return { ok: true, message: `${p.name} (${p.pos}, ${p.age} años, OVR ${p.ovr}) sube al primer equipo.` };

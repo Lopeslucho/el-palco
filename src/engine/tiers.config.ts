@@ -494,6 +494,11 @@ export const TRANSFERS = {
   starterSaleConfidenceHit: 3,
   counterFee: 0.85,
   counterWage: 0.9,
+  /**
+   * Segunda ronda de la contraoferta (tras un rechazo): no es un clon de la primera. El presidente ya vio que el 85 % no
+   * alcanzó, así que ofrece más cerca de lo pedido y el vendedor lo acepta con más probabilidad.
+   */
+  counterRound2: { fee: 0.93, wage: 0.95, sellerAccept: 0.6 },
   askMin: 1,
   askMax: 1.25,
   bidChance: 0.18,

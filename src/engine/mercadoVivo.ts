@@ -10,7 +10,7 @@
  * Todo el azar sale de sub-semillas (partida + temporada + semana + etiqueta): nunca consume `g.rng`.
  */
 import { createRng, hashSeed, chance, int, next, range, type RngState } from './rng';
-import { CALENDAR, MERCADO_VIVO, PLAYERS, TIERS, TRANSFERS, WINDOW_BUDGET, type BudgetTier, type Tier } from './tiers.config';
+import { CALENDAR, MERCADO_VIVO, PLAYERS, SQUAD, TIERS, TRANSFERS, WINDOW_BUDGET, type BudgetTier, type Tier } from './tiers.config';
 import type { Bid, Club, Decision, Game, MercadoVivoState, Player, Pos } from './types';
 import { approvalBand } from './economy';
 import { plannedXI, weeklyWages } from './players';
@@ -19,7 +19,7 @@ import { stdManagerLevel } from './managerMarket';
 import { ffpTransferRoom } from './ffp';
 import { playerValue, roundMoney } from './valuation';
 import { addDecision, addNews, club as getClub, fmtExact, fmtExactWeekly, userClub } from './util';
-import { activeWindowBudget, canSellWithoutBreakingSquad, currentWindow, generateProposals, inWindow, returnSaleToCeiling, sellPlayer, valueOf, windowEnd } from './transfers';
+import { activeWindowBudget, canSellWithoutBreakingSquad, currentWindow, generateProposals, inWindow, returnSaleToCeiling, sellPlayer, squadSaleBlock, valueOf, windowEnd } from './transfers';
 
 const MIN_BY_POS: Record<Pos, number> = { POR: 2, DEF: 6, MED: 6, DEL: 4 };
 const clamp01 = (x: number): number => Math.max(0, Math.min(1, x));
@@ -246,7 +246,7 @@ function buyerOptions(g: Game, club: Club, p: Player, profiles: Map<string, Club
   for (const t of buyerTiers(club.tier)) {
     for (const id of g.divisions[t]) {
       const buyer = getClub(g, id);
-      if (buyer.isUser || buyer.balance <= 0 || buyer.squad.length >= PLAYERS.maxSquad) continue;
+      if (buyer.isUser || buyer.balance <= 0 || buyer.squad.length >= SQUAD.aiBuyMax) continue;
       let prof = profiles.get(id);
       if (!prof) {
         prof = needProfile(buyer);
@@ -379,7 +379,8 @@ export type BidDecision = Extract<Decision, { kind: 'bid' }>;
 export function bidBlock(g: Game, club: Club, d: BidDecision, option: string): string | null {
   if (option !== 'accept' && option !== 'counter') return null;
   const p = club.squad.find((x) => x.id === d.bid.playerId);
-  return p ? starterCapBlock(g, club, p) : null;
+  // Auditoría A2: vender nunca deja al plantel con menos de `minSquad` ni sin arquero (la decisión sigue pendiente).
+  return p ? squadSaleBlock(club, p) ?? starterCapBlock(g, club, p) : null;
 }
 
 export interface CounterResult {
