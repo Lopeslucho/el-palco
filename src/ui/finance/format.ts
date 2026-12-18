@@ -41,7 +41,8 @@ export function signedExact(v: number): string {
 /** Etiquetas en español de cada cuenta del libro mayor (cortas: entran en dos columnas a 360 px). */
 export const LEDGER_LABELS: Record<LedgerKey, string> = {
   tv: 'TV',
-  tvMerit: 'TV por mérito',
+  tvMerit: 'Premio por el puesto',
+  promoPrize: 'Premio por ascenso',
   sponsor: 'Sponsor',
   merch: 'Camisetas',
   naming: 'Naming',

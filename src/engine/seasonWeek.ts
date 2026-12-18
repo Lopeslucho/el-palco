@@ -1,5 +1,6 @@
 import { shuffle } from './rng';
-import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, PLAYERS, TIERS, TIER_LIST, type Tier } from './tiers.config';
+import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, PLAYERS, TIERS, TIER_LIST, FORM_MORALE, type Tier } from './tiers.config';
+import { euphoriaMoraleLift } from './promotion';
 import { type Club, type Decision, type Game, type MatchResult, type WeekReport, type WorkKind } from './types';
 import { credit, classicAttendance, cupAttendance, debit, clubDebtCap, leagueAttendance, ledgerExpense, ledgerIncome, matchIncome, weeklyRecurring, pitchRecover, pitchWear, liveDemandFactor, positionDemand, venueOf } from './economy';
 import { shopMoment, stretchStatuses } from './furor';
@@ -227,14 +228,16 @@ function weeklyPlayers(g: Game, c: Club): void {
   const xiIds = new Set(xi.map((x) => x.player?.id));
   const M = PLAYERS.morale;
   const last = c.form.slice(-5);
-  const formPts = last.length ? last.reduce((s, r) => s + (r === 'G' ? 3 : r === 'E' ? 1 : 0), 0) / last.length : 1.37;
-  const formAdj = clamp((formPts - 1.37) * M.formK, -8, 8);
+  const formPts = last.length ? last.reduce((s, r) => s + (r === 'G' ? 3 : r === 'E' ? 1 : 0), 0) / last.length : FORM_MORALE.neutralPts;
+  const formAdj = clamp((formPts - FORM_MORALE.neutralPts) * M.formK, -FORM_MORALE.adjCap, FORM_MORALE.adjCap);
   // Ídolos en el plantel: en las malas rachas amortiguan las caídas de moral colectiva.
   const damp = formAdj < 0 ? idolMoraleDamping(c) : 1;
   for (const p of c.squad) {
-    if (p.injury > 0) p.injury--;
+    // Auditoría 5.1: se mira la lesión ANTES de descontar la semana (el que se recupera hoy no cuenta como "sano sin jugar").
+    const wasInjured = p.injury > 0;
+    if (wasInjured) p.injury--;
     const starter = xiIds.has(p.id);
-    let target = M.base + (c.manager.M - 50) / 10 + formAdj + (starter ? M.starter : p.injury > 0 ? 0 : M.unused);
+    let target = M.base + (c.manager.M - 50) / 10 + formAdj + (starter ? M.starter : wasInjured ? 0 : M.unused);
     if (p.wantsOut) target += M.wantsOut;
     if (starter && !p.loanFrom && p.wage < M.underpaidRatio * wRef(p.ovr)) {
       if (!p.underpaid) c.stats.underpaidCapped++;
@@ -419,6 +422,7 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
     pitchRecover(c);
     progressWorks(g, c);
     weeklyPlayers(g, c);
+    euphoriaMoraleLift(c);
     if (c.manager.confidence < MANAGER.resignBelow) replaceManager(g, c, 'renunció: no tenía más confianza', true);
   }
   soulWeekEnd(g);

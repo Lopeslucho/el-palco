@@ -3,7 +3,7 @@
  * Las cifras de dinero son exactas; las reacciones humanas (hinchas, jugadores, DT) son etiquetas cualitativas.
  */
 import { counterAskFor } from './mercadoVivo';
-import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, OCCUPANCY_SCENARIOS, PLAYERS, PRICE_PERCEPTION, SOLD_OUT, TIERS, TRANSFERS, type Tier } from './tiers.config';
+import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, NO_BONUSES_FACTOR, OCCUPANCY_SCENARIOS, PLAYERS, PRICE_PERCEPTION, SOLD_OUT, TIERS, TRANSFERS, type Tier } from './tiers.config';
 import { EXPANSION_SIZES, expansionQuoteFor } from './expansion';
 import { sponsorPoachConsequence } from './sponsorPoach';
 import type { Club, Decision, Game, MatchResult, Player, RescueState, Result, SolvencyForecast, ExpansionQuote, GateLine } from './types';
@@ -357,7 +357,7 @@ export function getContractNegotiationPreview(g: Game, playerId: number): Contra
     { id: 'lowball', label: 'Ofrecer 65 %', wage: wRef(p.ovr) * PLAYERS.lowballShare, bonuses: true, cut: false },
   ];
   const options = defs.map((o): ContractOptionPreview => {
-    const demanded = ask * (o.bonuses ? 1 : 1.085) * (o.cut ? 1 + PLAYERS.relegationCutRaise : 1);
+    const demanded = ask * (o.bonuses ? 1 : NO_BONUSES_FACTOR) * (o.cut ? 1 + PLAYERS.relegationCutRaise : 1);
     const ratio = o.wage / demanded;
     let response: PlayerResponse;
     if (p.wantsOut) response = 'Rechaza';

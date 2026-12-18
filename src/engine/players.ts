@@ -1,5 +1,5 @@
 import { chance, int, normal, pick, range, weighted, type RngState } from './rng';
-import { INJURIES, MANAGER, MANAGER_MARKET, MATCH, PLAYERS, TIERS, VISUAL_POLISH, tierMid, type Tier } from './tiers.config';
+import { DEVELOPMENT, INJURIES, MANAGER, MANAGER_MARKET, MATCH, PLAYERS, TIERS, VISUAL_POLISH, tierMid, type Tier } from './tiers.config';
 import type { Club, Game, Manager, Personality, Player, Pos, Style } from './types';
 import { reserveOvr, wRef } from './valuation';
 
@@ -286,16 +286,11 @@ export function makeManager(rng: RngState, tier: Tier, quality = 0): Manager {
 /* ------------------------------------------------------------------ */
 export function developPlayer(rng: RngState, p: Player, coachC: number, academy: number): void {
   p.age += 1;
-  const coach = 0.8 + coachC / 250;
-  let d: number;
-  if (p.age <= 20) d = range(rng, 2, 5.5);
-  else if (p.age <= 23) d = range(rng, 1, 4);
-  else if (p.age <= 27) d = range(rng, -0.5, 2);
-  else if (p.age <= 30) d = range(rng, -1.5, 1);
-  else if (p.age <= 32) d = range(rng, -3, -0.5);
-  else d = range(rng, -4.5, -1.5);
+  const coach = DEVELOPMENT.coachBase + coachC / DEVELOPMENT.coachDiv;
+  const band = DEVELOPMENT.curve.find((r) => p.age <= r.upTo) ?? DEVELOPMENT.curve[DEVELOPMENT.curve.length - 1]!;
+  let d = range(rng, band.min, band.max);
   if (d > 0) {
-    d *= coach * (p.youth ? 1 + academy * 0.04 : 1);
+    d *= coach * (p.youth ? 1 + academy * DEVELOPMENT.academyYouthK : 1);
     d = Math.min(d, Math.max(0, p.pot - p.ovr));
   }
   p.ovr = clampOvr(p.ovr + d);
