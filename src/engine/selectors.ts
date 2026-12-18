@@ -2,6 +2,7 @@
  * Selectores puros para la UI: leen el Game y no lo mutan (ni consumen RNG).
  * Las cifras de dinero son exactas; las reacciones humanas (hinchas, jugadores, DT) son etiquetas cualitativas.
  */
+import { counterAskFor } from './mercadoVivo';
 import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, OCCUPANCY_SCENARIOS, PLAYERS, PRICE_PERCEPTION, SOLD_OUT, TIERS, TRANSFERS, type Tier } from './tiers.config';
 import { EXPANSION_SIZES, expansionQuoteFor } from './expansion';
 import { sponsorPoachConsequence } from './sponsorPoach';
@@ -438,6 +439,11 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
           c.reaction = p?.wantsOut ? 'El jugador se va contento.' : hit > 0 ? `Se va un titular: al DT no le gusta (confianza −${hit}).` : 'Sin drama.';
           const idol = p && !p.transferListed ? getIdolExitWarning(g, p.id) : null;
           if (idol) c.reaction = idol;
+        } else if (o.id === 'counter') {
+          // Se pide `counterAsk` × la oferta: el monto que se pide figura una sola vez, en la línea de dinero.
+          c.cash = counterAskFor(d.bid.amount);
+          c.weeklyWages = -(p?.wage ?? 0);
+          c.reaction = 'El comprador acepta, rebaja o se retira.';
         } else {
           c.reaction = p && (p.wantsOut || p.personality === 'Ambicioso') ? 'El jugador se enoja: baja su moral.' : 'Sin drama.';
         }

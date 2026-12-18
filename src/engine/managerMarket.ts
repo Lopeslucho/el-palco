@@ -16,7 +16,7 @@ import { CALENDAR, ECONOMY, MANAGER, MANAGER_MARKET, SOUL, TIERS, type Tier } fr
 import type { Club, Decision, Game, Manager, ManagerCandidate, ManagerSearch, Style } from './types';
 import { clubDebtCap, credit, debit, managerWage, repriceManagerWage, stdManagerWage } from './economy';
 import { personName } from './players';
-import { addDecision, addNews, clamp, club as getClub, fmtExact, userClub } from './util';
+import { addDecision, addNews, applyManagerConfidence, clamp, club as getClub, fmtExact, userClub } from './util';
 import { roundMoney } from './valuation';
 
 export type PatienceLabel = keyof typeof MANAGER_MARKET.patience;
@@ -79,10 +79,27 @@ export function managerCompensation(tier: Tier, weeklyWage: number, weeksLeft: n
   return roundMoney(Math.min(raw, managerCompensationCap(tier)));
 }
 
-/** Lo que paga el club que se lleva al DT del usuario (semanas de contrato que le quedan y su sueldo real). */
-export function poachingCompensation(g: Game): number {
+/**
+ * Escala por el ingreso del COMPRADOR (Bloque 5 · Fase 3): (ingreso del club de arriba / ingreso del usuario)^exponente,
+ * entre 1 y `maxScale`. Un club mucho más rico paga más por el mismo DT.
+ */
+export function buyerCompensationScale(userTier: Tier, buyerTier: Tier): number {
+  const P = MANAGER_MARKET.poach;
+  const ratio = TIERS[buyerTier].annualRevenue / TIERS[userTier].annualRevenue;
+  return Math.max(1, Math.min(P.maxScale, Math.pow(Math.max(ratio, 1), P.buyerExponent)));
+}
+
+/**
+ * Lo que paga el club que se lleva al DT del usuario (robo y cláusula): la compensación por contrato (sueldo real y
+ * semanas que le quedan) escalada por el ingreso del comprador, con tope. Así cobrar y traer un reemplazo de nivel
+ * parecido (que cuesta como mucho la compensación base) deja saldo positivo. Sin `suitor`, la base sin escalar.
+ */
+export function poachingCompensation(g: Game, suitor?: Club): number {
   const u = userClub(g);
-  return managerCompensation(u.tier, managerWage(u), managerContractWeeks(u.manager.years, g.week));
+  const base = managerCompensation(u.tier, managerWage(u), managerContractWeeks(u.manager.years, g.week));
+  if (!suitor) return base;
+  const cap = TIERS[u.tier].annualRevenue * MANAGER_MARKET.poach.maxRevenueShare;
+  return roundMoney(Math.min(base * buyerCompensationScale(u.tier, suitor.tier), cap));
 }
 
 /** Texto de la opción "Cobrar la cláusula" del robo de DT (también lo reescribe la migración de partidas viejas). */
@@ -478,6 +495,14 @@ export function syncManagerSearch(g: Game): void {
 
 /** Termina la búsqueda: sin interinato ni decisión pendiente. */
 function endSearch(g: Game): void {
+  // Continuidad (Fase 3): tras vender al DT, el reemplazo llega sin la confianza del plantel y con partidos de adaptación.
+  if (g.soul.dtSold) {
+    const m = userClub(g).manager;
+    const P = MANAGER_MARKET.poach;
+    m.styleAdaptLeft = Math.max(m.styleAdaptLeft, P.continuityMatches);
+    applyManagerConfidence(m, Math.min(0, P.continuityConfidenceCap - m.confidence));
+    delete g.soul.dtSold;
+  }
   delete g.managerSearch;
   g.decisions = g.decisions.filter((d) => !(d.kind === 'managerPick' && d.search === true));
 }

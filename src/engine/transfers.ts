@@ -1,6 +1,6 @@
-import { chance, int, pick, range, shuffle } from './rng';
-import { CALENDAR, ECONOMY, MANAGER, PLAYERS, TIERS, TRANSFERS, WINDOW_BUDGET, tierMid, type BudgetTier, type Tier } from './tiers.config';
-import type { Bid, Club, Decision, DecisionOption, Directive, Game, Player, Pos, TransferProposal, WindowBudget } from './types';
+import { chance, int, range, shuffle } from './rng';
+import { CALENDAR, ECONOMY, MANAGER, MERCADO_VIVO, PLAYERS, TIERS, TRANSFERS, WINDOW_BUDGET, tierMid, type BudgetTier, type Tier } from './tiers.config';
+import type { Club, Decision, DecisionOption, Directive, Game, Player, Pos, TransferProposal, WindowBudget } from './types';
 import { approvalBand, clubDebtCap, credit, debit } from './economy';
 import { plannedXI, makePlayer, neededPosition, weeklyWages } from './players';
 import { playerValue, roundMoney, wRef } from './valuation';
@@ -8,7 +8,7 @@ import { addDecision, addNews, applyManagerConfidence, club as getClub, fmtExact
 import { noteTransferRecord, resetCareer } from './timeline';
 import { ffpTransferRoom } from './ffp';
 import { idolExitPenalty, markLegendExit, noteProposalExpiredForPromise, noteProposalForPromise } from './soul';
-import { soulRng } from './soulRng';
+import { afterStarterSold, bidBlock, bidOptions, counterBid, freedPositions, generateMarketBids, noteBatch, noteBidSale, noteVeto, planBatch } from './mercadoVivo';
 
 export { wRef, playerValue } from './valuation';
 
@@ -247,34 +247,88 @@ function proposalCount(g: Game, club: Club, weak: number, a: number, b: number):
   return weak >= 3 ? hi : int(g.rng, lo, hi);
 }
 
-/** Genera los pedidos del DT para el club del usuario (cantidad según el escalón de presupuesto de la ventana). */
-export function generateProposals(g: Game, club: Club): number {
+/** Opciones de una tanda del DT (Bloque 5 · Fase 3). */
+export interface BatchOptions {
+  /** Primera tanda de la ventana (la del presupuesto): lleva ~la mitad del techo. */
+  first?: boolean;
+  /** Semana en que el presidente ve la tanda (por defecto, la actual). */
+  visible?: number;
+  /** Solo repone los puestos de titulares vendidos. */
+  replaceOnly?: boolean;
+}
+
+/** Costo en caja y sueldo semanal de lo que el DT ya pidió y sigue pendiente (cuenta contra el techo). */
+function pendingCommitment(g: Game): { cost: number; wage: number; ids: number[]; pos: Pos[] } {
+  const props = g.decisions.flatMap((d) => (d.kind === 'proposal' ? [d.proposal] : []));
+  return {
+    cost: props.reduce((a, x) => a + x.fee + x.signingBonus, 0),
+    wage: props.reduce((a, x) => a + x.wage, 0),
+    ids: props.map((x) => x.player.id),
+    pos: props.map((x) => x.player.pos),
+  };
+}
+
+/**
+ * Genera una tanda de pedidos del DT para el club del usuario. El presupuesto de la ventana es el techo TOTAL: cada
+ * tanda usa una parte de lo que queda sin comprometer (la primera, la mitad). La cantidad sale de `planBatch`: depende
+ * del DT (scouting, confianza, perfil) y del escalón. Sin presupuesto de ventana (partidas viejas): 1–3 como antes.
+ */
+export function generateProposals(g: Game, club: Club, opts: BatchOptions = {}): number {
+  const first = opts.first ?? true;
+  const visible = opts.visible ?? g.week;
   const [a, b] = TRANSFERS.proposalsPerWindow;
   // Más pedidos cuantos más titulares estén por debajo del piso de la división.
   const floor = TIERS[club.tier].ovrMin + 1;
   const weak = plannedXI(club).filter((x) => x.eff < floor).length;
   // El DT respeta el tope de plantel: cada pedido pendiente ocupa un lugar.
-  const pending = g.decisions.filter((d) => d.kind === 'proposal').length;
+  const pend = pendingCommitment(g);
+  const pending = pend.pos.length;
   const slots = PLAYERS.maxSquad - club.squad.length - pending;
+  const fair = club.windowBudget !== undefined;
   if (slots <= 0) {
-    addNews(g, `El DT no pide refuerzos: el plantel está completo (${PLAYERS.maxSquad}). Liberá lugares para recibir pedidos.`);
+    if (first) addNews(g, `El DT no pide refuerzos: el plantel está completo (${PLAYERS.maxSquad}). Liberá lugares para recibir pedidos.`);
+    if (fair) noteBatch(g, visible, [], !opts.replaceOnly);
     return 0;
   }
-  const n = Math.min(slots, proposalCount(g, club, weak, a, b));
-  const taken = new Set<number>();
+  const plan = fair ? planBatch(g, club, { first, visible, replaceOnly: opts.replaceOnly }) : null;
+  const n = Math.min(slots, plan ? plan.count : proposalCount(g, club, weak, a, b));
+  const taken = new Set<number>(pend.ids);
   // Cada pedido reserva su parte del presupuesto: la suma de la ventana no puede excederlo.
   const budgets = { transfer: club.transferBudget, wage: club.wageBudget };
-  club.transferBudget = Math.min(budgets.transfer, ffpTransferRoom(g, club));
+  const share = plan ? plan.share : 1;
+  const free = Math.max(0, club.transferBudget - pend.cost);
+  club.transferBudget = Math.min(free * share, ffpTransferRoom(g, club));
+  const wageNow = weeklyWages(club);
+  // El margen salarial es un límite real: la primera tanda usa buena parte y las siguientes, lo que quede (menos lo ya pedido).
+  const wageShare = first && fair ? MERCADO_VIVO.firstBatchWageShare : 1;
+  club.wageBudget = wageNow + Math.max(0, budgets.wage - pend.wage - wageNow) * wageShare;
   // Un pedido por puesto flojo del XI, del peor al mejor (si para uno no hay candidato, pasa al siguiente).
-  const targets = weakSlots(club).slice(0, n + 2);
+  let slotsList = weakSlots(club);
+  const freed = fair ? freedPositions(g) : [];
+  // Un pedido pendiente ya cubre su puesto; un veto libera el puesto una semana.
+  for (const pos of pend.pos) {
+    const k = slotsList.findIndex((x) => x.pos === pos);
+    if (k >= 0 && slotsList.length > 1) slotsList.splice(k, 1);
+  }
+  slotsList = slotsList.filter((x) => !freed.includes(x.pos));
+  if (plan) {
+    const first2: WeakSlot[] = [];
+    for (const pos of plan.replace) {
+      const k = slotsList.findIndex((x) => x.pos === pos);
+      if (k >= 0) first2.push(...slotsList.splice(k, 1));
+    }
+    slotsList = [...first2, ...slotsList];
+  }
+  const targets = slotsList.slice(0, n + 2);
   let made = 0;
-  const fair = club.windowBudget !== undefined;
+  const replaced: Pos[] = [];
   for (const slot of targets) {
     if (made >= n) break;
     // Con presupuesto de ventana, cada pedido usa su parte del techo (caja y margen salarial) para que entren todos.
     const pool = { transfer: club.transferBudget, wage: club.wageBudget };
     if (fair) {
-      const left = n - made;
+      // Como mucho la mitad del techo restante por pedido: pedir más no estrecha al DT (si no entra, prueba con todo lo que queda).
+      const left = Math.min(n - made, 2);
       club.transferBudget = pool.transfer / left;
       club.wageBudget = weeklyWages(club) + Math.max(0, pool.wage - weeklyWages(club)) / left;
     }
@@ -282,7 +336,7 @@ export function generateProposals(g: Game, club: Club): number {
     club.transferBudget = pool.transfer;
     club.wageBudget = pool.wage;
     // Si con su parte no aparece nadie, prueba con todo lo que queda del techo.
-    if (!prop && fair && n - made > 1) prop = buildProposal(g, club, taken, slot);
+    if (!prop && fair && n - made > 0) prop = buildProposal(g, club, taken, slot);
     if (!prop) continue;
     club.transferBudget -= prop.fee + prop.signingBonus;
     club.wageBudget -= prop.wage;
@@ -293,12 +347,14 @@ export function generateProposals(g: Game, club: Club): number {
       body: proposalBody(g, club, prop),
       options: proposalOptions(g, club, prop),
       defaultOption: 'expire',
-      expires: windowEnd(g.week),
+      expires: plan ? plan.expiresFor(made) : windowEnd(g.week),
     });
+    if (plan?.replace.includes(slot.pos)) replaced.push(slot.pos);
     made++;
   }
   club.transferBudget = budgets.transfer;
   club.wageBudget = budgets.wage;
+  if (fair) noteBatch(g, visible, replaced, !opts.replaceOnly);
   return made;
 }
 
@@ -430,6 +486,7 @@ export function resolveProposal(g: Game, d: Extract<Decision, { kind: 'proposal'
   const fail = (b: SigningBlock): ProposalOutcome => (b.fatal ? closed(b.message) : blocked(b.message));
   if (option === 'veto') {
     applyManagerConfidence(m, MANAGER.vetoConfidence);
+    noteVeto(g, prop.player.pos);
     const doubled = noteProposalForPromise(g, false) !== 0;
     return closed(`Vetaste el pedido de ${prop.player.name}.${doubled ? ' Rompe la promesa del blindaje: el DT lo siente el doble.' : ''}`);
   }
@@ -500,63 +557,12 @@ export function canSellWithoutBreakingSquad(club: Club, player: Player): boolean
   return true;
 }
 
+/**
+ * Primera oferta nueva de la semana por un jugador del club (Bloque 5 · Fase 3: según la necesidad de los compradores,
+ * ver `generateMarketBids`, que puede generar varias). Nunca en la última semana de la ventana (vencería sin verse).
+ */
 export function generateBid(g: Game, club: Club): Decision | null {
-  if (!TIERS[club.tier].paidTransfers) return null;
-  // Los jugadores que superan el nivel de la división (típico tras descender) atraen más ofertas.
-  const above = club.squad.filter((p) => !p.loanFrom && p.ovr > TIERS[club.tier].ovrMax);
-  const odds = Math.min(TRANSFERS.bidChanceMax, TRANSFERS.bidChance * (1 + above.length * TRANSFERS.bidChanceAbove));
-  if (!chance(g.rng, odds)) return null;
-  // Un jugador que ya tiene una oferta pendiente (por ejemplo, la liquidación garantizada) no recibe otra encima.
-  const pendingBids = new Set(g.decisions.flatMap((d) => (d.kind === 'bid' ? [d.bid.playerId] : [])));
-  const cands = club.squad.filter((p) => !p.loanFrom && p.ovr >= tierMid(club.tier) - 3 && !pendingBids.has(p.id));
-  if (cands.length === 0) return null;
-  const sorted = cands.sort((a, b) => valueOf(b, club) - valueOf(a, club)).slice(0, 6);
-  // Un premiado de la temporada (Goleador o Mejor Jugador) despierta el interés de los clubes de arriba.
-  const awarded = club.isUser ? sorted.find((p) => (p.valueBoost ?? 1) > 1 && chance(soulRng(g, `award-bid-${p.id}`), 0.5)) : undefined;
-  const player = sorted.find((p) => p.wantsOut) ?? sorted.find((p) => p.transferListed) ?? awarded ?? (above.length > 0 && chance(g.rng, 0.5) ? pick(g.rng, above) : pick(g.rng, sorted));
-  const buyerTiers = (player === awarded && club.tier > 1 ? [club.tier - 1] : [club.tier, club.tier - 1].filter((t) => t >= 1)) as Tier[];
-  const buyers = buyerTiers
-    .flatMap((t) => g.divisions[t])
-    .map((id) => getClub(g, id))
-    .filter((c) => !c.isUser && c.balance > 0);
-  if (buyers.length === 0) return null;
-  const buyer = pick(g.rng, buyers);
-  const amount = roundMoney(
-    valueOf(player, club) * range(g.rng, TRANSFERS.bidMin, TRANSFERS.bidMax) * approvalBand(club.approval).offers,
-  );
-  if (buyer.balance < amount * TRANSFERS.bidBuyerCash) return null;
-  // El comprador IA necesita lugar en el plantel y margen FFP para lo que paga (el azar ya se consumió: no mueve g.rng).
-  const price = player.clause !== null && amount >= player.clause ? player.clause : amount;
-  if (buyer.squad.length >= PLAYERS.maxSquad || ffpTransferRoom(g, buyer) < price) return null;
-  if (player.clause !== null && amount >= player.clause) {
-    // La cláusula se paga sola, sin decisión: nunca deja al usuario bajo el mínimo del plantel ni sin arquero.
-    if (club.isUser && !canSellWithoutBreakingSquad(club, player)) return null;
-    if (club.isUser) markLegendExit(g, player, 'venta');
-    sellPlayer(club, player, buyer, player.clause, g.season);
-    addNews(g, `${buyer.name} pagó la cláusula de ${player.name}: ${fmtExact(player.clause)}.`);
-    return null;
-  }
-  // Lo que se genera al avanzar la semana w recién se ve en w+1: en la última semana de la ventana la oferta
-  // vencería antes de verse y se rechazaría sola (con el enojo del jugador). Ahí no se crea la decisión; el azar
-  // ya consumido y la cláusula pagada (venta inmediata, sin decisión) quedan iguales.
-  if (windowEnd(g.week) <= g.week) return null;
-  const bid: Bid = { clubId: buyer.id, playerId: player.id, amount };
-  return addDecision(g, {
-    kind: 'bid',
-    bid,
-    title: `Oferta por ${player.name}`,
-    body: `${buyer.name} ofrece ${fmtExact(amount)} por ${player.name} (${player.pos}, OVR ${player.ovr}, valor ${fmtExact(valueOf(player, club))}).`,
-    options: [
-      { id: 'accept', label: 'Aceptar', consequence: `Caja +${fmtExact(amount)}. Masa salarial −${fmtExactWeekly(player.wage)}.` },
-      {
-        id: 'reject',
-        label: 'Rechazar',
-        consequence: player.wantsOut || player.personality === 'Ambicioso' ? 'El jugador se enoja: moral −10.' : 'Sigue en el club.',
-      },
-    ],
-    defaultOption: 'reject',
-    expires: windowEnd(g.week),
-  });
+  return generateMarketBids(g, club)[0] ?? null;
 }
 
 /** Pone (o saca) en venta a un jugador del plantel del usuario. */
@@ -599,11 +605,13 @@ export function generateLiquidationBids(g: Game, club: Club): number {
   const [w0, w1] = CALENDAR.windows[0];
   // También desde N5: el comprador es de una división con traspasos pagos (igual que la IA descendida).
   if (g.week < w0 || g.week > w1 || !TIERS[Math.max(1, club.tier - 1) as Tier].paidTransfers) return 0;
-  const pending = new Set(g.decisions.filter((d) => d.kind === 'bid').map((d) => (d as Extract<Decision, { kind: 'bid' }>).bid.playerId));
+  const pending = new Set(g.decisions.filter((d) => d.kind === 'bid' && d.title.startsWith('Liquidación')).map((d) => (d as Extract<Decision, { kind: 'bid' }>).bid.playerId));
   let made = 0;
   for (const p of club.squad) {
     if (!p.transferListed || p.loanFrom || pending.has(p.id) || !isOversized(club, p)) continue;
     const { buyerTier } = liquidationRange(club, p);
+    // La liquidación garantizada reemplaza a una oferta común pendiente por el mismo jugador.
+    g.decisions = g.decisions.filter((d) => !(d.kind === 'bid' && d.bid.playerId === p.id));
     const pool = g.divisions[buyerTier].map((id) => getClub(g, id)).filter((c) => !c.isUser);
     if (pool.length === 0) continue;
     // Garantizada: compra el club de arriba con más caja.
@@ -636,21 +644,59 @@ export function starterSaleHit(g: Game, player: Player): number {
   return plannedXI(userClub(g)).some((x) => x.player?.id === player.id) ? TRANSFERS.starterSaleConfidenceHit : 0;
 }
 
+/** Cierra la venta de `player` al comprador de la oferta por `amount` (confianza, ídolo, clásico, titular vendido y reemplazo). */
+export function completeBidSale(g: Game, player: Player, buyerId: string, amount: number): string {
+  const club = getClub(g, g.userId);
+  const buyer = getClub(g, buyerId);
+  const hit = starterSaleHit(g, player);
+  if (hit > 0) applyManagerConfidence(club.manager, -hit);
+  if (player.transferListed) markLegendExit(g, player, 'venta');
+  else idolExitPenalty(g, player, 'venta');
+  const { starter, classic } = noteBidSale(g, club, player, buyer);
+  sellPlayer(club, player, buyer, amount, g.season);
+  player.transferListed = false;
+  if (starter) afterStarterSold(g, club, player.pos);
+  const tail = classic ? ` Le vendiste a tu clásico: la hinchada no lo perdona (aprobación −${MERCADO_VIVO.bids.classicSaleApprovalHit}).` : '';
+  return `Vendiste a ${player.name} por ${fmtExact(amount)}.${tail}`;
+}
+
 export function resolveBid(g: Game, d: Extract<Decision, { kind: 'bid' }>, option: string): string {
   const club = getClub(g, g.userId);
   const player = club.squad.find((p) => p.id === d.bid.playerId);
   if (!player) return 'El jugador ya no está en el club.';
-  if (option === 'accept') {
-    const hit = starterSaleHit(g, player);
-    if (hit > 0) applyManagerConfidence(club.manager, -hit);
-    if (player.transferListed) markLegendExit(g, player, 'venta');
-    else idolExitPenalty(g, player, 'venta');
-    sellPlayer(club, player, getClub(g, d.bid.clubId), d.bid.amount, g.season);
-    player.transferListed = false;
-    return `Vendiste a ${player.name} por ${fmtExact(d.bid.amount)}.`;
-  }
+  if (option === 'accept') return completeBidSale(g, player, d.bid.clubId, d.bid.amount);
   if (player.wantsOut || player.personality === 'Ambicioso') player.morale = Math.max(0, player.morale + PLAYERS.morale.wantsOut);
   return `Rechazaste la oferta por ${player.name}.`;
+}
+
+/**
+ * Oferta con tope de titulares o contraoferta (Fase 3): devuelve el resultado si esta opción se resuelve acá
+ * (la decisión puede seguir pendiente), o `null` si va por `resolveBid`.
+ */
+export function resolveBidSpecial(g: Game, d: Extract<Decision, { kind: 'bid' }>, option: string): ProposalOutcome | null {
+  const club = getClub(g, g.userId);
+  const player = club.squad.find((p) => p.id === d.bid.playerId);
+  if (!player) return null;
+  const block = bidBlock(g, club, d, option);
+  if (block) return { message: block, status: 'blocked' };
+  if (option !== 'counter') return null;
+  if (d.bid.countered) return { message: 'Ya contraofertaste: solo se puede una vez.', status: 'blocked' };
+  const r = counterBid(g, d);
+  if (!r) return null;
+  if (r.outcome === 'accepted') {
+    dropDecision(g, d.id);
+    return { message: `${r.message} ${completeBidSale(g, player, d.bid.clubId, r.amount)}`, status: 'closed' };
+  }
+  if (r.outcome === 'left') {
+    dropDecision(g, d.id);
+    return { message: r.message, status: 'closed' };
+  }
+  // Rebaja: la oferta sigue con el nuevo monto, sin otra contraoferta, y con un día más para pensarla.
+  d.bid.amount = r.amount;
+  d.options = bidOptions(player, r.amount, true);
+  d.body = `${d.body} ${r.message}`;
+  d.expires = Math.max(d.expires, g.week + 1);
+  return { message: r.message, status: 'renegotiating' };
 }
 
 /* ------------------------------------------------------------------ */
@@ -864,7 +910,8 @@ export function applyWindowBudget(g: Game, club: Club, b: BudgetTier, chosen: bo
   club.transferBudget = total;
   // Si el presidente elige el escalón, el DT gana ese margen de masa salarial; el estándar automático respeta el tope vigente.
   if (chosen) club.wageBudget = Math.max(club.wageBudget, windowWageCap(club, b));
-  return generateProposals(g, club);
+  // Elegido hoy: se ve hoy. Estándar automático: se genera al avanzar y se ve la semana siguiente.
+  return generateProposals(g, club, { first: true, visible: chosen ? g.week : g.week + 1 });
 }
 
 /** Acción del presidente: elige el escalón al abrir la ventana (Sem 1 o 24). */

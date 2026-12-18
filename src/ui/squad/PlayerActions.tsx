@@ -75,7 +75,7 @@ export function actionButtons(game: Game, club: Club, p: Player): ActionButton[]
   return [
     { id: 'list', label: p.transferListed ? 'Quitar de la venta' : 'Poner en venta', block: null },
     loan,
-    { id: 'release', label: 'Rescindir', detail: fmtExact(severanceCost(p, game.week)), block: releaseBlock(club, p) },
+    { id: 'release', label: 'Rescindir', detail: fmtExact(severanceCost(p, game.week)), block: releaseBlock(club, p, game.week) },
   ];
 }
 

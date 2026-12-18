@@ -165,7 +165,8 @@ function migrateManagerMarket(g: Game): void {
   if (s && (!hasPick || !u.manager.interim || !!g.closing || s.season !== g.season)) syncManagerSearch(g);
   for (const d of g.decisions) {
     if (d.kind !== 'poaching') continue;
-    d.clause = Math.min(d.clause, poachingCompensation(g));
+    // Con el comprador (Fase 3) la compensación escala con su ingreso: idempotente en partidas nuevas.
+    d.clause = Math.min(d.clause, poachingCompensation(g, g.clubs[d.suitorId]));
     const release = d.options.find((o) => o.id === 'release');
     if (release) release.consequence = poachingReleaseConsequence(d.clause);
   }

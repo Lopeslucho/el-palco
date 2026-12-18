@@ -490,8 +490,10 @@ describe('Mercado de DTs — compatibilidad de partidas guardadas', () => {
     });
     const m = migrateGame(JSON.parse(snap(g)) as Game);
     const p = m.decisions.find((d) => d.kind === 'poaching') as Extract<Decision, { kind: 'poaching' }>;
-    expect(p.clause).toBe(poachingCompensation(m));
-    expect(p.clause).toBeLessThanOrEqual(managerCompensationCap(4));
+    // Bloque 5 · Fase 3: la paga el club de arriba, así que escala con su ingreso (tope: 10 % del ingreso del usuario).
+    expect(p.clause).toBe(poachingCompensation(m, m.clubs[p.suitorId]));
+    expect(p.clause).toBeLessThanOrEqual(TIERS[4].annualRevenue * MANAGER_MARKET.poach.maxRevenueShare);
+    expect(p.clause).toBeLessThan(800_000);
     expect(p.options.find((o) => o.id === 'release')?.consequence).toContain('mercado de DTs');
     const once = snap(m);
     expect(snap(migrateGame(JSON.parse(once) as Game))).toBe(once);

@@ -7,6 +7,7 @@ import { aftermath, simulateMatch } from './match';
 import { bestXI, makeManager } from './players';
 import { playContinentalRound } from './continental';
 import { ensureMinimumSquad } from './ai';
+import { mercadoWeek } from './mercadoVivo';
 import { canSpend, createRenewals, generateBid, generateLiquidationBids, activeWindowBudget, windowBudgetPending, applyWindowBudget, standardBudgetTier, inWindow } from './transfers';
 import { applyManagerConfidence, addNews, addResult, clamp, club as getClub, fmtMoney, standings, userClub } from './util';
 import { managerSearchBlocker, managerWeekEnd, syncManagerSearch, vacateUserManager } from './managerMarket';
@@ -357,7 +358,11 @@ function windowsAndMarket(g: Game, u: Club): void {
   }
   // Primero la liquidación garantizada del sobredimensionado en venta; después las ofertas comunes.
   generateLiquidationBids(g, u);
-  if (inWindow(w)) generateBid(g, u);
+  if (inWindow(w)) {
+    generateBid(g, u);
+    // Fase 3: tandas siguientes del DT y traspasos chicos entre clubes IA (N6–N5).
+    mercadoWeek(g, u);
+  }
 }
 
 export interface AdvanceOptions {

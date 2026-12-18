@@ -82,7 +82,7 @@ export function approvalBlock(game: Game, club: Club, d: ProposalDecision): stri
 }
 
 export const PROPOSAL_TONE: Record<string, string> = { approve: 'border-ok/50', counter: 'border-line', veto: 'border-bad/40' };
-export const BID_TONE: Record<string, string> = { accept: 'border-ok/50', reject: 'border-line' };
+export const BID_TONE: Record<string, string> = { accept: 'border-ok/50', counter: 'border-line', reject: 'border-line' };
 export const EXIT_TONE: Record<string, string> = { list: 'border-warn/50', loan: 'border-info/50', keep: 'border-line' };
 
 export function proposalLabel(d: ProposalDecision, id: string, label: string): string {
@@ -197,6 +197,8 @@ export function BidSummary({ game, club, d }: { game: Game; club: Club; d: BidDe
         {p.isIdol && <Pill tone="warn">ÍDOLO</Pill>}
         {p.transferListed && <Pill tone="warn">En venta</Pill>}
         {p.wantsOut && <Pill tone="bad">Quiere irse</Pill>}
+        {d.bid.need && <Pill tone="info">{d.bid.need === 'titular' ? 'Lo quiere de titular' : d.bid.need === 'cobertura' ? 'Le falta ese puesto' : 'Apuesta por su potencial'}</Pill>}
+        {d.bid.countered && <Pill tone="warn">Contraoferta hecha</Pill>}
       </div>
       {/* El monto de la oferta va una sola vez, en la línea de dinero de «Aceptar» (abajo). */}
       <div className="mt-2 grid grid-cols-2 gap-1.5">

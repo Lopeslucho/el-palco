@@ -678,6 +678,74 @@ export const WINDOW_BUDGET = {
 } as const;
 
 /**
+ * Bloque 5 · Fase 3 — Mercado vivo: tandas de pedidos del DT en toda la ventana, ofertas por necesidad del comprador,
+ * contraoferta, tope de titulares vendidos, traspasos chicos de la IA en N6–N5 y la compensación por el DT.
+ * El azar sale de sub-semillas (nunca de `g.rng`).
+ */
+export const MERCADO_VIVO = {
+  /** Fracción del techo de la ventana que gasta la primera tanda (el resto se reparte en las siguientes). */
+  firstBatchShare: 0.5,
+  /** Fracción del margen salarial que puede usar la primera tanda (las siguientes, todo lo que quede). */
+  firstBatchWageShare: 0.85,
+  /** Pedidos esperados por tanda según el escalón (DT estándar). La primera tanda lleva `firstBatchWeight`; las demás, `laterBatchWeight`. */
+  batchBase: { Austeridad: 0.45, Bajo: 1.6, Medio: 2.6, Alto: 3.6 } as Record<BudgetTier, number>,
+  firstBatchWeight: 1,
+  laterBatchWeight: 0.3,
+  /** Factor del DT: scouting (por punto de S sobre el estándar de la división), confianza y perfil (por paciencia del DT). */
+  scoutingK: 0.012,
+  scoutingMin: 0.6,
+  scoutingMax: 1.5,
+  confidenceBase: 0.7,
+  confidenceSlope: 0.6,
+  /** Perfil: Exigente (impaciente) ×1,3 y Austero (paciente) ×0,7. */
+  profile: { exigente: 1.3, austero: 0.7 },
+  /** Vetos de la ventana a partir de los cuales el DT pide menos, y cuánto. */
+  vetoesBeforeLess: 3,
+  vetoFactor: 0.6,
+  /** Plazo de un pedido: 1–2 semanas (siempre >= semana de generación + 1). */
+  proposalWeeks: [1, 2] as const,
+  /** Ofertas por tus jugadores. */
+  bids: {
+    /** Clubes compradores: misma división y hasta esta cantidad de divisiones por encima. */
+    tiersAbove: 2,
+    /** Máximo de ofertas nuevas por semana y de ofertas pendientes a la vez. */
+    perWeek: 2,
+    pending: 4,
+    /** Probabilidad semanal por jugador = 1 − exp(−k × suma de la necesidad de los compradores). */
+    interestK: 0.009,
+    /** N6–N5 (sin traspasos pagos): solo vendés y los compradores son de N4+; el interés semanal se multiplica por esto. */
+    unpaidBoost: 3,
+    /** Multiplicador del interés: en venta, quiere irse, premiado. */
+    listedBoost: 2.5,
+    /** Necesidad: el jugador sería titular / mejora (escala por la mejora, 6 puntos de OVR = máxima), falta cobertura en el puesto, promesa. */
+    starterNeedMin: 0.35,
+    depthNeed: 0.4,
+    prospectNeed: 0.35,
+    /** Un comprador sin necesidad de al menos este valor no ofrece. */
+    minNeed: 0.3,
+    /** Máximo que paga el comprador sobre su oferta: 1 + (min..max) según necesidad y caja. */
+    reserveExtra: [0.04, 0.3] as const,
+    /** N6–N5: el comprador (N4+) valúa al jugador en su división con este descuento. */
+    lowerDivisionDiscount: 0.8,
+    /** Contraoferta: se pide este múltiplo del monto. Hasta `reserve` acepta; hasta `reserve × haggle` rebaja al máximo; más se va. */
+    counterAsk: 1.2,
+    haggle: 1.12,
+    /** Tope de titulares vendidos por ventana y golpes por vender al clásico. */
+    maxStartersSold: 3,
+    classicSaleApprovalHit: 2,
+  },
+  /** N6–N5, clubes IA entre sí ("compensación"): tope por jugador como fracción del ingreso anual del comprador. */
+  aiSwaps: {
+    perWeek: 1,
+    revenueCap: 0.012,
+    /** Fracción del valor del jugador (en la división del comprador) que se paga, antes del tope. */
+    valueShare: 0.5,
+    /** La masa salarial de comprador y vendedor no sube más que este múltiplo de la propia por el intercambio. */
+    wageTolerance: 1.03,
+  },
+} as const;
+
+/**
  * Escenarios de ocupación de la pretemporada: aprobación representativa de cada campaña y, desde el Bloque 4, su
  * contexto de tribuna: racha típica (`streak`: victorias seguidas si es positiva, partidos sin ganar si es negativa) y
  * situación en la recta final (`stretch`). La ocupación es el promedio de la temporada (fechas normales + recta final).
@@ -828,6 +896,13 @@ export const MANAGER_MARKET = {
    * `revenueCap` × ingreso anual de la división del usuario. Nunca más que lo que cuesta reemplazarlo.
    */
   compensation: { wageShare: 0.5, maxWeeks: 52, revenueCap: 0.03 },
+  /**
+   * Bloque 5 · Fase 3: lo que PAGA el club de arriba por llevarse al DT del usuario (robo y cláusula). Es la compensación
+   * por contrato multiplicada por (ingreso del comprador / ingreso del usuario)^`buyerExponent` (entre 1 y `maxScale`), con tope de
+   * `maxRevenueShare` del ingreso anual del usuario. Contratar un reemplazo de nivel parecido cuesta menos: vender deja saldo.
+   * `continuityMatches`: partidos de adaptación del reemplazo (penalidad táctica de estilo) y su confianza máxima al asumir.
+   */
+  poach: { buyerExponent: 0.6, maxScale: 3, maxRevenueShare: 0.1, continuityMatches: 6, continuityConfidenceCap: 55 },
   /** Elección automática (bots, simulaciones y vencimiento del interinato): parte de la caja positiva que puede usar. */
   autoCashShare: 0.5,
   interim: {
