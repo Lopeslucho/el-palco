@@ -49,7 +49,7 @@ Las reglas generales (arquitectura, principios, verificación) están en `CLAUDE
 - **Transición anual, en este orden:**
   1. Premio del 40 % de la TV, receso de 8 semanas, aprobación, hinchada, DT, FFP y cláusula de descenso.
   2. Evolución, retiros y vencimientos.
-  3. Camada juvenil de 3–5 jugadores, con tope de plantilla de 25.
+  3. Camada juvenil de 3–5 jugadores (sin tope de plantilla).
   4. Balance anual y recién al final cambia `club.tier`. Sponsors y naming conservan plazo y monto originales.
 - Mínimo 16 jugadores por plantel, con arquero autocompletado de emergencia.
 
@@ -62,7 +62,7 @@ Las reglas generales (arquitectura, principios, verificación) están en `CLAUDE
   - La IA recién descendida vende a sus jugadores sobredimensionados (OVR por encima del máximo de la nueva división) al 85 % del valor de su división anterior, hasta acercar la masa salarial a su tope.
 - **Cesiones:**
   - Entrantes: máximo 2 en simultáneo (cuentan en el plantel y pagan el 50 % del sueldo).
-  - Salientes: hasta 6 jugadores de cualquier edad, solo en ventanas. No ocupan lugar en el tope de 25, el destino cubre una parte del sueldo (ver Cesiones salientes) y vuelven al cierre de la temporada (siguen desarrollándose afuera).
+  - Salientes: hasta 6 jugadores de cualquier edad, solo en ventanas. Siguen sin ocupar lugar en el plantel, el destino cubre una parte del sueldo (ver Cesiones salientes) y vuelven al cierre de la temporada (siguen desarrollándose afuera).
 - **Hinchada:** convergencia asimétrica 25 % / 45 % (ascenso) / 50 % (descenso).
 - **Perfiles de riesgo de los dueños IA** (asignados con el RNG al crear la partida, por división):
   - 20 % Agresivos: 85 % del dinero libre a sueldos; devuelven deuda más despacio.
@@ -75,7 +75,7 @@ Las reglas generales (arquitectura, principios, verificación) están en `CLAUDE
 
 - **IA:** el excedente sobre el 50 % del ingreso se retira como dividendo; piso salarial del 30 % de la masa de referencia. Si un titular de la IA cobra menos del 70 % de `W_ref`, la IA le sube el sueldo a `W_ref` (la misma regla que castiga al usuario).
 - **Plantel estándar:** 11 titulares a `W_ref(T)` y 9 suplentes al OVR cuyo sueldo completa exactamente la masa de referencia.
-- **Tope de 25:** el DT no pide refuerzos si el plantel (más los pedidos pendientes) llega a 25; cada pedido reserva su parte del presupuesto de la ventana.
+- **Plantel sin tope (decisión del usuario, 2026-12-18):** ya no hay tope de 25 para nadie. El DT no pide refuerzos si el plantel (más los pedidos pendientes) llega a `SQUAD.longFrom` (28; es un umbral, no un tope); cada pedido reserva su parte del presupuesto de la ventana. Solo queda un freno técnico de 40 (`PLAYERS.maxSquad`, nunca se ve jugando). Lo que limita es la plata (cada jugador cobra su sueldo) y la moral: quien está sano, no cedido y fuera de la convocatoria (XI + 7 suplentes, `SQUAD.matchday` = 18) acumula `idleWeeks` y su objetivo de moral baja 1 punto por semana acumulada (máx. 30; los juveniles ≤ 21, la mitad de rápido; al volver a la convocatoria descuenta 2 por semana). Con la moral < 40 pide irse (`wantsOut` + noticia; se le baja la marca solo cuando juega y recupera ≥ 55). Constantes en `SQUAD` (`tiers.config.ts`). La IA usa la misma regla de moral; su tamaño lo mantiene su propia lógica de sueldos (`aiManageSquad` suelta lo que sobra de `PLAYERS.aiSquad`, la cantera suma hasta `SQUAD.aiIntakeMax` y no compra jugadores del usuario con `SQUAD.aiBuyMax` o más).
 - **Scouting:** el DT busca hasta `max(XI + 6, medio de la división + 3) + S/25` OVR.
 - **Ofertas por descendidos:** cada jugador por encima del OVR máximo de la división aumenta la chance de recibir ofertas.
 
@@ -89,10 +89,10 @@ Las reglas generales (arquitectura, principios, verificación) están en `CLAUDE
 - **Cierre de temporada en 4 pasos** (`g.closing`, persistido e idempotente):
   1. Veredicto: TV por mérito, receso, aprobación, hinchada, DT, FFP y cláusula de descenso.
   2. Contratos: evolución, retiros y vencimientos. El humano decide cada vencido (renovar o dejar libre) y el DT si venció su contrato.
-  3. Cantera: 3–5 juveniles; el humano promueve (tope 25) o descarta.
+  3. Cantera: 3–5 juveniles; el humano promueve (siempre se puede, sin tope) o descarta.
   4. Resumen: balance, cambio de división, administración, mercado de la IA, historial, trofeos y logros.
-  - `advanceWeek(g, { auto: true })` resuelve el cierre solo (vencidos libres, juveniles hasta 25, DT renovado): **solo bots y simulaciones headless**. El humano siempre decide a mano.
-- **Tope del plantel al cerrar (Fase 6 · A5):** cedidos que vuelven y juveniles pueden pasar de 25; al entrar al Paso 4 `trimUserSquad` deja libres a los de menor valor (nunca ídolos ni el último arquero propio), cada uno con su rescisión (`severance`), y lo avisa en Noticias. Rescindir o ceder a un jugador limpia sus ofertas, renovación y sugerencia de salida de Pendientes (`dropPlayerDecisions`, A4). `takeLoan` rechaza `NaN` (A10); `migrateGame` no rehace la tarjeta vigente de la búsqueda de DT (A9).
+  - `advanceWeek(g, { auto: true })` resuelve el cierre solo (vencidos libres, juveniles hasta `SQUAD.autoPromoteTo` (28), DT renovado): **solo bots y simulaciones headless**. El humano siempre decide a mano.
+- **Cierre sin recorte (reemplaza a A5):** `trimUserSquad` se quitó; los cedidos que vuelven y los juveniles no se recortan solos. Rescindir o ceder a un jugador limpia sus ofertas, renovación y sugerencia de salida de Pendientes (`dropPlayerDecisions`, A4). `takeLoan` rechaza `NaN` (A10); `migrateGame` no rehace la tarjeta vigente de la búsqueda de DT (A9).
 - **Pretemporada:** `confirmPricing` vende los abonos en el momento (una sola vez, Sem 1); `confirmDirective`; `skipToMatchday1` se frena en pedidos del DT, ofertas o alerta de administración. El humano tiene hasta el cierre de la Sem 4 para llegar a 16 jugadores con arquero; si no, autocompletado de emergencia.
 - **Selectores puros** (`selectors.ts`, `readiness.ts`): £ exactas y rendimiento en puntos con signo (Fase 4); solo la probabilidad de firma y reacciones sueltas quedan como etiquetas cualitativas.
 
@@ -130,3 +130,7 @@ Las reglas generales (arquitectura, principios, verificación) están en `CLAUDE
 - **Liga vs. copas:** `Player.leagueApps`/`leagueGoals` (solo `aftermath` en `'Liga'`; el gol en contra de liga también los descuenta) alimentan `computeAwards` (Goleador, Mejor Jugador, Hinchada) y la titularidad de `idolSeasonEnd`. Partidas viejas sin el campo caen a `apps`/`goals` (`leagueAppsOf`/`leagueGoalsOf` en `soul.ts`). `apps`/`goals` siguen contando todas las competiciones.
 - **Juvenil de emergencia (id −1):** nunca es protagonista de un dilema ni entra a `careerApps`/`careerGoals` ni a los récords del club (`recordUserMatch` filtra `id >= 0`). `consumptionBoost` (palcos) tiene tope `ECONOMY.consumptionBoostMax` (+30 %).
 - **Receso:** `weeklyRecurring(club, week, weeks > 1)` avanza semana a semana, así el interés de descubierto se cobra sobre el saldo de cada semana y no 8 veces sobre el saldo final.
+
+## Auditoría F6 · A8 (renovación en plena temporada)
+
+`offerRenewal` fuera del cierre deja el sueldo vigente y guarda `Player.pendingWage`: el sueldo nuevo se aplica en la transición (`closingSquad`, junto a `years -= 1`); el cierre (contrato vencido) lo aplica de inmediato. El chequeo de «mal pago» del titular usa `pendingWage ?? wage`.

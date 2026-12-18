@@ -1,8 +1,8 @@
 import { createRng, hashSeed, int, next } from './rng';
-import { APPROVAL, CALENDAR, ECONOMY, FFP, MANAGER, PLAYERS, TIERS, TIER_LIST, LOWEST_TIER, type Tier, PRICE_FAN_EFFECT, PRICE_PERCEPTION, PROMOTION_FANS, CLOSING_RULES, MANAGER_AGING } from './tiers.config';
+import { APPROVAL, CALENDAR, ECONOMY, FFP, MANAGER, PLAYERS, SQUAD, TIERS, TIER_LIST, LOWEST_TIER, type Tier, PRICE_FAN_EFFECT, PRICE_PERCEPTION, PROMOTION_FANS, CLOSING_RULES, MANAGER_AGING } from './tiers.config';
 import { type Club, type FfpVerdict, type Game, type Player, type PromotionReport, type SeasonSummary, type ClosingState } from './types';
 import { applyPromotion, noteRelegation, setEuphoria } from './promotion';
-import { collectSeasonTickets, credit, debit, fanCeiling, ledgerCash, ledgerExpense, ledgerIncome, tvMerit, weeklyRecurring, pitchRecover, repriceManagerWage, severanceCost } from './economy';
+import { collectSeasonTickets, credit, debit, fanCeiling, ledgerCash, ledgerExpense, ledgerIncome, tvMerit, weeklyRecurring, pitchRecover, repriceManagerWage } from './economy';
 import { developPlayer, retires, weeklyWages, youthPlayer, neededPosition, loansOut } from './players';
 import { ffpSeasonNet, ffpVerdict } from './ffp';
 import { qualifyContinental } from './continental';
@@ -10,7 +10,6 @@ import { recordSeason } from './achievements';
 import { aiDividend, aiManageSquad, aiRenewOrRelease, ensureMinimumSquad } from './ai';
 import { applyManagerConfidence, addNews, clamp, fmtExact, fmtMoney, standings, userClub } from './util';
 import { developmentCoach, syncManagerSearch } from './managerMarket';
-import { playerValue } from './valuation';
 import { computeAwards, coolSportingRival, idolExitPenalty, idolSeasonEnd, noteRetiredIdol, organizeTribute, updateSportingRival } from './soul';
 import { expectedPoints, startSeason } from './seasonSetup';
 import { disarmTemporaryStands } from './expansion';
@@ -298,6 +297,11 @@ function closingSquad(g: Game, auto: boolean): void {
         continue;
       }
       p.years -= 1;
+      // Auditoría A8: la renovación aceptada en plena temporada cambia el sueldo recién ahora (la temporada que viene).
+      if (p.pendingWage !== undefined) {
+        p.wage = p.pendingWage;
+        delete p.pendingWage;
+      }
       if (p.years <= 0) {
         if (c.isUser) {
           // El humano decide en este paso; en modo automático se van libres.
@@ -365,32 +369,11 @@ function closingYouth(g: Game, auto: boolean): void {
       cl.youth.push(...c.squad.splice(base));
       continue;
     }
-    for (let i = 0; i < n && c.squad.length < PLAYERS.maxSquad; i++) c.squad.push(youthPlayer(g, c, neededPosition(c)));
+    for (let i = 0; i < n && c.squad.length < SQUAD.aiIntakeMax; i++) c.squad.push(youthPlayer(g, c, neededPosition(c)));
     ensureMinimumSquad(g, c);
   }
   cl.step = 'STEP_3_YOUTH';
   if (cl.youth.length > 0) addNews(g, `Cierre: llegaron ${cl.youth.length} juveniles de la cantera para promover o descartar.`);
-}
-
-/**
- * Auditoría F6 · A5: los cedidos que vuelven y los juveniles pueden dejar al usuario sobre el tope del plantel.
- * Al cerrar, el DT deja libres a los de menor valor (sin ídolos ni el último arquero propio) hasta el tope; cada
- * baja paga su rescisión, como cualquier otra. Devuelve los que se fueron.
- */
-export function trimUserSquad(g: Game): Player[] {
-  const u = userClub(g);
-  const out: Player[] = [];
-  while (u.squad.length > PLAYERS.maxSquad) {
-    const keepers = u.squad.filter((x) => x.pos === 'POR' && !x.loanFrom).length;
-    const pool = u.squad.filter((x) => !x.isIdol && !(x.pos === 'POR' && keepers <= 1));
-    if (pool.length === 0) break;
-    const worst = pool.reduce((a, b) => (playerValue(b, u.tier) < playerValue(a, u.tier) || (playerValue(b, u.tier) === playerValue(a, u.tier) && b.id > a.id) ? b : a));
-    debit(u, 'severance', severanceCost(worst, g.week));
-    u.squad.splice(u.squad.indexOf(worst), 1);
-    out.push(worst);
-  }
-  if (out.length > 0) addNews(g, `Cierre: el plantel superaba el tope de ${PLAYERS.maxSquad}; el DT dejó libres a ${out.map((p) => p.name).join(', ')} (se pagó su rescisión).`);
-  return out;
 }
 
 /** Paso 4 (resumen): balance anual, cambio de división, administración, mercado IA, historial, trofeos y logros. */
@@ -398,10 +381,10 @@ function closingSummary(g: Game, auto: boolean): void {
   const cl = g.closing as ClosingState;
   const u = userClub(g);
   if (auto && cl.youth.length > 0) {
-    for (const p of cl.youth) if (u.squad.length < PLAYERS.maxSquad) u.squad.push(p);
+    // Modo automático: el DT sube a los de la cantera mientras el plantel no sea largo (a mano, siempre se puede subir).
+    for (const p of cl.youth) if (u.squad.length < SQUAD.autoPromoteTo) u.squad.push(p);
     cl.youth = [];
   }
-  trimUserSquad(g);
   const mv = cl.movements;
   const playedTier = u.tier;
   // Un DT que nunca tuvo el sueldo fijado (primer DT de la carrera, partida vieja) lo fija con la división jugada, antes de moverla.

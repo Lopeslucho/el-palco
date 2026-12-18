@@ -142,6 +142,12 @@ export interface Player {
   transferListed?: boolean;
   /** Temporada en que ya se castigó poner en venta a este ídolo (el castigo se aplica una sola vez por temporada). */
   idolListedSeason?: number;
+  /** Semanas acumuladas sin entrar en la convocatoria (sano y no cedido): le bajan la moral (`SQUAD.idle`). */
+  idleWeeks?: number;
+  /** Pidió irse por falta de minutos (se le baja la marca solo cuando vuelve a jugar y recupera la moral). */
+  idleOut?: boolean;
+  /** Sueldo de la renovación aceptada en plena temporada: rige desde la próxima (se aplica en la transición). */
+  pendingWage?: number;
   /** Disponible para cesión (marca del presidente): la cesión se confirma desde su ficha, nunca sola. */
   loanListed?: boolean;
   youth: boolean;

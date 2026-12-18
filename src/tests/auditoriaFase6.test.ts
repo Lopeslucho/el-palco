@@ -1,6 +1,6 @@
 /**
- * Fase 6 de la auditoría del motor (anexo aprobado): A3, A4, A5, A9, A10 y U1, U3, U4, U5, U6, U7.
- * Un test de regresión por punto. A2, A6, A7, A8 y U2 quedan pendientes (mercado).
+ * Fase 6 de la auditoría del motor (anexo aprobado): A3, A4, A9, A10 y U1, U3, U4, U5, U6, U7 (A5 se reemplazó por la regla de plantel sin tope).
+ * Un test de regresión por punto. A2, A6, A7, A8 y U2 están en `tandaMercado.test.ts`.
  */
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
@@ -8,8 +8,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
   DILEMMA_BY_ID,
-  PLAYERS,
-  advanceClosing,
   confirmPricing,
   createCareer,
   createDilemma,
@@ -21,7 +19,6 @@ import {
   makePlayer,
   migrateGame,
   releasePlayer,
-  resolveDecision,
   resolveDilemma,
   takeLoan,
   userClub,
@@ -135,33 +132,7 @@ describe('A4 · decisiones colgadas de un jugador cedido o rescindido', () => {
   });
 });
 
-describe('A5 · el plantel del usuario nunca queda sobre el tope tras el cierre', () => {
-  it('con cedidos que vuelven y juveniles, el cierre recorta al tope y deja al último arquero', () => {
-    const g = createCareer({ seed: 63, tier: 5 });
-    let guard = 0;
-    while (!g.closing && !g.gameOver && guard++ < 70) {
-      BOTS.competent.week(g);
-      let k = 0;
-      while (g.decisions.length > 0 && k++ < 50) {
-        const d = g.decisions[0] as Decision;
-        resolveDecision(g, d.id, BOTS.competent.decide(g, d));
-      }
-      advanceWeek(g);
-    }
-    if (!g.closing) throw new Error('sin cierre');
-    advanceClosing(g, { auto: true });
-    const u = userClub(g);
-    while (u.squad.length < PLAYERS.maxSquad + 3) bench(g, 50);
-    const antes = u.squad.length;
-    expect(antes).toBeGreaterThan(PLAYERS.maxSquad);
-    let n = 0;
-    while (g.closing && n++ < 8) advanceClosing(g, { auto: true });
-    const uu = userClub(g);
-    expect(uu.squad.length).toBeLessThanOrEqual(PLAYERS.maxSquad);
-    expect(uu.squad.some((p) => p.pos === 'POR' && !p.loanFrom)).toBe(true);
-    expect(g.news.some((x) => /dejó libres/.test(x.text))).toBe(true);
-  });
-});
+// A5 (recorte del plantel del usuario al cierre) se quitó con la regla de plantel sin tope: ver `tandaMercado.test.ts`.
 
 describe('A9 · migrateGame no rehace la tarjeta del mercado de DTs vigente', () => {
   it('con búsqueda de DT en curso, migrar no cambia las decisiones', () => {

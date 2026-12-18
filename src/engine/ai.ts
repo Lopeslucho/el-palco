@@ -1,12 +1,12 @@
 import { aiExpansion } from './expansion';
 import { int, range } from './rng';
-import { AI, CALENDAR, ECONOMY, PLAYERS, TIERS, tierMid } from './tiers.config';
+import { AI, AI_EXPECTED_WIN_RATE, CALENDAR, ECONOMY, PLAYERS, TIERS, tierMid } from './tiers.config';
 import type { AiProfile, Club, Game, Player, Pos } from './types';
 import { credit, debit, infraWeekly, projectAnnual, severanceCost, sponsorOffers, namingOffer } from './economy';
 import { plannedXI, makePlayer, POSITIONS, randomAge, weeklyWages } from './players';
 import { playerValue, reserveOvr, wRef } from './valuation';
 
-const EXPECTED_BONUS = 1 + PLAYERS.winBonusShare * 0.37;
+const EXPECTED_BONUS = 1 + PLAYERS.winBonusShare * AI_EXPECTED_WIN_RATE;
 const MIN_BY_POS: Record<Pos, number> = { POR: 2, DEF: 6, MED: 6, DEL: 4 };
 
 /** Masa salarial semanal de un plantel estándar (11 titulares en T, 9 suplentes en T−5). */

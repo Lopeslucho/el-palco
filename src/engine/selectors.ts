@@ -3,7 +3,7 @@
  * Las cifras de dinero son exactas; las reacciones humanas (hinchas, jugadores, DT) son etiquetas cualitativas.
  */
 import { counterAskFor } from './mercadoVivo';
-import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, NO_BONUSES_FACTOR, OCCUPANCY_SCENARIOS, PLAYERS, PRICE_PERCEPTION, SOLD_OUT, TIERS, TRANSFERS, type Tier } from './tiers.config';
+import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, NO_BONUSES_FACTOR, OCCUPANCY_SCENARIOS, PLAYERS, PRICE_PERCEPTION, SOLD_OUT, TIERS, type Tier } from './tiers.config';
 import { EXPANSION_SIZES, expansionQuoteFor } from './expansion';
 import { sponsorPoachConsequence } from './sponsorPoach';
 import type { Club, Decision, Game, MatchResult, Player, RescueState, Result, SolvencyForecast, ExpansionQuote, GateLine } from './types';
@@ -23,7 +23,7 @@ import {
   ticketPrice,
 } from './economy';
 import { plannedXI } from './players';
-import { demandedWage, starterSaleHit, valueOf, windowBudgetPending } from './transfers';
+import { counterTermsFor, demandedWage, starterSaleHit, valueOf, windowBudgetPending } from './transfers';
 import { roundMoney, wRef } from './valuation';
 import { getFfpStatus } from './ffp';
 import { convergeFanbase } from './season';
@@ -423,8 +423,9 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
           c.weeklyWages = pr.wage;
           c.reaction = `El DT queda conforme (confianza +${MANAGER.approveConfidence}).`;
         } else if (o.id === 'counter') {
-          c.cash = -(roundMoney(pr.fee * TRANSFERS.counterFee) + pr.signingBonus);
-          c.weeklyWages = Math.round(pr.wage * TRANSFERS.counterWage);
+          const ct = counterTermsFor(pr);
+          c.cash = -(roundMoney(pr.fee * ct.fee) + pr.signingBonus);
+          c.weeklyWages = Math.round(pr.wage * ct.wage);
           c.reaction = pr.kind === 'transfer' ? 'El vendedor puede rechazar; el jugador también.' : 'El jugador puede rechazar.';
         }
         // Vetar: la consecuencia del motor ya dice que el DT pierde confianza (sin repetirlo como reacción).

@@ -1,5 +1,5 @@
 import { shuffle } from './rng';
-import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, PLAYERS, TIERS, TIER_LIST, FORM_MORALE, type Tier } from './tiers.config';
+import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, PLAYERS, SQUAD, TIERS, TIER_LIST, FORM_MORALE, type Tier } from './tiers.config';
 import { euphoriaMoraleLift } from './promotion';
 import { type Club, type Decision, type Game, type MatchResult, type WeekReport, type WorkKind } from './types';
 import { credit, classicAttendance, cupAttendance, debit, clubDebtCap, leagueAttendance, ledgerExpense, ledgerIncome, matchIncome, weeklyRecurring, pitchRecover, pitchWear, liveDemandFactor, positionDemand, venueOf } from './economy';
@@ -232,14 +232,25 @@ function weeklyPlayers(g: Game, c: Club): void {
   const formAdj = clamp((formPts - FORM_MORALE.neutralPts) * M.formK, -FORM_MORALE.adjCap, FORM_MORALE.adjCap);
   // Ídolos en el plantel: en las malas rachas amortiguan las caídas de moral colectiva.
   const damp = formAdj < 0 ? idolMoraleDamping(c) : 1;
+  // Convocatoria: el XI más los mejores suplentes sanos hasta `SQUAD.matchday`. Los de afuera acumulan semanas sin entrar.
+  const called = new Set<number>(xiIds as Set<number>);
+  for (const p of [...c.squad].filter((x) => !xiIds.has(x.id) && !x.loanFrom && x.injury <= 0).sort((a, b) => b.ovr - a.ovr || a.id - b.id)) {
+    if (called.size >= SQUAD.matchday) break;
+    called.add(p.id);
+  }
+  const I = SQUAD.idle;
   for (const p of c.squad) {
     // Auditoría 5.1: se mira la lesión ANTES de descontar la semana (el que se recupera hoy no cuenta como "sano sin jugar").
     const wasInjured = p.injury > 0;
     if (wasInjured) p.injury--;
     const starter = xiIds.has(p.id);
+    // Desuso: quien está sano y queda fuera de la convocatoria suma semanas (los juveniles, la mitad de rápido); si vuelve, las descuenta.
+    if (!p.loanFrom && !wasInjured && !called.has(p.id)) p.idleWeeks = (p.idleWeeks ?? 0) + (p.age <= I.youthMaxAge ? I.youthFactor : 1);
+    else if (p.idleWeeks) p.idleWeeks = Math.max(0, p.idleWeeks - I.recover);
     let target = M.base + (c.manager.M - 50) / 10 + formAdj + (starter ? M.starter : wasInjured ? 0 : M.unused);
+    if (p.idleWeeks) target -= Math.min(I.maxDrop, p.idleWeeks * I.weeklyDrop);
     if (p.wantsOut) target += M.wantsOut;
-    if (starter && !p.loanFrom && p.wage < M.underpaidRatio * wRef(p.ovr)) {
+    if (starter && !p.loanFrom && (p.pendingWage ?? p.wage) < M.underpaidRatio * wRef(p.ovr)) {
       if (!p.underpaid) c.stats.underpaidCapped++;
       p.underpaid = true;
       p.noRenew = true;
@@ -248,6 +259,15 @@ function weeklyPlayers(g: Game, c: Club): void {
     const drift = M.drift * (target - p.morale);
     p.morale = clamp(p.morale + (drift < 0 ? drift * damp : drift), 0, 100);
     if (p.underpaid) p.morale = Math.min(p.morale, M.underpaidCap);
+    // Sin minutos y con la moral por el piso: pide irse. Vuelve a querer quedarse cuando juega y recupera la moral.
+    if (!p.wantsOut && p.idleWeeks && p.morale < I.wantsOutBelow) {
+      p.wantsOut = true;
+      p.idleOut = true;
+      if (c.isUser) addNews(g, `${p.name} (${p.pos}, OVR ${p.ovr}) pide irse: lleva semanas sin entrar en la convocatoria.`);
+    } else if (p.idleOut && !p.idleWeeks && p.morale >= I.clearAbove) {
+      p.idleOut = false;
+      p.wantsOut = false;
+    }
   }
   if (c.contagionCooldown > 0) c.contagionCooldown--;
   const low = xi.filter((x) => x.player && x.player.morale < M.contagionThreshold).length;

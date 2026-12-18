@@ -74,14 +74,14 @@ function loanProposal(g: Game, u: Club): TransferProposal {
 }
 
 describe('2.1 Los pedidos fallidos no se pierden', () => {
-  it('(a) aprobar con 25/25 deja el pedido en g.decisions, idéntico, con un mensaje claro', () => {
+  it('(a) aprobar con el plantel en el máximo técnico deja el pedido en g.decisions, idéntico, con un mensaje claro', () => {
     const { g, u } = setup(21);
     while (u.squad.length < PLAYERS.maxSquad) u.squad.push(makePlayer(g, { pos: 'DEF', ovr: 50, age: 26, tier: u.tier, squad: u.squad }));
     const d = pend(g, u, freeAgent(g, u));
     const before = JSON.stringify(g.decisions.find((x) => x.id === d.id));
     const out = resolveDecisionOutcome(g, d.id, 'approve');
     expect(out.status).toBe('blocked');
-    expect(out.message).toContain('plantel está completo');
+    expect(out.message).toContain('máximo técnico');
     expect(has(g, d.id)).toBe(true);
     expect(JSON.stringify(g.decisions.find((x) => x.id === d.id))).toBe(before);
     expect(u.squad.length).toBe(PLAYERS.maxSquad);
