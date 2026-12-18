@@ -691,7 +691,7 @@ export const MERCADO_VIVO = {
    * Parte de lo cobrado por vender un jugador (oferta aceptada o cláusula) que vuelve al techo de la ventana en curso:
    * el DT puede reponer sin que vender lo deje con el techo viejo. Menos de 1: reponer nunca sale gratis.
    */
-  saleToCeilingShare: 0,
+  saleToCeilingShare: 0.6,
   /** Pedidos esperados por tanda según el escalón (DT estándar). La primera tanda lleva `firstBatchWeight`; las demás, `laterBatchWeight`. */
   batchBase: { Austeridad: 0.45, Bajo: 1.6, Medio: 2.6, Alto: 3.6 } as Record<BudgetTier, number>,
   firstBatchWeight: 1,
