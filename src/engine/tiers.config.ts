@@ -379,7 +379,7 @@ export const SQUAD = {
   matchday: 18,
   idle: {
     /** Puntos que se restan por semana acumulada sin entrar en la convocatoria al objetivo de moral del jugador. */
-    weeklyDrop: 1,
+    weeklyDrop: Number(process.env.IDLE ?? 1),
     /** Máximo que puede restar el desuso al objetivo de moral. */
     maxDrop: 30,
     /** Juveniles (<= esta edad) pierden la mitad de rápido. */
