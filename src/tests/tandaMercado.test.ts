@@ -17,7 +17,6 @@ import {
   advanceClosing,
   advanceWeek,
   applyWindowBudget,
-  bestXI,
   buildProposal,
   confirmPricing,
   counterTermsFor,
