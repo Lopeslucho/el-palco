@@ -66,9 +66,13 @@ export function weakestStarter(club: Club): WeakSlot {
   return weakSlots(club)[0] as WeakSlot;
 }
 
-/** Perfil de búsqueda del DT: el del club (Equilibrado por defecto; ya no se elige en la interfaz). */
-export function searchProfile(club: Club): Directive {
-  return club.directive;
+/**
+ * Perfil de búsqueda del DT: el del club (Equilibrado por defecto; ya no se elige en la interfaz). Al reponer a un
+ * titular vendido (`replacing`), un club de «Formar y Vender» busca igual que uno Equilibrado: el reemplazo tiene que
+ * poder jugar ya, no una promesa de 17–22 años que casi nunca alcanza el nivel del que se fue.
+ */
+export function searchProfile(club: Club, replacing = false): Directive {
+  return replacing && process.env.REPL !== '0' && club.directive === 'Formar y Vender' ? 'Equilibrado' : club.directive;
 }
 
 function ageWindow(d: Directive): [number, number] {
@@ -88,9 +92,9 @@ export function wageRoom(club: Club): number {
   return club.wageBudget - weeklyWages(club);
 }
 
-function freeAgentProposal(g: Game, club: Club, pos: Pos, weakest: number): TransferProposal | null {
+function freeAgentProposal(g: Game, club: Club, pos: Pos, weakest: number, replacing = false): TransferProposal | null {
   const paid = TIERS[club.tier].paidTransfers;
-  const [amin, amax] = paid ? [27, 33] : ageWindow(searchProfile(club));
+  const [amin, amax] = paid ? [27, 33] : ageWindow(searchProfile(club, replacing));
   const perPlayer = Math.min(wageRoom(club), club.wageBudget * TRANSFERS.maxWageShare);
   const xiAvg = plannedXI(club).reduce((s2, x) => s2 + x.eff, 0) / 11;
   // El scouting (S) mejora el techo de lo que encuentra el DT.
@@ -115,17 +119,17 @@ function freeAgentProposal(g: Game, club: Club, pos: Pos, weakest: number): Tran
   return null;
 }
 
-function marketProposals(g: Game, club: Club, pos: Pos, weakest: number, kind: 'transfer' | 'loan', taken: Set<number>): TransferProposal | null {
+function marketProposals(g: Game, club: Club, pos: Pos, weakest: number, kind: 'transfer' | 'loan', taken: Set<number>, replacing = false): TransferProposal | null {
   // Si el puesto está por debajo de la banda de la división, el DT busca primero candidatos dentro de la banda.
   const band = TIERS[club.tier].ovrMin;
   if (kind === 'transfer' && weakest < band - 1) {
-    const inBand = marketSearch(g, club, pos, weakest, kind, taken, band);
+    const inBand = marketSearch(g, club, pos, weakest, kind, taken, band, replacing);
     if (inBand) return inBand;
   }
-  return marketSearch(g, club, pos, weakest, kind, taken, weakest + 1);
+  return marketSearch(g, club, pos, weakest, kind, taken, weakest + 1, replacing);
 }
 
-function marketSearch(g: Game, club: Club, pos: Pos, weakest: number, kind: 'transfer' | 'loan', taken: Set<number>, minOvr: number): TransferProposal | null {
+function marketSearch(g: Game, club: Club, pos: Pos, weakest: number, kind: 'transfer' | 'loan', taken: Set<number>, minOvr: number, replacing = false): TransferProposal | null {
   const tiers: Tier[] =
     kind === 'loan'
       ? ([club.tier - 1, club.tier - 2].filter((t) => t >= 1) as Tier[])
@@ -134,7 +138,7 @@ function marketSearch(g: Game, club: Club, pos: Pos, weakest: number, kind: 'tra
     0,
     8 + Math.round(club.manager.S / 12),
   );
-  const [amin, amax] = kind === 'loan' ? [17, 25] : ageWindow(searchProfile(club));
+  const [amin, amax] = kind === 'loan' ? [17, 25] : ageWindow(searchProfile(club, replacing));
   const room = Math.min(wageRoom(club), club.wageBudget * TRANSFERS.maxWageShare);
   const scale = Math.max(club.transferBudget, 1);
   let best: { prop: TransferProposal; s: number } | null = null;
@@ -149,14 +153,14 @@ function marketSearch(g: Game, club: Club, pos: Pos, weakest: number, kind: 'tra
       if (kind === 'loan') {
         const wage = Math.round(p.wage * PLAYERS.loanWageShare);
         if (wage > room) continue;
-        const s = score(searchProfile(club), p, gain, 0, scale);
+        const s = score(searchProfile(club, replacing), p, gain, 0, scale);
         if (!best || s > best.s) best = { prop: { kind, player: p, fromClub: id, fee: 0, wage, years: 1, signingBonus: 0, round: 0 }, s };
         continue;
       }
       const fee = roundMoney(playerValue(p, seller.tier) * range(g.rng, TRANSFERS.askMin, TRANSFERS.askMax));
       const wage = Math.round(Math.max(demandedWage(p, club), p.wage));
       if (fee > club.transferBudget || !canSpend(club, fee) || wage > room) continue;
-      const s = score(searchProfile(club), p, gain, fee, scale);
+      const s = score(searchProfile(club, replacing), p, gain, fee, scale);
       const [ymin, ymax] = TIERS[club.tier].contractYears;
       if (!best || s > best.s) best = { prop: { kind, player: p, fromClub: id, fee, wage, years: int(g.rng, ymin, ymax), signingBonus: 0, round: 0 }, s };
     }
@@ -170,23 +174,23 @@ export function loansInCount(g: Game, club: Club): number {
   return club.squad.filter((p) => p.loanFrom).length + pending;
 }
 
-export function buildProposal(g: Game, club: Club, taken: Set<number>, slot: WeakSlot = weakestStarter(club)): TransferProposal | null {
+export function buildProposal(g: Game, club: Club, taken: Set<number>, slot: WeakSlot = weakestStarter(club), replacing = false): TransferProposal | null {
   const { pos, ovr } = slot;
   const paid = TIERS[club.tier].paidTransfers;
   let prop: TransferProposal | null = null;
   if (club.windowBudget?.tier === 'Austeridad') {
     // Austeridad (£0): solo cedidos o libres sin costo de traspaso ni prima.
-    if (loansInCount(g, club) < PLAYERS.maxLoansIn) prop = marketProposals(g, club, pos, ovr, 'loan', taken);
-    if (!prop) prop = freeAgentProposal(g, club, pos, ovr);
+    if (loansInCount(g, club) < PLAYERS.maxLoansIn) prop = marketProposals(g, club, pos, ovr, 'loan', taken, replacing);
+    if (!prop) prop = freeAgentProposal(g, club, pos, ovr, replacing);
   } else if (paid) {
     // El DT compara mercado y agentes libres y pide la mejora más grande para el puesto (a igual OVR, la más barata).
-    const market = marketProposals(g, club, pos, ovr, 'transfer', taken);
-    const free = searchProfile(club) !== 'Formar y Vender' ? freeAgentProposal(g, club, pos, ovr) : null;
+    const market = marketProposals(g, club, pos, ovr, 'transfer', taken, replacing);
+    const free = searchProfile(club, replacing) !== 'Formar y Vender' ? freeAgentProposal(g, club, pos, ovr, replacing) : null;
     const cost = (x: TransferProposal): number => x.fee + x.signingBonus;
     prop = !market ? free : !free ? market : free.player.ovr > market.player.ovr || (free.player.ovr === market.player.ovr && cost(free) < cost(market)) ? free : market;
   } else {
-    prop = loansInCount(g, club) < PLAYERS.maxLoansIn && chance(g.rng, TRANSFERS.loanProposalChance) ? marketProposals(g, club, pos, ovr, 'loan', taken) : null;
-    if (!prop) prop = freeAgentProposal(g, club, pos, ovr);
+    prop = loansInCount(g, club) < PLAYERS.maxLoansIn && chance(g.rng, TRANSFERS.loanProposalChance) ? marketProposals(g, club, pos, ovr, 'loan', taken, replacing) : null;
+    if (!prop) prop = freeAgentProposal(g, club, pos, ovr, replacing);
   }
   if (prop) taken.add(prop.player.id);
   return prop;
@@ -332,11 +336,12 @@ export function generateProposals(g: Game, club: Club, opts: BatchOptions = {}):
       club.transferBudget = pool.transfer / left;
       club.wageBudget = weeklyWages(club) + Math.max(0, pool.wage - weeklyWages(club)) / left;
     }
-    let prop = buildProposal(g, club, taken, slot);
+    const replacing = plan?.replace.includes(slot.pos) ?? false;
+    let prop = buildProposal(g, club, taken, slot, replacing);
     club.transferBudget = pool.transfer;
     club.wageBudget = pool.wage;
     // Si con su parte no aparece nadie, prueba con todo lo que queda del techo.
-    if (!prop && fair && n - made > 0) prop = buildProposal(g, club, taken, slot);
+    if (!prop && fair && n - made > 0) prop = buildProposal(g, club, taken, slot, replacing);
     if (!prop) continue;
     club.transferBudget -= prop.fee + prop.signingBonus;
     club.wageBudget -= prop.wage;
@@ -349,7 +354,7 @@ export function generateProposals(g: Game, club: Club, opts: BatchOptions = {}):
       defaultOption: 'expire',
       expires: plan ? plan.expiresFor(made) : windowEnd(g.week),
     });
-    if (plan?.replace.includes(slot.pos)) replaced.push(slot.pos);
+    if (replacing) replaced.push(slot.pos);
     made++;
   }
   club.transferBudget = budgets.transfer;
