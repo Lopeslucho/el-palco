@@ -59,7 +59,7 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
     <>
       <StepBody>
         <section
-          className="surface relative flex flex-[1_0_auto] flex-col overflow-hidden rounded-2xl px-4 pb-3.5 pt-3"
+          className="surface relative flex flex-[1_0_auto] flex-col overflow-hidden rounded-2xl px-4 pb-3 pt-2.5 max-[339px]:pb-2.5 max-[339px]:pt-2"
           style={{
             backgroundImage: `radial-gradient(120% 90% at 0% 0%, ${tint(glow, 0.26)}, transparent 60%), linear-gradient(160deg, ${tint(u.primary, 0.18)}, transparent 70%)`,
           }}
@@ -73,29 +73,24 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
           <div className="relative mt-auto pt-1">
             <div className="flex min-w-0 items-end gap-3">
               <div className="shrink-0 animate-pop font-display font-extrabold leading-[0.82] tabular-nums text-ink" style={delay(80)}>
-                <span className="text-[96px]">{v.position}</span>
-                <span className="align-top text-5xl text-mute">°</span>
+                <span className="text-[96px] max-[339px]:text-[68px]">{v.position}</span>
+                <span className="align-top text-5xl text-mute max-[339px]:text-4xl">°</span>
               </div>
               <div className="min-w-0 pb-1.5">
                 <div className="label animate-enter" style={delay(200)}>
                   de {clubs} · puesto final
                 </div>
-                <div className={`animate-enter-up font-display text-[26px] font-bold uppercase leading-[1.05] ${TONE_TEXT[h.tone]}`} style={delay(260)}>
+                <div className={`animate-enter-up font-display text-[26px] font-bold uppercase leading-[1.05] max-[339px]:text-[21px] ${TONE_TEXT[h.tone]}`} style={delay(260)}>
                   {h.title}
                 </div>
               </div>
             </div>
-            <p className="mt-2 animate-enter-up text-sm leading-snug text-ink" style={delay(380)}>
-              {h.sub}
+            <p className="mt-2 animate-enter-up text-sm leading-snug text-ink max-[339px]:mt-1.5" style={delay(380)}>
+              {promo && outlook ? `Lo que viene: la ${TIERS[promo.next].name}, con un ingreso esperado de ${fmtExact(outlook.expectedIncome)} al año (×${outlook.multiple.toLocaleString('es-AR', { maximumFractionDigits: 1 })}).` : h.sub}
             </p>
             <p className={`mt-0.5 animate-enter-up text-xs font-semibold leading-snug ${objective.met ? 'text-ok' : 'text-warn'}`} style={delay(400)}>
               Objetivo: {objective.met ? 'cumplido' : 'no cumplido'} · {objectiveWhy}
             </p>
-            {promo && outlook && (
-              <p className="mt-0.5 animate-enter-up text-xs font-semibold leading-snug text-ok" style={delay(410)}>
-                Lo que viene: ingreso esperado de {fmtExact(outlook.expectedIncome)} al año (×{outlook.multiple.toLocaleString('es-AR', { maximumFractionDigits: 1 })}).
-              </p>
-            )}
             {cut > 0 && (
               <p className="mt-0.5 animate-enter-up text-xs leading-snug text-warn" style={delay(420)}>
                 Cláusula de descenso: {cut} {cut === 1 ? 'sueldo baja' : 'sueldos bajan'} {Math.round(PLAYERS.relegationCut * 100)} %.
@@ -110,9 +105,9 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
           )}
         </section>
         <div className="stagger grid shrink-0 grid-cols-2 gap-2">
-          <Stat label="Premio por el puesto" value={fmtExact(v.tvMerit)} sub={`${v.position}° de ${clubs}: TV por mérito`} tone="good" />
+          <PrizeStat label="Premio por el puesto" value={fmtExact(v.tvMerit)} sub={`${v.position}° de ${clubs} · TV por mérito`} />
           {promo ? (
-            <Stat label="Premio por ascenso" value={fmtExact(promo.prize)} sub={PROMO_LABEL[promo.kind] + (promo.repeat ? ' · reducido' : '')} tone="good" />
+            <PrizeStat label="Premio por ascenso" value={fmtExact(promo.prize)} sub={PROMO_LABEL[promo.kind] + (promo.repeat ? ' · reducido' : '')} />
           ) : (
             <Stat label="Receso" value={fmtExact(v.recess)} sub={`${CALENDAR.recessWeeks} semanas sin partidos`} tone={v.recess < 0 ? 'bad' : 'good'} />
           )}
@@ -126,14 +121,16 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
               onClick={() => setSub('ffp')}
             />
           )}
-          {cl.awards && (
-            <JumpRow
-              title="Premios de la división"
-              sub={cl.awards.topScorer ? `Goleador: ${cl.awards.topScorer.name}` : 'Goleador, mejor jugador y de la hinchada'}
-              onClick={() => setSub('awards')}
-            />
-          )}
-          <JumpRow title="Cómo queda el club" sub={`Aprobación: ${band.name} · DT: confianza ${conf.label.toLowerCase()}`} onClick={() => setSub('club')} />
+          <div className={`grid gap-2 ${cl.awards ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            {cl.awards && (
+              <JumpRow
+                title="Premios"
+                sub={cl.awards.topScorer ? `Goleador: ${cl.awards.topScorer.name}` : 'Goleador y más'}
+                onClick={() => setSub('awards')}
+              />
+            )}
+            <JumpRow title="El club" sub={`${band.name} · DT ${conf.label.toLowerCase()}`} onClick={() => setSub('club')} />
+          </div>
         </div>
       </StepBody>
       <Footer label="Siguiente: Contratos" sub="Evolución, retiros y contratos vencidos" say={say} onClick={() => act((g) => advanceClosing(g))} />
@@ -200,6 +197,32 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
  * Campaña en una barra: ganados, empatados y perdidos en proporción, con los puntos y la diferencia de gol.
  * Va al pie del veredicto (mt-auto): con alto de sobra, el bloque del puesto respira arriba.
  */
+/** Premio del veredicto: el rótulo y el monto achican su letra antes de cortarse (a 320 px un £48.000.000 no entra al tamaño normal). */
+function PrizeStat({ label, value, sub }: { label: string; value: string; sub: string }) {
+  return (
+    <div className="min-w-0 rounded-xl border border-line/60 bg-bg/50 px-2.5 py-2">
+      <FitText
+        className="block font-semibold text-mute"
+        variants={[
+          { text: label.toUpperCase(), className: 'text-[10px] tracking-[0.08em]' },
+          { text: label.toUpperCase(), className: 'text-[9px] tracking-normal' },
+          { text: label, className: 'text-[10px] tracking-normal' },
+        ]}
+        label={label}
+      />
+      <FitText
+        className="block font-display font-bold leading-tight tabular-nums text-ok"
+        variants={[
+          { text: value, className: 'text-xl' },
+          { text: value, className: 'text-lg' },
+          { text: value, className: 'text-base' },
+        ]}
+      />
+      <div className="truncate text-[11px] tabular-nums text-mute">{sub}</div>
+    </div>
+  );
+}
+
 function SeasonBar({ w, d, l, pts, gd }: { w: number; d: number; l: number; pts: number; gd: number }) {
   const total = Math.max(1, w + d + l);
   const parts = [
