@@ -72,7 +72,7 @@ export function weakestStarter(club: Club): WeakSlot {
  * poder jugar ya, no una promesa de 17–22 años que casi nunca alcanza el nivel del que se fue.
  */
 export function searchProfile(club: Club, replacing = false): Directive {
-  return replacing && process.env.REPL !== '0' && club.directive === 'Formar y Vender' ? 'Equilibrado' : club.directive;
+  return replacing && club.directive === 'Formar y Vender' ? 'Equilibrado' : club.directive;
 }
 
 function ageWindow(d: Directive): [number, number] {
