@@ -738,8 +738,8 @@ export const MERCADO_VIVO = {
     revenueCap: 0.012,
     /** Fracción del valor del jugador (en la división del comprador) que se paga, antes del tope. */
     valueShare: 0.5,
-    /** El comprador no supera este múltiplo de la masa salarial de referencia de su división al fichar. */
-    wageTolerance: 1.15,
+    /** La masa salarial de comprador y vendedor no sube más que este múltiplo de la propia por el intercambio. */
+    wageTolerance: 1.03,
   },
 } as const;
 
