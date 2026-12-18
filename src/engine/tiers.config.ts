@@ -379,7 +379,7 @@ export const SQUAD = {
   matchday: 18,
   idle: {
     /** Puntos que se restan por semana acumulada sin entrar en la convocatoria al objetivo de moral del jugador. */
-    weeklyDrop: Number(process.env.IDLE ?? 1),
+    weeklyDrop: 1,
     /** Máximo que puede restar el desuso al objetivo de moral. */
     maxDrop: 30,
     /** Juveniles (<= esta edad) pierden la mitad de rápido. */
@@ -492,6 +492,8 @@ export const TRANSFERS = {
   wageBudgetSlack: 1,
   /** Aceptar la oferta por un titular que no quiere irse (y que el presidente no puso en venta): baja la confianza del DT (antes del multiplicador de paciencia). */
   starterSaleConfidenceHit: 3,
+  /** Edad máxima de los candidatos del DT con la directiva «Formar y Vender» (mínimo 17): jóvenes y en edad de revalorizarse (antes 22: casi nunca alcanzaban el nivel del XI). */
+  formarVenderMaxAge: 25,
   counterFee: 0.85,
   counterWage: 0.9,
   /**
@@ -733,7 +735,7 @@ export const MERCADO_VIVO = {
    * Parte de lo cobrado por vender un jugador (oferta aceptada o cláusula) que vuelve al techo de la ventana en curso:
    * el DT puede reponer sin que vender lo deje con el techo viejo. Menos de 1: reponer nunca sale gratis.
    */
-  saleToCeilingShare: Number(process.env.STC ?? 0.6),
+  saleToCeilingShare: 0.9,
   /** Pedidos esperados por tanda según el escalón (DT estándar). La primera tanda lleva `firstBatchWeight`; las demás, `laterBatchWeight`. */
   batchBase: { Austeridad: 0.45, Bajo: 1.6, Medio: 2.6, Alto: 3.6 } as Record<BudgetTier, number>,
   firstBatchWeight: 1,

@@ -76,7 +76,7 @@ export function searchProfile(club: Club, replacing = false): Directive {
 }
 
 function ageWindow(d: Directive): [number, number] {
-  if (d === 'Formar y Vender') return [17, Number(process.env.FYV ?? 22)];
+  if (d === 'Formar y Vender') return [17, TRANSFERS.formarVenderMaxAge];
   if (d === 'Ganar Ya') return [24, 33];
   return [20, 29];
 }
