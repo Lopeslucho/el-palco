@@ -70,7 +70,7 @@ export function YouthStep({ game, cl, act, say }: { game: Game; cl: ClosingState
             {cl.youth.length === 0
               ? 'Esta temporada no hay juveniles para decidir.'
               : long
-                ? 'Plantel largo: cada uno que sube cobra sueldo y, si no juega, pierde moral (los juveniles, más despacio).'
+                ? 'Plantel largo: cada juvenil que sube cobra sueldo y, si no juega, pierde moral.'
                 : 'Subir suma su sueldo a la masa salarial; descartar no cuesta nada.'}
           </p>
         </StepCard>
