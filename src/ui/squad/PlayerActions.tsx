@@ -220,7 +220,7 @@ export function ActionScreen({
           {/* La caja de hoy ya está en la barra superior: acá solo cómo queda. */}
           <Row label="Caja después del pago" value={fmtExact(club.balance - sev)} />
           <Change label="Sueldos/sem" from={fmtMoney(wages)} to={fmtMoney(wagesWithout(club, p))} />
-          <Change label="Plantel" from={`${n}/${PLAYERS.maxSquad}`} to={`${n - 1}/${PLAYERS.maxSquad}`} />
+          <Change label="Plantel" from={`${n}`} to={`${n - 1}`} />
         </ul>
         <p className="mt-2 text-xs text-mute">
           Indemnización del {Math.round(ECONOMY.severanceShare * 100)} % de lo que resta: le quedan <span className="tabular-nums">{plural(weeksLeft, 'semana', 'semanas')}</span> a{' '}

@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { PLAYERS, type ActionResult } from '../../engine';
+import { PLAYERS, SQUAD, type ActionResult } from '../../engine';
 import { Pill, type Say } from '../kit';
 import { DockButton, DockFooter } from '../shell/ActionDock';
 
@@ -48,14 +48,12 @@ export function StepCard({ title, right, children, className = '' }: { title: st
   );
 }
 
-/** Contador del plantel contra el tope de 25. */
+/** Contador del plantel (sin tope: se pone en aviso cuando ya es largo y cada jugador pesa en sueldos y moral). */
 export function SquadCount({ n }: { n: number }) {
-  const tone = n >= PLAYERS.maxSquad ? 'warn' : n < PLAYERS.minSquad ? 'bad' : 'neutral';
+  const tone = n >= SQUAD.longFrom ? 'warn' : n < PLAYERS.minSquad ? 'bad' : 'neutral';
   return (
     <Pill tone={tone}>
-      <span className="tabular-nums">
-        {n}/{PLAYERS.maxSquad}
-      </span>
+      <span className="tabular-nums">{n} jugadores</span>
     </Pill>
   );
 }

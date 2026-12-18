@@ -72,7 +72,7 @@ export function ContractsStep({ game, cl, act, say }: { game: Game; cl: ClosingS
             {n + (cl.managerExpired ? 1 : 0) === 0
               ? 'No quedan contratos por decidir.'
               : full && n > 0
-                ? `Plantel completo (${PLAYERS.maxSquad}): no se puede renovar a nadie más.`
+                ? `Plantel en el máximo técnico (${PLAYERS.maxSquad}): no se puede renovar a nadie más.`
                 : 'Tocá cada jugador para ver su respuesta antes de ofrecer. Si rechaza, se va libre.'}
           </p>
         </StepCard>

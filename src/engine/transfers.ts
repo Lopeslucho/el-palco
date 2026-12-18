@@ -8,7 +8,7 @@ import { addDecision, addNews, applyManagerConfidence, club as getClub, fmtExact
 import { noteTransferRecord, resetCareer } from './timeline';
 import { ffpTransferRoom } from './ffp';
 import { idolExitPenalty, markLegendExit, noteProposalExpiredForPromise, noteProposalForPromise } from './soul';
-import { afterStarterSold, bidBlock, bidOptions, counterBid, freedPositions, generateMarketBids, noteBatch, noteBidSale, noteVeto, planBatch } from './mercadoVivo';
+import { afterStarterSold, bidBlock, bidOptions, counterBid, freedPositions, generateMarketBids, noteBatch, mercadoRng, noteBidSale, noteVeto, planBatch } from './mercadoVivo';
 
 export { wRef, playerValue } from './valuation';
 
@@ -645,9 +645,12 @@ export function generateLiquidationBids(g: Game, club: Club): number {
     g.decisions = g.decisions.filter((d) => !(d.kind === 'bid' && d.bid.playerId === p.id));
     const pool = g.divisions[buyerTier].map((id) => getClub(g, id)).filter((c) => !c.isUser);
     if (pool.length === 0) continue;
-    // Garantizada: compra el club de arriba con más caja.
-    const buyer = [...pool].sort((a, b) => b.balance - a.balance)[0] as Club;
     const amount = roundMoney(playerValue(p, buyerTier) * range(g.rng, TRANSFERS.liquidationMin, TRANSFERS.liquidationMax) * approvalBand(club.approval).offers);
+    // Garantizada: compra uno de los clubes de arriba con más caja, que pueda pagarla y no tenga el plantel desbordado
+    // (auditoría A6: antes siempre el de más caja, que acumulaba jugadores). Sub-semilla: no mueve `g.rng`.
+    const able = pool.filter((c) => c.balance >= amount && c.squad.length < SQUAD.aiBuyMax);
+    const top = [...(able.length > 0 ? able : pool)].sort((a, b) => b.balance - a.balance || (a.id < b.id ? -1 : 1)).slice(0, 5);
+    const buyer = top[int(mercadoRng(g, 'liquidacion', p.id), 0, top.length - 1)] as Club;
     addDecision(g, {
       kind: 'bid',
       bid: { clubId: buyer.id, playerId: p.id, amount },

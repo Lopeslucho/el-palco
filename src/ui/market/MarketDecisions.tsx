@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from 'react';
 import {
-  PLAYERS,
+  SQUAD,
   TIERS,
   TRANSFERS,
   approvalBand,
@@ -120,7 +120,7 @@ export function ProposalSummary({ game, club, d }: { game: Game; club: Club; d: 
       <div className="mt-2 flex flex-wrap gap-1">
         {weakest !== null && <Pill tone={p.ovr > weakest ? 'good' : 'neutral'}>{`${POS_LABEL[p.pos]} del XI: ${weakest} → ${p.ovr}`}</Pill>}
         {pr.round > 0 && <Pill tone="warn">{`Contraoferta ${pr.round}/${TRANSFERS.maxCounterRounds} rechazada`}</Pill>}
-        <Pill>{`Plantel ${club.squad.length} → ${club.squad.length + 1}/${PLAYERS.maxSquad}`}</Pill>
+        <Pill>{`Plantel ${club.squad.length} → ${club.squad.length + 1}`}</Pill>
       </div>
       {/* Costo directo del pedido. El total de caja y el sueldo van en la línea de dinero de cada opción (abajo);
           en una cesión el sueldo real va acá y «Aprobar» no lo repite. */}
@@ -165,7 +165,7 @@ export function ExitSuggestionSummary({ game, club, d }: { game: Game; club: Clu
       />
       <div className="mt-2 flex flex-wrap gap-1">
         <Pill tone="warn">{exitReasonLabel(d.reason)}</Pill>
-        <Pill tone={occ >= PLAYERS.maxSquad ? 'warn' : 'neutral'}>{`Plantel ${occ}/${PLAYERS.maxSquad}`}</Pill>
+        <Pill tone={occ >= SQUAD.longFrom ? 'warn' : 'neutral'}>{`Plantel ${occ}`}</Pill>
       </div>
       <div className="mt-2 grid grid-cols-[1.35fr_1fr_0.85fr] gap-1.5">
         <Figure label="Sueldo" value={fmtExactWeekly(p.wage)} />
