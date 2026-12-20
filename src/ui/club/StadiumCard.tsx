@@ -14,6 +14,10 @@ import {
   pitchCareOf,
   pitchCareWeekly,
   pitchHomeFactor,
+  FACILITY_KINDS,
+  FACILITY_NAMES,
+  facilityOf,
+  getFacilityQuotes,
   pitchOf,
   pitchRiskFactor,
   pitchTrend,
@@ -27,6 +31,7 @@ import {
   userClub,
   worksQuote,
   type Club,
+  type FacilityKind,
   type Game,
   type PitchCare,
   type VenueKind,
@@ -38,11 +43,15 @@ import { Btn, JumpRow, Screen, Sheet, type Act, type Say } from '../kit';
 import { fmtExact, fmtExactWeekly } from '../match/money';
 import { CourseSheet } from './CourseSheet';
 import { ExpansionScreen } from './Expansion';
+import { FacilitiesScreen } from './Facilities';
 import { Badge, CashAfter, KV, fmtInt } from './parts';
 
 const VENUE_LEVELS = 3;
 
-const WORK_LABEL: Record<WorkKind, string> = { capacity: 'Tribunas', comfort: 'Comodidad y palcos', academy: 'Cantera', catering: 'Gastronomía', shop: 'Tienda' };
+/** Obras del estadio que cotiza `worksQuote` (las instalaciones nuevas se cotizan en `getFacilityQuotes`). */
+type StadiumWork = Exclude<WorkKind, FacilityKind>;
+
+const WORK_LABEL: Record<WorkKind, string> = { capacity: 'Tribunas', comfort: 'Comodidad y palcos', academy: 'Cantera', catering: 'Gastronomía', shop: 'Tienda', ...FACILITY_NAMES };
 
 /** Club con la mejora cotizada ya aplicada (WorksQuote.amount: lugares, fracción de comodidad o niveles de cantera). */
 function withWork(club: Club, q: WorksQuote): Club {
@@ -58,7 +67,7 @@ function withWork(club: Club, q: WorksQuote): Club {
   return { ...club, stadium };
 }
 
-function currentValue(club: Club, kind: WorkKind): string {
+function currentValue(club: Club, kind: StadiumWork): string {
   const s = club.stadium;
   if (kind === 'capacity') return `${fmtInt(s.capacity)} lugares`;
   if (kind === 'comfort') return `${Math.round(s.comfort * 100)} %`;
@@ -66,7 +75,7 @@ function currentValue(club: Club, kind: WorkKind): string {
   return `nivel ${s.academy}/${ECONOMY.works.academy.max}`;
 }
 
-function WorksSheet({ kind, onClose, game, act, say }: { kind: WorkKind | null; onClose: () => void; game: Game; act: Act; say: Say }) {
+function WorksSheet({ kind, onClose, game, act, say }: { kind: StadiumWork | null; onClose: () => void; game: Game; act: Act; say: Say }) {
   const club = userClub(game);
   // Ensayo sobre una copia: el motor decide si hoy se puede (caja, obra en curso, tope).
   const dry = useMemo(() => (kind ? startWorks(structuredClone(game), kind) : null), [game, kind]);
@@ -317,12 +326,18 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
   const s = club.stadium;
   const std = stdCapacity(club.tier);
   const level = stadiumLevel(club);
-  const [sheet, setSheet] = useState<WorkKind | 'training' | 'pitch' | null>(null);
+  const [sheet, setSheet] = useState<StadiumWork | 'training' | 'pitch' | 'facilities' | null>(null);
   const [menu, setMenu] = useState<'stadium' | 'commercial' | null>(null);
   const m = club.manager;
+  const facilityQuotes = getFacilityQuotes(game);
+  const facilityLevels = FACILITY_KINDS.reduce((n, k) => n + facilityOf(club, k).level, 0);
+  const facilityMax = facilityQuotes.reduce((n, q) => n + q.levels, 0);
+  const facilityBusy = facilityQuotes.some((q) => q.building !== null);
+  const facilityOpen = facilityQuotes.filter((q) => q.level < q.levels);
+  const facilityNext = facilityOpen.length > 0 ? Math.min(...facilityOpen.map((q) => q.cost)) : null;
   const courseBusy = m.course !== undefined;
   const courseDone = courseBlocker(game) !== null;
-  const tile = (kind: WorkKind) => {
+  const tile = (kind: StadiumWork) => {
     const q = worksQuote(club, kind);
     const busy = s.works.find((w) => w.kind === kind);
     const status = busy ? `En obra · faltan ${busy.weeksLeft} sem.` : q.available ? `Mejorar · ${fmtMoney(q.cost)}` : 'Al máximo';
@@ -338,7 +353,7 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
       />
     );
   };
-  const workSub = (kind: WorkKind): string => {
+  const workSub = (kind: StadiumWork): string => {
     const busy = s.works.find((w) => w.kind === kind);
     if (kind === 'capacity') {
       const temp = s.tempSeats ?? 0;
@@ -384,6 +399,15 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
           onClick={() => setSheet('training')}
         />
       </div>
+      <div className="mt-2 grid">
+        <Tile
+          title="Instalaciones"
+          value={`${facilityLevels}/${facilityMax}`}
+          status={facilityBusy ? 'Obra en curso' : facilityNext !== null ? `Mejorar · desde ${fmtMoney(facilityNext)}` : 'Todo al máximo'}
+          tone={facilityBusy ? 'busy' : facilityNext === null ? 'max' : undefined}
+          onClick={() => setSheet('facilities')}
+        />
+      </div>
       <div className="mt-2.5 flex min-w-0 items-baseline justify-between gap-2 rounded-xl border border-line/70 bg-bg/40 px-3 py-2 text-xs text-mute">
         <span>Infraestructura y staff</span>
         <span className="font-semibold tabular-nums text-ink">{fmtWeekly(infraWeekly(club))}</span>
@@ -406,6 +430,7 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
           <JumpRow title="Tienda" sub={workSub('shop')} onClick={() => setSheet('shop')} />
         </div>
       </Sheet>
+      {sheet === 'facilities' && <FacilitiesScreen game={game} act={act} say={say} onBack={() => setSheet(null)} />}
       {sheet === 'capacity' && <ExpansionScreen game={game} act={act} say={say} onBack={() => setSheet(null)} />}
       <WorksSheet
         kind={sheet === 'comfort' || sheet === 'academy' ? sheet : null}

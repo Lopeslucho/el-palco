@@ -56,10 +56,10 @@ export const facilityLevelOpex = (tier: Tier, kind: FacilityKind): number =>
 /** Coaching con el que evolucionan los jugadores del club: el del DT más el del centro de entrenamiento (tope `coachCap`). */
 export const developmentCoachOf = (club: Club): number => Math.min(FACILITIES.training.coachCap, developmentCoach(club.manager) + trainingCoachBonus(club));
 
-/** Semanas de baja esperadas por lesión con un factor de duración (misma regla de redondeo y mínimo que el partido). */
+/** Semanas de baja esperadas por lesión con un factor de duración (el redondeo al azar conserva la media; mínimo 1). */
 export function expectedInjuryWeeks(factor: number): number {
   const total = INJURIES.weeks.reduce((s, [, w]) => s + w, 0);
-  return INJURIES.weeks.reduce((s, [weeks, w]) => s + (w / total) * (factor >= 1 ? weeks : Math.max(1, Math.round(weeks * factor))), 0);
+  return INJURIES.weeks.reduce((s, [weeks, w]) => s + (w / total) * Math.max(1, weeks * factor), 0);
 }
 
 /** Texto plano del efecto de tener `level` niveles (exacto para el DT y el club de hoy). El ingreso del museo va aparte (`extraWeekly`). */

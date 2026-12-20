@@ -1,4 +1,4 @@
-import { pick, range, type RngState } from './rng';
+import { next, pick, range, type RngState } from './rng';
 import {
   APPROVAL_BANDS,
   ATTENDANCE_LIVE,
@@ -394,9 +394,17 @@ export const trainingInjuryFactor = (club: Club, level: number = facilityOf(club
 /** Multiplicador de la duración de las lesiones por el área médica (nivel 0 = exactamente 1). */
 export const medicalDurationFactor = (club: Club, level: number = facilityOf(club, 'medical').level): number => 1 - Math.max(0, level) * FACILITIES.medical.durationPerLevel;
 
-/** Semanas de baja de una lesión con el área médica del club: nunca menos de 1 (nivel 0 = las mismas semanas). */
-export const medicalWeeks = (club: Club, weeks: number, level: number = facilityOf(club, 'medical').level): number =>
-  level > 0 ? Math.max(1, Math.round(weeks * medicalDurationFactor(club, level))) : weeks;
+/**
+ * Semanas de baja de una lesión con el área médica del club: `weeks × factor` con redondeo al azar (de la misma tirada
+ * propia de la lesión, nunca de `g.rng`), así el efecto vale también para las lesiones cortas; nunca menos de 1.
+ * Nivel 0 = las mismas semanas y no consume nada de `r`.
+ */
+export function medicalWeeks(club: Club, weeks: number, r: RngState, level: number = facilityOf(club, 'medical').level): number {
+  if (!(level > 0)) return weeks;
+  const x = weeks * medicalDurationFactor(club, level);
+  const lo = Math.floor(x);
+  return Math.max(1, lo + (next(r) < x - lo ? 1 : 0));
+}
 
 /** Multiplicador de la demanda de los partidos de local por el estacionamiento y los accesos (nivel 0 = exactamente 1). */
 export const parkingFactor = (club: Club, level: number = facilityOf(club, 'parking').level): number => 1 + Math.max(0, level) * FACILITIES.parking.demandPerLevel;

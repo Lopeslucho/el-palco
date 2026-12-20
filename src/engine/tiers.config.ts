@@ -1078,8 +1078,8 @@ export const VENUES = {
  * - `parking` (0–3): `demandPerLevel` más de demanda en los partidos de local (se nota solo si sobra lugar en la cancha).
  */
 export const FACILITIES = {
-  training: { levels: 5, invest: [0.04, 0.06, 0.09, 0.13, 0.18], weeks: [8, 10, 12, 14, 16], opexFixed: 60, opexShare: 0.018, coachPerLevel: 4, coachCap: 99, injuryPerLevel: 0.04 },
-  medical: { levels: 5, invest: [0.03, 0.045, 0.07, 0.1, 0.14], weeks: [6, 8, 10, 12, 14], opexFixed: 50, opexShare: 0.014, durationPerLevel: 0.08 },
+  training: { levels: 5, invest: [0.04, 0.06, 0.09, 0.13, 0.18], weeks: [8, 10, 12, 14, 16], opexFixed: 60, opexShare: 0.018, coachPerLevel: 5, coachCap: 99, injuryPerLevel: 0.05 },
+  medical: { levels: 5, invest: [0.03, 0.045, 0.07, 0.1, 0.14], weeks: [6, 8, 10, 12, 14], opexFixed: 50, opexShare: 0.014, durationPerLevel: 0.09 },
   museum: { levels: 3, invest: [0.07, 0.09, 0.11], weeks: [8, 10, 12], opexFixed: 50, opexShare: 0.012, incomeShare: 0.02, fanMin: 0.4, fanMax: 1.6 },
   parking: { levels: 3, invest: [0.06, 0.09, 0.13], weeks: [6, 8, 10], opexFixed: 60, opexShare: 0.008, demandPerLevel: 0.03 },
   /** Más allá de estas temporadas el recupero se muestra como «no se recupera». */
