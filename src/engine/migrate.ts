@@ -214,6 +214,11 @@ function migrateRescue(c: Club): void {
     const fine = (v: unknown, max: number): v is number => num(v) && v >= 0 && v <= max;
     if (!(eu && fine(eu.tickets, 1) && fine(eu.merch, 1) && fine(eu.morale, 30) && fine(eu.wage, 0.5))) delete k.euphoria;
   }
+  // Exigencias tras el ascenso y cierre de la última temporada (opcionales; un valor inválido se descarta).
+  const rs = k.risen;
+  if (rs !== undefined && !(rs && num(rs.tier) && rs.tier >= 1 && rs.tier <= 6 && num(rs.season) && (rs.wageRank === undefined || (num(rs.wageRank) && rs.wageRank >= 1 && rs.wageRank <= 20)))) delete k.risen;
+  const ls = k.lastSeason;
+  if (ls !== undefined && !(ls && num(ls.position) && ls.position >= 1 && ls.position <= 20 && num(ls.expected) && ls.expected >= 1 && ls.expected <= 20 && typeof ls.promoted === 'boolean' && typeof ls.relegated === 'boolean' && typeof ls.cup === 'string')) delete k.lastSeason;
   const lr = k.lastRelegation;
   if (lr !== undefined && !(lr && num(lr.tier) && lr.tier >= 1 && lr.tier <= 6 && num(lr.season))) delete k.lastRelegation;
   const w = k.wageCut;

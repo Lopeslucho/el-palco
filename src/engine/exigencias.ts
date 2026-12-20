@@ -63,6 +63,13 @@ export function wageGap(p: Player, c: Club): number {
   return clamp(1 - own / (E.wages.tolerance * divisionStarterWage(r.tier)), 0, 1);
 }
 
+/** ¿Es titular del plan del club? Un jugador con el contrato vencido ya salió del plantel: cuenta si rinde como el peor titular. */
+function isStarter(p: Player, c: Club): boolean {
+  const xi = plannedXI(c).flatMap((x) => (x.player ? [x.player] : []));
+  if (xi.some((x) => x.id === p.id)) return true;
+  return !c.squad.some((x) => x.id === p.id) && xi.length > 0 && p.ovr >= Math.min(...xi.map((x) => x.ovr));
+}
+
 /** Aumento (0–`raiseCap`) que pide un titular al renovar; 0 si no es titular o no hay brecha. */
 export function newcomerRaiseFraction(p: Player, c: Club, starter: boolean): number {
   return starter ? Math.min(E.wages.raiseCap, E.wages.raiseK * wageGap(p, c)) : 0;
@@ -71,8 +78,7 @@ export function newcomerRaiseFraction(p: Player, c: Club, starter: boolean): num
 /** Factor (≥ 1) sobre el sueldo que pide en la renovación un titular de un club recién ascendido. */
 export function newcomerRaise(p: Player, c: Club): number {
   if (!c.risen) return 1;
-  const starter = plannedXI(c).some((x) => x.player?.id === p.id);
-  return 1 + newcomerRaiseFraction(p, c, starter);
+  return 1 + newcomerRaiseFraction(p, c, isStarter(p, c));
 }
 
 /** Puntos que baja el equilibrio de moral de un titular por cobrar poco para la división nueva (0 si no hay brecha). */
@@ -116,7 +122,7 @@ export function getNewcomerDemand(p: Player, c: Club): NewcomerDemand | null {
   if (gap <= 0) return null;
   const avg = divisionStarterWage(r.tier);
   const wage = p.pendingWage ?? p.wage;
-  const starter = plannedXI(c).some((x) => x.player?.id === p.id);
+  const starter = isStarter(p, c);
   return { tier: r.tier, divisionAvg: avg, wage, below: clamp(1 - wage / avg, 0, 1), gap, raise: newcomerRaiseFraction(p, c, starter), moralePull: E.wages.moralePull * gap };
 }
 

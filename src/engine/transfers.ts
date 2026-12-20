@@ -1,6 +1,6 @@
 import { chance, int, range, shuffle } from './rng';
 import { promotionWageFactor } from './promotion';
-import { newcomerRaise } from './exigencias';
+import { newcomerDemandText, newcomerRaise } from './exigencias';
 import { CALENDAR, ECONOMY, MANAGER, MERCADO_VIVO, NO_BONUSES_FACTOR, PLAYERS, SCOUTING_DIV, SQUAD, TIERS, TRANSFERS, WINDOW_BUDGET, tierMid, type BudgetTier, type Tier } from './tiers.config';
 import type { Club, Decision, DecisionOption, Directive, Game, Player, Pos, TransferProposal, WindowBudget } from './types';
 import { approvalBand, clubDebtCap, credit, debit } from './economy';
@@ -817,10 +817,11 @@ export function createRenewals(g: Game, club: Club): void {
     if (p.loanFrom || p.years > 1) continue;
     if (g.decisions.some((d) => d.kind === 'renewal' && d.playerId === p.id)) continue;
     const ask = Math.round(renewalWage(p, club));
+    const demand = newcomerDemandText(p, club);
     const options: DecisionOption[] = p.noRenew && !p.underpaid
       ? [{ id: 'release', label: 'Dejar ir', consequence: 'No quiere renovar: se va libre al final de la temporada.' }]
       : [
-          { id: 'renew', label: 'Renovar', consequence: `Pide ${fmtExactWeekly(ask)} con bonos por triunfo.` },
+          { id: 'renew', label: 'Renovar', consequence: `Pide ${fmtExactWeekly(ask)} con bonos por triunfo.${demand ? ` ${demand}` : ''}` },
           { id: 'renewNoBonus', label: 'Renovar sin bonos', consequence: `Sueldo fijo ${fmtExactWeekly(ask * (1 + (PLAYERS.noBonusesRaise[0] + PLAYERS.noBonusesRaise[1]) / 2))}, sin bonos.` },
           ...(TIERS[club.tier].paidTransfers
             ? [{ id: 'renewCut', label: 'Con rebaja por descenso', consequence: `${fmtExactWeekly(ask * (1 + PLAYERS.relegationCutRaise))}; cobra ${Math.round(PLAYERS.relegationCut * 100)} % menos si descendemos.` }]
