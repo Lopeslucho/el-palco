@@ -356,6 +356,37 @@ export function migrateGame(raw: Game): Game {
   }
   migrateDilemmas(g);
   migrateManagerMarket(g);
+  migrateStoryPress(g);
   g.version = 2;
   return g;
+}
+
+/* ------------------------------------------------------------------ */
+/* Siguiente paso: historia, periodista y crónica (campos opcionales)  */
+/* ------------------------------------------------------------------ */
+const STORY_IDS: readonly string[] = ['ascendido', 'descendido', 'idolo', 'revancha', 'cantera', 'aniversario', 'copa', 'lleno', 'objetivo'];
+const MEMORY_KINDS: readonly string[] = ['dilema', 'veto', 'venta', 'clasico', 'dt', 'promesa', 'campana'];
+const fin = (n: unknown): boolean => typeof n === 'number' && Number.isFinite(n);
+
+/**
+ * Una partida anterior a la historia, el periodista y la crónica no tiene estos campos (todos opcionales): se queda sin ellos.
+ * Si vienen con forma rota, se descartan (nunca se inventan), así el juego sigue sin errores.
+ */
+function migrateStoryPress(g: Game): void {
+  const s = g.soul;
+  const st = s.story;
+  if (st && !(typeof st === 'object' && STORY_IDS.includes(st.id) && fin(st.season) && fin(st.target) && fin(st.progress) && ['active', 'met', 'missed'].includes(st.status) && st.season <= g.season)) delete s.story;
+  if (s.memory !== undefined) {
+    const ok = Array.isArray(s.memory) ? s.memory.filter((m) => m && fin(m.season) && fin(m.week) && MEMORY_KINDS.includes(m.kind) && typeof m.text === 'string') : [];
+    if (ok.length > 0) s.memory = ok.slice(-SOUL.press.memoryMax);
+    else delete s.memory;
+  }
+  if (s.press && !(fin(s.press.season) && fin(s.press.last))) delete s.press;
+  const log = s.seasonLog;
+  if (log && !(fin(log.season) && fin(log.run) && fin(log.best) && Array.isArray(log.clasicos))) delete s.seasonLog;
+  const loss = s.lastClassicLoss;
+  if (loss && !(fin(loss.season) && typeof loss.rivalId === 'string')) delete s.lastClassicLoss;
+  for (const h of g.history) if (h.chronicle !== undefined && typeof h.chronicle !== 'string') delete h.chronicle;
+  const verdict = g.closing?.verdict;
+  if (verdict?.story && typeof verdict.story.title !== 'string') delete verdict.story;
 }

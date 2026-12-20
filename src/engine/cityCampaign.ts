@@ -10,6 +10,7 @@ import { canSpend } from './transfers';
 import { addNews, fmtExact, userClub } from './util';
 import type { Club, Game } from './types';
 import type { ActionResult } from './seasonActions';
+import { remember } from './press';
 
 export interface CityCampaignQuote {
   /** ¿Se puede lanzar hoy? Si no, `reason` dice por qué. */
@@ -105,6 +106,7 @@ export function startCityCampaign(g: Game): ActionResult {
   debit(u, 'campaign', cost);
   u.campaign = { season: g.season, weeksLeft: CITY_CAMPAIGN.weeks };
   addNews(g, `Campaña en la ciudad: ${fmtExact(cost)} para acercar a la gente al club durante ${CITY_CAMPAIGN.weeks} semanas.`);
+  remember(g, 'campana', 'el presidente lanzó una campaña en la ciudad para sumar hinchas');
   return { ok: true, message: `Campaña en marcha: ${fmtExact(cost)}, ${CITY_CAMPAIGN.weeks} semanas.` };
 }
 

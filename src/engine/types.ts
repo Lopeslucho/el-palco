@@ -709,6 +709,8 @@ export interface SeasonSummary {
   promoPrize?: number;
   balance: number;
   approval: number;
+  /** Siguiente paso · crónica de la temporada (2–4 oraciones en texto plano; ausente en partidas viejas). */
+  chronicle?: string;
 }
 
 export interface WeekReport {
@@ -806,6 +808,8 @@ export interface ClosingState {
     ffp: FfpVerdict | null;
     /** Promesa pública del presidente: nivel, si se cumplió y lo que movió (aprobación y confianza del DT). Ausente sin promesa. */
     promise?: { level: PromiseLevel; kept: boolean; approval: number; confidence: number };
+    /** Siguiente paso · cómo terminó la historia de la temporada (ausente si no hubo). */
+    story?: StoryVerdict;
   } | null;
   /** Paso 2: contratos vencidos del usuario a la espera de decisión. */
   expired: Player[];
@@ -894,6 +898,71 @@ export interface SoulState {
   formerIdolManagers: FormerIdolManager[];
   legends: Legend[];
   awardsHistory: SeasonAwards[];
+  /** Siguiente paso · historia de la temporada en curso (ausente = partida vieja o sin relato). */
+  story?: StoryState;
+  /** Siguiente paso · decisiones que recuerda el periodista (tope `SOUL.press.memoryMax`). */
+  memory?: MemoryEntry[];
+  /** Siguiente paso · última fecha de liga con columna del periodista en la temporada. */
+  press?: { season: number; last: number };
+  /** Siguiente paso · cuaderno de la temporada para la crónica: mejor racha y clásicos. */
+  seasonLog?: SeasonLog;
+  /** Siguiente paso · último clásico perdido (para la historia de revancha). */
+  lastClassicLoss?: { season: number; rivalId: string };
+}
+
+/* ------------------------------------------------------------------ */
+/* Siguiente paso: historia de la temporada, periodista y crónica      */
+/* ------------------------------------------------------------------ */
+export type StoryId = 'ascendido' | 'descendido' | 'idolo' | 'revancha' | 'cantera' | 'aniversario' | 'copa' | 'lleno' | 'objetivo';
+export type StoryStatus = 'active' | 'met' | 'missed';
+
+/** Estado persistido de la historia de la temporada. Los efectos se aplican una sola vez (`applied`). */
+export interface StoryState {
+  id: StoryId;
+  season: number;
+  /** Meta numérica: puesto máximo (relatos de tabla), partidos a jugar o ganar, 1 en la copa. */
+  target: number;
+  /** Avance: puesto actual (relatos de tabla) o contador (relatos de conteo). */
+  progress: number;
+  status: StoryStatus;
+  applied?: boolean;
+  rivalId?: string;
+  playerId?: number;
+  playerName?: string;
+  playerAge?: number;
+  /** Aniversario: años que cumple el club y año de fundación. */
+  years?: number;
+  founded?: number;
+}
+
+export type MemoryKind = 'dilema' | 'veto' | 'venta' | 'dt' | 'clasico' | 'promesa' | 'campana';
+
+export interface MemoryEntry {
+  season: number;
+  week: number;
+  kind: MemoryKind;
+  /** Cláusula en tercera persona que sigue a «que» (p. ej. «el presidente vetó el pedido de X»). */
+  text: string;
+  /** Ya la citó una columna. */
+  seen?: boolean;
+}
+
+export interface SeasonLog {
+  season: number;
+  /** Racha actual y mejor racha de victorias de liga. */
+  run: number;
+  best: number;
+  clasicos: { rival: string; result: 'G' | 'E' | 'P'; cup: boolean }[];
+}
+
+/** Resultado de la historia al cierre (Paso 1 del veredicto). */
+export interface StoryVerdict {
+  id: StoryId;
+  title: string;
+  met: boolean;
+  approval: number;
+  /** Cambio porcentual de la hinchada (0 si no se cumplió). */
+  fanbase: number;
 }
 
 export interface FfpVerdict {

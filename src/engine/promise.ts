@@ -9,6 +9,7 @@ import { objectiveKind, type ObjectiveKind } from './objective';
 import { addNews, applyManagerConfidence, clamp, userClub } from './util';
 import type { Club, Game, PromiseLevel, Tier } from './types';
 import type { ActionResult } from './seasonActions';
+import { remember } from './press';
 
 export interface PromiseOption {
   level: PromiseLevel;
@@ -107,6 +108,7 @@ export function makePromise(g: Game, level: PromiseLevel): ActionResult {
   u.approval = clamp(u.approval + opt.approvalNow, 0, 100);
   u.promise = { season: g.season, level };
   addNews(g, `Promesa pública: ${opt.label}. La hinchada la va a recordar al cierre.`);
+  remember(g, 'promesa', `el presidente prometió en público «${opt.label}»`);
   return { ok: true, message: `Prometiste: ${opt.label}. Aprobación +${opt.approvalNow}.` };
 }
 

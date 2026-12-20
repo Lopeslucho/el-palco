@@ -1,6 +1,6 @@
 import { createRng, hashSeed, int, next } from './rng';
 import { APPROVAL, CALENDAR, ECONOMY, FFP, MANAGER, PLAYERS, SQUAD, TIERS, TIER_LIST, LOWEST_TIER, type Tier, PRICE_FAN_EFFECT, PRICE_PERCEPTION, PROMOTION_FANS, CLOSING_RULES, MANAGER_AGING } from './tiers.config';
-import { type Club, type FfpVerdict, type Game, type Player, type PromotionReport, type SeasonSummary, type ClosingState } from './types';
+import { type Club, type FfpVerdict, type Game, type Player, type PromotionReport, type SeasonSummary, type ClosingState, type PromiseLevel } from './types';
 import { developmentCoachOf } from './facilities';
 import { applyPromotion, noteRelegation, setEuphoria } from './promotion';
 import { clearRisen, noteRisen } from './exigencias';
@@ -19,6 +19,10 @@ import { applyRelegationClause } from './sponsorPoach';
 import { checkAdministration, progressWorks, replaceManager, autoResolve, type AdvanceOptions } from './seasonWeek';
 import { settlePromise } from './promise';
 import { type ActionResult } from './seasonActions';
+import { resolveStory } from './story';
+import { buildChronicle } from './press';
+
+const PROMISE_PHRASE: Record<PromiseLevel, string> = { cumplir: 'cumplir el objetivo', superar: 'superar el objetivo', maxima: 'ir por el máximo' };
 
 interface Movement {
   next: Tier;
@@ -204,6 +208,8 @@ export function beginClosing(g: Game, auto: boolean): void {
   g.continental = qualifyContinental(g);
 
   const um = mv[u.id];
+  // Siguiente paso: la historia de la temporada se resuelve UNA vez (aprobación e hinchada) antes de armar el resumen.
+  const storyUser = resolveStory(g, u, um);
   const summary: SeasonSummary = {
     season: g.season,
     year: g.year,
@@ -218,6 +224,11 @@ export function beginClosing(g: Game, auto: boolean): void {
     balance: u.balance,
     approval: u.approval,
   };
+  // Siguiente paso: crónica de la temporada (texto plano). `extra`: oraciones sueltas a sumar, p. ej. la promesa del presidente.
+  const promiseText = promiseUser
+    ? [promiseUser.kept ? `El presidente cumplió su promesa pública: ${PROMISE_PHRASE[promiseUser.level]}.` : `La promesa pública del presidente (${PROMISE_PHRASE[promiseUser.level]}) quedó sin cumplir.`]
+    : [];
+  summary.chronicle = buildChronicle(g, summary, storyUser, promiseText);
   g.history.push(summary);
   updateSportingRival(g, mv);
   const awards = computeAwards(g, u.tier);
@@ -236,6 +247,7 @@ export function beginClosing(g: Game, auto: boolean): void {
       recess: recessUser,
       ffp: ffpUser,
       ...(promiseUser ? { promise: promiseUser } : {}),
+      ...(storyUser ? { story: storyUser } : {}),
     },
     expired: [],
     managerExpired: false,

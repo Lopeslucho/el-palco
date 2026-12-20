@@ -15,6 +15,7 @@ import { resolveDilemma } from './dilemmas';
 import { resolveExitSuggestion } from './pedidoDt';
 import { contradictionPenalty, idolExitPenalty, idolLoanPenalty, resolveClassicBonus, resolveManagerPick, resolvePoaching } from './soul';
 import { WORK_NAMES, replaceManager, advanceWeek } from './seasonWeek';
+import { decisionMemo, noteManager, remember } from './press';
 
 export type SkipStop = 'budget' | 'proposal' | 'bid' | 'admin' | 'manager' | 'closing' | 'gameOver' | null;
 
@@ -64,7 +65,14 @@ export interface DecisionOutcome {
   status: ProposalStatus;
 }
 
-export function resolveDecisionOutcome(g: Game, id: number, option: string): DecisionOutcome {
+export function resolveDecisionOutcome(g: Game, id: number, option: string, expired = false): DecisionOutcome {
+  const memo = decisionMemo(g, id, option, expired); // antes de resolver: el jugador vendido ya no estará después
+  const out = resolveDecisionCore(g, id, option);
+  if (memo && out.status === 'closed') remember(g, memo.kind, memo.text);
+  return out;
+}
+
+function resolveDecisionCore(g: Game, id: number, option: string): DecisionOutcome {
   const i = g.decisions.findIndex((d) => d.id === id);
   if (i < 0) return { message: 'La decisión ya no está.', status: 'closed' };
   const d = g.decisions[i] as Decision;
@@ -86,8 +94,9 @@ export function resolveDecisionOutcome(g: Game, id: number, option: string): Dec
  * Resuelve una decisión y devuelve el mensaje. Para saber si se cerró, mirar si `id` sigue en `g.decisions`
  * (un pedido del DT que no se pudo concretar queda ahí), o usar `resolveDecisionOutcome`.
  */
-export function resolveDecision(g: Game, id: number, option: string): string {
-  return resolveDecisionOutcome(g, id, option).message;
+/** `expired`: la decisión venció y se resolvió sola (el periodista no se la atribuye al presidente). */
+export function resolveDecision(g: Game, id: number, option: string, expired = false): string {
+  return resolveDecisionOutcome(g, id, option, expired).message;
 }
 
 function resolveClosing(g: Game, d: Exclude<Decision, { kind: 'proposal' }>, option: string): string {
@@ -356,7 +365,9 @@ export function fireManager(g: Game): ActionResult {
   const cost = managerFireCost(u);
   debit(u, 'managerOut', cost); // gestión del DT, no multa
   const contradiction = contradictionPenalty(g);
+  const firedName = u.manager.name;
   replaceManager(g, u, 'fue despedido');
+  noteManager(g, false, firedName);
   return { ok: true, message: `Indemnización: ${fmtExact(cost)}.${contradiction ? ' La hinchada lo vive como una contradicción.' : ''}` };
 }
 
@@ -376,7 +387,9 @@ export function hireManager(g: Game, candidateId: string): ActionResult {
     const fired = fireManager(g);
     if (!fired.ok) return fired;
   }
-  return signFromMarket(g, candidateId);
+  const signed = signFromMarket(g, candidateId);
+  if (signed.ok) noteManager(g, true, pv.candidate.manager.name);
+  return signed;
 }
 
 /** Avanza hasta terminar la temporada actual (para tests y simulación rápida). */

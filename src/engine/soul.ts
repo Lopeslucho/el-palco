@@ -23,6 +23,7 @@ import { credit, debit, managerWage, matchIncome } from './economy';
 import { poachingCompensation, poachingReleaseConsequence, resolveManagerSearch, vacateUserManager } from './managerMarket';
 import { weeklyWages } from './players';
 import { soulRng } from './soulRng';
+import { noteClassic } from './press';
 import { applyManagerConfidence, addDecision, addNews, clamp, club as getClub, fmtExact, positionOf, standings, userClub } from './util';
 import { roundMoney } from './valuation';
 
@@ -85,6 +86,7 @@ export function afterClassic(g: Game, opponentId: string, won: boolean, drawn: b
     g.soul.classicBonus = null;
   }
   addNews(g, `${CLASSIC_LABEL[kind]} ante ${rival.name}: ${won ? 'triunfo que vale doble en la tribuna' : drawn ? 'empate' : 'derrota que duele el doble'}.`);
+  noteClassic(g, opponentId, won, drawn, cup);
 }
 
 /** Premio por ganar el clásico: media masa salarial semanal del plantel. */

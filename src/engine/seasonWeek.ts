@@ -24,6 +24,8 @@ import { EXPANSION_NAMES, finishCapacityWork } from './expansion';
 import { expectedPoints } from './seasonSetup';
 import { sellSeasonTickets, emergencySquad, beginClosing, runClosingAuto } from './seasonClosing';
 import { resolveDecision, pitchUpkeep } from './seasonActions';
+import { storyWeek } from './story';
+import { pressWeek } from './press';
 
 function recordTable(g: Game, tier: Tier, h: string, a: string, hg: number, ag: number): void {
   const T = g.tables[tier];
@@ -367,7 +369,7 @@ export function autoResolve(g: Game, filter: (d: Decision) => boolean): void {
   for (const d of due) {
     // Vencer no hunde al club: si la opción por defecto del robo de DT (blindar) no entra en la caja, se niega el permiso (£0).
     const safe = d.kind === 'poaching' && d.defaultOption === 'shield' && !canSpend(userClub(g), d.shield) ? 'block' : d.defaultOption;
-    addNews(g, resolveDecision(g, d.id, safe));
+    addNews(g, resolveDecision(g, d.id, safe, true));
   }
 }
 
@@ -459,6 +461,9 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
     if (c.manager.confidence < MANAGER.resignBelow) replaceManager(g, c, 'renunció: no tenía más confianza', true);
   }
   soulWeekEnd(g);
+  // Siguiente paso: avance de la historia de la temporada y columna del periodista (solo texto; sin efectos en el juego).
+  storyWeek(g, report);
+  pressWeek(g, report);
   // Capacitación diferida e interino del usuario (antes de resolver lo que vence: la búsqueda vence al tope).
   managerWeekEnd(g);
   if (w === CALENDAR.renewalFrom) createRenewals(g, u);

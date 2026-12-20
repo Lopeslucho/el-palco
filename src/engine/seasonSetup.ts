@@ -8,6 +8,7 @@ import { makeManager, standardSquad, capStartKeepers, weeklyWages, youthPlayer, 
 import { applyRealCatalog, assignRealRivals, emptyRecords, emptySoul } from './migrate';
 import { startContinental } from './continental';
 import { aiPreseason } from './ai';
+import { startStory } from './story';
 import { addDecision, addNews, clamp, club as getClub, fmtExact } from './util';
 import type { InitialManagerCandidate } from './initialManager';
 
@@ -278,6 +279,8 @@ export function startSeason(g: Game): void {
     } else aiPreseason(g, c);
   }
   startContinental(g);
+  // Siguiente paso: la historia de la temporada del club del usuario (sub-semilla, no mueve `g.rng`).
+  startStory(g);
 }
 
 /** Duración y condición de un contrato de sponsor o de naming, sin repetir el monto anual (va aparte). */

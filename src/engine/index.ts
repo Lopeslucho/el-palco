@@ -35,3 +35,7 @@ export * from './promotion';
 export * from './facilities';
 export * from './cityCampaign';
 export * from './promise';
+export * from './textgen';
+export * from './pressTexts';
+export * from './story';
+export * from './press';
