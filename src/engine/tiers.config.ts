@@ -745,7 +745,7 @@ export const SOUL = {
   story: {
     /** Cumplida: aprobación y hinchada (%). Incumplida: aprobación. */
     metApproval: 4,
-    metFanbase: 0.005,
+    metFanbase: 0.01,
     missedApproval: -3,
     /** Peso de cada relato cuando aplica más de uno (el sorteo usa `soulRng`). */
     weights: { ascendido: 3, descendido: 3, aniversario: 3, idolo: 2, revancha: 2, cantera: 1, copa: 1, lleno: 1 } as Record<string, number>,
