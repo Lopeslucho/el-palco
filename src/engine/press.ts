@@ -187,7 +187,7 @@ export function buildChronicle(g: Game, summary: SeasonSummary, story?: StoryVer
   const tier = TIERS[summary.tier].name;
   const base: TextVars = { club: u.name, pos: fmtOrdinal(summary.position), tier, pts: summary.points, esperado: fmtOrdinal(u.expectedRank), season: summary.season };
 
-  const resultRule = summary.position === 1 ? 'res_campeon' : summary.promoted ? 'res_ascenso' : summary.relegated ? 'res_descenso' : summary.position < u.expectedRank ? 'res_encima' : summary.position === u.expectedRank ? 'res_linea' : 'res_debajo';
+  const resultRule = summary.position === 1 ? 'res_campeon' : summary.promoted ? 'res_ascenso' : summary.relegated ? 'res_descenso' : u.expectedRank - summary.position > P.chronicleLineBand ? 'res_encima' : summary.position - u.expectedRank > P.chronicleLineBand ? 'res_debajo' : 'res_linea';
   const sentences: string[] = [expand(CHRONICLE_GRAMMAR, resultRule, rng, base)];
 
   const optional: string[] = [];

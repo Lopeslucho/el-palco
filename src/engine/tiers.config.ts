@@ -776,6 +776,8 @@ export const SOUL = {
   },
   /** Siguiente paso · periodista del club (`press.ts`): columnas en Noticias y memoria de decisiones. */
   press: {
+    /** Crónica: diferencia de puestos frente a lo esperado que todavía cuenta como «en línea» (±). */
+    chronicleLineBand: 2,
     /** Fechas de liga entre columnas (mín.–máx.): 6–7 columnas por temporada. */
     gap: [5, 6] as const,
     /** Decisiones recordadas (las más viejas se descartan) y cuántas recientes puede citar una columna. */

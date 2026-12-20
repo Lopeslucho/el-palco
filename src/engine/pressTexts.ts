@@ -109,7 +109,7 @@ export const CHRONICLE_GRAMMAR: Grammar = {
   ],
   res_linea: [
     '{club} terminó {pos} en la {tier}, en línea con lo que se esperaba.',
-    'La temporada {season} dejó a {club} {pos} en la {tier}, justo donde se lo esperaba.',
+    'La temporada {season} dejó a {club} {pos} en la {tier}, cerca de donde se lo esperaba.',
   ],
   res_debajo: [
     '{club} terminó {pos} en la {tier}, por debajo del {esperado} puesto que se esperaba.',
@@ -124,5 +124,5 @@ export const CHRONICLE_GRAMMAR: Grammar = {
   copa_campeon: ['En la Copa Nacional, el club se quedó con el título.', 'La Copa Nacional terminó en las vitrinas del club.'],
   copa_cayo: ['En la Copa Nacional, el camino terminó en «{copa}».', 'La Copa Nacional se acabó temprano: eliminación en «{copa}».'],
   historia_ok: ['La historia del año, «{titulo}», se cumplió: {goal}.', 'Se cumplió la historia de la temporada, «{titulo}» ({goal}).'],
-  historia_no: ['La historia del año, «{titulo}», quedó pendiente: {goal}.', 'No se cumplió la historia de la temporada, «{titulo}» ({goal}).'],
+  historia_no: ['La historia del año, «{titulo}», no se cumplió: {goal}.', 'No se cumplió la historia de la temporada, «{titulo}» ({goal}).'],
 };
