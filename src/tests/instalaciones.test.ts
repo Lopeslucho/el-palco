@@ -78,7 +78,7 @@ describe('Instalaciones · nivel 0 = economía anterior (la IA y los bots no cam
     expect(JSON.stringify(rng)).toBe(before);
   });
 
-  it('un club de la IA nunca tiene instalaciones tras jugar semanas', () => {
+  it('un club de la IA no construye durante la temporada (solo decide al cierre)', () => {
     const g = createCareer({ seed: 4, tier: 5 });
     for (let i = 0; i < 12; i++) advanceWeek(g, { auto: true });
     for (const c of Object.values(g.clubs)) if (!c.isUser) expect(FACILITY_KINDS.some((k) => c.stadium[k] !== undefined)).toBe(false);

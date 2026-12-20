@@ -9,7 +9,7 @@ import { developPlayer, retires, weeklyWages, youthPlayer, neededPosition, loans
 import { ffpSeasonNet, ffpVerdict } from './ffp';
 import { qualifyContinental } from './continental';
 import { recordSeason } from './achievements';
-import { aiDividend, aiManageSquad, aiRenewOrRelease, ensureMinimumSquad } from './ai';
+import { aiBuild, aiDividend, aiManageSquad, aiRenewOrRelease, ensureMinimumSquad } from './ai';
 import { applyManagerConfidence, addNews, clamp, fmtExact, fmtMoney, standings, userClub } from './util';
 import { syncManagerSearch } from './managerMarket';
 import { computeAwards, coolSportingRival, idolExitPenalty, idolSeasonEnd, noteRetiredIdol, organizeTribute, updateSportingRival } from './soul';
@@ -378,7 +378,7 @@ function closingYouth(g: Game, auto: boolean): void {
       cl.youth.push(...c.squad.splice(base));
       continue;
     }
-    for (let i = 0; i < n && c.squad.length < SQUAD.aiIntakeMax; i++) c.squad.push(youthPlayer(g, c, neededPosition(c)));
+    for (let i = 0; i < n && c.squad.length < PLAYERS.maxSquad; i++) c.squad.push(youthPlayer(g, c, neededPosition(c)));
     ensureMinimumSquad(g, c);
   }
   cl.step = 'STEP_3_YOUTH';
@@ -417,6 +417,7 @@ function closingSummary(g: Game, auto: boolean): void {
   coolSportingRival(g);
   for (const c of Object.values(g.clubs)) {
     if (c.isUser) continue;
+    aiBuild(g, c); // con el excedente que hoy se retira (mismas reglas y costos que el usuario)
     aiDividend(c);
     aiManageSquad(g, c);
   }
