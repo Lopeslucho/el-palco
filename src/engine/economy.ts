@@ -4,6 +4,7 @@ import {
   ATTENDANCE_LIVE,
   CALENDAR,
   ECONOMY,
+  FACILITIES,
   INJURIES,
   MANAGER,
   PITCH,
@@ -15,7 +16,7 @@ import {
   type ApprovalBand,
   type Tier,
 } from './tiers.config';
-import type { Club, Contract, Ledger, LedgerKey, Loan, PitchCare, VenueKind } from './types';
+import type { Club, Contract, FacilityKind, Ledger, LedgerKey, Loan, PitchCare, VenueKind } from './types';
 import { weeklyWages } from './players';
 import { clamp, winStreak, winlessRun } from './util';
 import { roundMoney } from './valuation';
@@ -173,7 +174,7 @@ export function seasonTicketHolders(club: Club): number {
 export function leagueDemand(club: Club, live = 1): number {
   const { p, d } = club.pricing;
   // Bloque 4: curva continua de aprobación y furor de la tribuna (racha y recta final; 1 = sin contexto).
-  const base = club.fanbase * elasticity(p) * approvalAttendance(club.approval) * live;
+  const base = club.fanbase * elasticity(p) * approvalAttendance(club.approval) * live * parkingFactor(club);
   const standardHolders = (club.seasonTickets * seasonTicketConversion(p * (1 - ECONOMY.defaultDiscount))) / seasonTicketConversion(p * (1 - d));
   return Math.max(0, base + seasonTicketLoyalty(club.approval) * (club.seasonTickets - standardHolders));
 }
@@ -214,7 +215,7 @@ export function leagueAttendance(club: Club, live = 1): Attendance {
  */
 export function classicAttendance(club: Club, cup = false, live = 1): Attendance {
   const cap = club.stadium.capacity;
-  const demand = club.fanbase * elasticity(club.pricing.p) * Math.max(1, approvalAttendance(club.approval)) * SOUL.classic.demand * Math.max(1, live);
+  const demand = club.fanbase * elasticity(club.pricing.p) * Math.max(1, approvalAttendance(club.approval)) * SOUL.classic.demand * Math.max(1, live) * parkingFactor(club);
   const holders = cup ? 0 : Math.min(club.seasonTickets, cap);
   const walkups = Math.max(0, Math.min(demand - holders, cap - holders));
   return { attendance: Math.round(holders + walkups), holdersPresent: Math.round(holders), walkups: Math.round(walkups), demand: Math.round(Math.max(demand, holders)) };
@@ -225,7 +226,7 @@ export function cupAttendance(club: Club): Attendance {
   const band = approvalBand(club.approval);
   let cap = club.stadium.capacity;
   if (band.attendanceCap !== null) cap = Math.min(cap, club.fanbase * band.attendanceCap);
-  const demand = club.fanbase * elasticity(club.pricing.p) * approvalAttendance(club.approval);
+  const demand = club.fanbase * elasticity(club.pricing.p) * approvalAttendance(club.approval) * parkingFactor(club);
   const a = Math.round(Math.min(cap, demand));
   return { attendance: a, holdersPresent: 0, walkups: a, demand: Math.round(demand) };
 }
@@ -362,6 +363,43 @@ export const venueLevelCost = (tier: Tier, kind: VenueKind): number => roundMone
 /** OpEx semanal total de gastronomía y tienda (se debita con infraestructura). */
 export const venuesOpex = (club: Club): number => venueOf(club, 'catering').opex + venueOf(club, 'shop').opex;
 
+/* ------------------------------------------------------------------ */
+/* Bloque 5: instalaciones (centro de entrenamiento, área médica, museo, estacionamiento) */
+/* ------------------------------------------------------------------ */
+export const FACILITY_KINDS: readonly FacilityKind[] = ['training', 'medical', 'museum', 'parking'];
+
+/** Nivel construido y gasto semanal fijo de una instalación (ausente = nivel 0, como en partidas viejas y en la IA). */
+export const facilityOf = (club: Club, kind: FacilityKind): { level: number; opex: number } => club.stadium[kind] ?? { level: 0, opex: 0 };
+
+/** Gasto semanal fijo de todas las instalaciones construidas (se suma a infraestructura). */
+export const facilitiesOpex = (club: Club): number => FACILITY_KINDS.reduce((s, k) => s + facilityOf(club, k).opex, 0);
+
+/** Ingreso semanal fijo del museo y tour del estadio con `level` niveles: escala con la hinchada y la reputación. Nivel 0 = 0. */
+export function museumWeekly(club: Club, level: number = facilityOf(club, 'museum').level): number {
+  if (!(level > 0)) return 0;
+  const F = FACILITIES.museum;
+  const t = TIERS[club.tier];
+  const ratio = Number.isFinite(club.fanbase) ? clamp(club.fanbase / t.avgAttendance, F.fanMin, F.fanMax) : 1;
+  const rep = Number.isFinite(club.reputation) ? club.reputation : 0;
+  return (F.incomeShare * level * t.annualRevenue * ratio * repFactor(rep)) / CALENDAR.weeks;
+}
+
+/** Puntos de coaching extra que suma el centro de entrenamiento a la evolución anual de los jugadores (nivel 0 = 0). */
+export const trainingCoachBonus = (club: Club, level: number = facilityOf(club, 'training').level): number => Math.max(0, level) * FACILITIES.training.coachPerLevel;
+
+/** Multiplicador del riesgo de lesión por el centro de entrenamiento (nivel 0 = exactamente 1). */
+export const trainingInjuryFactor = (club: Club, level: number = facilityOf(club, 'training').level): number => 1 - Math.max(0, level) * FACILITIES.training.injuryPerLevel;
+
+/** Multiplicador de la duración de las lesiones por el área médica (nivel 0 = exactamente 1). */
+export const medicalDurationFactor = (club: Club, level: number = facilityOf(club, 'medical').level): number => 1 - Math.max(0, level) * FACILITIES.medical.durationPerLevel;
+
+/** Semanas de baja de una lesión con el área médica del club: nunca menos de 1 (nivel 0 = las mismas semanas). */
+export const medicalWeeks = (club: Club, weeks: number, level: number = facilityOf(club, 'medical').level): number =>
+  level > 0 ? Math.max(1, Math.round(weeks * medicalDurationFactor(club, level))) : weeks;
+
+/** Multiplicador de la demanda de los partidos de local por el estacionamiento y los accesos (nivel 0 = exactamente 1). */
+export const parkingFactor = (club: Club, level: number = facilityOf(club, 'parking').level): number => 1 + Math.max(0, level) * FACILITIES.parking.demandPerLevel;
+
 /** Proyección exacta de gastronomía o tienda al público y la hinchada de hoy (temporada = 19 partidos de local / 52 semanas). */
 export interface VenueProjection {
   kind: VenueKind;
@@ -462,7 +500,8 @@ export function infraWeekly(club: Club): number {
     t.weeklyInfraStaff * comfort * cap * (1 + club.stadium.academy * ECONOMY.infraAcademy) +
     managerWageExtra(club) +
     pitchCareWeekly(club) +
-    venuesOpex(club)
+    venuesOpex(club) +
+    facilitiesOpex(club)
   );
 }
 
@@ -526,7 +565,7 @@ export function worksQuote(club: Club, kind: WorksQuote['kind']): WorksQuote {
 /* Libro mayor                                                         */
 /* ------------------------------------------------------------------ */
 export const INCOME_KEYS: readonly LedgerKey[] = [
-  'tv', 'tvMerit', 'promoPrize', 'sponsor', 'merch', 'naming', 'seasonTickets', 'gate', 'hospitality', 'cup', 'prizes', 'transfersIn', 'continental', 'managerIn', 'fanFund',
+  'tv', 'tvMerit', 'promoPrize', 'sponsor', 'merch', 'naming', 'seasonTickets', 'gate', 'hospitality', 'museum', 'cup', 'prizes', 'transfersIn', 'continental', 'managerIn', 'fanFund',
 ];
 export const EXPENSE_KEYS: readonly LedgerKey[] = [
   'wages', 'bonuses', 'infra', 'interest', 'transfersOut', 'signing', 'severance', 'loans', 'fines', 'works', 'course', 'managerOut',
@@ -618,7 +657,7 @@ export function collectSeasonTickets(club: Club): number {
 }
 
 export function weeklyCommercial(club: Club): number {
-  return ((club.sponsor?.annual ?? 0) + (club.naming?.annual ?? 0)) / CALENDAR.weeks + merchAnnual(club) / CALENDAR.weeks;
+  return ((club.sponsor?.annual ?? 0) + (club.naming?.annual ?? 0)) / CALENDAR.weeks + merchAnnual(club) / CALENDAR.weeks + museumWeekly(club);
 }
 
 /** Ahorro semanal de la rebaja de sueldos en curso: porcentaje sobre el sueldo de los que aceptaron y siguen en el plantel (0 sin rebaja). */
@@ -665,6 +704,7 @@ export function weeklyRecurring(club: Club, week: number, weeks = 1, shopMoment 
   credit(club, 'sponsor', (club.sponsor?.annual ?? 0) / CALENDAR.weeks);
   credit(club, 'naming', (club.naming?.annual ?? 0) / CALENDAR.weeks);
   credit(club, 'merch', merchAnnual(club, shopMoment) / CALENDAR.weeks);
+  credit(club, 'museum', museumWeekly(club));
   // Rebaja temporal de sueldos (rescate): el ahorro corre solo las semanas que quedan; el sueldo de cada jugador no cambia.
   const cutWeeks = club.wageCut ? Math.min(1, club.wageCut.weeksLeft) : 0;
   debit(club, 'wages', weeklyWages(club) - wageCutWeekly(club) * cutWeeks);
