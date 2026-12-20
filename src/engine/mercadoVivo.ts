@@ -10,7 +10,7 @@
  * Todo el azar sale de sub-semillas (partida + temporada + semana + etiqueta): nunca consume `g.rng`.
  */
 import { createRng, hashSeed, chance, int, next, range, type RngState } from './rng';
-import { CALENDAR, MERCADO_VIVO, PLAYERS, TIERS, TRANSFERS, WINDOW_BUDGET, type BudgetTier, type Tier } from './tiers.config';
+import { AI, CALENDAR, MERCADO_VIVO, PLAYERS, TIERS, TRANSFERS, WINDOW_BUDGET, type BudgetTier, type Tier } from './tiers.config';
 import type { Bid, Club, Decision, Game, MercadoVivoState, Player, Pos } from './types';
 import { approvalBand } from './economy';
 import { aiWageTarget } from './ai';
@@ -300,7 +300,7 @@ function buyerOptions(g: Game, club: Club, p: Player, profiles: Map<string, Club
  */
 export function buyerHasRoom(buyer: Club, p: Player): boolean {
   if (buyer.squad.length >= PLAYERS.maxSquad) return false;
-  return true || aiWageTarget(buyer) - weeklyWages(buyer) >= Math.max(p.wage, wRef(p.ovr));
+  return aiWageTarget(buyer) * AI.overspendLimit - weeklyWages(buyer) >= Math.max(p.wage, wRef(p.ovr));
 }
 
 const isStarter = (club: Club, p: Player): boolean => plannedXI(club).some((x) => x.player?.id === p.id);
