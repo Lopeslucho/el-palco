@@ -410,7 +410,7 @@ function closingSummary(g: Game, auto: boolean): void {
   coolSportingRival(g);
   for (const c of Object.values(g.clubs)) {
     if (c.isUser) continue;
-    aiBuild(g, c); // con el excedente que hoy se retira (mismas reglas y costos que el usuario)
+    //aiBuild(g, c); // con el excedente que hoy se retira (mismas reglas y costos que el usuario)
     aiDividend(c);
     aiManageSquad(g, c);
   }
