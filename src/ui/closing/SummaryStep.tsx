@@ -99,22 +99,22 @@ export function SummaryStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
             <Stat label="Copa Nacional" value={rec.cupRound} sub={rec.continentalRound === '—' ? undefined : `Continental: ${rec.continentalRound}`} />
           </div>
         )}
-        <div className="shrink-0 animate-enter-up" style={delay(200)}>
+        {/* Con crónica, las dos filas de salto comparten renglón (a 320×700 no entraría otra fila entera). */}
+        <div className={`shrink-0 animate-enter-up ${chronicle ? 'grid grid-cols-2 gap-2' : ''}`} style={delay(200)}>
           <JumpRow
+            compact={Boolean(chronicle)}
             title="Trofeos y logros"
             sub={
               trophies.length + unlocked.length === 0
-                ? 'Sin títulos ni logros nuevos'
-                : `${trophies.length} trofeo${trophies.length === 1 ? '' : 's'} · ${unlocked.length} logro${unlocked.length === 1 ? '' : 's'} nuevo${unlocked.length === 1 ? '' : 's'}`
+                ? chronicle
+                  ? 'Sin novedades'
+                  : 'Sin títulos ni logros nuevos'
+                : `${trophies.length} trofeo${trophies.length === 1 ? '' : 's'} · ${unlocked.length} logro${unlocked.length === 1 ? '' : 's'}${chronicle ? '' : ` nuevo${unlocked.length === 1 ? '' : 's'}`}`
             }
             onClick={() => setOpen(true)}
           />
+          {chronicle && <JumpRow compact title="Crónica" sub="Cómo fue el año" onClick={() => setChron(true)} />}
         </div>
-        {chronicle && (
-          <div className="shrink-0 animate-enter-up" style={delay(230)}>
-            <JumpRow compact title="Crónica de la temporada" sub={chronicle} onClick={() => setChron(true)} />
-          </div>
-        )}
         <section className="surface shrink-0 animate-enter-up rounded-2xl px-3.5 py-2.5" style={delay(260)}>
           <div className="flex min-w-0 items-center justify-between gap-2">
             <h2 className="label min-w-0 truncate">Temporada {cl.season + 1} · lo que viene</h2>
