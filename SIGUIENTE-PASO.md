@@ -21,7 +21,9 @@ Reglas a respetar: 4–6 solo para el club del usuario y con `soulRng` (no mueve
 ## Herramientas
 
 - **fast-check:** en uso para la auditoría de balance (en una copia aparte del Bloque 5; no se subió).
-- Pendientes de probar: axe-core (accesibilidad), Stryker (si los tests detectan errores), dependency-cruiser (motor sin React/DOM), knip (código muerto), cobertura de Vitest.
+- Le gustaron al usuario (2026-12-20, falta su OK para sumarlas): Stryker, knip, cobertura de Vitest, fta-cli, datos reales (openfootball / engsoccerdata; "ME ENCANTA"), penaltyblog, Optuna ("podemos probarlo") y Tracery ("ok").
+- Sin decidir: dependency-cruiser, cspell, axe-core. Fuera: guardado de partidas (valibot, lz-string) "por ahora no interesa", inkjs.
+- Ojo: el repo usa TypeScript 7, que no trae la API clásica (`ts.createProgram` no existe): probar cada herramienta en la copia aparte antes de sumarla.
 
 ## A confirmar
 
