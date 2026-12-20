@@ -1550,7 +1550,7 @@ export const SCOUTING_DIV = { freeAgentReach: 25, proposals: 12, adaptation: 150
  * Hinchas por partido (todos los clubes): tras cada partido de liga la hinchada se mueve `step` (victoria ×(1+step),
  * derrota ×(1−step), empate sin cambio) dentro de [`floor`, `cap`] × el techo de hinchada del club. No consume `g.rng`.
  */
-export const FAN_MATCH = { step: 0.0015, floor: 0.85, cap: 1.1 } as const;
+export const FAN_MATCH = { step: 0.002, floor: 0.85, cap: 1.1 } as const;
 
 /**
  * Campaña en la ciudad (solo el usuario). `costShare` (N1 → N6): costo de entrada, parte del ingreso anual de la
