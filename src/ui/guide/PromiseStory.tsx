@@ -17,7 +17,7 @@ import { DockButton } from '../shell/ActionDock';
 /** Etiquetas cualitativas (nunca el número): qué tanto sube la aprobación al prometer y cuánto baja si no se cumple. */
 export const PROMISE_NOW: Record<PromiseLevel, string> = { cumplir: 'sube un poco', superar: 'sube bastante', maxima: 'sube mucho' };
 export const PROMISE_BROKEN: Record<PromiseLevel, string> = { cumplir: 'baja bastante', superar: 'baja mucho', maxima: 'baja muchísimo' };
-const LEVEL_NAME: Record<PromiseLevel, string> = { cumplir: 'Cumplir', superar: 'Superar', maxima: 'Máximo' };
+export const LEVEL_NAME: Record<PromiseLevel, string> = { cumplir: 'Cumplir', superar: 'Superar', maxima: 'Máximo' };
 
 /** Fila elegible de un nivel de promesa. */
 export function PromiseRows({ options, selected, onSelect }: { options: readonly PromiseOption[]; selected: PromiseLevel | null; onSelect: (l: PromiseLevel) => void }) {

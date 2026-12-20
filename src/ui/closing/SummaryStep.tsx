@@ -4,6 +4,7 @@ import { Card, COLORS, Empty, JumpRow, Pill, Screen, Stat, tint, type Act, type 
 import { fmtSigned } from '../match/money';
 import { Crest } from '../Crest';
 import { seasonYears } from '../shell/format';
+import { ChronicleScreen } from './Chronicle';
 import { Footer, SquadCount, StepBody, delay, fmtExact, signed } from './parts';
 
 function TrophyIcon({ className = '' }: { className?: string }) {
@@ -41,6 +42,8 @@ export function SummaryStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
   const continental = game.continental.includes(u.id);
 
   const [open, setOpen] = useState(false);
+  const [chron, setChron] = useState(false);
+  const chronicle = game.history.find((h) => h.season === cl.season)?.chronicle;
   const move = mv?.promoted ? { text: '▲ Ascendimos', tone: 'good' as const } : mv?.relegated ? { text: '▼ Descendimos', tone: 'bad' as const } : null;
   const glow = rec ? (rec.net >= 0 ? COLORS.green : COLORS.red) : u.primary;
 
@@ -107,6 +110,11 @@ export function SummaryStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
             onClick={() => setOpen(true)}
           />
         </div>
+        {chronicle && (
+          <div className="shrink-0 animate-enter-up" style={delay(230)}>
+            <JumpRow compact title="Crónica de la temporada" sub={chronicle} onClick={() => setChron(true)} />
+          </div>
+        )}
         <section className="surface shrink-0 animate-enter-up rounded-2xl px-3.5 py-2.5" style={delay(260)}>
           <div className="flex min-w-0 items-center justify-between gap-2">
             <h2 className="label min-w-0 truncate">Temporada {cl.season + 1} · lo que viene</h2>
@@ -144,6 +152,7 @@ export function SummaryStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
           return r;
         }}
       />
+      {chron && chronicle && <ChronicleScreen season={cl.season} year={rec?.year} text={chronicle} backLabel="Resumen" onBack={() => setChron(false)} />}
       {open && (
         <Screen title="Trofeos y logros" onBack={() => setOpen(false)} backLabel="Resumen" scroll>
           <h3 className="label mb-1.5">Trofeos</h3>

@@ -5,6 +5,7 @@ import { Crest } from '../Crest';
 import { FitText } from '../FitText';
 import { tierVariants } from '../clubLabel';
 import { confidenceState } from '../club/parts';
+import { LEVEL_NAME } from '../guide/PromiseStory';
 import { Footer, StepBody, TONE_TEXT, delay, fmtExact, signed, type Tone } from './parts';
 
 /** Titular del veredicto: ascenso, descenso, título o cómo quedamos frente a lo esperado. */
@@ -91,6 +92,17 @@ export function VerdictStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
             <p className={`mt-0.5 animate-enter-up text-xs font-semibold leading-snug ${objective.met ? 'text-ok' : 'text-warn'}`} style={delay(400)}>
               Objetivo: {objective.met ? 'cumplido' : 'no cumplido'} · {objectiveWhy}
             </p>
+            {v.promise && (
+              <p data-verdict-promise className={`mt-0.5 animate-enter-up truncate text-xs font-semibold leading-snug ${v.promise.kept ? 'text-ok' : 'text-warn'}`} style={delay(410)}>
+                Promesa ({LEVEL_NAME[v.promise.level].toLowerCase()}): {v.promise.kept ? 'cumplida' : 'incumplida'} · aprobación {signed(v.promise.approval)}
+                {v.promise.confidence > 0 ? ` · DT ${signed(v.promise.confidence)}` : ''}
+              </p>
+            )}
+            {v.story && (
+              <p data-verdict-story className={`mt-0.5 animate-enter-up truncate text-xs font-semibold leading-snug ${v.story.met ? 'text-ok' : 'text-warn'}`} style={delay(415)}>
+                Historia «{v.story.title}»: {v.story.met ? 'cumplida' : 'incumplida'} · aprobación {signed(v.story.approval)}
+              </p>
+            )}
             {cut > 0 && (
               <p className="mt-0.5 animate-enter-up text-xs leading-snug text-warn" style={delay(420)}>
                 Cláusula de descenso: {cut} {cut === 1 ? 'sueldo baja' : 'sueldos bajan'} {Math.round(PLAYERS.relegationCut * 100)} %.
