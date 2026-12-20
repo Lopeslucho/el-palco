@@ -30,7 +30,7 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 - `promotion.ts`: premio por ascenso, euforia, bono del sponsor, moral y descuento de sueldo de los ascendidos (`PROMOTION_PRIZE`, `PROMOTION_BENEFITS`).
 - `mercadoVivo.ts`: Fase 3 del Bloque 5 (tandas del DT, ofertas por necesidad, contraoferta, tope de titulares, compensaciones IA en N6–N5; `MERCADO_VIVO`).
 - `objective.ts`: `getSeasonObjective` (meta, puesto, estado y qué está en juego al cierre; puro).
-- `ai.ts`: gestión de los clubes IA. `closing.ts`: renovaciones, cantera. `ffp.ts`, `continental.ts`.
+- `ai.ts`: gestión de los clubes IA (`aiBuild`: obras de comercio e instalaciones con excedente, `aiManageSquad`/`trimSquad`: plantel sin tamaño fijo; constantes `AI_BUILD` y `AI_SQUAD`). `closing.ts`: renovaciones, cantera. `ffp.ts`, `continental.ts`.
 - `dilemmas.ts`: punto de entrada que re-exporta `dilemma*.ts`.
 - `dilemmaTypes.ts`: tipos, `opt`, `inLeague`, `semifinalAhead`; `dilemmaDataA.ts` y `dilemmaDataB.ts`: las 50 plantillas; `dilemmaLogic.ts`: `DILEMMAS`, selección, creación y resolución.
 - `soul.ts` (clásicos, ídolos, premios, robo de DT), `soulRng.ts`.
@@ -44,6 +44,7 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 ## Tests (`src/tests/`)
 
 - Invariantes: `balance`, `economy`, `reglas`, `transfers`, `timeline`, `fase2a`, `fase3`. Bots en `bots.ts` (`BOTS.arbitrage`, `BOTS.zero`, `botSeason`, `netWorth`).
+- IA con las mismas reglas: `iaConstruye`.
 - Premios del Bloque 5 y Fase 5 de la auditoría: `premiosAscenso`.
 - Fase 3 del Bloque 5: `mercadoVivo` (mercado vivo y venta del DT).
 - Fase 4 del Bloque 5: `rendimiento` (Estado del equipo e impacto de opciones).
