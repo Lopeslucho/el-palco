@@ -21,6 +21,7 @@ export function sponsorFormParts(c: Club): { total: number; position: number; pr
 
 /** Factor (entre `min` y `max`) de una oferta según su tipo; 1 sin temporada anterior o con resultado neutro. */
 export function sponsorFormFactor(c: Club, kind: keyof typeof SPONSOR_FORM.sensitivity): number {
+  if (!c.isUser) return 1;
   return clamp(1 + S.sensitivity[kind] * sponsorFormParts(c).total, S.min, S.max);
 }
 

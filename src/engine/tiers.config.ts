@@ -1382,7 +1382,7 @@ export const EXIGENCIAS = {
 export const SPONSOR_FORM = {
   positionK: 0.02,
   positionSpan: 6,
-  promotion: 0.15,
+  promotion: 0.12,
   relegation: 0.12,
   cup: { Campeón: 0.08, Final: 0.05, Semifinal: 0.03 } as Readonly<Record<string, number>>,
   min: 0.8,
