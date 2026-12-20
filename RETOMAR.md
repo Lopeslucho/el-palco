@@ -51,6 +51,7 @@ Al terminar la tanda en curso (exigencias + ofertas + IA que construye), unir, v
 ## Línea "Siguiente paso" (rama `claude/siguiente-paso`, sale del Bloque 5 terminado; decisiones del usuario del 2026-12-20)
 
 - **Funciones nuevas: diseño APROBADO por el usuario (2026-12-20, "Sí, hacelo"; hinchas por partido para todos los clubes).** Reglas en `reglas-economia` (1–3) y `reglas-alma` (4–6). Plan: agente Sonnet high `claude/sp-economia` (1–3) y agente Sonnet high `claude/sp-alma` (generador + 4–6) en paralelo; después un agente de pantallas; el coordinador revisa y une en `claude/siguiente-paso`.
+- **En curso (2026-12-20 ~08:00 UTC):** agentes en `/home/user/w-sp-eco` (`claude/sp-economia`) y `/home/user/w-sp-alma` (`claude/sp-alma`), con `scripts/autosave.sh`. Si se corta la sesión, retomar desde lo último subido de esas ramas. Pendiente del coordinador: sumar la promesa a la crónica y al periodista al unir, y lanzar el agente de pantallas.
   1. Hinchas por partido: la cantidad de hinchas sube con cada victoria y baja con cada derrota (la asistencia por rachas ya la cubre el furor: se reusa).
   2. Campaña en la ciudad: invertir caja para que la hinchada crezca más rápido hacia su techo; el efecto se vence.
   3. Promesa pública: el presidente anuncia un objetivo; sube la aprobación ahora y la baja fuerte al cierre si no lo cumple (se apoya en `objective.ts`).
