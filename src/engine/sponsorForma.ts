@@ -1,6 +1,6 @@
 /**
  * Sponsor de camiseta según la temporada anterior (usuario, 2026-12-20). Las 3 ofertas de la pretemporada se escalan
- * con cómo terminó el club: puesto contra lo esperado, ascenso o descenso y Copa (`SPONSOR_FORM`). Todo sale del
+ * con cómo terminó el club: puesto final en la tabla, ascenso o descenso y Copa (`SPONSOR_FORM`). Todo sale del
  * cierre ya jugado (`Club.lastSeason`): sin azar ni `g.rng`. Igual para la IA y el usuario.
  */
 import { SPONSOR_FORM } from './tiers.config';
@@ -13,7 +13,8 @@ const S = SPONSOR_FORM;
 export function sponsorFormParts(c: Club): { total: number; position: number; promotion: number; cup: number } {
   const l = c.lastSeason;
   if (!l) return { total: 0, position: 0, promotion: 0, cup: 0 };
-  const position = S.positionK * clamp(l.expected - l.position, -S.positionSpan, S.positionSpan);
+  // Puesto ABSOLUTO (el sponsor paga visibilidad, no sobre-rendimiento): escala lineal alrededor de la mitad de la tabla.
+  const position = S.positionK * clamp(S.midRank - l.position, -S.positionSpan, S.positionSpan);
   const promotion = l.promoted ? S.promotion : l.relegated ? -S.relegation : 0;
   const cup = S.cup[l.cup] ?? 0;
   return { total: position + promotion + cup, position, promotion, cup };
@@ -41,9 +42,7 @@ export function sponsorFormWhy(c: Club): string | null {
   if (parts.cup > 0) reasons.push(l.cup === 'Campeón' ? 'por ganar la Copa' : `por llegar a la ${l.cup === 'Final' ? 'final' : 'semifinal'} de la Copa`);
   if (Math.abs(parts.position) >= S.positionK) {
     reasons.push(
-      parts.position > 0
-        ? `por el ${ordinal(l.position)} puesto (se esperaba el ${ordinal(l.expected)})`
-        : `por el ${ordinal(l.position)} puesto, peor del ${ordinal(l.expected)} esperado`,
+      parts.position > 0 ? `por el ${ordinal(l.position)} puesto` : `por terminar ${ordinal(l.position)}`,
     );
   }
   if (reasons.length === 0) reasons.push(`por el ${ordinal(l.position)} puesto`);

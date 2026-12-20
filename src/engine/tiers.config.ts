@@ -1375,13 +1375,14 @@ export const EXIGENCIAS = {
 
 /**
  * Sponsor de camiseta según la temporada anterior (`sponsorForma.ts`, usuario 2026-12-20): las 3 ofertas de la
- * pretemporada se multiplican por `1 + sensibilidad × puntaje`, con puntaje = `positionK` por puesto sobre lo esperado
- * (tope ±`positionSpan`) + ascenso (+`promotion`) o descenso (−`relegation`) + copa (`cup`: ronda alcanzada). El factor
+ * pretemporada se multiplican por `1 + sensibilidad × puntaje`, con puntaje = `positionK` por puesto sobre la mitad de la tabla
+ * (`midRank`, puesto ABSOLUTO; tope ±`positionSpan`) + ascenso (+`promotion`) o descenso (−`relegation`) + copa (`cup`: ronda alcanzada). El factor
  * va entre `min` y `max`. Sin azar: sale del cierre ya jugado (`Club.lastSeason`), igual para la IA.
  */
 export const SPONSOR_FORM = {
   positionK: 0.02,
-  positionSpan: 6,
+  midRank: 10.5,
+  positionSpan: 9.5,
   promotion: 0.12,
   relegation: 0.12,
   cup: { Campeón: 0.08, Final: 0.05, Semifinal: 0.03 } as Readonly<Record<string, number>>,
