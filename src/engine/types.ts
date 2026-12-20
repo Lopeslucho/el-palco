@@ -289,7 +289,10 @@ export interface Loan {
   weeks?: number;
 }
 
-export type WorkKind = 'capacity' | 'comfort' | 'academy' | 'catering' | 'shop';
+export type WorkKind = 'capacity' | 'comfort' | 'academy' | 'catering' | 'shop' | FacilityKind;
+
+/** Bloque 5 · instalaciones del club (solo el usuario): centro de entrenamiento, área médica, museo y estacionamiento. */
+export type FacilityKind = 'training' | 'medical' | 'museum' | 'parking';
 export interface Work {
   kind: WorkKind;
   weeksLeft: number;
@@ -326,6 +329,11 @@ export interface Stadium {
   catering?: Venue;
   /** Tienda / merchandising (solo el usuario; ausente = nivel 0). */
   shop?: Venue;
+  /** Bloque 5 · instalaciones (solo el usuario; ausente = nivel 0): nivel construido y mantenimiento semanal fijado al construir. */
+  training?: Venue;
+  medical?: Venue;
+  museum?: Venue;
+  parking?: Venue;
   /** Bloque 5 · Fase 2: butacas de la tribuna temporal (se desarma al cerrar la temporada; ausente = 0). */
   tempSeats?: number;
 }
@@ -341,6 +349,8 @@ export type LedgerKey =
   | 'seasonTickets'
   | 'gate'
   | 'hospitality'
+  /** Bloque 5 · instalaciones: ingreso semanal fijo del museo y tour del estadio. */
+  | 'museum'
   | 'cup'
   | 'prizes'
   | 'transfersIn'
