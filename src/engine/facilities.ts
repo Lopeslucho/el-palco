@@ -1,9 +1,10 @@
 /**
- * Bloque 5 · instalaciones del club (solo el usuario): centro de entrenamiento, área médica, museo y tour del estadio,
+ * Bloque 5 · instalaciones del club (usuario e IA): centro de entrenamiento, área médica, museo y tour del estadio,
  * y estacionamiento y accesos. Cada nivel es una obra (`Work`) con inversión, semanas y un gasto semanal fijo que se
  * fija al construir (se suma a infraestructura). Las constantes viven en `FACILITIES` (`tiers.config.ts`); los efectos
  * se calculan donde ya se calculaba cada cosa (`economy.ts`: demanda, ingreso semanal e infraestructura; `match.ts`:
- * lesiones; `players.ts`: evolución). Nada consume `g.rng`: la IA y los bots no construyen, así que nada se mueve.
+ * lesiones; `players.ts`: evolución). Nada consume `g.rng`.
+ * La IA construye con las mismas cotizaciones y costos (`aiBuild` en `ai.ts`, vía `startFacilityFor`).
  * `getFacilityQuotes` es el selector que lee la UI (números exactos antes de confirmar); `upgradeFacility` inicia la obra.
  */
 import { CALENDAR, DEVELOPMENT, ECONOMY, FACILITIES, INJURIES, TIERS, type Tier } from './tiers.config';
@@ -176,13 +177,18 @@ export function getFacilityQuotes(g: Game): FacilityQuote[] {
   return FACILITY_KINDS.map((k) => facilityQuoteFor(g, u, k));
 }
 
+/** Inicia la obra del próximo nivel de una instalación en un club cualquiera (usuario o IA, mismas cotizaciones y costos). */
+export function startFacilityFor(g: Game, club: Club, kind: FacilityKind): { ok: boolean; message: string; quote: FacilityQuote } {
+  const q = facilityQuoteFor(g, club, kind);
+  if (!q.available) return { ok: false, message: q.reason ?? 'No se puede mejorar ahora.', quote: q };
+  debit(club, 'works', q.cost);
+  club.stadium.works.push({ kind, weeksLeft: q.weeks, cost: q.cost, amount: 1, opex: q.opexWeekly });
+  return { ok: true, message: `Obra iniciada: ${FACILITY_NAMES[kind]}, nivel ${q.level + 1}/${q.levels} (${q.weeks} semanas).`, quote: q };
+}
+
 /** Inicia la obra del próximo nivel de una instalación: paga ahora y suma su gasto semanal fijo al terminar. */
 export function upgradeFacility(g: Game, kind: FacilityKind): { ok: boolean; message: string } {
   if (!isFacilityKind(kind)) return { ok: false, message: 'Instalación desconocida.' };
-  const u = userClub(g);
-  const q = facilityQuoteFor(g, u, kind);
-  if (!q.available) return { ok: false, message: q.reason ?? 'No se puede mejorar ahora.' };
-  debit(u, 'works', q.cost);
-  u.stadium.works.push({ kind, weeksLeft: q.weeks, cost: q.cost, amount: 1, opex: q.opexWeekly });
-  return { ok: true, message: `Obra iniciada: ${FACILITY_NAMES[kind]}, nivel ${q.level + 1}/${q.levels} (${q.weeks} semanas).` };
+  const { ok, message } = startFacilityFor(g, userClub(g), kind);
+  return { ok, message };
 }

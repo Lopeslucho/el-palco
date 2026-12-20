@@ -556,6 +556,39 @@ export const AI = {
   minWageBill: 0.3,
 };
 
+/** Un valor por perfil de dueño IA (los mismos nombres que `AiProfile` de `types.ts`). */
+type ProfileValues = Record<'Agresivo' | 'Equilibrado' | 'Austero', number>;
+
+/**
+ * Bloque 5 · «IA con las mismas reglas»: la IA construye gastronomía, tienda y las 4 instalaciones con las MISMAS cotizaciones
+ * y costos que el usuario (`worksQuote`, `facilityQuoteFor`), pero solo con excedente: lo que hoy retira como dividendo
+ * (caja por encima de `AI.reserveCap`). Decide una vez por temporada, al cierre, antes del dividendo; sin azar (nada de `g.rng`).
+ * - `share`: parte del excedente que cada perfil de dueño invierte (el resto se retira como dividendo).
+ * - `maxPayback`: temporadas máximas de recupero que acepta para lo que rinde en caja (gastronomía, tienda, museo, accesos).
+ * - `sportingShare` / `sportingMaxLevel`: del excedente que sobra, parte que va al centro de entrenamiento y al área médica
+ *   (no rinden en caja) y nivel máximo que cada perfil construye.
+ * - `opexCap`: mantenimiento semanal máximo de todo lo construido, como fracción del ingreso semanal de la división.
+ * - `maxBuilds`: obras nuevas por temporada.
+ */
+export const AI_BUILD = {
+  share: { Agresivo: 0.9, Equilibrado: 0.6, Austero: 0.3 } as ProfileValues,
+  maxPayback: { Agresivo: 12, Equilibrado: 8, Austero: 5 } as ProfileValues,
+  sportingShare: { Agresivo: 0.5, Equilibrado: 0.35, Austero: 0.15 } as ProfileValues,
+  sportingMaxLevel: { Agresivo: 4, Equilibrado: 3, Austero: 1 } as ProfileValues,
+  opexCap: { Agresivo: 0.05, Equilibrado: 0.035, Austero: 0.02 } as ProfileValues,
+  maxBuilds: 2,
+};
+
+/**
+ * Plantel de la IA sin tamaño fijo (misma regla que el usuario: lo limita la plata y la moral de los que no juegan).
+ * `outsiderShare`: parte de la masa salarial objetivo que cada perfil puede gastar en jugadores fuera de la convocatoria
+ * (los que no entran en el XI + `SQUAD.matchday − 11` suplentes); el resto se libera. `outsiderMin`: nunca baja de estos
+ * jugadores de reserva de cantera (los juveniles cuestan casi nada y siguen creciendo).
+ */
+export const AI_SQUAD = {
+  outsiderShare: { Agresivo: 0.1, Equilibrado: 0.07, Austero: 0.04 } as ProfileValues,
+};
+
 /** Umbrales de los logros del club. */
 export const ACHIEVEMENT_RULES = {
   /** Paliza histórica: diferencia de goles en un partido. */
