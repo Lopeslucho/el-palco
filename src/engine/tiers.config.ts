@@ -1370,7 +1370,7 @@ export const PROMOTION_BENEFITS = {
  */
 export const EXIGENCIAS = {
   expectation: { rank: 10 },
-  wages: { tolerance: 0.5, moralePull: 5, raiseK: 0.3, raiseCap: 0.25 },
+  wages: { tolerance: 0.5, moralePull: 5, raiseK: 0.3, raiseCap: 0.25, market: 0 },
 } as const;
 
 /**

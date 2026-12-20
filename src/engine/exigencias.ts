@@ -81,6 +81,9 @@ export function newcomerRaise(p: Player, c: Club): number {
   return 1 + newcomerRaiseFraction(p, c, isStarter(p, c));
 }
 
+/** Factor (≥ 1) sobre los sueldos que piden los jugadores a un club recién ascendido: en la división nueva todos piden más. */
+export const newcomerMarket = (c: Club): number => (c.risen ? 1 + E.wages.market : 1);
+
 /** Puntos que baja el equilibrio de moral de un titular por cobrar poco para la división nueva (0 si no hay brecha). */
 export const newcomerMoralePull = (p: Player, c: Club): number => E.wages.moralePull * wageGap(p, c);
 
