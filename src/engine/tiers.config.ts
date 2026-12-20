@@ -592,7 +592,7 @@ export const AI_BUILD = {
  * jugadores de reserva de cantera (los juveniles cuestan casi nada y siguen creciendo).
  */
 export const AI_SQUAD = {
-  outsiderShare: { Agresivo: 0.16, Equilibrado: 0.11, Austero: 0.07 } as ProfileValues,
+  outsiderShare: { Agresivo: 0.2, Equilibrado: 0.14, Austero: 0.09 } as ProfileValues,
 };
 
 /** Umbrales de los logros del club. */
