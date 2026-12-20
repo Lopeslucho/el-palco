@@ -33,3 +33,5 @@ export * from './readiness';
 export * from './mercadoVivo';
 export * from './promotion';
 export * from './facilities';
+export * from './cityCampaign';
+export * from './promise';

@@ -6,6 +6,7 @@ import {
   CALENDAR,
   ECONOMY,
   FACILITIES,
+  FAN_MATCH,
   INJURIES,
   MANAGER,
   PITCH,
@@ -47,6 +48,23 @@ export const comfortFactor = (comfort: number): number => ECONOMY.comfortBase + 
 /** Techo visible de hinchada: BaseDiv × (0.70 + 0.60·Rep) × (0.85 + 0.30·Comodidad). */
 export function fanCeiling(tier: Tier, rep: number, comfort: number): number {
   return TIERS[tier].avgAttendance * repFactor(rep) * comfortFactor(comfort);
+}
+
+/** Techo de hinchada de un club hoy (el mismo que muestra `getFanCapBreakdown`): su división, reputación y comodidad. */
+export const clubFanCeiling = (club: Club): number => fanCeiling(club.tier, club.reputation, club.stadium.comfort);
+
+/**
+ * Hinchas por partido: mueve la hinchada del club tras un partido de liga (victoria ×(1+paso), derrota ×(1−paso),
+ * empate igual) sin salir de [piso, tope] × el techo; si ya estaba fuera de la banda (p. ej. tras un descenso) solo
+ * se frena el movimiento que la alejaría más. Devuelve el cambio en hinchas (con signo). No consume `g.rng`.
+ */
+export function applyFanMatch(club: Club, points: 0 | 1 | 3): number {
+  if (points === 1 || !(club.fanbase > 0)) return 0;
+  const ceiling = clubFanCeiling(club);
+  const before = club.fanbase;
+  const after = points === 3 ? Math.min(before * (1 + FAN_MATCH.step), Math.max(before, ceiling * FAN_MATCH.cap)) : Math.max(before * (1 - FAN_MATCH.step), Math.min(before, ceiling * FAN_MATCH.floor));
+  club.fanbase = after;
+  return after - before;
 }
 
 export function stdCapacity(tier: Tier): number {
@@ -582,7 +600,7 @@ export const INCOME_KEYS: readonly LedgerKey[] = [
   'tv', 'tvMerit', 'promoPrize', 'sponsor', 'merch', 'naming', 'seasonTickets', 'gate', 'hospitality', 'museum', 'cup', 'prizes', 'transfersIn', 'continental', 'managerIn', 'fanFund',
 ];
 export const EXPENSE_KEYS: readonly LedgerKey[] = [
-  'wages', 'bonuses', 'infra', 'interest', 'transfersOut', 'signing', 'severance', 'loans', 'fines', 'works', 'course', 'managerOut',
+  'wages', 'bonuses', 'infra', 'interest', 'transfersOut', 'signing', 'severance', 'loans', 'fines', 'works', 'course', 'managerOut', 'campaign',
 ];
 
 export function credit(club: Club, key: LedgerKey, amount: number): void {

@@ -338,6 +338,9 @@ export interface Stadium {
   tempSeats?: number;
 }
 
+/** Nivel de la promesa pública sobre la escalera del objetivo. */
+export type PromiseLevel = 'cumplir' | 'superar' | 'maxima';
+
 export type LedgerKey =
   | 'tv'
   | 'tvMerit'
@@ -371,6 +374,8 @@ export type LedgerKey =
   | 'managerIn'
   /** Bloque 5: colecta de la afición (rescate), ingreso operativo. */
   | 'fanFund'
+  /** Campaña en la ciudad (gasto operativo: cuenta en el resultado y en el FFP). */
+  | 'campaign'
   /** Fase 3: gestión del DT (blindaje y contratación de un reemplazo). */
   | 'managerOut'
   /** Financiación (fuera de ingresos, egresos, resultado y FFP): capital recibido de un préstamo bancario. */
@@ -461,6 +466,10 @@ export interface Club {
    * que aceptan los jugadores). Se fija en el cierre en que se asciende y se borra en el cierre siguiente.
    */
   euphoria?: { tickets: number; merch: number; morale: number; wage: number };
+  /** Campaña en la ciudad (solo el usuario): temporada en que se lanzó y semanas que le quedan (0 = terminada; frena una segunda). */
+  campaign?: { season: number; weeksLeft: number };
+  /** Promesa pública (solo el usuario): una por temporada; se evalúa una sola vez al cierre (`kept` ausente hasta entonces). */
+  promise?: { season: number; level: PromiseLevel; kept?: boolean };
   /**
    * Exigencias tras el ascenso (`exigencias.ts`): división a la que subió, primera temporada que juega en ella y el
    * puesto que le tocaba por masa salarial antes de subir la expectativa. Se fija en el cierre en que se asciende y
@@ -541,6 +550,8 @@ export interface MatchResult {
   lambdas: [number, number];
   bars: { home: Bars; away: Bars };
   attendance: number | null;
+  /** Hinchas por partido (liga): cuántos hinchas sumó o perdió la hinchada de cada club con este resultado. Ausente en partidas viejas. */
+  fanDelta?: { home: number; away: number };
   /**
    * Bloque 4: capacidad física del estadio en ese partido (solo partidos de local con taquilla: liga, clásico y copa).
    * Partidas viejas: ausente (`soldOutInfo` responde «no agotado»).
@@ -793,6 +804,8 @@ export interface ClosingState {
     /** Movimiento de caja de las 8 semanas del receso (incluye el capital de préstamos devuelto). */
     recess: number;
     ffp: FfpVerdict | null;
+    /** Promesa pública del presidente: nivel, si se cumplió y lo que movió (aprobación y confianza del DT). Ausente sin promesa. */
+    promise?: { level: PromiseLevel; kept: boolean; approval: number; confidence: number };
   } | null;
   /** Paso 2: contratos vencidos del usuario a la espera de decisión. */
   expired: Player[];

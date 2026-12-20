@@ -3,7 +3,8 @@ import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, PLAYERS, SQUAD, 
 import { euphoriaMoraleLift } from './promotion';
 import { newcomerMoraleDrag } from './exigencias';
 import { type Club, type Decision, type Game, type MatchResult, type WeekReport, type WorkKind } from './types';
-import { credit, classicAttendance, cupAttendance, debit, clubDebtCap, leagueAttendance, ledgerExpense, ledgerIncome, matchIncome, weeklyRecurring, pitchRecover, pitchWear, liveDemandFactor, positionDemand, venueOf, facilityOf, isFacilityKind } from './economy';
+import { credit, classicAttendance, cupAttendance, debit, clubDebtCap, leagueAttendance, ledgerExpense, ledgerIncome, matchIncome, weeklyRecurring, pitchRecover, pitchWear, liveDemandFactor, positionDemand, venueOf, facilityOf, isFacilityKind, applyFanMatch } from './economy';
+import { cityCampaignWeek } from './cityCampaign';
 import { shopMoment, stretchStatuses } from './furor';
 import { aftermath, simulateMatch } from './match';
 import { bestXI, makeManager } from './players';
@@ -112,6 +113,8 @@ function playLeague(g: Game, report: WeekReport): void {
       if (before) result.events = finishUserMatch(g, result, timelineSide(home, homeXI, homeScorers, before, 'Liga'), timelineSide(away, awayXI, awayScorers, before, 'Liga'));
       leagueEffects(g, home, result.hg, result.ag, true, a);
       leagueEffects(g, away, result.ag, result.hg, false, h);
+      // Hinchas por partido (todos los clubes): victoria suma, derrota resta, dentro de la banda del techo.
+      result.fanDelta = { home: applyFanMatch(home, result.hg > result.ag ? 3 : result.hg === result.ag ? 1 : 0), away: applyFanMatch(away, result.ag > result.hg ? 3 : result.hg === result.ag ? 1 : 0) };
       if (classic) {
         const userHome = home.isUser;
         const gf = userHome ? result.hg : result.ag;
@@ -452,6 +455,7 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
     weeklyPlayers(g, c);
     euphoriaMoraleLift(c);
     newcomerMoraleDrag(g, c);
+    if (c.isUser) cityCampaignWeek(c); // Campaña en la ciudad: una semana más de acercamiento al techo
     if (c.manager.confidence < MANAGER.resignBelow) replaceManager(g, c, 'renunció: no tenía más confianza', true);
   }
   soulWeekEnd(g);

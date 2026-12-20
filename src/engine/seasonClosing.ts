@@ -17,6 +17,7 @@ import { expectedPoints, startSeason } from './seasonSetup';
 import { disarmTemporaryStands } from './expansion';
 import { applyRelegationClause } from './sponsorPoach';
 import { checkAdministration, progressWorks, replaceManager, autoResolve, type AdvanceOptions } from './seasonWeek';
+import { settlePromise } from './promise';
 import { type ActionResult } from './seasonActions';
 
 interface Movement {
@@ -130,6 +131,7 @@ export function beginClosing(g: Game, auto: boolean): void {
   let promotionUser: PromotionReport | undefined;
   let recessUser = 0;
   let ffpUser: FfpVerdict | null = null;
+  let promiseUser: ReturnType<typeof settlePromise>;
 
   for (const c of Object.values(g.clubs)) {
     const m = mv[c.id];
@@ -179,6 +181,8 @@ export function beginClosing(g: Game, auto: boolean): void {
     c.fanbase = convergeFanbase(c.fanbase, fanCeiling(m.next, c.reputation, c.stadium.comfort), m.next, c.tier, c.pricing.p, promoRate);
     const dt = c.manager;
     applyManagerConfidence(dt, (c.expectedRank - m.position) * MANAGER.seasonConfidenceK + (m.promoted ? MANAGER.promotionConfidence : 0) - (m.relegated ? MANAGER.relegationConfidence : 0));
+    // Promesa pública del usuario: se evalúa una sola vez, con el puesto final.
+    if (c.isUser) promiseUser = settlePromise(g, c, m.position, m.promoted);
     // El interino no progresa (sin bonus de desarrollo hasta que se elija DT).
     if (!dt.interim && (m.promoted || m.position < c.expectedRank)) {
       const gain = int(g.rng, MANAGER.progressGain[0], MANAGER.progressGain[1]);
@@ -231,6 +235,7 @@ export function beginClosing(g: Game, auto: boolean): void {
       ...(promotionUser ? { promotion: promotionUser } : {}),
       recess: recessUser,
       ffp: ffpUser,
+      ...(promiseUser ? { promise: promiseUser } : {}),
     },
     expired: [],
     managerExpired: false,

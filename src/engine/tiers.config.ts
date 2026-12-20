@@ -1542,3 +1542,36 @@ export const NO_BONUSES_FACTOR = 1 + (PLAYERS.noBonusesRaise[0] + PLAYERS.noBonu
  */
 export const AI_EXPECTED_WIN_RATE = 0.37;
 export const SCOUTING_DIV = { freeAgentReach: 25, proposals: 12, adaptation: 150 } as const;
+
+/* ------------------------------------------------------------------ */
+/* Siguiente paso: hinchas por partido, campaña en la ciudad, promesa  */
+/* ------------------------------------------------------------------ */
+/**
+ * Hinchas por partido (todos los clubes): tras cada partido de liga la hinchada se mueve `step` (victoria ×(1+step),
+ * derrota ×(1−step), empate sin cambio) dentro de [`floor`, `cap`] × el techo de hinchada del club. No consume `g.rng`.
+ */
+export const FAN_MATCH = { step: 0.004, floor: 0.85, cap: 1.1 } as const;
+
+/**
+ * Campaña en la ciudad (solo el usuario). `costShare` (N1 → N6): costo de entrada, parte del ingreso anual de la
+ * división; sube hacia abajo porque cada hincha vale menos sobre el ingreso total en las divisiones chicas (calibrado
+ * para que, con la hinchada al 70 % del techo, se pague en ~2 temporadas en todas). Dura `weeks` semanas; cada una acerca
+ * la hinchada al techo `pull` de la distancia (nunca lo supera). Una por temporada, entre `fromWeek` y `toWeek`; no
+ * disponible con la hinchada en `maxFill` o más del techo.
+ */
+export const CITY_CAMPAIGN = { costShare: { 1: 0.03, 2: 0.034, 3: 0.038, 4: 0.042, 5: 0.05, 6: 0.047 } as Record<Tier, number>, weeks: 8, pull: 0.02, fromWeek: 1, toWeek: 36, maxFill: 0.95 } as const;
+
+/**
+ * Promesa pública (solo el usuario). `weeks`: pretemporada en que se puede prometer (después de vender los abonos).
+ * Por nivel: `now` = aprobación al prometer, `kept` = aprobación al cierre si se cumple, `broken` = aprobación que
+ * se pierde si no. `keptTrust`: confianza del DT al cumplir (cualquier nivel).
+ */
+export const PROMISE = {
+  weeks: { from: 1, to: 4 },
+  keptTrust: 3,
+  levels: {
+    cumplir: { now: 3, kept: 2, broken: 6 },
+    superar: { now: 6, kept: 4, broken: 12 },
+    maxima: { now: 10, kept: 6, broken: 20 },
+  },
+} as const;
