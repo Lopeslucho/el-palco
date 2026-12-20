@@ -396,7 +396,7 @@ export const SQUAD = {
     clearAbove: 55,
   },
   /** IA: un club con este plantel o más no ofrece por jugadores del usuario (mismo umbral de plantel largo que el DT; antes un tope de 25). */
-  aiBuyMax: 25,
+  aiBuyMax: 28,
   /** Auto-DT (partidas automáticas): sube juveniles de la cantera solo hasta este plantel. */
   autoPromoteTo: 28,
 } as const;
