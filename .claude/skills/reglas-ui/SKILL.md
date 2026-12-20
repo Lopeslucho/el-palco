@@ -114,3 +114,4 @@ Las reglas generales (arquitectura, principios, verificación) están en `CLAUDE
 - Curso del DT (`CourseSheet`): fila «Rendimiento estimado»; cambio de estilo (`StyleSheet`): línea «≈ −1,0 de rendimiento por 6 partidos · Confianza del DT −10» al elegir el estilo.
 
 - **Plantel sin tope:** ningún contador muestra «n/25». El cierre (paso 2–3) y los pedidos muestran el tamaño sin tope (`SquadCount` «n jugadores», en aviso desde `SQUAD.longFrom`); el botón «Subir» de la camada juvenil nunca se deshabilita. El botón fijo (`DockButton`) acomoda «Jugar Fecha N vs. Rival» en hasta 2 renglones (`line-clamp-2`), sin cortar el nombre (U2).
+- **Impacto de las opciones: siempre antes → después** (moral, aprobación, confianza del DT, césped: «Conf. DT 62→66»), nunca solo el cambio; así se ve cómo está hoy y cómo queda (pedido del usuario, 2026-12-20).
