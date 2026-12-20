@@ -80,7 +80,7 @@ export function promiseRow(game: Game): { title: string; sub: string; tone?: 'wa
     };
   if (po.available) return { title: 'Prometer en público', sub: 'Subí la aprobación ahora; al cierre se cobra' };
   // Antes de vender los abonos la fila avisa por qué todavía no se puede (después de la pretemporada desaparece).
-  if (game.week < CALENDAR.leagueStart && !game.closing && !game.preseason.pricingDone) return { title: 'Prometer en público', sub: po.reason ?? 'Todavía no se puede', tone: 'warn' };
+  if (game.week < CALENDAR.leagueStart && !game.closing && !game.preseason.pricingDone) return { title: 'Prometer en público', sub: 'Primero vendé los abonos', tone: 'warn' };
   return null;
 }
 

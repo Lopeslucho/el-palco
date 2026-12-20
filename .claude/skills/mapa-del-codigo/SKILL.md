@@ -44,6 +44,7 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 ## UI (`src/ui/`, React)
 
 - `App.tsx` arma el shell; `kit.tsx` componentes base y `COLORS`; `storage.ts` guardado/JSON/Gist.
+- `club/Campaign.tsx` (campaña en la ciudad), `guide/PromiseStory.tsx` (promesa y historia), `closing/Chronicle.tsx` (crónica).
 - `shell/` (Header, BottomNav, PrimaryAction, NewsDrawer, Settings, StartScreen, GameOver), `tabs/` (las 5 pestañas), `decisions/` (DecisionCard, DecisionFlow, `flow.ts`, `impact.ts` línea de impacto), `club/` (`Expansion.tsx` pantalla Tribunas con las 4 ampliaciones y la obra en curso), `squad/` (incluye `ReadinessScreen.tsx`, Estado del equipo), `market/`, `finance/` (`format.ts` etiquetas de caja, `GateScreen.tsx` Taquilla por partido), `table/`, `match/` (partido en vivo), `closing/` (asistente de cierre), `guide/` (`tips.ts` consejos «Cómo funciona» y su lógica pura, `useGuide.ts`, `TipCard.tsx`, `Objective.tsx` línea/tarjeta/subpantalla del objetivo, `ClosingGate.tsx` consejo previo al cierre).
 
 ## Tests (`src/tests/`)
