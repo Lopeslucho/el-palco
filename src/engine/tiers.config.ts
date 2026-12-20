@@ -1380,7 +1380,7 @@ export const EXIGENCIAS = {
  * va entre `min` y `max`. Sin azar: sale del cierre ya jugado (`Club.lastSeason`), igual para la IA.
  */
 export const SPONSOR_FORM = {
-  positionK: 0.02,
+  positionK: 0.015,
   positionSpan: 6,
   promotion: 0.12,
   relegation: 0.12,
