@@ -367,7 +367,8 @@ describe('Historia de la temporada', () => {
   it('el cierre real la resuelve una sola vez: el veredicto trae la historia y la crónica la menciona', () => {
     const g = createCareer({ seed: 5, tier: 4 });
     const season = g.season;
-    while (!g.closing && !g.gameOver) botWeek(g, BOTS.competent);
+    // Sin `auto`: el cierre queda abierto en el Paso 1 (con `auto` se resuelve entero y la historia ya es la de la temporada siguiente).
+    for (let guard = 0; !g.closing && !g.gameOver && guard < 60; guard++) if (advanceWeek(g).blocked) break;
     expect(g.closing?.season).toBe(season);
     const st = g.soul.story as StoryState;
     expect(st.applied).toBe(true);
