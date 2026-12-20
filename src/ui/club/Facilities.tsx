@@ -79,7 +79,7 @@ export function FacilitiesScreen({ game, act, say, onBack }: { game: Game; act: 
       title="Instalaciones"
       backLabel="Estadio"
       onBack={onBack}
-      right={<span className="shrink-0 text-xs font-semibold tabular-nums text-mute">{quotes.reduce((s, x) => s + x.level, 0)}/{quotes.reduce((s, x) => s + x.levels, 0)} niveles</span>}
+      right={<span className="shrink-0 text-xs font-semibold tabular-nums text-mute">{quotes.reduce((s, x) => s + x.level, 0)}/{quotes.reduce((s, x) => s + x.levels, 0)}</span>}
       dock={
         <DockButton disabled={!q} onClick={confirm}>
           {q ? `Confirmar · ${q.name}` : 'Elegí una opción'}
