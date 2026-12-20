@@ -783,12 +783,12 @@ export const MERCADO_VIVO = {
      * del vendedor, con `buyerQualityPlus` por cada división que el comprador está por encima, y tiene un tope: `revenueCap`
      * del ingreso anual del vendedor.
      */
-    aboveMargin: 100,
+    aboveMargin: 5,
     prospectAge: 21,
     buyerQualityPlus: 0.08,
-    revenueCap: 0.2,
+    revenueCap: 100,
     /** Tope por años de sueldo de mercado (`wRef(OVR)`) del jugador. */
-    maxWageYears: 5,
+    maxWageYears: 500,
     /** Contraoferta: se pide este múltiplo del monto. Hasta `reserve` acepta; hasta `reserve × haggle` rebaja al máximo; más se va. */
     counterAsk: 1.2,
     haggle: 1.12,
