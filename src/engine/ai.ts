@@ -103,7 +103,7 @@ export function aiBuild(g: Game, club: Club): string[] {
     const out: Cand[] = [];
     for (const kind of ['training', 'medical'] as FacilityKind[]) {
       const q = facilityQuoteFor(g, club, kind);
-      if (!q.available || q.level >= AI_BUILD.sportingMaxLevel[prof]) continue;
+      if (!q.available || q.level >= AI_BUILD.sportingMaxLevel[prof] || club.tier > AI_BUILD.sportingFromTier) continue;
       out.push({ kind, cost: q.cost, opex: q.opexWeekly, payback: q.level, sporting: true, start: () => startFacilityFor(g, club, kind).ok });
     }
     return out;

@@ -184,6 +184,14 @@ describe('La IA construye · perfiles y prioridad', () => {
     }
   });
 
+  it('en N5–N6 no construye entrenamiento ni área médica', () => {
+    for (const tier of [5, 6] as Tier[]) {
+      const { g, c } = aiClub(17, tier, 1e4, 'Agresivo');
+      const built = aiBuild(g, c);
+      expect(built.includes('training') || built.includes('medical')).toBe(false);
+    }
+  });
+
   it('el entrenamiento y el área médica no pasan del nivel máximo de su perfil', () => {
     for (const profile of PROFILES) {
       const { g, c } = aiClub(13, 2, 1e4, profile);

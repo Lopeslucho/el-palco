@@ -565,6 +565,8 @@ type ProfileValues = Record<'Agresivo' | 'Equilibrado' | 'Austero', number>;
  * - `maxPayback`: temporadas máximas de recupero que acepta para lo que rinde en caja (gastronomía, tienda, museo, accesos).
  * - `sportingShare` / `sportingMaxLevel`: del excedente que sobra, parte que va al centro de entrenamiento y al área médica
  *   (no rinden en caja) y nivel máximo que cada perfil construye.
+ * - `sportingFromTier`: solo los clubes de esta división o superior (N4 o más) construyen entrenamiento y área médica (en N5–N6 el mantenimiento pesa demasiado
+ *   y un descenso lo deja pagando de más).
  * - `opexCap`: mantenimiento semanal máximo de todo lo construido, como fracción del ingreso semanal de la división.
  * - `maxLevel`: nivel máximo de gastronomía, tienda, museo y accesos que construye cada perfil. Calibrado para que el ingreso
  *   medio de la liga (ancla por división) suba poco: la IA construye solo con excedente y un nivel rinde ~+4 % del ingreso.
@@ -577,6 +579,7 @@ export const AI_BUILD = {
   sportingShare: { Agresivo: 0.5, Equilibrado: 0.35, Austero: 0.15 } as ProfileValues,
   sportingMaxLevel: { Agresivo: 3, Equilibrado: 2, Austero: 1 } as ProfileValues,
   opexCap: { Agresivo: 0.05, Equilibrado: 0.035, Austero: 0.02 } as ProfileValues,
+  sportingFromTier: 4,
   maxLevel: { Agresivo: 2, Equilibrado: 1, Austero: 1 } as ProfileValues,
   maxEarnerLevels: { Agresivo: 3, Equilibrado: 2, Austero: 1 } as ProfileValues,
   maxBuilds: { Agresivo: 2, Equilibrado: 1, Austero: 1 } as ProfileValues,
