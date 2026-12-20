@@ -566,7 +566,9 @@ type ProfileValues = Record<'Agresivo' | 'Equilibrado' | 'Austero', number>;
  * - `sportingShare` / `sportingMaxLevel`: del excedente que sobra, parte que va al centro de entrenamiento y al área médica
  *   (no rinden en caja) y nivel máximo que cada perfil construye.
  * - `opexCap`: mantenimiento semanal máximo de todo lo construido, como fracción del ingreso semanal de la división.
- * - `maxBuilds`: obras nuevas por temporada.
+ * - `maxLevel`: nivel máximo de gastronomía, tienda, museo y accesos que construye cada perfil. Calibrado para que el ingreso
+ *   medio de la liga (ancla por división) suba poco: la IA construye solo con excedente y un nivel rinde ~+4 % del ingreso.
+ * - `maxBuilds`: obras nuevas por temporada de cada perfil.
  */
 export const AI_BUILD = {
   share: { Agresivo: 0.9, Equilibrado: 0.6, Austero: 0.3 } as ProfileValues,
@@ -574,7 +576,8 @@ export const AI_BUILD = {
   sportingShare: { Agresivo: 0.5, Equilibrado: 0.35, Austero: 0.15 } as ProfileValues,
   sportingMaxLevel: { Agresivo: 4, Equilibrado: 3, Austero: 1 } as ProfileValues,
   opexCap: { Agresivo: 0.05, Equilibrado: 0.035, Austero: 0.02 } as ProfileValues,
-  maxBuilds: 2,
+  maxLevel: { Agresivo: 2, Equilibrado: 1, Austero: 1 } as ProfileValues,
+  maxBuilds: { Agresivo: 2, Equilibrado: 1, Austero: 1 } as ProfileValues,
 };
 
 /**
@@ -584,7 +587,7 @@ export const AI_BUILD = {
  * jugadores de reserva de cantera (los juveniles cuestan casi nada y siguen creciendo).
  */
 export const AI_SQUAD = {
-  outsiderShare: { Agresivo: 0.1, Equilibrado: 0.07, Austero: 0.04 } as ProfileValues,
+  outsiderShare: { Agresivo: 0.16, Equilibrado: 0.11, Austero: 0.07 } as ProfileValues,
 };
 
 /** Umbrales de los logros del club. */

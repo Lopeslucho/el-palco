@@ -2,7 +2,7 @@ import { aiExpansion } from './expansion';
 import { int, range } from './rng';
 import { AI, AI_BUILD, AI_EXPECTED_WIN_RATE, AI_SQUAD, CALENDAR, ECONOMY, PLAYERS, SQUAD, TIERS, tierMid } from './tiers.config';
 import type { AiProfile, Club, FacilityKind, Game, Player, Pos, VenueKind, WorkKind } from './types';
-import { credit, debit, facilitiesOpex, infraWeekly, projectAnnual, severanceCost, sponsorOffers, namingOffer, venueProjection, venuesOpex, worksQuote } from './economy';
+import { credit, debit, facilitiesOpex, infraWeekly, projectAnnual, severanceCost, sponsorOffers, namingOffer, venueOf, venueProjection, venuesOpex, worksQuote, facilityOf } from './economy';
 import { facilityQuoteFor, startFacilityFor } from './facilities';
 import { plannedXI, makePlayer, POSITIONS, randomAge, weeklyWages } from './players';
 import { playerValue, reserveOvr, wRef } from './valuation';
@@ -108,10 +108,12 @@ export function aiBuild(g: Game, club: Club): string[] {
     }
     return out;
   };
-  while (built.length < AI_BUILD.maxBuilds) {
+  const level = (kind: WorkKind): number => (kind === 'catering' || kind === 'shop' ? venueOf(club, kind).level : facilityOf(club, kind as FacilityKind).level);
+  const maxBuilds = AI_BUILD.maxBuilds[prof];
+  while (built.length < maxBuilds) {
     const room = opexRoom();
     const pick = earners()
-      .filter((c) => c.cost <= money && c.opex <= room && c.payback <= AI_BUILD.maxPayback[prof])
+      .filter((c) => c.cost <= money && c.opex <= room && c.payback <= AI_BUILD.maxPayback[prof] && level(c.kind) < AI_BUILD.maxLevel[prof])
       .sort((a, b) => a.payback - b.payback)[0];
     if (!pick) break;
     if (!pick.start()) break;
@@ -119,7 +121,7 @@ export function aiBuild(g: Game, club: Club): string[] {
     sportMoney = Math.min(sportMoney, money);
     built.push(pick.kind);
   }
-  while (built.length < AI_BUILD.maxBuilds) {
+  while (built.length < maxBuilds) {
     const room = opexRoom();
     // Lo que menos nivel tiene primero (entrenamiento antes que área médica en el empate).
     const pick = sportings()
@@ -282,7 +284,8 @@ export function aiManageSquad(g: Game, club: Club, maxChanges: number = AI.maxCh
   trimSquad(club, WT);
   // Freno técnico: nunca se ve en un juego normal.
   while (club.squad.length > PLAYERS.maxSquad) {
-    const worst = [...club.squad].filter((p) => !p.loanFrom).sort((a, b) => a.ovr - b.ovr || b.age - a.age)[0];
+    const count = (pos: Pos): number => club.squad.filter((x) => x.pos === pos && !x.loanFrom).length;
+    const worst = [...club.squad].filter((p) => !p.loanFrom && count(p.pos) > MIN_BY_POS[p.pos]).sort((a, b) => a.ovr - b.ovr || b.age - a.age)[0];
     if (!worst) break;
     dropPlayer(club, worst);
   }
