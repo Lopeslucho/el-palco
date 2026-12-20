@@ -14,7 +14,7 @@ import {
   clampPrice,
   comfortFactor,
   elasticity,
-  fanCeiling,
+  clubFanCeiling,
   leagueAttendance,
   leagueDemand,
   liveDemandFactor,
@@ -146,7 +146,7 @@ export interface FanCapBreakdown {
 
 export function getFanCapBreakdown(g: Game): FanCapBreakdown {
   const u = userClub(g);
-  const ceiling = fanCeiling(u.tier, u.reputation, u.stadium.comfort);
+  const ceiling = clubFanCeiling(u);
   return {
     tier: u.tier,
     base: TIERS[u.tier].avgAttendance,
