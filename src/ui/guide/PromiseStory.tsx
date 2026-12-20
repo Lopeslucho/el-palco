@@ -7,7 +7,7 @@
  * Solo leen selectores; ningún número de balance se calcula acá.
  */
 import { useState } from 'react';
-import { getPromiseOptions, getPromiseProgress, getSeasonStory, makePromise, type Game, type PromiseLevel, type PromiseOption, type StoryStatus } from '../../engine';
+import { CALENDAR, getPromiseOptions, getPromiseProgress, getSeasonStory, makePromise, type Game, type PromiseLevel, type PromiseOption, type StoryStatus } from '../../engine';
 import { Screen, type Act, type Say } from '../kit';
 import { Panel } from '../decisions/steps';
 import { SelectRow } from '../decisions/DecisionCard';
@@ -57,8 +57,8 @@ export function PromiseMade({ game }: { game: Game }) {
   return (
     <Panel eyebrow={`Tu promesa · ${LEVEL_NAME[p.level]}`} title={p.label}>
       <div className="grid grid-cols-2 gap-1.5">
+        <Figure label="Nivel" value={LEVEL_NAME[p.level]} />
         <Figure label="Puesto hoy" value={p.position !== null ? `${p.position}°` : '—'} />
-        <Figure label="Estado" value={state.text} />
       </div>
       <p data-promise-state className={`mt-2 text-sm font-semibold ${state.tone}`}>
         {state.text}
@@ -79,6 +79,8 @@ export function promiseRow(game: Game): { title: string; sub: string; tone?: 'wa
       tone: prog.kept === false || prog.onTrack === false ? 'warn' : undefined,
     };
   if (po.available) return { title: 'Prometer en público', sub: 'Subí la aprobación ahora; al cierre se cobra' };
+  // Antes de vender los abonos la fila avisa por qué todavía no se puede (después de la pretemporada desaparece).
+  if (game.week < CALENDAR.leagueStart && !game.closing && !game.preseason.pricingDone) return { title: 'Prometer en público', sub: po.reason ?? 'Todavía no se puede', tone: 'warn' };
   return null;
 }
 
@@ -102,7 +104,7 @@ export function PromiseScreen({ game, act, say, onBack }: { game: Game; act: Act
       dock={
         canPick ? (
           <DockButton disabled={!opt} onClick={confirm}>
-            {opt ? `Confirmar · ${opt.label}` : 'Elegí una opción'}
+            {opt ? `Confirmar · ${LEVEL_NAME[opt.level]}` : 'Elegí una opción'}
           </DockButton>
         ) : undefined
       }
@@ -143,8 +145,10 @@ export function StoryCard({ game }: { game: Game }) {
   const track = s.status === 'active' ? (s.onTrack ? 'Va en camino' : 'Viene atrasada') : st.text;
   return (
     <Panel eyebrow="Historia de la temporada" title={s.title} sub={s.text}>
-      <div className="grid grid-cols-3 gap-1.5">
-        <Figure label="Meta" value={s.goal} />
+      <p className="text-sm leading-snug text-ink">
+        <span className="text-mute">Meta:</span> <span className="font-semibold">{s.goal}</span>
+      </p>
+      <div className="mt-2 grid grid-cols-2 gap-1.5">
         <Figure label="Avance" value={s.progressText} />
         <Figure label="Estado" value={st.text} />
       </div>
