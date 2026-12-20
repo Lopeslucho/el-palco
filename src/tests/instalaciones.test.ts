@@ -21,6 +21,8 @@ import {
   fanCeiling,
   facilityLevelCost,
   facilityLevelOpex,
+  facilityLevelWeeks,
+  facilityQuoteFor,
   facilityOf,
   getFacilityQuotes,
   infraWeekly,
@@ -123,12 +125,53 @@ describe('Instalaciones · obra, mantenimiento fijo y efectos exactos', () => {
     const p = u.squad.find((x) => x.pos !== 'POR') as Player;
     const base = injuryChance(u, p, null);
     setLevel(u, 'training', 5);
-    expect(injuryChance(u, p, null)).toBeCloseTo(base * (1 - 5 * FACILITIES.training.injuryPerLevel), 12);
+    expect(injuryChance(u, p, null)).toBeCloseTo(base * (1 - 5 * 0.05), 12);
     expect(trainingCoachBonus(u)).toBe(25);
     u.manager.C = 60;
     expect(developmentCoachOf(u)).toBe(85);
     u.manager.C = 95;
     expect(developmentCoachOf(u)).toBe(FACILITIES.training.coachCap);
+  });
+
+  it('niveles altos: efectos acumulados monótonos con rendimiento decreciente, N1–N5 idénticos a los de antes', () => {
+    const g = createCareer({ seed: 12, tier: 3 });
+    const u = rich(g);
+    const series = (f: (l: number) => number, n: number): number[] => Array.from({ length: n + 1 }, (_, l) => f(l));
+    const inc = (a: number[]): number[] => a.slice(1).map((v, i) => v - a[i]);
+    const checks: Array<[string, number[], number[]]> = [
+      ['coaching', series((l) => trainingCoachBonus(u, l), 10), series((l) => l * 5, 5)],
+      ['lesiones', series((l) => 1 - trainingInjuryFactor(u, l), 10), series((l) => l * 0.05, 5)],
+      ['duración', series((l) => 1 - medicalDurationFactor(u, l), 10), series((l) => l * 0.09, 5)],
+      ['demanda', series((l) => parkingFactor(u, l) - 1, 6), series((l) => l * 0.03, 3)],
+      ['museo', series((l) => museumWeekly(u, l), 6), series((l) => l * museumWeekly(u, 1), 3)],
+    ];
+    for (const [name, got, old] of checks) {
+      const d = inc(got);
+      for (const x of d) expect(x, name).toBeGreaterThan(0);
+      for (let i = 1; i < d.length; i++) expect(d[i], name).toBeLessThanOrEqual(d[i - 1] + 1e-12);
+      for (let l = 0; l < old.length; l++) expect(got[l], `${name} N${l}`).toBeCloseTo(old[l], 9);
+    }
+    expect(trainingCoachBonus(u, 10)).toBeCloseTo(33, 9);
+    expect(1 - trainingInjuryFactor(u, 10)).toBeGreaterThan(0.3);
+    expect(1 - trainingInjuryFactor(u, 10)).toBeLessThan(0.34);
+    expect(1 - medicalDurationFactor(u, 10)).toBeGreaterThan(0.5);
+    expect(parkingFactor(u, 6) - 1).toBeCloseTo(0.14, 9);
+    for (const l of [-1, 0, 99]) for (const v of [trainingCoachBonus(u, l), trainingInjuryFactor(u, l), medicalDurationFactor(u, l), parkingFactor(u, l), museumWeekly(u, l)]) expect(Number.isFinite(v)).toBe(true);
+    u.fanbase = NaN;
+    expect(Number.isFinite(museumWeekly(u, 6))).toBe(true);
+    expect(medicalWeeks(u, 1, createRng(1), 10)).toBe(1);
+  });
+
+  it('niveles altos: inversión, obra y mantenimiento crecientes en todas las divisiones', () => {
+    for (const tier of TIER_LIST)
+      for (const k of FACILITY_KINDS) {
+        for (let l = 1; l < FACILITIES[k].levels; l++) {
+          expect(facilityLevelWeeks(k, l)).toBeGreaterThan(facilityLevelWeeks(k, l - 1));
+          expect(facilityLevelOpex(tier, k, l)).toBeGreaterThanOrEqual(facilityLevelOpex(tier, k, l - 1));
+        }
+        for (let l = 0; l < 5; l++) expect(facilityLevelOpex(tier, k, l)).toBe(facilityLevelOpex(tier, k));
+        expect(facilityLevelOpex(tier, k, FACILITIES[k].levels - 1)).toBeGreaterThan(facilityLevelOpex(tier, k, 0));
+      }
   });
 
   it('la evolución mejora con el coaching extra: más crecimiento de los que crecen, igual en los que decaen, sin pasar el potencial', () => {
@@ -161,7 +204,7 @@ describe('Instalaciones · obra, mantenimiento fijo y efectos exactos', () => {
     const g = createCareer({ seed: 10, tier: 4 });
     const u = rich(g);
     setLevel(u, 'medical', 5);
-    const cut = 1 - 5 * FACILITIES.medical.durationPerLevel;
+    const cut = 1 - 5 * 0.09;
     for (const w of [1, 2, 3, 4, 8, 16]) {
       let sum = 0;
       const rng = createRng(100 + w);
@@ -183,7 +226,7 @@ describe('Instalaciones · obra, mantenimiento fijo y efectos exactos', () => {
     const t = TIERS[4];
     u.fanbase = t.avgAttendance;
     u.reputation = 0.5;
-    const expected = (FACILITIES.museum.incomeShare * 2 * t.annualRevenue * repFactor(0.5)) / CALENDAR.weeks;
+    const expected = (0.04 * t.annualRevenue * repFactor(0.5)) / CALENDAR.weeks;
     expect(museumWeekly(u)).toBeCloseTo(expected, 6);
     u.fanbase = t.avgAttendance * 1.3;
     expect(museumWeekly(u)).toBeCloseTo(expected * 1.3, 6);
@@ -271,6 +314,24 @@ describe('Instalaciones · calibración y recupero', () => {
         for (let l = 0; l < FACILITIES[kind].levels; l++) invest += facilityLevelCost(tier, kind, l);
         if (kind === 'museum') income = museumWeekly(u, FACILITIES.museum.levels) * CALENDAR.weeks;
         expect(income).toBeLessThan(invest);
+      }
+    }
+  });
+
+  it('sin exploit en los niveles altos: cada nivel del museo y los accesos cuesta más que lo que rinde en una temporada', () => {
+    for (const tier of TIER_LIST) {
+      for (const kind of ['museum', 'parking'] as const) {
+        const g = createCareer({ seed: 80 + tier, tier });
+        const u = rich(g);
+        u.fanbase = fanCeiling(tier, 1, 1);
+        u.reputation = 1;
+        u.stadium.capacity = 1e7;
+        for (let l = 0; l < FACILITIES[kind].levels; l++) {
+          setLevel(u, kind, l);
+          const q = facilityQuoteFor(g, u, kind);
+          expect(q.extraSeason - q.opexWeekly * CALENDAR.weeks - q.cost, `${kind} N${l + 1} div ${tier}`).toBeLessThan(0);
+          if (!q.sporting && q.paybackSeasons !== null) expect(q.paybackSeasons).toBeGreaterThan(1);
+        }
       }
     }
   });
@@ -416,7 +477,7 @@ describe('Instalaciones · UI', () => {
     expect(t).toContain('Mant.');
     expect(t).toContain('recupero');
     expect(t).toContain('inversión deportiva');
-    expect(t).toContain('Nivel 0/5');
+    expect(t).toContain('Nivel 0/10');
     for (const q of getFacilityQuotes(g)) expect(t).toContain(`£${q.cost.toLocaleString('es-AR')}`);
   });
 
