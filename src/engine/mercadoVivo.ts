@@ -17,7 +17,7 @@ import { plannedXI, weeklyWages } from './players';
 import { classicKind, markLegendExit } from './soul';
 import { stdManagerLevel } from './managerMarket';
 import { ffpTransferRoom } from './ffp';
-import { playerValue, roundMoney } from './valuation';
+import { playerValue, roundMoney, wRef } from './valuation';
 import { addDecision, addNews, club as getClub, fmtExact, fmtExactWeekly, userClub } from './util';
 import { activeWindowBudget, canSellWithoutBreakingSquad, currentWindow, generateProposals, inWindow, returnSaleToCeiling, sellPlayer, squadSaleBlock, valueOf, windowEnd } from './transfers';
 
@@ -258,8 +258,12 @@ function baseValue(club: Club, buyer: Club, p: Player): number {
   return valueOf(p, club) * (1 + MERCADO_VIVO.bids.buyerQualityPlus * above);
 }
 
-/** Tope de una oferta: fracción del ingreso anual de la división del vendedor. */
-export const bidCap = (club: Club): number => roundMoney(TIERS[club.tier].annualRevenue * MERCADO_VIVO.bids.revenueCap);
+/**
+ * Tope de una oferta: fracción del ingreso anual de la división del vendedor y `maxWageYears` años del sueldo de mercado
+ * de su OVR (así un juvenil con sueldo mínimo no se vende por 13 años de sueldo).
+ */
+export const bidCap = (club: Club, p: Player): number =>
+  roundMoney(Math.min(TIERS[club.tier].annualRevenue * MERCADO_VIVO.bids.revenueCap, wRef(p.ovr) * CALENDAR.weeks * MERCADO_VIVO.bids.maxWageYears));
 
 function buyerOptions(g: Game, club: Club, p: Player, profiles: Map<string, ClubNeedProfile>, rng: RngState): BuyerOption[] {
   const B = MERCADO_VIVO.bids;
@@ -279,7 +283,7 @@ function buyerOptions(g: Game, club: Club, p: Player, profiles: Map<string, Club
       const cash = clamp01(buyer.balance / Math.max(1, base * 6));
       // Monto: de la necesidad y de la caja del comprador (con algo de regateo propio).
       const mult = lerp(TRANSFERS.bidMin, TRANSFERS.bidMax, need.need * 0.65 + cash * 0.35 + range(rng, -0.06, 0.06));
-      const amount = Math.min(bidCap(club), roundMoney(base * mult * approvalBand(club.approval).offers));
+      const amount = Math.min(bidCap(club, p), roundMoney(base * mult * approvalBand(club.approval).offers));
       if (amount <= 0 || buyer.balance < amount * TRANSFERS.bidBuyerCash) continue;
       const reserve = roundMoney(amount * (1 + lerp(B.reserveExtra[0], B.reserveExtra[1], need.need * 0.7 + cash * 0.3)));
       if (ffpTransferRoom(g, buyer) < reserve) continue;
