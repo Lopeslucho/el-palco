@@ -1,5 +1,6 @@
 import { chance, int, range, shuffle } from './rng';
 import { promotionWageFactor } from './promotion';
+import { newcomerRaise } from './exigencias';
 import { CALENDAR, ECONOMY, MANAGER, MERCADO_VIVO, NO_BONUSES_FACTOR, PLAYERS, SCOUTING_DIV, SQUAD, TIERS, TRANSFERS, WINDOW_BUDGET, tierMid, type BudgetTier, type Tier } from './tiers.config';
 import type { Club, Decision, DecisionOption, Directive, Game, Player, Pos, TransferProposal, WindowBudget } from './types';
 import { approvalBand, clubDebtCap, credit, debit } from './economy';
@@ -20,6 +21,9 @@ export function demandedWage(p: Player, club: Club): number {
   // Un club recién ascendido convence más barato (beneficio del ascenso, `promotionWageFactor`).
   return wRef(p.ovr) * approvalBand(club.approval).wages * PLAYERS.personalityWage[p.personality] * promotionWageFactor(club);
 }
+
+/** Lo que pide para renovar: el sueldo justo y, si el club acaba de ascender, el aumento de los titulares (`exigencias.ts`). */
+export const renewalWage = (p: Player, club: Club): number => demandedWage(p, club) * newcomerRaise(p, club);
 
 export function acceptsWage(g: Game, p: Player, offered: number, demanded: number): boolean {
   const ratio = offered / demanded;
@@ -770,7 +774,7 @@ export function improveContract(g: Game, club: Club, player: Player): boolean {
 
 /** Ofrece renovar: devuelve true si el jugador acepta. */
 export function offerRenewal(g: Game, club: Club, player: Player, terms: ContractTerms): boolean {
-  const demanded = demandedWage(player, club) * (terms.bonuses ? 1 : NO_BONUSES_FACTOR) * (terms.relegationCut ? 1 + PLAYERS.relegationCutRaise : 1);
+  const demanded = renewalWage(player, club) * (terms.bonuses ? 1 : NO_BONUSES_FACTOR) * (terms.relegationCut ? 1 + PLAYERS.relegationCutRaise : 1);
   if (!acceptsWage(g, player, terms.wage, demanded)) return false;
   player.underpaid = false;
   player.noRenew = false;
@@ -789,7 +793,7 @@ export function offerRenewal(g: Game, club: Club, player: Player, terms: Contrac
 }
 
 export function renewalTerms(g: Game, club: Club, player: Player, option: string): ContractTerms | null {
-  const ask = demandedWage(player, club);
+  const ask = renewalWage(player, club);
   const [ymin, ymax] = TIERS[club.tier].contractYears;
   const years = int(g.rng, ymin, ymax);
   const clause = TIERS[club.tier].paidTransfers ? roundMoney(valueOf(player, club) * PLAYERS.clauseFactor) : null;
@@ -812,7 +816,7 @@ export function createRenewals(g: Game, club: Club): void {
   for (const p of club.squad) {
     if (p.loanFrom || p.years > 1) continue;
     if (g.decisions.some((d) => d.kind === 'renewal' && d.playerId === p.id)) continue;
-    const ask = Math.round(demandedWage(p, club));
+    const ask = Math.round(renewalWage(p, club));
     const options: DecisionOption[] = p.noRenew && !p.underpaid
       ? [{ id: 'release', label: 'Dejar ir', consequence: 'No quiere renovar: se va libre al final de la temporada.' }]
       : [
