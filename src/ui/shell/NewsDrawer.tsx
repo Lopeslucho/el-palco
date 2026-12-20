@@ -15,7 +15,8 @@ const FILTERS: { id: Filter; label: string }[] = [
 
 /* Heurística por palabras clave sobre el texto plano del motor (el motor no etiqueta las noticias). */
 const ALERT = /^(Alerta de Administración|FFP|Boicot|Contagio|Descenso|Arrancamos con)/;
-const CLUB_FIRST = /^(Logro desbloqueado|Alerta de Administración|FFP|Contagio|Boicot|Terminó la obra|Obra iniciada|Firmaste con|El estadio lleva|Asumiste|Arrancamos con)/;
+const COLUMN = /^Columna de (.+?) en (.+?): «([\s\S]*)»$/;
+const CLUB_FIRST = /^(Columna de |Logro desbloqueado|Alerta de Administración|FFP|Contagio|Boicot|Terminó la obra|Obra iniciada|Firmaste con|El estadio lleva|Asumiste|Arrancamos con)/;
 const MATCHES = /Copa Nacional|Copa Continental|Play-off|play-off|Fin de la temporada|¡Ascenso!|^Descenso|\d+–\d+|penales|campeón/;
 const MARKET =
   /pedido|fich|traspaso|transferible|oferta|libre|cláusula|cedid|cesi[oó]n|renov|contrato|Vendiste|nuevo jugador|negociaci|contraoferta|refuerzos|rescind|Rescind|Autocompletado|juveniles|plantel/;
@@ -154,12 +155,28 @@ export function NewsScreen({ game, onClose }: { game: Game; onClose: () => void 
                 Temporada {grp.season} · Semana {grp.week}
               </h3>
               <ul className="divide-y divide-line/70 overflow-hidden rounded-2xl border border-line bg-card/70">
-                {grp.items.map((n, i) => (
-                  <li key={`${grp.key}:${i}`} className="flex gap-2.5 px-3 py-2.5 text-sm leading-snug text-ink">
-                    <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${dotClass(n.text)}`} />
-                    <span className="min-w-0 break-words tabular-nums">{n.text}</span>
-                  </li>
-                ))}
+                {grp.items.map((n, i) => {
+                  const col = COLUMN.exec(n.text);
+                  if (col)
+                    return (
+                      <li key={`${grp.key}:${i}`} data-news-column className="relative bg-info/5 px-3 py-2.5 text-sm leading-snug text-ink">
+                        <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-info" />
+                        <p className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-info">
+                          <span className="shrink-0 rounded-md bg-info/15 px-1.5 py-0.5">Columna</span>
+                          <span className="min-w-0 truncate normal-case tracking-normal">
+                            {col[1]} · {col[2]}
+                          </span>
+                        </p>
+                        <p className="mt-1 break-words italic text-ink">«{col[3]}»</p>
+                      </li>
+                    );
+                  return (
+                    <li key={`${grp.key}:${i}`} className="flex gap-2.5 px-3 py-2.5 text-sm leading-snug text-ink">
+                      <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${dotClass(n.text)}`} />
+                      <span className="min-w-0 break-words tabular-nums">{n.text}</span>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           ))}
