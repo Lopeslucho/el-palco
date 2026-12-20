@@ -124,6 +124,24 @@ describe('La IA construye · solo con excedente', () => {
     }
   });
 
+  it('acumula como máximo el total de niveles que rinden en caja de su perfil', () => {
+    for (const profile of PROFILES) {
+      const { g, c } = aiClub(16, 2, 1e4, profile);
+      for (let i = 0; i < 8; i++) {
+        c.balance = TIERS[2].annualRevenue * 1e4;
+        aiBuild(g, c);
+        for (const w of c.stadium.works) {
+          const k = w.kind;
+          if (k === 'catering' || k === 'shop') c.stadium[k] = { level: venueOf(c, k).level + 1, opex: venueOf(c, k).opex + (w.opex ?? 0) };
+          else if (k === 'museum' || k === 'parking' || k === 'training' || k === 'medical') c.stadium[k] = { level: facilityOf(c, k).level + 1, opex: facilityOf(c, k).opex + (w.opex ?? 0) };
+        }
+        c.stadium.works = [];
+      }
+      const earners = venueOf(c, 'catering').level + venueOf(c, 'shop').level + facilityOf(c, 'museum').level + facilityOf(c, 'parking').level;
+      expect(earners).toBeLessThanOrEqual(AI_BUILD.maxEarnerLevels[profile]);
+    }
+  });
+
   it('cada temporada una instalación sube de a un nivel (no hay dos obras del mismo tipo a la vez)', () => {
     const { g, c } = aiClub(10, 3, 1e4, 'Agresivo');
     aiBuild(g, c);

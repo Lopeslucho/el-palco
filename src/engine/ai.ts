@@ -110,10 +110,11 @@ export function aiBuild(g: Game, club: Club): string[] {
   };
   const level = (kind: WorkKind): number => (kind === 'catering' || kind === 'shop' ? venueOf(club, kind).level : facilityOf(club, kind as FacilityKind).level);
   const maxBuilds = AI_BUILD.maxBuilds[prof];
+  const earnerLevels = (): number => (['catering', 'shop', 'museum', 'parking'] as const).reduce((n, k) => n + level(k) + (busy(k) ? 1 : 0), 0);
   while (built.length < maxBuilds) {
     const room = opexRoom();
     const pick = earners()
-      .filter((c) => c.cost <= money && c.opex <= room && c.payback <= AI_BUILD.maxPayback[prof] && level(c.kind) < AI_BUILD.maxLevel[prof])
+      .filter((c) => c.cost <= money && c.opex <= room && c.payback <= AI_BUILD.maxPayback[prof] && level(c.kind) < AI_BUILD.maxLevel[prof] && earnerLevels() < AI_BUILD.maxEarnerLevels[prof])
       .sort((a, b) => a.payback - b.payback)[0];
     if (!pick) break;
     if (!pick.start()) break;

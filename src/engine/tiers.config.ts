@@ -568,15 +568,17 @@ type ProfileValues = Record<'Agresivo' | 'Equilibrado' | 'Austero', number>;
  * - `opexCap`: mantenimiento semanal máximo de todo lo construido, como fracción del ingreso semanal de la división.
  * - `maxLevel`: nivel máximo de gastronomía, tienda, museo y accesos que construye cada perfil. Calibrado para que el ingreso
  *   medio de la liga (ancla por división) suba poco: la IA construye solo con excedente y un nivel rinde ~+4 % del ingreso.
+ * - `maxEarnerLevels`: niveles totales de gastronomía + tienda + museo + accesos que acumula cada perfil (con las obras en curso).
  * - `maxBuilds`: obras nuevas por temporada de cada perfil.
  */
 export const AI_BUILD = {
   share: { Agresivo: 0.9, Equilibrado: 0.6, Austero: 0.3 } as ProfileValues,
   maxPayback: { Agresivo: 12, Equilibrado: 8, Austero: 5 } as ProfileValues,
   sportingShare: { Agresivo: 0.5, Equilibrado: 0.35, Austero: 0.15 } as ProfileValues,
-  sportingMaxLevel: { Agresivo: 4, Equilibrado: 3, Austero: 1 } as ProfileValues,
+  sportingMaxLevel: { Agresivo: 3, Equilibrado: 2, Austero: 1 } as ProfileValues,
   opexCap: { Agresivo: 0.05, Equilibrado: 0.035, Austero: 0.02 } as ProfileValues,
   maxLevel: { Agresivo: 2, Equilibrado: 1, Austero: 1 } as ProfileValues,
+  maxEarnerLevels: { Agresivo: 3, Equilibrado: 2, Austero: 1 } as ProfileValues,
   maxBuilds: { Agresivo: 2, Equilibrado: 1, Austero: 1 } as ProfileValues,
 };
 
