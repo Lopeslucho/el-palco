@@ -35,6 +35,9 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 - `dilemmas.ts`: punto de entrada que re-exporta `dilemma*.ts`.
 - `dilemmaTypes.ts`: tipos, `opt`, `inLeague`, `semifinalAhead`; `dilemmaDataA.ts` y `dilemmaDataB.ts`: las 50 plantillas; `dilemmaLogic.ts`: `DILEMMAS`, selección, creación y resolución.
 - `soul.ts` (clásicos, ídolos, premios, robo de DT), `soulRng.ts`.
+- `textgen.ts`: `expand(grammar, origin, rng, vars)`, generador de textos con `#regla#` y `{var}` (puro, con tope de recursión). `pressTexts.ts`: gramáticas de las columnas y la crónica, nombres y medios inventados.
+- `story.ts`: historia de la temporada (`startStory` en `startSeason`, `storyWeek`, `resolveStory` en `beginClosing`, selector `getSeasonStory`, `clubFoundedYear`; constantes `SOUL.story`).
+- `press.ts`: periodista (`pressJournalist`, `pressWeek` cada 5–6 fechas), memoria `g.soul.memory` (`remember`, `decisionMemo`, `noteClassic`, `noteManager`) y `buildChronicle` (crónica con `extra?: string[]`; constantes `SOUL.press`).
 - `players.ts` (generación, XI, `effectiveOvr`), `valuation.ts`, `timeline.ts` (partido en vivo), `achievements.ts`, `clubs.catalog.ts` (120 clubes reales), `migrate.ts` (partidas viejas), `rng.ts`, `util.ts` (`fmtMoney`, `userClub`, `addNews`, `addDecision`, rachas).
 
 ## UI (`src/ui/`, React)
@@ -54,6 +57,7 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 - Tanda de mercado: `tandaMercado` (Inv6, plantel sin tope, A2/A6/A7/A8, U2, 5.2).
 - Auditoría: `auditoriaFase3`, `auditoriaFase4`, `auditoriaFase6` (un test por punto del anexo).
 - Realismo: `realismo` (motor de partidos vs fútbol inglés real; datos en `tests/data/futbolInglesReal.json`, se regeneran con `scripts/futbol-real.py` sobre un clon de openfootball/england).
+- Siguiente paso (historia, periodista y crónica): `historiaPeriodistaCronica`.
 - Uno por bloque: `ui-bloque5-f2` (UI de la Fase 2 con datos falsos), `objetivo`, `guiaPrimerasVeces`, `abonos`, `asistenciaFuror`, `lesionesEstadio`, `dilemasContextuales`, `mercadoDt`, `pedidoDt`, `primerDt`, `quiebraAviso`, `rescates`, `ofertaUltimaSemana`…
 - Ojo: cambiar cuánto consume `g.rng` mueve trayectorias y puede voltear invariantes de muestra chica (Inv6). Para azar nuevo usar `soulRng(g, etiqueta)` o `createRng(hashSeed(...))`.
 
