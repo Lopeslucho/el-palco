@@ -223,7 +223,9 @@ function outsidersOf(club: Club): Player[] {
  * El que pidió irse por falta de minutos sale primero. Los más baratos y mejores (o con proyección) se quedan.
  */
 function trimSquad(club: Club, WT: number): void {
-  let budget = WT * AI_SQUAD.outsiderShare[aiProfileOf(club)];
+  // Sin presión salarial (por debajo del piso de su tope) no hay motivo para soltar a nadie: solo sale el que pidió irse.
+  const pressure = weeklyWages(club) >= WT * AI.underTolerance;
+  let budget = pressure ? WT * AI_SQUAD.outsiderShare[aiProfileOf(club)] : Number.POSITIVE_INFINITY;
   const out = outsidersOf(club).sort((a, b) => Number(a.wantsOut) - Number(b.wantsOut) || b.ovr + (b.age <= SQUAD.idle.youthMaxAge ? 3 : 0) - (a.ovr + (a.age <= SQUAD.idle.youthMaxAge ? 3 : 0)));
   const keep = new Set<number>();
   for (const p of out) {
