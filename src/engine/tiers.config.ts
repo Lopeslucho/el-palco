@@ -744,9 +744,9 @@ export const SOUL = {
   /** Siguiente paso · historia de temporada (`story.ts`): un relato por temporada con meta propia y premio o castigo único al cierre. */
   story: {
     /** Cumplida: aprobación y hinchada (%). Incumplida: aprobación. */
-    metApproval: 0,
+    metApproval: 4,
     metFanbase: 0,
-    missedApproval: 0,
+    missedApproval: -3,
     /** Peso de cada relato cuando aplica más de uno (el sorteo usa `soulRng`). */
     weights: { ascendido: 3, descendido: 3, aniversario: 3, idolo: 2, revancha: 2, cantera: 1, copa: 1, lleno: 1 } as Record<string, number>,
     /** Recién ascendido: puesto máximo para sostenerse. */
