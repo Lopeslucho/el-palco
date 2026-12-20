@@ -225,13 +225,17 @@ describe('Sponsor de camiseta según la temporada anterior', () => {
   const season = (over: Partial<NonNullable<Club['lastSeason']>>): NonNullable<Club['lastSeason']> => ({ position: 10, expected: 10, promoted: false, relegated: false, cup: '—', ...over });
   const offersFor = (c: Club, seed = 77) => sponsorOffers(createRng(seed), c, c.expectedRank);
 
-  it('sin temporada anterior o con resultado neutro las ofertas no cambian', () => {
+  it('sin temporada anterior las ofertas no cambian; la mitad de tabla casi no las mueve (puesto absoluto)', () => {
     const g = createCareer({ seed: 21, tier: 4 });
     const u = userClub(g);
     const base = offersFor(u).map((o) => o.annual);
-    u.lastSeason = season({});
-    expect(offersFor(u).map((o) => o.annual)).toEqual(base);
-    expect(sponsorFormWhy(u)).toBeNull();
+    u.lastSeason = season({ position: 10, expected: 3 }); // el puesto esperado no cuenta: el sponsor mira la tabla
+    offersFor(u).forEach((o, i) => expect(Math.abs(o.annual / base[i]! - 1)).toBeLessThan(0.02));
+    u.lastSeason = season({ position: 10, expected: 18 });
+    expect(offersFor(u).map((o) => o.annual)).toEqual(offersFor(u).map((o) => o.annual));
+    const a = sponsorFormFactor(u, 'high1');
+    u.lastSeason = season({ position: 10, expected: 1 });
+    expect(sponsorFormFactor(u, 'high1')).toBe(a);
   });
 
   it('un ascenso y un buen puesto suben las 3 ofertas; un descenso o un mal año las bajan; mismos nombres (sin azar extra)', () => {
@@ -264,7 +268,7 @@ describe('Sponsor de camiseta según la temporada anterior', () => {
     expect(sponsorFormFactor(u, 'high1')).toBeGreaterThan(sinCopa);
     u.lastSeason = season({ position: 1, expected: 20, promoted: true, cup: 'Campeón' });
     for (const k of ['high1', 'fixed3', 'objective'] as const) expect(sponsorFormFactor(u, k)).toBeLessThanOrEqual(SPONSOR_FORM.max);
-    expect(sponsorFormFactor(u, 'high1')).toBeCloseTo(Math.min(SPONSOR_FORM.max, 1 + SPONSOR_FORM.positionK * SPONSOR_FORM.positionSpan + SPONSOR_FORM.promotion + SPONSOR_FORM.cup.Campeón), 9);
+    expect(sponsorFormFactor(u, 'high1')).toBeCloseTo(Math.min(SPONSOR_FORM.max, 1 + SPONSOR_FORM.positionK * (SPONSOR_FORM.midRank - 1) + SPONSOR_FORM.promotion + SPONSOR_FORM.cup.Campeón), 9);
     u.lastSeason = season({ position: 20, expected: 1, relegated: true });
     for (const k of ['high1', 'fixed3', 'objective'] as const) expect(sponsorFormFactor(u, k)).toBeGreaterThanOrEqual(SPONSOR_FORM.min);
   });
@@ -278,7 +282,7 @@ describe('Sponsor de camiseta según la temporada anterior', () => {
     u.lastSeason = season({ position: 3, expected: 9 });
     expect(sponsorFormWhy(u)).toContain('por el 3.° puesto');
     u.lastSeason = season({ position: 17, expected: 9 });
-    expect(sponsorFormWhy(u)).toContain('por el 17.° puesto');
+    expect(sponsorFormWhy(u)).toContain('por terminar 17.°');
     expect(sponsorFormWhy(u)).toMatch(/−\d+ %/);
   });
 
