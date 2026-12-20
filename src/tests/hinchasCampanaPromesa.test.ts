@@ -337,6 +337,20 @@ describe('Promesa pública (PROMISE)', () => {
     expect(userClub(h).promise).toBeUndefined();
   });
 
+  it('el veredicto del cierre (paso 1) trae la promesa con lo que movió, y la aprobación coincide', { timeout: 120_000 }, () => {
+    const g = createCareer({ seed: 11, tier: 4 });
+    BOTS.competent.week(g);
+    expect(makePromise(g, 'superar').ok).toBe(true);
+    while (!g.gameOver && g.week < CALENDAR.playoffFinal) botWeek(g, BOTS.competent);
+    advanceWeek(g);
+    const v = g.closing?.verdict?.promise;
+    expect(v).toBeDefined();
+    expect(v?.level).toBe('superar');
+    expect(v?.approval).toBe(v?.kept ? PROMISE.levels.superar.kept : -PROMISE.levels.superar.broken);
+    expect(v?.confidence).toBe(v?.kept ? PROMISE.keptTrust : 0);
+    expect(userClub(g).promise?.kept).toBe(v?.kept);
+  });
+
   it('prometer de más tiene esperanza negativa con el bot competente (superar y máxima); cumplir no pierde', { timeout: 300_000 }, () => {
     const d: Record<PromiseLevel, number[]> = { cumplir: [], superar: [], maxima: [] };
     const kept: Record<PromiseLevel, number[]> = { cumplir: [], superar: [], maxima: [] };
