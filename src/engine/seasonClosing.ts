@@ -3,6 +3,7 @@ import { APPROVAL, CALENDAR, ECONOMY, FFP, MANAGER, PLAYERS, SQUAD, TIERS, TIER_
 import { type Club, type FfpVerdict, type Game, type Player, type PromotionReport, type SeasonSummary, type ClosingState } from './types';
 import { developmentCoachOf } from './facilities';
 import { applyPromotion, noteRelegation, setEuphoria } from './promotion';
+import { clearRisen, noteRisen } from './exigencias';
 import { collectSeasonTickets, credit, debit, fanCeiling, ledgerCash, ledgerExpense, ledgerIncome, tvMerit, weeklyRecurring, pitchRecover, repriceManagerWage } from './economy';
 import { developPlayer, retires, weeklyWages, youthPlayer, neededPosition, loansOut } from './players';
 import { ffpSeasonNet, ffpVerdict } from './ffp';
@@ -138,6 +139,9 @@ export function beginClosing(g: Game, auto: boolean): void {
     // Premios: si ascendió, cobra el premio y el bono del sponsor (la euforia de la temporada que viene se arma tras el receso).
     const promo = m.promoted ? applyPromotion(g, c, m.position, m.next) : undefined;
     if (m.relegated && m.next !== c.tier) noteRelegation(c, g.season);
+    // Sponsor de la próxima pretemporada: cómo terminó la temporada (lo lee `sponsorOffers`, sin azar).
+    c.lastSeason = { position: m.position, expected: c.expectedRank, promoted: m.promoted, relegated: m.relegated, cup: g.cup.winner === c.id ? 'Campeón' : (g.cup.eliminated[c.id] ?? '—') };
+    if (m.relegated) clearRisen(c);
     if (c.isUser) promotionUser = promo;
     if (c.sponsor?.kind === 'objective' && c.sponsor.target !== null && m.position <= c.sponsor.target) credit(c, 'sponsor', c.sponsor.bonus);
     const cashBefore = ledgerCash(c.ledger);
@@ -155,7 +159,10 @@ export function beginClosing(g: Game, auto: boolean): void {
     }
     // La euforia de la temporada que termina se agota (cubrió también el receso); si ascendió, arranca la de la que viene.
     delete c.euphoria;
-    if (promo) setEuphoria(c, promo.kind);
+    if (promo) {
+      setEuphoria(c, promo.kind);
+      noteRisen(c, g.season + 1, m.next);
+    }
     let a = c.approval + APPROVAL.positionK * (c.expectedRank - m.position);
     if (m.promoted) a += APPROVAL.promotion;
     if (m.relegated) a += APPROVAL.relegation;

@@ -1,3 +1,4 @@
+import { sponsorFormFactor } from './sponsorForma';
 import { next, pick, range, type RngState } from './rng';
 import {
   APPROVAL_BANDS,
@@ -479,14 +480,14 @@ export function sponsorOffers(rng: RngState, club: Club, expectedRank: number): 
   const names = [pick(rng, SPONSOR_NAMES), pick(rng, SPONSOR_NAMES), pick(rng, SPONSOR_NAMES)];
   const target = Math.max(1, Math.min(18, Math.round(expectedRank)));
   return [
-    { name: names[0] as string, kind: 'high1', annual: roundMoney(base * o.high1.mult), yearsLeft: o.high1.years, bonus: 0, target: null },
-    { name: names[1] as string, kind: 'fixed3', annual: roundMoney(base * o.fixed3.mult), yearsLeft: o.fixed3.years, bonus: 0, target: null },
+    { name: names[0] as string, kind: 'high1', annual: roundMoney(base * o.high1.mult * sponsorFormFactor(club, 'high1')), yearsLeft: o.high1.years, bonus: 0, target: null },
+    { name: names[1] as string, kind: 'fixed3', annual: roundMoney(base * o.fixed3.mult * sponsorFormFactor(club, 'fixed3')), yearsLeft: o.fixed3.years, bonus: 0, target: null },
     {
       name: names[2] as string,
       kind: 'objective',
-      annual: roundMoney(base * o.objective.mult),
+      annual: roundMoney(base * o.objective.mult * sponsorFormFactor(club, 'objective')),
       yearsLeft: o.objective.years,
-      bonus: roundMoney(base * o.objective.bonus),
+      bonus: roundMoney(base * o.objective.bonus * sponsorFormFactor(club, 'objective')),
       target,
     },
   ];

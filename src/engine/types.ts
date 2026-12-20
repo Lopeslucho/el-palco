@@ -461,6 +461,14 @@ export interface Club {
    * que aceptan los jugadores). Se fija en el cierre en que se asciende y se borra en el cierre siguiente.
    */
   euphoria?: { tickets: number; merch: number; morale: number; wage: number };
+  /**
+   * Exigencias tras el ascenso (`exigencias.ts`): división a la que subió, primera temporada que juega en ella y el
+   * puesto que le tocaba por masa salarial antes de subir la expectativa. Se fija en el cierre en que se asciende y
+   * se borra al empezar la segunda temporada en la división nueva.
+   */
+  risen?: { tier: Tier; season: number; wageRank?: number };
+  /** Cómo terminó la última temporada (la lee el sponsor de la pretemporada, `sponsorForma.ts`). Se pisa en cada cierre. */
+  lastSeason?: { position: number; expected: number; promoted: boolean; relegated: boolean; cup: string };
   /** Bloque 5 · Premios: última vez que el club bajó de división (anti-abuso del premio de ascenso repetido). */
   lastRelegation?: { tier: Tier; season: number };
   /** Bloque 5 · Fase 1: medidas de rescate ya usadas esta temporada (se vacía al empezar la siguiente). */

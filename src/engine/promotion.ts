@@ -74,3 +74,4 @@ export function getPromotionOutlook(tier: Tier, next: Tier): { expectedIncome: n
     wageBill: Math.round(TIERS[next].weeklyWageBill * 52),
   };
 }
+

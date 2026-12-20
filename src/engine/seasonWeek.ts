@@ -1,6 +1,7 @@
 import { shuffle } from './rng';
 import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, PLAYERS, SQUAD, TIERS, TIER_LIST, FORM_MORALE, type Tier } from './tiers.config';
 import { euphoriaMoraleLift } from './promotion';
+import { newcomerMoraleDrag } from './exigencias';
 import { type Club, type Decision, type Game, type MatchResult, type WeekReport, type WorkKind } from './types';
 import { credit, classicAttendance, cupAttendance, debit, clubDebtCap, leagueAttendance, ledgerExpense, ledgerIncome, matchIncome, weeklyRecurring, pitchRecover, pitchWear, liveDemandFactor, positionDemand, venueOf, facilityOf, isFacilityKind } from './economy';
 import { shopMoment, stretchStatuses } from './furor';
@@ -450,6 +451,7 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
     progressWorks(g, c);
     weeklyPlayers(g, c);
     euphoriaMoraleLift(c);
+    newcomerMoraleDrag(g, c);
     if (c.manager.confidence < MANAGER.resignBelow) replaceManager(g, c, 'renunció: no tenía más confianza', true);
   }
   soulWeekEnd(g);

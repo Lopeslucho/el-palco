@@ -2,6 +2,8 @@ import { createRng, int, next, range, shuffle } from './rng';
 import { AI, APPROVAL, CALENDAR, ECONOMY, MANAGER, TIERS, TIER_LIST, LOWEST_TIER, tierMid, type Tier } from './tiers.config';
 import { CLUBS, type AiProfile, type Club, type Contract, type Game, type Manager, type TableRow } from './types';
 import { fanCeiling, namingOffer, sponsorOffers, stdCapacity } from './economy';
+import { applyNewcomerExpectation } from './exigencias';
+import { sponsorFormWhy } from './sponsorForma';
 import { makeManager, standardSquad, capStartKeepers, weeklyWages, youthPlayer, neededPosition } from './players';
 import { applyRealCatalog, assignRealRivals, emptyRecords, emptySoul } from './migrate';
 import { startContinental } from './continental';
@@ -245,6 +247,8 @@ export function startSeason(g: Game): void {
     }
     const byWage = [...g.divisions[t]].sort((a, b) => weeklyWages(getClub(g, b)) - weeklyWages(getClub(g, a)));
     byWage.forEach((id, i) => (getClub(g, id).expectedRank = i + 1));
+    // Exigencias tras el ascenso: el recién ascendido espera más que lo que dice su masa salarial.
+    for (const id of g.divisions[t]) applyNewcomerExpectation(g, getClub(g, id));
     g.playoffs[t] = null;
   }
   const entrants = Object.keys(g.clubs).filter((id) => g.options.userInCup || id !== g.userId);
@@ -291,7 +295,7 @@ function userPreseason(g: Game, c: Club): void {
       kind: 'sponsor',
       offers,
       title: 'Elegí el sponsor principal',
-      body: `Hay tres propuestas para la camiseta de ${g.year}/${String(g.year + 1).slice(2)}.`,
+      body: `Hay tres propuestas para la camiseta de ${g.year}/${String(g.year + 1).slice(2)}.${sponsorFormWhy(c) ? ` Según la temporada pasada, ${sponsorFormWhy(c)}` : ''}`,
       options: offers.map((o, i) => ({
         id: String(i),
         label: o.name,

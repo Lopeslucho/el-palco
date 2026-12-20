@@ -1429,6 +1429,42 @@ export const PROMOTION_BENEFITS = {
 } as const;
 
 /* ------------------------------------------------------------------ */
+/* Bloque 5 · Exigencias tras el ascenso y sponsor según la temporada   */
+/* ------------------------------------------------------------------ */
+/**
+ * Exigencias del recién ascendido (`exigencias.ts`; usuario, 2026-12-20: ritmo de carrera ~14 temporadas SIN achicar los premios).
+ * - `expectation.rank`: la primera temporada en la división nueva la hinchada espera, como mínimo, este puesto: el
+ *   puesto esperado (`Club.expectedRank`) pasa a ser `min(ranking salarial, rank)`. Aprobación (por partido y al cierre),
+ *   confianza del DT y reputación se miden contra esa expectativa.
+ * - `wages`: los jugadores se comparan con el titular medio de la división nueva (`wRef(tierMid)`). Quien cobra menos
+ *   de `tolerance` × ese promedio tiene una brecha (0–1) = 1 − sueldo / (tolerance × promedio). Los titulares con brecha
+ *   bajan su equilibrio de moral `moralePull` × brecha puntos por semana (como la euforia, al revés) y al renovar piden
+ *   `raiseK` × brecha más (tope `raiseCap`). Rige desde el cierre en que se asciende hasta el cierre siguiente.
+ */
+export const EXIGENCIAS = {
+  expectation: { rank: 8 },
+  wages: { tolerance: 1, moralePull: 6, raiseK: 0.5, raiseCap: 0.4 },
+} as const;
+
+/**
+ * Sponsor de camiseta según la temporada anterior (`sponsorForma.ts`, usuario 2026-12-20): las 3 ofertas de la
+ * pretemporada se multiplican por `1 + sensibilidad × puntaje`, con puntaje = `positionK` por puesto sobre la mitad de la tabla
+ * (`midRank`, puesto ABSOLUTO; tope ±`positionSpan`) + ascenso (+`promotion`) o descenso (−`relegation`) + copa (`cup`: ronda alcanzada). El factor
+ * va entre `min` y `max`. Sin azar: sale del cierre ya jugado (`Club.lastSeason`), igual para la IA.
+ */
+export const SPONSOR_FORM = {
+  positionK: 0.02,
+  midRank: 10.5,
+  positionSpan: 9.5,
+  promotion: 0.06,
+  relegation: 0.12,
+  cup: { Campeón: 0.08, Final: 0.05, Semifinal: 0.03 } as Readonly<Record<string, number>>,
+  min: 0.8,
+  max: 1.4,
+  sensitivity: { high1: 1, fixed3: 0.6, objective: 0.8 },
+} as const;
+
+/* ------------------------------------------------------------------ */
 /* Auditoría · Fase 5: retiro de DTs y números mágicos                 */
 /* ------------------------------------------------------------------ */
 /** Retiro de DTs por edad: desde `retireFrom` retira con (edad − retireFrom + 1) × `perYear` de chance al cierre; desde `retireAlways`, siempre. */

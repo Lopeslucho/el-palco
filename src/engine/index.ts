@@ -27,6 +27,8 @@ export * from './furor';
 export * from './objective';
 export * from './expansion';
 export * from './sponsorPoach';
+export * from './exigencias';
+export * from './sponsorForma';
 export * from './readiness';
 export * from './mercadoVivo';
 export * from './promotion';

@@ -2,6 +2,7 @@
  * Selectores puros para la UI: leen el Game y no lo mutan (ni consumen RNG).
  * Las cifras de dinero son exactas; las reacciones humanas (hinchas, jugadores, DT) son etiquetas cualitativas.
  */
+import { newcomerDemandText } from './exigencias';
 import { counterAskFor } from './mercadoVivo';
 import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, NO_BONUSES_FACTOR, OCCUPANCY_SCENARIOS, PLAYERS, PRICE_PERCEPTION, SOLD_OUT, TIERS, type Tier } from './tiers.config';
 import { EXPANSION_SIZES, expansionQuoteFor } from './expansion';
@@ -23,7 +24,7 @@ import {
   ticketPrice,
 } from './economy';
 import { plannedXI } from './players';
-import { counterTermsFor, demandedWage, starterSaleHit, valueOf, windowBudgetPending } from './transfers';
+import { counterTermsFor, renewalWage, starterSaleHit, valueOf, windowBudgetPending } from './transfers';
 import { roundMoney, wRef } from './valuation';
 import { getFfpStatus } from './ffp';
 import { convergeFanbase } from './season';
@@ -332,6 +333,8 @@ export interface ContractNegotiationPreview {
   currentWage: number;
   ask: number;
   starter: boolean;
+  /** Porqué pide más (club recién ascendido): texto con los números exactos; null si no aplica. */
+  demand: string | null;
   options: ContractOptionPreview[];
 }
 
@@ -345,7 +348,8 @@ export function getContractNegotiationPreview(g: Game, playerId: number): Contra
   const u = userClub(g);
   const p = findPlayer(g, playerId);
   if (!p || p.loanFrom) return null;
-  const ask = demandedWage(p, u);
+  const ask = renewalWage(p, u);
+  const demand = newcomerDemandText(p, u);
   const [ymin, ymax] = TIERS[u.tier].contractYears;
   const clause = TIERS[u.tier].paidTransfers ? roundMoney(valueOf(p, u) * PLAYERS.clauseFactor) : null;
   const starter = plannedXI(u).some((x) => x.player?.id === p.id);
@@ -376,11 +380,13 @@ export function getContractNegotiationPreview(g: Game, playerId: number): Contra
           ? 'Titular mal pago: su moral queda topeada y no vuelve a renovar.'
           : o.cut
             ? `Cobra ${Math.round(PLAYERS.relegationCut * 100)} % menos si descendemos.`
-            : '';
+            : o.id === 'renew' && demand
+              ? demand
+              : '';
     const wage = Math.round(o.wage);
     return { id: o.id, label: o.label, wage, yearsMin: ymin, yearsMax: ymax, clause, annualCost: wage * CALENDAR.weeks, weeklyDelta: wage - p.wage, response, mood, note };
   });
-  return { playerId: p.id, name: p.name, currentWage: p.wage, ask: Math.round(ask), starter, options };
+  return { playerId: p.id, name: p.name, currentWage: p.wage, ask: Math.round(ask), starter, demand, options };
 }
 
 /* ------------------------------------------------------------------ */
