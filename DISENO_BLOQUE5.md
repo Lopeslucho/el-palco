@@ -176,3 +176,4 @@ Cada punto lleva tests que lo prueben.
    - **Estacionamiento y accesos** (0–3): un poco más de demanda en los partidos de local.
    - Se mantienen tribunas, césped, comodidad y palcos, gastronomía, tienda y cantera. El estadio se ve crecer en `StadiumVisual`.
    - La IA no construye estas instalaciones (como la gastronomía y la tienda); los bots de los tests tampoco, para no mover los invariantes. Nunca rinden más de lo que cuestan en N6–N5 de golpe: recupero de varias temporadas.
+7. **Sponsor de camiseta según la temporada** (usuario, 2026-12-20): las 3 ofertas de la pretemporada dependen más de cómo terminó la anterior (puesto contra lo esperado, ascenso, copa): después de un buen año o un ascenso, ofertas bastante más altas y tentadoras; después de uno malo, más bajas. Se calcula con lo ya jugado (sin azar extra en `g.rng`), se ve el porqué en la tarjeta ("por tu ascenso", "por el 3.° puesto") y vale igual para la IA. Calibrar junto con el Invariante 10.
