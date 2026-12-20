@@ -1559,7 +1559,7 @@ export const FAN_MATCH = { step: 0.003, floor: 0.85, cap: 1.1 } as const;
  * la hinchada al techo `pull` de la distancia (nunca lo supera). Una por temporada, entre `fromWeek` y `toWeek`; no
  * disponible con la hinchada en `maxFill` o más del techo.
  */
-export const CITY_CAMPAIGN = { costShare: { 1: 0.035, 2: 0.04, 3: 0.045, 4: 0.05, 5: 0.06, 6: 0.055 } as Record<Tier, number>, weeks: 8, pull: 0.02, fromWeek: 1, toWeek: 36, maxFill: 0.95 } as const;
+export const CITY_CAMPAIGN = { costShare: { 1: 0.03, 2: 0.034, 3: 0.038, 4: 0.042, 5: 0.05, 6: 0.047 } as Record<Tier, number>, weeks: 8, pull: 0.02, fromWeek: 1, toWeek: 36, maxFill: 0.95 } as const;
 
 /**
  * Promesa pública (solo el usuario). `weeks`: pretemporada en que se puede prometer (después de vender los abonos).
