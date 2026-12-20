@@ -2,10 +2,12 @@
  * Historial: récords del club (mosaicos), vitrina de trofeos con su conteo por tipo, los logros con su avance,
  * la trayectoria por temporadas (seasonHistory), las hazañas de copa y los ídolos. Solo lectura del Game.
  */
+import { useState } from 'react';
 import { ACHIEVEMENTS, TIERS, fmtMoney, userClub, type Game, type Tier, type TrophyKind } from '../../engine';
 import { Card, Empty, Pill } from '../kit';
 import { Meter } from '../finance/Bars';
 import { num, signedMoney } from '../finance/format';
+import { ChronicleScreen } from '../closing/Chronicle';
 
 /** Color de cada trofeo como clase de token (la copa SVG pinta con currentColor). */
 const TROPHY_TONE: Record<TrophyKind, string> = {
@@ -151,95 +153,118 @@ export function SeasonHistory({ game }: { game: Game }) {
   const asc = [...game.seasonHistory].sort((a, b) => a.season - b.season);
   const list = [...asc].reverse();
   const sumOf = (season: number) => game.history.find((h) => h.season === season);
+  const [chron, setChron] = useState<number | null>(null);
+  const open = chron !== null ? asc.find((s) => s.season === chron) : undefined;
+  const openText = chron !== null ? sumOf(chron)?.chronicle : undefined;
   return (
-    <Card title="Temporadas" right={asc.length > 0 ? <Pill>{asc.length === 1 ? '1 jugada' : `${asc.length} jugadas`}</Pill> : undefined}>
-      {list.length === 0 ? (
-        <Empty>La primera temporada todavía no terminó.</Empty>
-      ) : (
-        <>
-          <div className="mb-3">
-            <div className="label mb-1.5">Trayectoria</div>
-            <ol className="flex flex-wrap items-center gap-1" aria-label="División de cada temporada, de la primera a la última">
-              {asc.map((s, i) => {
+    <>
+      <Card title="Temporadas" right={asc.length > 0 ? <Pill>{asc.length === 1 ? '1 jugada' : `${asc.length} jugadas`}</Pill> : undefined}>
+        {list.length === 0 ? (
+          <Empty>La primera temporada todavía no terminó.</Empty>
+        ) : (
+          <>
+            <div className="mb-3">
+              <div className="label mb-1.5">Trayectoria</div>
+              <ol className="flex flex-wrap items-center gap-1" aria-label="División de cada temporada, de la primera a la última">
+                {asc.map((s, i) => {
+                  const sum = sumOf(s.season);
+                  return (
+                    <li key={s.season} className="flex items-center gap-1">
+                      {i > 0 && (
+                        <span aria-hidden="true" className="text-xs text-dim">
+                          ›
+                        </span>
+                      )}
+                      <TierChip tier={s.tier} up={!!sum?.promoted} down={!!sum?.relegated} />
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+            <ol className="stagger space-y-2">
+              {list.map((s) => {
                 const sum = sumOf(s.season);
+                const posTone = sum?.promoted ? 'text-ok' : sum?.relegated ? 'text-bad' : 'text-ink';
+                const chronicle = sum?.chronicle;
                 return (
-                  <li key={s.season} className="flex items-center gap-1">
-                    {i > 0 && (
-                      <span aria-hidden="true" className="text-xs text-dim">
-                        ›
-                      </span>
-                    )}
-                    <TierChip tier={s.tier} up={!!sum?.promoted} down={!!sum?.relegated} />
+                  <li key={s.season}>
+                    <div className="flex min-w-0 gap-2.5 rounded-xl border border-line/60 bg-bg/50 p-2.5">
+                      <div className="w-11 shrink-0 border-r border-line/60 pr-2 text-center">
+                        <div className="font-display text-base font-bold leading-none tabular-nums text-mute">{s.year}</div>
+                        <div className={`mt-1 font-display text-[26px] font-bold leading-none tabular-nums ${posTone}`}>{s.position}°</div>
+                        <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-dim">{TIERS[s.tier].code}</div>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
+                          <span className="min-w-0 text-sm font-semibold leading-tight">{TIERS[s.tier].name}</span>
+                          <span className="flex shrink-0 gap-1">
+                            {sum?.promoted && <Pill tone="good">Ascenso</Pill>}
+                            {sum?.relegated && <Pill tone="bad">Descenso</Pill>}
+                          </span>
+                        </div>
+                        <dl className="mt-1 grid grid-cols-3 gap-x-2 text-[11px] tabular-nums">
+                          <div>
+                            <dt className="text-dim">Pts</dt>
+                            <dd className="font-semibold text-ink">{s.points}</dd>
+                          </div>
+                          <div>
+                            <dt className="text-dim">DG</dt>
+                            <dd className="font-semibold text-ink">{signedInt(s.goalDiff)}</dd>
+                          </div>
+                          <div>
+                            <dt className="text-dim">Aprob.</dt>
+                            <dd className="font-semibold text-ink">{Math.round(s.approval)}</dd>
+                          </div>
+                        </dl>
+                        <div className="mt-1 flex flex-wrap justify-between gap-x-2 text-[11px] tabular-nums">
+                          <span>
+                            <span className="text-dim">Neto </span>
+                            <span className={`font-semibold ${s.net >= 0 ? 'text-ok' : 'text-bad'}`}>{signedMoney(s.net)}</span>
+                          </span>
+                          <span>
+                            <span className="text-dim">Caja </span>
+                            <span className="font-semibold text-ink">{fmtMoney(s.finalBalance)}</span>
+                          </span>
+                        </div>
+                        <div className="mt-1 text-[11px] leading-snug text-mute">
+                          Copa: {s.cupRound}
+                          {s.continentalRound !== '—' ? ` · Continental: ${s.continentalRound}` : ''} · DT {s.manager}
+                        </div>
+                        {s.titles.length > 0 && (
+                          <ul className="mt-1 space-y-0.5">
+                            {s.titles.map((t) => (
+                              <li key={t} className="flex items-start gap-1 text-[11px] font-semibold leading-snug text-warn">
+                                <Cup size={12} className="mt-px" />
+                                <span className="min-w-0">{t}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {chronicle && (
+                          <button
+                            type="button"
+                            data-chronicle-open={s.season}
+                            onClick={() => setChron(s.season)}
+                            aria-label={`Leer la crónica de la temporada ${s.season}`}
+                            className="mt-1.5 flex min-h-[44px] w-full min-w-0 items-center justify-between gap-2 rounded-lg bg-raised px-2.5 text-left text-xs font-semibold text-ink active:bg-line"
+                          >
+                            <span className="min-w-0 truncate">Crónica de la temporada</span>
+                            <span aria-hidden className="shrink-0 text-lg text-dim">
+                              ›
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </li>
                 );
               })}
             </ol>
-          </div>
-          <ol className="stagger space-y-2">
-            {list.map((s) => {
-              const sum = sumOf(s.season);
-              const posTone = sum?.promoted ? 'text-ok' : sum?.relegated ? 'text-bad' : 'text-ink';
-              return (
-                <li key={s.season} className="flex min-w-0 gap-2.5 rounded-xl border border-line/60 bg-bg/50 p-2.5">
-                  <div className="w-11 shrink-0 border-r border-line/60 pr-2 text-center">
-                    <div className="font-display text-base font-bold leading-none tabular-nums text-mute">{s.year}</div>
-                    <div className={`mt-1 font-display text-[26px] font-bold leading-none tabular-nums ${posTone}`}>{s.position}°</div>
-                    <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-dim">{TIERS[s.tier].code}</div>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
-                      <span className="min-w-0 text-sm font-semibold leading-tight">{TIERS[s.tier].name}</span>
-                      <span className="flex shrink-0 gap-1">
-                        {sum?.promoted && <Pill tone="good">Ascenso</Pill>}
-                        {sum?.relegated && <Pill tone="bad">Descenso</Pill>}
-                      </span>
-                    </div>
-                    <dl className="mt-1 grid grid-cols-3 gap-x-2 text-[11px] tabular-nums">
-                      <div>
-                        <dt className="text-dim">Pts</dt>
-                        <dd className="font-semibold text-ink">{s.points}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-dim">DG</dt>
-                        <dd className="font-semibold text-ink">{signedInt(s.goalDiff)}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-dim">Aprob.</dt>
-                        <dd className="font-semibold text-ink">{Math.round(s.approval)}</dd>
-                      </div>
-                    </dl>
-                    <div className="mt-1 flex flex-wrap justify-between gap-x-2 text-[11px] tabular-nums">
-                      <span>
-                        <span className="text-dim">Neto </span>
-                        <span className={`font-semibold ${s.net >= 0 ? 'text-ok' : 'text-bad'}`}>{signedMoney(s.net)}</span>
-                      </span>
-                      <span>
-                        <span className="text-dim">Caja </span>
-                        <span className="font-semibold text-ink">{fmtMoney(s.finalBalance)}</span>
-                      </span>
-                    </div>
-                    <div className="mt-1 text-[11px] leading-snug text-mute">
-                      Copa: {s.cupRound}
-                      {s.continentalRound !== '—' ? ` · Continental: ${s.continentalRound}` : ''} · DT {s.manager}
-                    </div>
-                    {s.titles.length > 0 && (
-                      <ul className="mt-1 space-y-0.5">
-                        {s.titles.map((t) => (
-                          <li key={t} className="flex items-start gap-1 text-[11px] font-semibold leading-snug text-warn">
-                            <Cup size={12} className="mt-px" />
-                            <span className="min-w-0">{t}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </>
-      )}
-    </Card>
+          </>
+        )}
+      </Card>
+      {open && openText && <ChronicleScreen season={open.season} year={open.year} text={openText} backLabel="Años" onBack={() => setChron(null)} />}
+    </>
   );
 }
 
@@ -257,7 +282,9 @@ export function GiantKillings({ game }: { game: Game }) {
               <li key={i} className="flex min-w-0 items-center gap-2.5 rounded-xl border border-line/60 bg-bg/50 px-2.5 py-2">
                 <div className="flex shrink-0 flex-col items-center gap-0.5">
                   <span className="font-display text-sm font-bold leading-none text-ok">{TIERS[f.opponentTier].code}</span>
-                  <span aria-hidden="true" className="text-[10px] leading-none text-ok">▲</span>
+                  <span aria-hidden="true" className="text-[10px] leading-none text-ok">
+                    ▲
+                  </span>
                   <span className="font-display text-sm font-bold leading-none text-mute">{TIERS[f.ourTier].code}</span>
                   <span className="sr-only">
                     Desde la {TIERS[f.ourTier].code} contra un club de la {TIERS[f.opponentTier].code}

@@ -276,6 +276,9 @@ export function WeekCash({ report, games }: { report: WeekReport; games: LiveGam
   const capital = report.loanCapital ?? 0;
   const net = report.income - report.expense - capital;
   const att = games.find((g) => g.attendance !== null);
+  const lg = games.find((g) => g.league && typeof g.fanDelta === 'number');
+  const fans = lg && typeof lg.fanDelta === 'number' ? Math.round(lg.fanDelta) : null;
+  const gate = att && att.userSide === 'home' && !att.neutral && typeof att.gate === 'number' ? att.gate : null;
   const sold = att && att.userSide === 'home' && !att.neutral ? soldOutOf(att, true) : null;
   return (
     <section className="surface max-h-full min-w-0 overflow-hidden rounded-2xl p-3" aria-label="Caja de la semana">
@@ -297,17 +300,28 @@ export function WeekCash({ report, games }: { report: WeekReport; games: LiveGam
           </div>
         )}
       </dl>
-      {att && att.userSide === 'home' && !att.neutral && typeof att.gate === 'number' && (
-        <div className="mt-1.5 flex min-h-[36px] items-center justify-between gap-2 rounded-xl bg-bg/50 px-3 text-sm tabular-nums">
-          <span className="min-w-0 text-mute">Taquilla del partido</span>
-          <b className="shrink-0 font-display text-lg font-bold text-ok">{fmtExact(att.gate)}</b>
+      {(gate !== null || fans !== null) && (
+        <div className={`mt-1.5 grid gap-1.5 ${gate !== null && fans !== null ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          {gate !== null && (
+            <div className="min-w-0 rounded-xl bg-bg/50 px-3 py-1.5 text-sm tabular-nums">
+              <div className="truncate text-[11px] leading-tight text-mute">Taquilla del partido</div>
+              <b className="block truncate font-display text-lg font-bold leading-tight text-ok">{fmtExact(gate)}</b>
+            </div>
+          )}
+          {fans !== null && (
+            <div data-fan-delta className="min-w-0 rounded-xl bg-bg/50 px-3 py-1.5 text-sm tabular-nums">
+              <div className="truncate text-[11px] leading-tight text-mute">Hinchada</div>
+              <b className={`block truncate font-display text-lg font-bold leading-tight ${fans > 0 ? 'text-ok' : fans < 0 ? 'text-bad' : 'text-ink'}`}>
+                {fans > 0 ? `+${fans.toLocaleString('es-AR')}` : fans < 0 ? `−${Math.abs(fans).toLocaleString('es-AR')}` : 'sin cambios'}
+              </b>
+            </div>
+          )}
         </div>
       )}
       {att && att.attendance !== null && (
-        <p className="mt-3 text-xs tabular-nums text-mute">
+        <p className="mt-2 text-xs tabular-nums text-mute">
           Asistencia: <span className="font-display text-base font-bold text-ink">{att.attendance.toLocaleString('es-AR')}</span>
           {att.capacity !== undefined && att.userSide === 'home' && !att.neutral ? ` / ${att.capacity.toLocaleString('es-AR')}` : ''} espectadores
-          {att.userSide === 'home' && !att.neutral ? ' en nuestra cancha' : ''}
         </p>
       )}
       {sold && (
@@ -315,9 +329,7 @@ export function WeekCash({ report, games }: { report: WeekReport; games: LiveGam
           <SoldOutNote turnedAway={sold.turnedAway} />
         </div>
       )}
-      <p className="mt-1 text-[11px] leading-snug text-mute">
-        Todo el club: taquilla y palcos si jugamos de local, TV, sponsors y premios, menos sueldos y estructura.
-      </p>
+      <p className="mt-1 text-[11px] leading-snug text-mute">Todo el club: taquilla, TV, sponsors y premios, menos sueldos y estructura.</p>
     </section>
   );
 }

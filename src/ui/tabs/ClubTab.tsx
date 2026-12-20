@@ -96,7 +96,7 @@ export function ClubTab({ game, act, say, openFlow, openAlerts, openRescue }: Ta
         </div>
       </div>
       {screen === 'dt' && <ManagerScreen game={game} act={act} say={say} onBack={() => setScreen(null)} />}
-      {screen === 'objective' && <ObjectiveScreen game={game} onBack={() => setScreen(null)} />}
+      {screen === 'objective' && <ObjectiveScreen game={game} act={act} say={say} onBack={() => setScreen(null)} />}
       {screen === 'works' && <WorksScreen game={game} act={act} say={say} onBack={() => setScreen(null)} />}
     </div>
   );

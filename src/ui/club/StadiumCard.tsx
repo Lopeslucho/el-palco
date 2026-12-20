@@ -41,6 +41,7 @@ import {
 import { STADIUM_LEVEL_LABELS, StadiumVisual, stadiumLevelFor, type StadiumLevel } from '../StadiumVisual';
 import { Btn, JumpRow, Screen, Sheet, type Act, type Say } from '../kit';
 import { fmtExact, fmtExactWeekly } from '../match/money';
+import { CampaignScreen, campaignRowSub } from './Campaign';
 import { CourseSheet } from './CourseSheet';
 import { ExpansionScreen } from './Expansion';
 import { FacilitiesScreen } from './Facilities';
@@ -334,7 +335,7 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
   const s = club.stadium;
   const std = stdCapacity(club.tier);
   const level = stadiumLevel(club);
-  const [sheet, setSheet] = useState<StadiumWork | 'training' | 'pitch' | 'facilities' | null>(null);
+  const [sheet, setSheet] = useState<StadiumWork | 'training' | 'pitch' | 'facilities' | 'campaign' | null>(null);
   const [menu, setMenu] = useState<'stadium' | 'commercial' | null>(null);
   const m = club.manager;
   const facilityQuotes = getFacilityQuotes(game);
@@ -436,9 +437,11 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
           <JumpRow title="Comodidad y palcos" sub={workSub('comfort')} onClick={() => setSheet('comfort')} />
           <JumpRow title="Gastronomía" sub={workSub('catering')} onClick={() => setSheet('catering')} />
           <JumpRow title="Tienda" sub={workSub('shop')} onClick={() => setSheet('shop')} />
+          <JumpRow title="Campaña en la ciudad" sub={campaignRowSub(game)} onClick={() => setSheet('campaign')} />
         </div>
       </Sheet>
       {sheet === 'facilities' && <FacilitiesScreen game={game} act={act} say={say} onBack={() => setSheet(null)} />}
+      {sheet === 'campaign' && <CampaignScreen game={game} act={act} say={say} onBack={() => setSheet(null)} />}
       {sheet === 'capacity' && <ExpansionScreen game={game} act={act} say={say} onBack={() => setSheet(null)} />}
       <WorksSheet
         kind={sheet === 'comfort' || sheet === 'academy' ? sheet : null}
