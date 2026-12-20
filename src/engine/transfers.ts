@@ -1,6 +1,6 @@
 import { chance, int, range, shuffle } from './rng';
 import { promotionWageFactor } from './promotion';
-import { newcomerDemandText, newcomerMarket, newcomerRaise } from './exigencias';
+import { newcomerDemandText, newcomerRaise } from './exigencias';
 import { CALENDAR, ECONOMY, MANAGER, MERCADO_VIVO, NO_BONUSES_FACTOR, PLAYERS, SCOUTING_DIV, SQUAD, TIERS, TRANSFERS, WINDOW_BUDGET, tierMid, type BudgetTier, type Tier } from './tiers.config';
 import type { Club, Decision, DecisionOption, Directive, Game, Player, Pos, TransferProposal, WindowBudget } from './types';
 import { approvalBand, clubDebtCap, credit, debit } from './economy';
@@ -19,7 +19,7 @@ export { wRef, playerValue } from './valuation';
 /* ------------------------------------------------------------------ */
 export function demandedWage(p: Player, club: Club): number {
   // Un club recién ascendido convence más barato (beneficio del ascenso, `promotionWageFactor`).
-  return wRef(p.ovr) * approvalBand(club.approval).wages * PLAYERS.personalityWage[p.personality] * promotionWageFactor(club) * newcomerMarket(club);
+  return wRef(p.ovr) * approvalBand(club.approval).wages * PLAYERS.personalityWage[p.personality] * promotionWageFactor(club);
 }
 
 /** Lo que pide para renovar: el sueldo justo y, si el club acaba de ascender, el aumento de los titulares (`exigencias.ts`). */

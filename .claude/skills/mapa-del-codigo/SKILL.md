@@ -27,6 +27,7 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 - `transfers.ts`: valuación de mercado, pedidos del DT (`buildProposal`), ofertas (`generateBid`), `windowEnd`.
 - `pedidoDt.ts`: textos y costos de pedidos, sugerencia de salida. `loans.ts`: cesiones salientes. `managerMarket.ts`: mercado de DTs e interino. `initialManager.ts`: primer DT.
 - `promotion.ts`: premio por ascenso, euforia, bono del sponsor, moral y descuento de sueldo de los ascendidos (`PROMOTION_PRIZE`, `PROMOTION_BENEFITS`).
+- `exigencias.ts`: exigencias del recién ascendido (expectativa de la hinchada, brecha salarial contra la división nueva, moral y aumentos al renovar; `EXIGENCIAS`). `sponsorForma.ts`: sponsor de camiseta según la temporada anterior (`SPONSOR_FORM`, `Club.lastSeason`).
 - `mercadoVivo.ts`: Fase 3 del Bloque 5 (tandas del DT, ofertas por necesidad, contraoferta, tope de titulares, compensaciones IA en N6–N5; `MERCADO_VIVO`).
 - `objective.ts`: `getSeasonObjective` (meta, puesto, estado y qué está en juego al cierre; puro).
 - `ai.ts`: gestión de los clubes IA. `closing.ts`: renovaciones, cantera. `ffp.ts`, `continental.ts`.
@@ -44,6 +45,7 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 
 - Invariantes: `balance`, `economy`, `reglas`, `transfers`, `timeline`, `fase2a`, `fase3`. Bots en `bots.ts` (`BOTS.arbitrage`, `BOTS.zero`, `botSeason`, `netWorth`).
 - Premios del Bloque 5 y Fase 5 de la auditoría: `premiosAscenso`.
+- Exigencias tras el ascenso y sponsor según la temporada: `exigenciasAscenso`.
 - Fase 3 del Bloque 5: `mercadoVivo` (mercado vivo y venta del DT).
 - Fase 4 del Bloque 5: `rendimiento` (Estado del equipo e impacto de opciones).
 - Fase 2 del Bloque 5: `canchaLlena` (ocupación, economía por puesto, taquilla por partido, ampliaciones, ascenso, extremos) y `sponsorPoach`.

@@ -1369,9 +1369,8 @@ export const PROMOTION_BENEFITS = {
  *   `raiseK` × brecha más (tope `raiseCap`). Rige desde el cierre en que se asciende hasta el cierre siguiente.
  */
 export const EXIGENCIAS = {
-  expectation: { rank: 10 },
-  wages: { tolerance: 0.5, moralePull: 5, raiseK: 0.3, raiseCap: 0.25, market: 0 },
-  prima: { share: 0 },
+  expectation: { rank: 8 },
+  wages: { tolerance: 1, moralePull: 6, raiseK: 0.5, raiseCap: 0.4 },
 } as const;
 
 /**
