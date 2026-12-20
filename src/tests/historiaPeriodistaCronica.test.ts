@@ -43,6 +43,7 @@ function midSeason(seed: number, tier: Tier, week = 20): Game {
   return g;
 }
 
+const memoryOf = (g: Game): NonNullable<Game['soul']['memory']> => g.soul.memory ?? [];
 const mv = (position: number, promoted = false, relegated = false): ClosingMovement => ({ next: 4, position, promoted, relegated });
 
 describe('Generador de textos', () => {
@@ -190,7 +191,7 @@ describe('Memoria del periodista', () => {
     const g = midSeason(2, 4, 10);
     g.soul.memory = undefined;
     for (let i = 0; i < 50; i++) remember(g, 'dilema', `ante «Caso ${i}» el presidente eligió «A»`);
-    const mem = g.soul.memory ?? [];
+    const mem = memoryOf(g);
     expect(mem.length).toBe(SOUL.press.memoryMax);
     expect(mem[0]?.text).toContain('Caso 20');
     expect(mem[mem.length - 1]?.text).toContain('Caso 49');
@@ -290,13 +291,12 @@ describe('Historia de la temporada', () => {
     expect(hits[0]).toBeGreaterThanOrEqual(SOUL.story.anniversaryFirstSeason[0]);
     expect(hits[0]).toBeLessThanOrEqual(SOUL.story.anniversaryFirstSeason[1]);
     expect(hits[1]).toBe((hits[0] as number) + SOUL.story.anniversaryEvery);
-    expect(clubFoundedYear(g)).toBe(clubFoundedYear(g));
     g.season = hits[0] as number;
     g.year = startYear + g.season - 1;
+    expect(clubFoundedYear(g)).toBe(g.year - clubAge(g));
+    expect(clubFoundedYear(g)).toBeLessThan(g.year - 99);
     expect(clubAge(g) % SOUL.story.anniversaryEvery).toBe(0);
     expect(SOUL.story.anniversaryAges as readonly number[]).toContain(clubAge(g));
-    const other = createCareer({ seed: 15, tier: 4 });
-    expect(clubFoundedYear(other) - (other.year - (other.season - 1))).toBeDefined();
   });
 
   it('si no aplica ninguno, el relato es superar el objetivo; si aplica uno solo, es ese', () => {
@@ -432,8 +432,8 @@ describe('Crónica de temporada', () => {
     expect(withExtra).toContain('6.º');
     expect(plain).not.toContain('promesa');
     const many = buildChronicle(g, summary, undefined, ['Uno.', 'Dos.', 'Tres.', 'Cuatro.', 'Cinco.']);
-    expect(many.match(/\./g)?.length ?? 0).toBeLessThanOrEqual(8);
     expect(many).toContain('6.º');
+    expect(many).not.toContain('Cuatro.');
   });
 
   it('con el primer puesto o un descenso, la primera oración lo dice', () => {
@@ -477,7 +477,6 @@ describe('Partidas viejas', () => {
     const season = old.season;
     botSeason(old, BOTS.competent);
     expect(old.history.at(-1)?.chronicle).toBeDefined();
-    expect(old.closing?.verdict?.story ?? old.history.length).toBeDefined();
     expect(old.season).toBe(season + 1);
     expect(old.soul.story?.season).toBe(old.season);
   });
