@@ -23,6 +23,8 @@ import { EXPANSION_NAMES, finishCapacityWork } from './expansion';
 import { expectedPoints } from './seasonSetup';
 import { sellSeasonTickets, emergencySquad, beginClosing, runClosingAuto } from './seasonClosing';
 import { resolveDecision, pitchUpkeep } from './seasonActions';
+import { storyWeek } from './story';
+import { pressWeek } from './press';
 
 function recordTable(g: Game, tier: Tier, h: string, a: string, hg: number, ag: number): void {
   const T = g.tables[tier];
@@ -455,6 +457,9 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
     if (c.manager.confidence < MANAGER.resignBelow) replaceManager(g, c, 'renunció: no tenía más confianza', true);
   }
   soulWeekEnd(g);
+  // Siguiente paso: avance de la historia de la temporada y columna del periodista (solo texto; sin efectos en el juego).
+  storyWeek(g, report);
+  pressWeek(g, report);
   // Capacitación diferida e interino del usuario (antes de resolver lo que vence: la búsqueda vence al tope).
   managerWeekEnd(g);
   if (w === CALENDAR.renewalFrom) createRenewals(g, u);

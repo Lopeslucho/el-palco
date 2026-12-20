@@ -33,3 +33,7 @@ export * from './readiness';
 export * from './mercadoVivo';
 export * from './promotion';
 export * from './facilities';
+export * from './textgen';
+export * from './pressTexts';
+export * from './story';
+export * from './press';

@@ -18,6 +18,8 @@ import { disarmTemporaryStands } from './expansion';
 import { applyRelegationClause } from './sponsorPoach';
 import { checkAdministration, progressWorks, replaceManager, autoResolve, type AdvanceOptions } from './seasonWeek';
 import { type ActionResult } from './seasonActions';
+import { resolveStory } from './story';
+import { buildChronicle } from './press';
 
 interface Movement {
   next: Tier;
@@ -200,6 +202,8 @@ export function beginClosing(g: Game, auto: boolean): void {
   g.continental = qualifyContinental(g);
 
   const um = mv[u.id];
+  // Siguiente paso: la historia de la temporada se resuelve UNA vez (aprobación e hinchada) antes de armar el resumen.
+  const storyUser = resolveStory(g, u, um);
   const summary: SeasonSummary = {
     season: g.season,
     year: g.year,
@@ -214,6 +218,8 @@ export function beginClosing(g: Game, auto: boolean): void {
     balance: u.balance,
     approval: u.approval,
   };
+  // Siguiente paso: crónica de la temporada (texto plano). `extra`: oraciones sueltas a sumar, p. ej. la promesa del presidente.
+  summary.chronicle = buildChronicle(g, summary, storyUser, []);
   g.history.push(summary);
   updateSportingRival(g, mv);
   const awards = computeAwards(g, u.tier);
@@ -231,6 +237,7 @@ export function beginClosing(g: Game, auto: boolean): void {
       ...(promotionUser ? { promotion: promotionUser } : {}),
       recess: recessUser,
       ffp: ffpUser,
+      ...(storyUser ? { story: storyUser } : {}),
     },
     expired: [],
     managerExpired: false,
