@@ -1,6 +1,6 @@
 /**
  * Invariantes de balance de largo plazo: 4 (solvencia de la IA), 8 (correlación OVR–tabla)
- * y 10 (25 temporadas estables y ascenso del bot competente de N6 a N1 en 14–24 temporadas).
+ * y 10 (25 temporadas estables y ascenso del bot competente de N6 a N1 en 13–24 temporadas).
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CALENDAR, TIER_LIST, TIERS, standings, teamOvr, userClub, type Game } from '../engine';
@@ -123,11 +123,12 @@ describe('Invariante 10 — 25 temporadas estables y ascenso del bot competente'
     expect(problems).toEqual([]);
   });
 
-  it('el bot competente sube de N6 a N1 en 14–24 temporadas (mediana de las semillas)', () => {
+  it('el bot competente sube de N6 a N1 en 13–24 temporadas (mediana de las semillas)', () => {
     const years = runs.map((r) => r.reachedN1 ?? Number.POSITIVE_INFINITY).sort((a, b) => a - b);
     const median = years[Math.floor(years.length / 2)] as number;
     log(`Inv10 ascenso: temporadas hasta N1 = ${years.map((y) => (Number.isFinite(y) ? y : '—')).join(', ')} · mediana ${Number.isFinite(median) ? median : '—'}`);
-    expect(median).toBeGreaterThanOrEqual(14);
+    // Piso 13 (antes 14): decisión del usuario del 2026-12-20 para conservar los premios por ascenso ("hacerse rico de golpe").
+    expect(median).toBeGreaterThanOrEqual(13);
     expect(median).toBeLessThanOrEqual(24);
   });
 });
