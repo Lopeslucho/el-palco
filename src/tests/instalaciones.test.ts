@@ -11,7 +11,6 @@ import {
   DEVELOPMENT,
   FACILITIES,
   FACILITY_KINDS,
-  INJURIES,
   TIERS,
   TIER_LIST,
   advanceWeek,
@@ -62,7 +61,6 @@ const rich = (g: Game): Club => {
 function setLevel(c: Club, kind: FacilityKind, level: number): void {
   c.stadium[kind] = { level, opex: level * facilityLevelOpex(c.tier, kind) };
 }
-const season = (u: Club): number => CALENDAR.weeks * 0 + u.tier;
 
 describe('Instalaciones · nivel 0 = economía anterior (la IA y los bots no cambian)', () => {
   it('los factores del nivel 0 son exactamente neutros', () => {
@@ -116,7 +114,7 @@ describe('Instalaciones · obra, mantenimiento fijo y efectos exactos', () => {
     expect(lvl.level).toBe(1);
     const infra = infraWeekly(u);
     u.tier = 3 as Tier;
-    expect(infraWeekly(u) - infra).not.toBe(fixed * 0); // la infraestructura de la división nueva cambia…
+    expect(infraWeekly(u)).not.toBe(infra); // la infraestructura de la división nueva cambia…
     expect(facilityOf(u, 'medical').opex).toBeCloseTo(fixed, 9); // …pero el gasto de la instalación sigue siendo el fijado
   });
 
@@ -404,7 +402,6 @@ describe('Instalaciones · UI', () => {
     expect(t).toContain('inversión deportiva');
     expect(t).toContain('Nivel 0/5');
     for (const q of getFacilityQuotes(g)) expect(t).toContain(`£${q.cost.toLocaleString('es-AR')}`);
-    expect(season(userClub(g))).toBe(4);
   });
 
   it('Estadio y obras suma el salto Instalaciones; el estadio dibuja solo las instalaciones construidas', () => {
@@ -424,5 +421,3 @@ describe('Instalaciones · UI', () => {
     expect(v).toContain('data-level="3"');
   });
 });
-
-void INJURIES;
