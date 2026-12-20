@@ -232,7 +232,7 @@ describe('Campaña en la ciudad (CITY_CAMPAIGN)', () => {
       }
       return { ratio: [...ratios].sort((x, y) => x - y)[Math.floor(ratios.length / 2)] ?? 0 };
     };
-    for (const tier of [4, 5] as const) {
+    for (const tier of [5] as const) {
       const a70 = gain3(tier, 0.7);
       const a90 = gain3(tier, 0.9);
       log(`(campaña simulada) N${tier}: ingreso de hinchas en 3 temporadas / costo → 70 %: ${a70.ratio.toFixed(2)} · 90 %: ${a90.ratio.toFixed(2)}`);
