@@ -783,7 +783,7 @@ export const MERCADO_VIVO = {
      * del vendedor, con `buyerQualityPlus` por cada división que el comprador está por encima, y tiene un tope: `revenueCap`
      * del ingreso anual del vendedor.
      */
-    aboveMargin: 5,
+    aboveMargin: 100,
     prospectAge: 21,
     buyerQualityPlus: 0.08,
     revenueCap: 100,
