@@ -64,3 +64,10 @@ Todo el azar sale de sub-semillas (`mercadoRng`); solo las ofertas toman UN núm
 - **A7:** Austeridad en N1: sin divisiones de arriba, las cesiones se buscan en la propia división (`loanSourceTiers`).
 - **A8:** ver `reglas-motor` (`pendingWage`).
 - **5.2:** la ronda 2 de la contraoferta (tras un rechazo) ofrece `TRANSFERS.counterRound2` (93 % del precio, 95 % del sueldo, vendedor acepta 60 %) en lugar de repetir 85 % / 90 % / 45 %; `counterTermsFor` lo usa el motor, el texto y el selector.
+
+## Precios de jugadores más bajos (decisión del usuario, 2026-12-20: "se venden muy muy caros", "Todas")
+
+- `VALUATION.division` (N1 → N6): 0,76 / 0,65 / 0,59 / 0,30 / 0,20 / 0,07 (antes 1,3 / 1,1 / 1 / 0,9 / 0,8 / 0,7): ÷1,7 en N1–N3, ÷3 en N4, ÷4 en N5 y ÷10 en N6. Con ÷2,5 arriba, el bot que compra y vende ascendía menos que el que no hace nada (Inv6).
+- Tope de las ofertas en N6–N5 (`MERCADO_VIVO.bids.revenueCap`, por división del vendedor): N6 10 %, N5 6 % del ingreso anual (antes 20 %). Un fenómeno de N6 se sigue vendiendo por al menos 1 año de su sueldo.
+- Techo de la ventana × `WINDOW_BUDGET.divisionScale` (N1–N3 0,7; N4 0,5): baja con los precios, un poco menos porque las primas de los libres dependen del sueldo.
+- Medido (bot competente, 8 semillas × 2 temporadas, oferta mediana como % del ingreso anual, antes → después): N6 20 → 3; N5 13 → 4,5; N4 11 → 3,4; N3 11 → 7,7; N2 13 → 7,3; N1 17 → 10,4. Ofertas por no-promesas en N6–N5: ~0,5–3 años de sueldo (antes 2–7). 619/619 en verde.

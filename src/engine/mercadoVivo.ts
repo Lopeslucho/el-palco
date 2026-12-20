@@ -266,7 +266,7 @@ function baseValue(club: Club, buyer: Club, p: Player): number {
 export const bidCap = (club: Club, p: Player): number =>
   TIERS[club.tier].paidTransfers
     ? Infinity
-    : roundMoney(Math.min(TIERS[club.tier].annualRevenue * MERCADO_VIVO.bids.revenueCap, wRef(p.ovr) * CALENDAR.weeks * MERCADO_VIVO.bids.maxWageYears));
+    : roundMoney(Math.min(TIERS[club.tier].annualRevenue * (MERCADO_VIVO.bids.revenueCap[club.tier] ?? 0.06), wRef(p.ovr) * CALENDAR.weeks * MERCADO_VIVO.bids.maxWageYears));
 
 function buyerOptions(g: Game, club: Club, p: Player, profiles: Map<string, ClubNeedProfile>, rng: RngState): BuyerOption[] {
   const B = MERCADO_VIVO.bids;

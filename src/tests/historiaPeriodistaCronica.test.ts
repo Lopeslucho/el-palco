@@ -323,7 +323,8 @@ describe('Historia de la temporada', () => {
   it('el progreso semanal cuenta partidos de liga, victorias ante el rival y estadio lleno', () => {
     const g = createCareer({ seed: 17, tier: 4 });
     const u = userClub(g);
-    const star = u.squad.find((p) => !p.loanFrom) as (typeof u.squad)[number];
+    // Un titular de campo (el de más OVR fuera del arco): juega seguro; el primero del plantel podía ser un suplente.
+    const star = [...u.squad].filter((p) => !p.loanFrom && p.pos !== 'POR').sort((a, b) => b.ovr - a.ovr)[0] as (typeof u.squad)[number];
     g.soul.story = { id: 'cantera', season: g.season, target: 3, progress: 0, status: 'active', playerId: star.id, playerName: star.name, playerAge: 18 };
     const season = g.season;
     let met = false;

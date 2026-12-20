@@ -436,7 +436,13 @@ export const VALUATION = {
   contract: [0.4, 0.75, 0.95, 1] as const,
   potentialK: 0.04,
   potentialMax: 1.6,
-  division: { 1: 1.3, 2: 1.1, 3: 1, 4: 0.9, 5: 0.8, 6: 0.7 } as Record<Tier, number>,
+  /**
+   * Precios por división (2026-12-20, decisión del usuario: "se venden muy muy caros"). Antes 1,3 / 1,1 / 1 / 0,9 / 0,8 / 0,7:
+   * la oferta típica valía 11–20 % del ingreso anual en todas las divisiones (en el fútbol inglés real, ~1–5 %).
+   * Ahora ÷1,7 en N1–N3 (en la Championship y la Premier vender sí es negocio), ÷3 en N4, ÷4 en N5 y ÷10 en N6.
+   * Con ÷2,5 arriba el bot que compra y vende ascendía menos que el que no hace nada (Inv6).
+   */
+  division: { 1: 0.76, 2: 0.65, 3: 0.59, 4: 0.3, 5: 0.2, 6: 0.07 } as Record<Tier, number>,
 };
 
 export const MANAGER = {
@@ -803,6 +809,8 @@ export const WINDOW_BUDGET = {
   tiers: ['Austeridad', 'Bajo', 'Medio', 'Alto'] as readonly BudgetTier[],
   /** Techo de traspasos y primas de la ventana, como fracción del ingreso anual de la división (N6–N5: £0). */
   share: { Austeridad: 0, Bajo: 0.05, Medio: 0.12, Alto: 0.22 } as Record<BudgetTier, number>,
+  /** Escala por división: los precios bajaron (VALUATION.division) y el techo baja casi igual; un poco menos, porque las primas de los libres dependen del sueldo y no bajaron. */
+  divisionScale: { 1: 0.7, 2: 0.7, 3: 0.7, 4: 0.5, 5: 1, 6: 1 } as Record<number, number>,
   /**
    * Margen de masa salarial que habilita el escalón elegido: tope = masa de REFERENCIA de la división × (1 + margen),
    * sin componerse ventana tras ventana. Nunca baja un tope mayor. Es lo único que diferencia los escalones en N6–N5.
@@ -877,7 +885,8 @@ export const MERCADO_VIVO = {
     aboveMargin: 5,
     prospectAge: 21,
     buyerQualityPlus: 0.08,
-    revenueCap: 0.2,
+    /** Tope por división del vendedor (N6–N5), fracción de su ingreso anual (antes 0,2 en ambas). */
+    revenueCap: { 5: 0.06, 6: 0.1 } as Record<number, number>,
     /** Tope por años de sueldo de mercado (`wRef(OVR)`) del jugador. */
     maxWageYears: 5,
     /** Contraoferta: se pide este múltiplo del monto. Hasta `reserve` acepta; hasta `reserve × haggle` rebaja al máximo; más se va. */

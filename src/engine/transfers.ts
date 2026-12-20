@@ -880,7 +880,7 @@ export function currentWindow(week: number): 0 | 1 | null {
 
 /** Techo de gasto en traspasos y primas de un escalón: proporcional al ingreso anual de la división (N6–N5: £0, sin traspasos pagos). */
 export function windowBudgetAmount(tier: Tier, b: BudgetTier): number {
-  return TIERS[tier].paidTransfers ? roundMoney(TIERS[tier].annualRevenue * WINDOW_BUDGET.share[b]) : 0;
+  return TIERS[tier].paidTransfers ? roundMoney(TIERS[tier].annualRevenue * WINDOW_BUDGET.share[b] * (WINDOW_BUDGET.divisionScale[tier] ?? 1)) : 0;
 }
 
 /**

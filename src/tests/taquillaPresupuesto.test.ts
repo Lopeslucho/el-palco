@@ -4,6 +4,7 @@ import {
   CALENDAR,
   TIERS,
   WINDOW_BUDGET,
+  roundMoney,
   advanceSeason,
   advanceWeek,
   confirmPricing,
@@ -125,8 +126,9 @@ describe('Presupuesto de ventana del DT en 4 escalones', () => {
       const opts = getWindowBudgetOptions(g);
       expect(opts.map((o) => o.tier)).toEqual(['Austeridad', 'Bajo', 'Medio', 'Alto']);
       for (const o of opts) {
-        const want = TIERS[tier].paidTransfers ? Math.round(TIERS[tier].annualRevenue * WINDOW_BUDGET.share[o.tier]) : 0;
-        expect(Math.abs(o.amount - want)).toBeLessThanOrEqual(1000);
+        // Escala por división (2026-12-20): bajaron los precios de los jugadores y el techo baja igual.
+        const want = TIERS[tier].paidTransfers ? roundMoney(TIERS[tier].annualRevenue * WINDOW_BUDGET.share[o.tier] * WINDOW_BUDGET.divisionScale[tier]!) : 0;
+        expect(o.amount).toBe(want);
         if (o.amount > Math.max(0, userClub(g).balance)) expect(o.reason).toBe('No alcanza la caja');
       }
       expect(opts.filter((o) => o.standard)).toHaveLength(1);
@@ -135,7 +137,8 @@ describe('Presupuesto de ventana del DT en 4 escalones', () => {
     // Sin caja solo queda Austeridad, y elegir un escalón bloqueado no hace nada.
     const g = createCareer({ seed: 2, tier: 3 });
     confirmPricing(g);
-    userClub(g).balance = TIERS[3].annualRevenue * 0.02;
+    // Caja chica a escala de la división (el techo de la ventana también se escala desde 2026-12-20).
+    userClub(g).balance = TIERS[3].annualRevenue * 0.02 * WINDOW_BUDGET.divisionScale[3]!;
     const opts = getWindowBudgetOptions(g);
     expect(opts.find((o) => o.tier === 'Medio')?.available).toBe(false);
     expect(opts.find((o) => o.tier === 'Alto')?.available).toBe(false);
@@ -265,7 +268,7 @@ describe('Fase B2 — orden de la Sem 1, techo Alto y efecto del precio en la hi
     }
   });
 
-  it('Alto vale 22 % del ingreso anual (N4–N1) y siempre limitado por la caja', () => {
+  it('Alto vale 22 % del ingreso anual (N4–N1) por la escala de precios de la división y siempre limitado por la caja', () => {
     expect(WINDOW_BUDGET.share.Alto).toBeGreaterThanOrEqual(0.2);
     expect(WINDOW_BUDGET.share.Alto).toBeLessThanOrEqual(0.25);
     for (const tier of [4, 3, 2, 1] as Tier[]) {
@@ -273,7 +276,7 @@ describe('Fase B2 — orden de la Sem 1, techo Alto y efecto del precio en la hi
       confirmPricing(g);
       const u = userClub(g);
       const alto = getWindowBudgetOptions(g).find((o) => o.tier === 'Alto');
-      expect(alto?.amount).toBe(Math.round(TIERS[tier].annualRevenue * WINDOW_BUDGET.share.Alto));
+      expect(alto?.amount).toBe(Math.round(TIERS[tier].annualRevenue * WINDOW_BUDGET.share.Alto * WINDOW_BUDGET.divisionScale[tier]!));
       expect(alto?.available).toBe((alto?.amount ?? 0) <= u.balance && u.manager.confidence >= 40);
       // El techo de sueldos de cada escalón se ancla en la masa de referencia de la división (no se compone).
       expect(alto?.wageCap).toBe(Math.max(u.wageBudget, Math.round(Math.min(TIERS[tier].weeklyWageBill, u.wageBudget) + TIERS[tier].weeklyWageBill * WINDOW_BUDGET.wageRoom.Alto)));

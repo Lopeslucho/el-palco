@@ -119,7 +119,7 @@ describe('Precio de las ofertas en N6–N5', () => {
         for (const d of bids) {
           const p = u.squad.find((x) => x.id === d.bid.playerId) as Player;
           n++;
-          expect(d.bid.amount).toBeLessThanOrEqual(TIERS[tier].annualRevenue * MERCADO_VIVO.bids.revenueCap + 1);
+          expect(d.bid.amount).toBeLessThanOrEqual(TIERS[tier].annualRevenue * MERCADO_VIVO.bids.revenueCap[tier]! + 1);
           expect(d.bid.amount).toBeLessThanOrEqual(bidCap(u, p) + 1);
           expect(d.bid.amount / (wRef(p.ovr) * 52)).toBeLessThanOrEqual(MERCADO_VIVO.bids.maxWageYears * 1.01);
           // No castiga al que forma buenos jugadores: lo mínimo es una fracción razonable de su valor (o del tope).
@@ -130,7 +130,7 @@ describe('Precio de las ofertas en N6–N5', () => {
     expect(n).toBeGreaterThan(0);
   });
 
-  it('años de sueldo de las ofertas por jugadores que no son promesas: ~2–7 (objetivo 4–6)', () => {
+  it('años de sueldo de las ofertas por jugadores que no son promesas: ~0,5–3 (objetivo ~1)', () => {
     const years: number[] = [];
     // Un titular cerca del nivel de N4 (el mínimo menos el margen) en N5: el caso típico de una oferta de arriba.
     for (let seed = 1; seed <= 24; seed++) {
@@ -147,8 +147,10 @@ describe('Precio de las ofertas en N6–N5', () => {
     }
     expect(years.length).toBeGreaterThan(0);
     const mean = years.reduce((s, x) => s + x, 0) / years.length;
-    expect(mean).toBeGreaterThan(2);
-    expect(mean).toBeLessThan(7);
+    // Precios bajados (decisión del usuario, 2026-12-20): antes 2–7 años de sueldo (objetivo 4–6); ahora ~0,5–3 (objetivo ~1),
+    // más cerca de las ligas bajas reales, donde casi nunca se paga más de un año de sueldo.
+    expect(mean).toBeGreaterThan(0.5);
+    expect(mean).toBeLessThan(3);
   });
 
   it('el tope no existe en divisiones con traspasos pagos y escala con el ingreso del vendedor', () => {
@@ -157,9 +159,9 @@ describe('Precio de las ofertas en N6–N5', () => {
     const star6 = makePlayer(g6, { tier: 6, ovr: 44, age: 25, pos: 'DEL' });
     expect(bidCap(userClub(g4), star6)).toBe(Infinity);
     const cap = bidCap(userClub(g6), star6);
-    expect(cap).toBeLessThanOrEqual(TIERS[6].annualRevenue * MERCADO_VIVO.bids.revenueCap);
-    // Extremo: un fenómeno de N6 sigue siendo un buen negocio (al menos 2 años de su sueldo).
-    expect(cap).toBeGreaterThan(wRef(44) * 52 * 2);
+    expect(cap).toBeLessThanOrEqual(TIERS[6].annualRevenue * MERCADO_VIVO.bids.revenueCap[6]!);
+    // Extremo: un fenómeno de N6 sigue siendo un buen negocio (al menos 1 año de su sueldo; antes 2, con los precios viejos).
+    expect(cap).toBeGreaterThan(wRef(44) * 52);
   });
 });
 
