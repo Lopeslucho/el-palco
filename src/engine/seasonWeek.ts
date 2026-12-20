@@ -2,7 +2,7 @@ import { shuffle } from './rng';
 import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, PLAYERS, SQUAD, TIERS, TIER_LIST, FORM_MORALE, type Tier } from './tiers.config';
 import { euphoriaMoraleLift } from './promotion';
 import { type Club, type Decision, type Game, type MatchResult, type WeekReport, type WorkKind } from './types';
-import { credit, classicAttendance, cupAttendance, debit, clubDebtCap, leagueAttendance, ledgerExpense, ledgerIncome, matchIncome, weeklyRecurring, pitchRecover, pitchWear, liveDemandFactor, positionDemand, venueOf } from './economy';
+import { credit, classicAttendance, cupAttendance, debit, clubDebtCap, leagueAttendance, ledgerExpense, ledgerIncome, matchIncome, weeklyRecurring, pitchRecover, pitchWear, liveDemandFactor, positionDemand, venueOf, facilityOf, isFacilityKind } from './economy';
 import { shopMoment, stretchStatuses } from './furor';
 import { aftermath, simulateMatch } from './match';
 import { bestXI, makeManager } from './players';
@@ -290,6 +290,9 @@ export function progressWorks(g: Game, c: Club): void {
     else if (w.kind === 'catering' || w.kind === 'shop') {
       const v = venueOf(c, w.kind);
       c.stadium[w.kind] = { level: v.level + 1, opex: v.opex + (w.opex ?? 0) };
+    } else if (isFacilityKind(w.kind)) {
+      const v = facilityOf(c, w.kind);
+      c.stadium[w.kind] = { level: v.level + 1, opex: v.opex + (w.opex ?? 0) };
     } else c.stadium.academy += 1;
     const gain = Math.min(APPROVAL.worksGain, APPROVAL.worksCapPerSeason - c.worksApproval);
     if (gain > 0) {
@@ -306,6 +309,10 @@ export const WORK_NAMES: Record<WorkKind, string> = {
   academy: 'cantera',
   catering: 'gastronomía',
   shop: 'tienda',
+  training: 'centro de entrenamiento',
+  medical: 'área médica',
+  museum: 'museo y tour del estadio',
+  parking: 'estacionamiento y accesos',
 };
 
 export function checkAdministration(g: Game, c: Club, inRecess: boolean): void {

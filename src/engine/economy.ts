@@ -367,6 +367,7 @@ export const venuesOpex = (club: Club): number => venueOf(club, 'catering').opex
 /* Bloque 5: instalaciones (centro de entrenamiento, área médica, museo, estacionamiento) */
 /* ------------------------------------------------------------------ */
 export const FACILITY_KINDS: readonly FacilityKind[] = ['training', 'medical', 'museum', 'parking'];
+export const isFacilityKind = (k: string): k is FacilityKind => (FACILITY_KINDS as readonly string[]).includes(k);
 
 /** Nivel construido y gasto semanal fijo de una instalación (ausente = nivel 0, como en partidas viejas y en la IA). */
 export const facilityOf = (club: Club, kind: FacilityKind): { level: number; opex: number } => club.stadium[kind] ?? { level: 0, opex: 0 };
@@ -533,6 +534,7 @@ export function clubDebtCap(club: Club): number {
 /* Obras                                                               */
 /* ------------------------------------------------------------------ */
 export interface WorksQuote {
+  /** Las instalaciones nuevas (`FacilityKind`) se cotizan en `facilities.ts`. */
   kind: 'capacity' | 'comfort' | 'academy' | VenueKind;
   cost: number;
   weeks: number;

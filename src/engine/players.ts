@@ -1,5 +1,5 @@
 import { chance, int, normal, pick, range, weighted, type RngState } from './rng';
-import { DEVELOPMENT, INJURIES, MANAGER, MANAGER_MARKET, MATCH, PLAYERS, TIERS, VISUAL_POLISH, tierMid, type Tier } from './tiers.config';
+import { DEVELOPMENT, FACILITIES, INJURIES, MANAGER, MANAGER_MARKET, MATCH, PLAYERS, TIERS, VISUAL_POLISH, tierMid, type Tier } from './tiers.config';
 import type { Club, Game, Manager, Personality, Player, Pos, Style } from './types';
 import { reserveOvr, wRef } from './valuation';
 
@@ -286,7 +286,8 @@ export function makeManager(rng: RngState, tier: Tier, quality = 0): Manager {
 /* ------------------------------------------------------------------ */
 export function developPlayer(rng: RngState, p: Player, coachC: number, academy: number): void {
   p.age += 1;
-  const coach = DEVELOPMENT.coachBase + coachC / DEVELOPMENT.coachDiv;
+  // El centro de entrenamiento puede sumar coaching al del DT, pero nunca pasa del tope (el DT solo llega a 99).
+  const coach = DEVELOPMENT.coachBase + Math.min(coachC, FACILITIES.training.coachCap) / DEVELOPMENT.coachDiv;
   const band = DEVELOPMENT.curve.find((r) => p.age <= r.upTo) ?? DEVELOPMENT.curve[DEVELOPMENT.curve.length - 1]!;
   let d = range(rng, band.min, band.max);
   if (d > 0) {

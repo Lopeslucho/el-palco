@@ -49,6 +49,7 @@ export const LEDGER_LABELS: Record<LedgerKey, string> = {
   seasonTickets: 'Abonos',
   gate: 'Taquilla',
   hospitality: 'Gastronomía y palcos',
+  museum: 'Museo y tour',
   cup: 'Copa Nacional',
   prizes: 'Premios',
   transfersIn: 'Ventas',

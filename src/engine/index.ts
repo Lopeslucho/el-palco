@@ -30,3 +30,4 @@ export * from './sponsorPoach';
 export * from './readiness';
 export * from './mercadoVivo';
 export * from './promotion';
+export * from './facilities';
