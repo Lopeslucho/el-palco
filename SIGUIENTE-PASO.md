@@ -21,9 +21,12 @@ Reglas a respetar: 4–6 solo para el club del usuario y con `soulRng` (no mueve
 ## Herramientas
 
 - **fast-check:** en uso para la auditoría de balance (en una copia aparte del Bloque 5; no se subió).
-- Le gustaron al usuario (2026-12-20, falta su OK para sumarlas): Stryker, knip, cobertura de Vitest, fta-cli, datos reales (openfootball / engsoccerdata; "ME ENCANTA"), penaltyblog, Optuna ("podemos probarlo") y Tracery ("ok").
-- Sin decidir: dependency-cruiser, cspell, axe-core. Fuera: guardado de partidas (valibot, lz-string) "por ahora no interesa", inkjs.
-- Ojo: el repo usa TypeScript 7, que no trae la API clásica (`ts.createProgram` no existe): probar cada herramienta en la copia aparte antes de sumarla.
+- **Se suman cuando termine el Bloque 5:** knip (código muerto), cobertura de Vitest, fta-cli (archivos enredados) y datos reales de **openfootball** (dominio público) para comparar el motor de partidos.
+- **Generador de textos propio** (estilo Tracery, con `soulRng` y sin estado global) para periodista, crónica e historia de temporada. No se instala Tracery.
+- **Descartados por el usuario:** Stryker (lento), Optuna y penaltyblog (Python, instalación por sesión), engsoccerdata (uso no comercial), inkjs, guardado de partidas (valibot, lz-string), Lighthouse, vite-plugin-pwa.
+- Sin decidir: dependency-cruiser, cspell, axe-core.
+- Ojo: el repo usa TypeScript 7, que no trae la API clásica (`ts.createProgram` no existe): probar cada herramienta antes de sumarla.
+- El script de la auditoría quedó en `auditoria/fastcheck.test.ts.txt` (escrito contra el Bloque 5; renombrar a `src/tests/` para reusarlo).
 
 ## A confirmar
 

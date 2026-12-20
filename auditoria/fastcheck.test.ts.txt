@@ -1,0 +1,186 @@
+/**
+ * Auditoría con fast-check (solo en la copia aparte; no se sube).
+ * Presidente al azar: precios, presupuesto, préstamos, obras, césped, curso y decisiones al azar.
+ */
+import { test } from 'vitest';
+import * as fc from 'fast-check';
+import { appendFileSync } from 'node:fs';
+import {
+  advanceWeek, confirmPricing, createCareer, resolveDecision, sendManagerToCourse, setPitchCare, setPricing,
+  setWindowBudget, startWorks, takeLoan, userClub, TIERS, clubDebtCap,
+  type Decision, type Game, type Tier, type PitchCare, type WorkKind,
+} from '../engine';
+import { competent, botWeek, netWorth } from './bots';
+
+const OUT = '/tmp/claude-0/s/835246667706/scratchpad/auditoria.txt';
+const log = (...a: unknown[]) => appendFileSync(OUT, a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' ') + '\n');
+
+interface Policy {
+  p: number; d: number; tier: 'Austeridad' | 'Bajo' | 'Medio' | 'Alto'; loan: number; works: WorkKind | null;
+  care: PitchCare; course: boolean; pick: 'first' | 'last' | 'default' | 'random'; salt: number;
+}
+const policyArb: fc.Arbitrary<Policy> = fc.record({
+  p: fc.double({ min: 0.7, max: 1.5, noNaN: true }),
+  d: fc.double({ min: 0, max: 0.25, noNaN: true }),
+  tier: fc.constantFrom('Austeridad', 'Bajo', 'Medio', 'Alto'),
+  loan: fc.constantFrom(0, 0.1, 0.3),
+  works: fc.constantFrom<WorkKind | null>(null, 'capacity', 'comfort', 'academy', 'catering', 'shop', 'training', 'medical', 'museum', 'parking'),
+  care: fc.constantFrom<PitchCare>('reducido', 'estandar', 'intensivo'),
+  course: fc.boolean(),
+  pick: fc.constantFrom('first', 'last', 'default', 'random'),
+  salt: fc.integer({ min: 0, max: 1e6 }),
+});
+
+function choose(d: Decision, pol: Policy, k: number): string {
+  const ids = d.options.map((o) => o.id);
+  if (!ids.length) return d.defaultOption;
+  if (pol.pick === 'first') return ids[0]!;
+  if (pol.pick === 'last') return ids[ids.length - 1]!;
+  if (pol.pick === 'default') return d.defaultOption;
+  return ids[(pol.salt + k * 7919 + d.id * 31) % ids.length]!;
+}
+
+function policyWeek(g: Game, pol: Policy, k: { n: number }): void {
+  const c = userClub(g);
+  if (g.week === 1) {
+    setPricing(g, pol.p, pol.d);
+    setPitchCare(g, pol.care);
+    if (pol.loan > 0 && TIERS[c.tier].bankLoans && c.loans.length === 0) takeLoan(g, TIERS[c.tier].annualRevenue * pol.loan);
+    if (pol.works) startWorks(g, pol.works);
+    if (pol.course) sendManagerToCourse(g);
+  }
+  for (let guard = 0; guard < 40 && g.decisions.length; guard++) {
+    const before = g.decisions.length;
+    const d = g.decisions[0] as Decision;
+    // Orden de la Sem 1: precios antes del presupuesto.
+    if (g.week === 1) confirmPricing(g);
+    resolveDecision(g, d.id, choose(d, pol, k.n++));
+    if ((g.week === 1 || g.week === 24) && g.decisions.length >= before) break;
+  }
+  if (g.week === 1 || g.week === 24) { confirmPricing(g); setWindowBudget(g, pol.tier); }
+  advanceWeek(g, { auto: true });
+}
+
+/** Recorre todo el objeto buscando NaN o infinitos. */
+function badNumbers(x: unknown, path = 'g', out: string[] = [], seen = new Set<unknown>()): string[] {
+  if (out.length > 5) return out;
+  if (typeof x === 'number') { if (!Number.isFinite(x)) out.push(`${path}=${x}`); return out; }
+  if (!x || typeof x !== 'object' || seen.has(x)) return out;
+  seen.add(x);
+  for (const [k, v] of Object.entries(x as Record<string, unknown>)) badNumbers(v, `${path}.${k}`, out, seen);
+  return out;
+}
+
+function rangeProblems(g: Game): string[] {
+  const out: string[] = [];
+  for (const c of Object.values(g.clubs)) {
+    if (c.approval < 0 || c.approval > 100) out.push(`${c.id} aprobación ${c.approval}`);
+    if (!(c.fanbase > 0)) out.push(`${c.id} hinchada ${c.fanbase}`);
+    if (c.pricing.p < 0.7 - 1e-9 || c.pricing.p > 1.5 + 1e-9) out.push(`${c.id} p ${c.pricing.p}`);
+    if (c.manager && (c.manager.confidence < 0 || c.manager.confidence > 100)) out.push(`${c.id} confianza ${c.manager.confidence}`);
+    for (const p of c.squad) if (p.morale < 0 || p.morale > 100) out.push(`${c.id} moral ${p.name} ${p.morale}`);
+  }
+  return out.slice(0, 5);
+}
+
+const runSeasons = (g: Game, n: number, pol: Policy) => {
+  const k = { n: 0 };
+  const end = g.season + n;
+  while (!g.gameOver && g.season < end) policyWeek(g, pol, k);
+};
+
+test('P1 robustez: presidente al azar nunca rompe el estado', () => {
+  appendFileSync(OUT, '');
+  const t0 = Date.now();
+  let fails = 0;
+  fc.assert(
+    fc.property(fc.integer({ min: 1, max: 1e6 }), fc.constantFrom<Tier>(6, 4, 2), policyArb, (seed, tier, pol) => {
+      const g = createCareer({ seed, tier });
+      try { runSeasons(g, 1, pol); } catch (e) { fails++; log('P1 EXCEPCIÓN', { seed, tier, pol }, String(e).slice(0, 200)); return false; }
+      const bad = badNumbers(g); const rng = rangeProblems(g);
+      if (bad.length || rng.length) { log('P1 ESTADO', { seed, tier, pol }, bad, rng); return false; }
+      return true;
+    }),
+    { numRuns: 24, seed: 4242, endOnFailure: true, verbose: 0 },
+  );
+  log(`P1 ok (24 carreras de 1 temporada, ${((Date.now() - t0) / 1000).toFixed(0)} s, fallas ${fails})`);
+});
+
+test('P2 determinismo y guardado: misma semilla = mismo juego; JSON a mitad no cambia nada', () => {
+  fc.assert(
+    fc.property(fc.integer({ min: 1, max: 1e6 }), policyArb, (seed, pol) => {
+      const a = createCareer({ seed }); const b = createCareer({ seed });
+      const ka = { n: 0 }, kb = { n: 0 };
+      for (let i = 0; i < 30; i++) {
+        policyWeek(a, pol, ka); policyWeek(b, pol, kb);
+        if (i === 15) { const copy = JSON.parse(JSON.stringify(b)) as Game; Object.assign(b, copy); }
+      }
+      const same = JSON.stringify(a) === JSON.stringify(b);
+      if (!same) log('P2 DIFERENCIA', { seed, pol });
+      return same;
+    }),
+    { numRuns: 8, seed: 777, endOnFailure: true },
+  );
+  log('P2 ok (8 casos, 30 semanas, guardado JSON en la semana 15)');
+});
+
+test('P3 búsqueda de exploits: ¿alguna política simple le gana mucho al bot competente?', () => {
+  const seeds = [11, 22, 33, 44];
+  const tiers: Tier[] = [6, 4];
+  const base = new Map<string, { nw: number; tier: Tier }>();
+  for (const s of seeds) for (const t of tiers) {
+    const g = createCareer({ seed: s, tier: t });
+    for (let i = 0; i < 2 && !g.gameOver; i++) { const ss = g.season; while (!g.gameOver && g.season === ss) botWeek(g, competent); }
+    base.set(`${s}/${t}`, { nw: g.gameOver ? -1 : netWorth(g), tier: userClub(g).tier });
+  }
+  log('P3 base competente', Object.fromEntries([...base].map(([k, v]) => [k, `${Math.round(v.nw)} N${v.tier}`])));
+  const rows: { pol: Policy; score: number; detail: string }[] = [];
+  fc.assert(
+    fc.property(policyArb, (pol) => {
+      let score = 0; const det: string[] = [];
+      for (const s of seeds) for (const t of tiers) {
+        const g = createCareer({ seed: s, tier: t });
+        runSeasons(g, 2, pol);
+        const rev = TIERS[t].annualRevenue; const b = base.get(`${s}/${t}`)!;
+        const nw = g.gameOver ? -rev : netWorth(g);
+        const rel = (nw - b.nw) / rev; score += rel;
+        det.push(`${s}/N${t}:${rel.toFixed(2)}${g.gameOver ? 'GO' : ''}→N${userClub(g).tier}${userClub(g).balance < -clubDebtCap(userClub(g)) * 0.8 ? '!' : ''}`);
+      }
+      rows.push({ pol, score: score / (seeds.length * tiers.length), detail: det.join(' ') });
+      return true;
+    }),
+    { numRuns: 30, seed: 9001 },
+  );
+  rows.sort((a, b) => b.score - a.score);
+  const fmt = (r: (typeof rows)[number]) => `${r.score.toFixed(2)} | p=${r.pol.p.toFixed(2)} d=${r.pol.d.toFixed(2)} ${r.pol.tier} loan=${r.pol.loan} works=${r.pol.works} care=${r.pol.care} course=${r.pol.course} pick=${r.pol.pick} | ${r.detail}`;
+  log('P3 mejores 6 (patrimonio vs competente, en ingresos anuales de la división):');
+  rows.slice(0, 6).forEach((r) => log('  ' + fmt(r)));
+  log('P3 peores 4:');
+  rows.slice(-4).forEach((r) => log('  ' + fmt(r)));
+});
+
+test('P4 confirmación: bot competente vs presidente simple (estándar, decisiones por defecto)', () => {
+  const simple: Policy = { p: 0.9, d: 0.1, tier: 'Medio', loan: 0, works: null, care: 'estandar', course: false, pick: 'default', salt: 0 };
+  for (const t of [6, 4] as Tier[]) {
+    const res: string[] = []; let sumC = 0, sumS = 0, upC = 0, upS = 0, goC = 0, goS = 0;
+    for (let s = 101; s <= 110; s++) {
+      const a = createCareer({ seed: s, tier: t });
+      for (let i = 0; i < 2 && !a.gameOver; i++) { const ss = a.season; while (!a.gameOver && a.season === ss) botWeek(a, competent); }
+      const b = createCareer({ seed: s, tier: t }); runSeasons(b, 2, simple);
+      const rev = TIERS[t].annualRevenue;
+      const ca = a.gameOver ? -rev : netWorth(a), cb = b.gameOver ? -rev : netWorth(b);
+      sumC += ca / rev; sumS += cb / rev;
+      upC += t - userClub(a).tier; upS += t - userClub(b).tier; goC += a.gameOver ? 1 : 0; goS += b.gameOver ? 1 : 0;
+      res.push(`${s}:C N${userClub(a).tier}${a.gameOver ? 'GO' : ''} / S N${userClub(b).tier}${b.gameOver ? 'GO' : ''}`);
+    }
+    log(`P4 N${t} (10 semillas, 2 temporadas): patrimonio medio competente ${(sumC / 10).toFixed(2)} vs simple ${(sumS / 10).toFixed(2)} ingresos anuales; divisiones subidas ${upC} vs ${upS}; Game Over ${goC} vs ${goS}`);
+    log('   ' + res.join(' | '));
+  }
+});
+
+test('P5 tamaño de la partida guardada', () => {
+  const g = createCareer({ seed: 5 });
+  const sizes: string[] = [`T0 ${(JSON.stringify(g).length / 1024).toFixed(0)} KB`];
+  for (let i = 1; i <= 8 && !g.gameOver; i++) { const ss = g.season; while (!g.gameOver && g.season === ss) botWeek(g, competent); if (i % 2 === 0) sizes.push(`T${i} ${(JSON.stringify(g).length / 1024).toFixed(0)} KB`); }
+  log('P5 tamaño JSON: ' + sizes.join(' · '));
+});
