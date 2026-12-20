@@ -4,7 +4,7 @@
  * temporada, entre la Sem `fromWeek` y la `toWeek`, y no disponible con la hinchada ya cerca del techo. Nada consume
  * `g.rng`. Las constantes viven en `CITY_CAMPAIGN` (`tiers.config.ts`); la UI lee solo `getCityCampaignQuote`.
  */
-import { CALENDAR, CITY_CAMPAIGN, TIERS } from './tiers.config';
+import { CALENDAR, CITY_CAMPAIGN, ECONOMY, TIERS } from './tiers.config';
 import { clubFanCeiling, debit, leagueAttendance, matchIncome, merchAnnual } from './economy';
 import { canSpend } from './transfers';
 import { addNews, fmtExact, userClub } from './util';
@@ -26,12 +26,15 @@ export interface CityCampaignQuote {
   extraFans: number;
   /** Ingreso extra estimado por temporada (taquilla, consumo y camisetas) con esos hinchas, con el estadio de hoy. */
   extraIncomePerSeason: number;
-  /** Temporadas que tarda en pagarse con ese ingreso; null si no suma ingreso. */
+  /**
+   * Temporadas que tarda en pagarse con ese ingreso, contando que la ventaja se desgasta con la convergencia anual de la
+   * hinchada (`ECONOMY.fanConvergence`); null si nunca se paga.
+   */
   paybackSeasons: number | null;
 }
 
-/** Costo de la campaña: `costShare` del ingreso anual de la división. */
-export const cityCampaignCost = (club: Club): number => Math.round(TIERS[club.tier].annualRevenue * CITY_CAMPAIGN.costShare);
+/** Costo de la campaña: `costShare` de la división, sobre su ingreso anual. */
+export const cityCampaignCost = (club: Club): number => Math.round(TIERS[club.tier].annualRevenue * CITY_CAMPAIGN.costShare[club.tier]);
 
 /** Hinchas que suma la campaña completa: cada semana cierra `pull` de la distancia al techo. */
 export function cityCampaignGain(club: Club): number {
@@ -49,6 +52,16 @@ const gateAt = (club: Club, fanbase: number): number => {
 function extraIncome(club: Club, extra: number): number {
   const more = club.fanbase + extra;
   return (gateAt(club, more) - gateAt(club, club.fanbase)) * CALENDAR.homeGames + merchAnnual({ ...club, fanbase: more }) - merchAnnual(club);
+}
+
+/**
+ * Temporadas para recuperar `cost` con `extra` por temporada: la ventaja de hinchas se achica cada cierre (la hinchada
+ * converge al techo con o sin campaña), así que el total posible es `extra / convergencia`. Null si nunca alcanza.
+ */
+export function paybackSeasons(cost: number, extra: number): number | null {
+  const conv = ECONOMY.fanConvergence;
+  if (!(extra > 0) || (cost * conv) / extra >= 1) return null;
+  return Math.log(1 - (cost * conv) / extra) / Math.log(1 - conv);
 }
 
 function blocker(g: Game, u: Club): string | null {
@@ -79,7 +92,7 @@ export function getCityCampaignQuote(g: Game): CityCampaignQuote {
     fill: ceiling > 0 ? u.fanbase / ceiling : 0,
     extraFans,
     extraIncomePerSeason: extra,
-    paybackSeasons: extra > 0 ? cost / extra : null,
+    paybackSeasons: paybackSeasons(cost, extra),
   };
 }
 

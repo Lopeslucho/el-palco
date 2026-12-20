@@ -1553,11 +1553,13 @@ export const SCOUTING_DIV = { freeAgentReach: 25, proposals: 12, adaptation: 150
 export const FAN_MATCH = { step: 0.003, floor: 0.85, cap: 1.1 } as const;
 
 /**
- * Campaña en la ciudad (solo el usuario). `costShare`: costo de entrada, parte del ingreso anual de la división.
- * Dura `weeks` semanas; cada una acerca la hinchada al techo `pull` de la distancia (nunca lo supera). Una por temporada,
- * entre `fromWeek` y `toWeek`; no disponible con la hinchada en `maxFill` o más del techo.
+ * Campaña en la ciudad (solo el usuario). `costShare` (N1 → N6): costo de entrada, parte del ingreso anual de la
+ * división; sube hacia abajo porque cada hincha vale menos sobre el ingreso total en las divisiones chicas (calibrado
+ * para que, con la hinchada al 70 % del techo, se pague en ~2 temporadas en todas). Dura `weeks` semanas; cada una acerca
+ * la hinchada al techo `pull` de la distancia (nunca lo supera). Una por temporada, entre `fromWeek` y `toWeek`; no
+ * disponible con la hinchada en `maxFill` o más del techo.
  */
-export const CITY_CAMPAIGN = { costShare: 0.05, weeks: 8, pull: 0.02, fromWeek: 1, toWeek: 36, maxFill: 0.95 } as const;
+export const CITY_CAMPAIGN = { costShare: { 1: 0.035, 2: 0.04, 3: 0.045, 4: 0.05, 5: 0.06, 6: 0.055 } as Record<Tier, number>, weeks: 8, pull: 0.02, fromWeek: 1, toWeek: 36, maxFill: 0.95 } as const;
 
 /**
  * Promesa pública (solo el usuario). `weeks`: pretemporada en que se puede prometer (después de vender los abonos).
