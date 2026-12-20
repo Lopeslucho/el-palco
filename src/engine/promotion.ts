@@ -4,7 +4,8 @@
  * play-off. Los beneficios (`PROMOTION_BENEFITS`): bono del sponsor vigente, euforia de abonos y camisetas, moral del
  * plantel y descuento de sueldo para fichar en un club recién ascendido, todo para la temporada siguiente.
  */
-import { credit } from './economy';
+import { credit, debit } from './economy';
+import { EXIGENCIAS } from './tiers.config';
 import { PLAYERS, PROMOTION_BENEFITS, PROMOTION_PRIZE, TIERS, type Tier } from './tiers.config';
 import type { Club, Game, PromotionReport } from './types';
 import { clamp } from './util';
@@ -40,6 +41,7 @@ export function applyPromotion(g: Game, c: Club, position: number, next: Tier): 
   const sponsorBonus = c.sponsor ? Math.round(c.sponsor.annual * PROMOTION_BENEFITS.sponsorBonus * k) : 0;
   credit(c, 'promoPrize', prize);
   credit(c, 'sponsor', sponsorBonus);
+  payPromotionPrima(c, prize);
   return { kind, next, prize, sponsorBonus, repeat };
 }
 
@@ -73,4 +75,11 @@ export function getPromotionOutlook(tier: Tier, next: Tier): { expectedIncome: n
     multiple: TIERS[next].annualRevenue / TIERS[tier].annualRevenue,
     wageBill: Math.round(TIERS[next].weeklyWageBill * 52),
   };
+}
+
+/** Los jugadores piden su parte del premio de ascenso (`EXIGENCIAS.prima`): egreso `bonuses`, el premio cobrado no se toca. */
+export function payPromotionPrima(c: Club, prize: number): number {
+  const amount = Math.round(prize * EXIGENCIAS.prima.share);
+  if (amount > 0) debit(c, 'bonuses', amount);
+  return amount;
 }
