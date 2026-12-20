@@ -26,6 +26,7 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 - `match.ts`: `simulateMatch`, deltas de moral/forma/táctica/físico, penales, lesiones.
 - `transfers.ts`: valuación de mercado, pedidos del DT (`buildProposal`), ofertas (`generateBid`), `windowEnd`.
 - `pedidoDt.ts`: textos y costos de pedidos, sugerencia de salida. `loans.ts`: cesiones salientes. `managerMarket.ts`: mercado de DTs e interino. `initialManager.ts`: primer DT.
+- `facilities.ts`: Bloque 5 · instalaciones (centro de entrenamiento, área médica, museo, estacionamiento): `getFacilityQuotes`, `upgradeFacility`, `developmentCoachOf`; constantes `FACILITIES`, helpers de efecto en `economy.ts` (`museumWeekly`, `parkingFactor`, `medicalWeeks`…). UI: `club/Facilities.tsx`. Test: `instalaciones`.
 - `promotion.ts`: premio por ascenso, euforia, bono del sponsor, moral y descuento de sueldo de los ascendidos (`PROMOTION_PRIZE`, `PROMOTION_BENEFITS`).
 - `mercadoVivo.ts`: Fase 3 del Bloque 5 (tandas del DT, ofertas por necesidad, contraoferta, tope de titulares, compensaciones IA en N6–N5; `MERCADO_VIVO`).
 - `objective.ts`: `getSeasonObjective` (meta, puesto, estado y qué está en juego al cierre; puro).

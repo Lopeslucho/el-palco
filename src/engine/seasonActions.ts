@@ -1,7 +1,8 @@
 import { createRng, hashSeed, int } from './rng';
 import { CALENDAR, ECONOMY, LOANS, MANAGER, MANAGER_MARKET, PLAYERS, TIERS, PITCH } from './tiers.config';
 import { type Club, type Decision, type Directive, type Game, type Player, type Style, type WeekReport, type WorkKind, type PitchCare, type VenueKind, type RescueKind, type ExpansionSize } from './types';
-import { clampDiscount, clampPrice, credit, debit, loanWeeklyPayment, clubDebtCap, severanceCost, worksQuote, pitchCareOf, pitchOf, reseedQuote, forcedReseedCost, venueOf } from './economy';
+import { clampDiscount, clampPrice, credit, debit, loanWeeklyPayment, clubDebtCap, severanceCost, worksQuote, pitchCareOf, pitchOf, reseedQuote, forcedReseedCost, venueOf, isFacilityKind } from './economy';
+import { upgradeFacility } from './facilities';
 import { loansOut } from './players';
 import { expansionStartedMessage, startExpansionFor } from './expansion';
 import { resolveSponsorPoach } from './sponsorPoach';
@@ -210,6 +211,7 @@ export function requestStyleChange(g: Game, style: Style): ActionResult {
 }
 
 export function startWorks(g: Game, kind: WorkKind): ActionResult {
+  if (isFacilityKind(kind)) return upgradeFacility(g, kind) as ActionResult;
   const u = userClub(g);
   if (u.stadium.works.some((w) => w.kind === kind)) return { ok: false, message: 'Ya hay una obra de ese tipo en curso.' };
   const q = worksQuote(u, kind);

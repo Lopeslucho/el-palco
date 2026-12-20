@@ -134,3 +134,12 @@ Las reglas generales (arquitectura, principios, verificación) están en `CLAUDE
 ## Auditoría F6 · A8 (renovación en plena temporada)
 
 `offerRenewal` fuera del cierre deja el sueldo vigente y guarda `Player.pendingWage`: el sueldo nuevo se aplica en la transición (`closingSquad`, junto a `years -= 1`); el cierre (contrato vencido) lo aplica de inmediato. El chequeo de «mal pago» del titular usa `pendingWage ?? wage`.
+
+## Bloque 5 · instalaciones
+
+- **Módulo `facilities.ts` + constantes `FACILITIES` (`tiers.config.ts`).** Solo el usuario construye (la IA y los bots no: ningún invariante se mueve). Cada nivel es una obra (`Work`) con inversión (fracción creciente del ingreso anual de la división), semanas y un gasto semanal fijo (`opexFixed + opexShare × weeklyInfraStaff`) fijado al construir y sumado a `infraWeekly` (`facilitiesOpex`). No se cierran ni reintegran. `upgradeFacility(g, kind)` inicia la obra (`startWorks` delega); `getFacilityQuotes(g)` es el selector de la UI (nivel, costo, semanas, mantenimiento, efecto de hoy y del próximo nivel, ingreso extra, neto y recupero). Datos en `Stadium.training / medical / museum / parking` (`{ level, opex }`, ausente = 0); `migrateGame` los valida (nivel entero 0..máximo, `opex` finito ≥ 0) y descarta obras sin `opex`.
+- **Centro de entrenamiento (0–5):** +5 de coaching por nivel a la evolución anual (`developmentCoachOf`, tope 99; `developPlayer` también lo recorta) y −5 % de riesgo de lesión por nivel (`trainingInjuryFactor` en `injuryChance`). Al cierre, `closingSquad` debe llamar `developPlayer(…, developmentCoachOf(c), …)`.
+- **Área médica (0–5):** −9 % de duración por nivel (`medicalWeeks`, redondeo al azar con la misma tirada propia de la lesión, mínimo 1 semana; nivel 0 no consume nada).
+- **Museo y tour (0–3):** ingreso semanal fijo `0,02 × nivel × ingreso anual × hinchada relativa (0,4–1,6× el público medio) × repFactor / 52`, ledger `museum` (en `INCOME_KEYS`, `weeklyRecurring` y `weeklyCommercial`).
+- **Estacionamiento (0–3):** +3 % de demanda de local por nivel (`parkingFactor` en demanda de liga, clásico y copa); solo rinde si sobra lugar en la cancha.
+- **Calibración:** primer nivel desde N4 recupera en ~4,5–7 temporadas (museo y accesos), N5 5–7, N6 no se paga; entrenamiento y área médica no rinden en caja (`sporting`, sin recupero). Nunca neto positivo en la primera temporada (test con hinchada y reputación al máximo). Nada consume `g.rng`.

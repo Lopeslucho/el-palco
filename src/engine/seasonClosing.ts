@@ -1,6 +1,7 @@
 import { createRng, hashSeed, int, next } from './rng';
 import { APPROVAL, CALENDAR, ECONOMY, FFP, MANAGER, PLAYERS, SQUAD, TIERS, TIER_LIST, LOWEST_TIER, type Tier, PRICE_FAN_EFFECT, PRICE_PERCEPTION, PROMOTION_FANS, CLOSING_RULES, MANAGER_AGING } from './tiers.config';
 import { type Club, type FfpVerdict, type Game, type Player, type PromotionReport, type SeasonSummary, type ClosingState } from './types';
+import { developmentCoachOf } from './facilities';
 import { applyPromotion, noteRelegation, setEuphoria } from './promotion';
 import { collectSeasonTickets, credit, debit, fanCeiling, ledgerCash, ledgerExpense, ledgerIncome, tvMerit, weeklyRecurring, pitchRecover, repriceManagerWage } from './economy';
 import { developPlayer, retires, weeklyWages, youthPlayer, neededPosition, loansOut } from './players';
@@ -9,7 +10,7 @@ import { qualifyContinental } from './continental';
 import { recordSeason } from './achievements';
 import { aiDividend, aiManageSquad, aiRenewOrRelease, ensureMinimumSquad } from './ai';
 import { applyManagerConfidence, addNews, clamp, fmtExact, fmtMoney, standings, userClub } from './util';
-import { developmentCoach, syncManagerSearch } from './managerMarket';
+import { syncManagerSearch } from './managerMarket';
 import { computeAwards, coolSportingRival, idolExitPenalty, idolSeasonEnd, noteRetiredIdol, organizeTribute, updateSportingRival } from './soul';
 import { expectedPoints, startSeason } from './seasonSetup';
 import { disarmTemporaryStands } from './expansion';
@@ -291,7 +292,8 @@ function closingSquad(g: Game, auto: boolean): void {
     if (c.isUser) idolSeasonEnd(g, c, cl.movements[c.id]);
     const keep: Player[] = [];
     for (const p of c.squad) {
-      developPlayer(g.rng, p, developmentCoach(c.manager), c.stadium.academy);
+      // Centro de entrenamiento: suma coaching de evolución (con tope); sin instalación queda igual que antes.
+      developPlayer(g.rng, p, developmentCoachOf(c), c.stadium.academy);
       if (retires(g.rng, p)) {
         if (c.isUser && p.isIdol) noteRetiredIdol(g, p);
         continue;

@@ -1,7 +1,7 @@
 import { chance, createRng, hashSeed, next, poisson, weighted, type RngState } from './rng';
 import { INJURIES, MATCH } from './tiers.config';
 import type { Bars, Club, Comp, Game, MatchResult, Player, Result, SideFactors, Style } from './types';
-import { approvalBand, pitchHomeFactor, pitchRiskFactor } from './economy';
+import { approvalBand, medicalWeeks, pitchHomeFactor, pitchRiskFactor, trainingInjuryFactor } from './economy';
 import { addNews } from './util';
 import { bestXI, xiMorale, xiOvr, type XISlot } from './players';
 
@@ -183,7 +183,7 @@ export function injuryChance(club: Club, p: Player, venue: Club | null): number 
   const load = 1 + INJURIES.fatigueK * club.fatigue;
   const pitch = venue ? pitchRiskFactor(venue) : 1;
   const training = 1 - (INJURIES.trainingK * (club.manager.C - 50)) / 49;
-  return INJURIES.base * injuryAgeFactor(p.age) * load * pitch * training;
+  return INJURIES.base * injuryAgeFactor(p.age) * load * pitch * training * trainingInjuryFactor(club);
 }
 
 /**
@@ -217,7 +217,7 @@ export function aftermath(g: Game, club: Club, xi: XISlot[], gf: number, ga: num
     // `apps` (ya sumado) distingue dos partidos de la misma semana (semifinal y final de copa).
     const r = createRng(hashSeed(g.seed, 'lesion', g.season, g.week, club.id, p.id, p.apps));
     if (next(r) >= injuryChance(club, p, venue)) continue;
-    const weeks = weighted(r, INJURIES.weeks);
+    const weeks = medicalWeeks(club, weighted(r, INJURIES.weeks), r);
     // +1: la semana en curso se descuenta al cerrarla, así se pierde exactamente `weeks` semanas.
     p.injury = Math.max(p.injury, weeks + 1);
     if (club.isUser && p.id >= 0) addNews(g, `${p.name} se lesionó${comp === 'Liga' ? '' : ` (${comp})`}: ${weeks} ${weeks === 1 ? 'semana' : 'semanas'} de baja.`);
