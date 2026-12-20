@@ -201,13 +201,15 @@ describe('Campaña en la ciudad (CITY_CAMPAIGN)', () => {
       const l = userClub(g).ledger;
       return (l.gate ?? 0) + (l.hospitality ?? 0) + (l.merch ?? 0) + (l.seasonTickets ?? 0);
     };
-    const gain3 = (tier: Tier, fill: number): { ratio: number } => {
+    // Solo cuentan las semillas donde ninguna de las dos partidas cambia de división (un ascenso o descenso cambia todo el ingreso).
+    const gain3 = (tier: Tier, fill: number): { ratio: number; used: number } => {
       const ratios: number[] = [];
-      for (const seed of [1, 2, 3, 4]) {
+      for (const seed of [1, 2, 3, 4, 5, 6]) {
         let cost = 0;
-        const run = (camp: boolean): number => {
+        const run = (camp: boolean): { total: number; stable: boolean } => {
           const g = withFill(seed, tier, fill);
           let total = 0;
+          let stable = true;
           for (let s = 0; s < 3; s++) {
             const s0 = g.season;
             let snap = 0;
@@ -219,22 +221,24 @@ describe('Campaña en la ciudad (CITY_CAMPAIGN)', () => {
               if (g.week === CALENDAR.leagueEnd + 1) snap = fanRev(g);
               botWeek(g, BOTS.zero);
             }
+            if (userClub(g).tier !== tier) stable = false;
             total += snap;
           }
-          return total;
+          return { total, stable };
         };
         const a = run(true);
         const b = run(false);
-        ratios.push((a - b) / cost);
+        if (a.stable && b.stable) ratios.push((a.total - b.total) / cost);
       }
-      return { ratio: avg(ratios) };
+      return { ratio: avg(ratios), used: ratios.length };
     };
     for (const tier of [3, 5] as const) {
-      const r70 = gain3(tier, 0.7).ratio;
-      const r90 = gain3(tier, 0.9).ratio;
-      log(`(campaña simulada) N${tier}: ingreso de hinchas en 3 temporadas / costo → 70 %: ${r70.toFixed(2)} · 90 %: ${r90.toFixed(2)}`);
-      expect(r70).toBeGreaterThan(0.85);
-      expect(r90).toBeLessThan(0.9);
+      const a70 = gain3(tier, 0.7);
+      const a90 = gain3(tier, 0.9);
+      log(`(campaña simulada) N${tier}: ingreso de hinchas en 3 temporadas / costo → 70 %: ${a70.ratio.toFixed(2)} (${a70.used} semillas) · 90 %: ${a90.ratio.toFixed(2)} (${a90.used} semillas)`);
+      expect(Math.min(a70.used, a90.used)).toBeGreaterThanOrEqual(3);
+      expect(a70.ratio).toBeGreaterThan(0.85);
+      expect(a90.ratio).toBeLessThan(0.9);
     }
   });
 });
