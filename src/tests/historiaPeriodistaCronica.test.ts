@@ -15,6 +15,7 @@ import {
   clubFoundedYear,
   createCareer,
   createRng,
+  fanCeiling,
   expand,
   getSeasonStory,
   migrateGame,
@@ -338,27 +339,34 @@ describe('Historia de la temporada', () => {
   it('cumplida: +4 de aprobación y +1,5 % de hinchada; incumplida: −3; los efectos se aplican UNA sola vez', () => {
     const g = midSeason(3, 4, 30);
     const u = userClub(g);
-    // Cumplida
+    // Cumplida (la hinchada parte a mitad de camino del techo de la división)
+    const base = Math.round(fanCeiling(4, u.reputation, u.stadium.comfort) * 0.5);
     u.approval = 50;
-    u.fanbase = 10000;
+    u.fanbase = base;
     g.soul.story = { id: 'objetivo', season: g.season, target: 20, progress: 0, status: 'active' };
     const ok = resolveStory(g, u, mv(7));
     expect(ok?.met).toBe(true);
     expect(u.approval).toBeCloseTo(50 + SOUL.story.metApproval, 6);
-    expect(u.fanbase).toBe(Math.round(10000 * (1 + SOUL.story.metFanbase)));
+    expect(u.fanbase).toBe(Math.round(base * (1 + SOUL.story.metFanbase)));
     expect(g.soul.story?.status).toBe('met');
     expect(g.soul.story?.applied).toBe(true);
     const after = [u.approval, u.fanbase];
     expect(resolveStory(g, u, mv(7))).toBeUndefined();
     expect([u.approval, u.fanbase]).toEqual(after);
+    // Con la hinchada ya en el techo, cumplir no la pasa de ahí.
+    u.fanbase = Math.round(fanCeiling(4, u.reputation, u.stadium.comfort));
+    g.soul.story = { id: 'objetivo', season: g.season, target: 20, progress: 0, status: 'active' };
+    const atCeiling = u.fanbase;
+    resolveStory(g, u, mv(7));
+    expect(u.fanbase).toBe(atCeiling);
     // Incumplida
     u.approval = 50;
-    u.fanbase = 10000;
+    u.fanbase = base;
     g.soul.story = { id: 'objetivo', season: g.season, target: 3, progress: 0, status: 'active' };
     const no = resolveStory(g, u, mv(12));
     expect(no?.met).toBe(false);
     expect(u.approval).toBeCloseTo(50 + SOUL.story.missedApproval, 6);
-    expect(u.fanbase).toBe(10000);
+    expect(u.fanbase).toBe(base);
     // Una historia de otra temporada no se resuelve.
     g.soul.story = { id: 'objetivo', season: g.season - 1, target: 20, progress: 0, status: 'active' };
     expect(resolveStory(g, u, mv(1))).toBeUndefined();
