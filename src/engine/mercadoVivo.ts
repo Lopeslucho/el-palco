@@ -10,14 +10,15 @@
  * Todo el azar sale de sub-semillas (partida + temporada + semana + etiqueta): nunca consume `g.rng`.
  */
 import { createRng, hashSeed, chance, int, next, range, type RngState } from './rng';
-import { CALENDAR, MERCADO_VIVO, PLAYERS, SQUAD, TIERS, TRANSFERS, WINDOW_BUDGET, type BudgetTier, type Tier } from './tiers.config';
+import { AI, CALENDAR, MERCADO_VIVO, PLAYERS, SQUAD, TIERS, TRANSFERS, WINDOW_BUDGET, type BudgetTier, type Tier } from './tiers.config';
 import type { Bid, Club, Decision, Game, MercadoVivoState, Player, Pos } from './types';
 import { approvalBand } from './economy';
+import { aiWageTarget } from './ai';
 import { plannedXI, weeklyWages } from './players';
 import { classicKind, markLegendExit } from './soul';
 import { stdManagerLevel } from './managerMarket';
 import { ffpTransferRoom } from './ffp';
-import { playerValue, roundMoney } from './valuation';
+import { playerValue, roundMoney, wRef } from './valuation';
 import { addDecision, addNews, club as getClub, fmtExact, fmtExactWeekly, userClub } from './util';
 import { activeWindowBudget, canSellWithoutBreakingSquad, currentWindow, generateProposals, inWindow, returnSaleToCeiling, sellPlayer, squadSaleBlock, valueOf, windowEnd } from './transfers';
 
@@ -207,15 +208,28 @@ export interface BuyerNeed {
  * Cuánto necesita el comprador a este jugador: sería titular (mejora el XI), le falta cobertura en el puesto o es una
  * promesa con potencial para su división. 0 = no oferta.
  */
-export function buyerNeed(buyer: Club, p: Player, prof: ClubNeedProfile = needProfile(buyer)): BuyerNeed {
+export function buyerNeed(buyer: Club, p: Player, prof: ClubNeedProfile = needProfile(buyer), sellerTier: Tier = buyer.tier): BuyerNeed {
   const B = MERCADO_VIVO.bids;
   const t = TIERS[buyer.tier];
+  if (!servesBuyer(buyer, p, sellerTier)) return { need: 0, kind: 'titular' };
   let best: BuyerNeed = { need: 0, kind: 'titular' };
   const gain = p.ovr - prof.weak[p.pos];
   if (gain >= 1) best = { need: lerp(B.starterNeedMin, 1, (gain - 1) / 6), kind: 'titular' };
   if (prof.count[p.pos] <= MIN_BY_POS[p.pos] && p.ovr >= t.ovrMin - 3 && B.depthNeed > best.need) best = { need: B.depthNeed, kind: 'cobertura' };
   if (p.age <= 21 && p.pot >= t.ovrMin - 4 && p.pot - p.ovr >= 8 && B.prospectNeed > best.need) best = { need: B.prospectNeed, kind: 'promesa' };
   return best;
+}
+
+/**
+ * ¿Le sirve el jugador a un comprador de división superior a la del vendedor? Solo si está cerca del nivel de su
+ * división (OVR ≥ mínimo − `aboveMargin`) o es joven (≤ `prospectAge`) con potencial que llegue a su división.
+ * Los compradores de la misma división del vendedor no tienen este filtro.
+ */
+export function servesBuyer(buyer: Club, p: Player, sellerTier: Tier): boolean {
+  if (buyer.tier >= sellerTier || TIERS[sellerTier].paidTransfers) return true;
+  const min = TIERS[buyer.tier].ovrMin;
+  const B = MERCADO_VIVO.bids;
+  return p.ovr >= min - B.aboveMargin || (p.age <= B.prospectAge && p.pot >= min);
 }
 
 /** Divisiones compradoras para un club de `tier`: la misma y hasta `tiersAbove` por encima, solo con traspasos pagos. */
@@ -235,10 +249,24 @@ interface BuyerOption {
   reserve: number;
 }
 
-/** Precio base de la oferta: valuación en la división del comprador con descuento si el usuario no la puede pagar (N6–N5). */
+/**
+ * Precio base de la oferta: el valor del jugador en la división del VENDEDOR (antes N6–N5 lo valuaban con los precios
+ * de la división del comprador; N4–N1 no cambian) y, en N6–N5, con un plus por la calidad del comprador (por división de
+ * diferencia). La necesidad y la caja del comprador entran después, en el múltiplo (`bidMin`..`bidMax`).
+ */
 function baseValue(club: Club, buyer: Club, p: Player): number {
-  return TIERS[club.tier].paidTransfers ? valueOf(p, club) : playerValue(p, buyer.tier) * MERCADO_VIVO.bids.lowerDivisionDiscount * (p.valueBoost ?? 1);
+  if (TIERS[club.tier].paidTransfers) return valueOf(p, club);
+  return valueOf(p, club) * (1 + MERCADO_VIVO.bids.buyerQualityPlus * Math.max(0, club.tier - buyer.tier));
 }
+
+/**
+ * Tope de una oferta de N6–N5 (en N4–N1 no hay): fracción del ingreso anual de la división del vendedor y `maxWageYears` años del sueldo de mercado
+ * de su OVR (así un juvenil con sueldo mínimo no se vende por 13 años de sueldo).
+ */
+export const bidCap = (club: Club, p: Player): number =>
+  TIERS[club.tier].paidTransfers
+    ? Infinity
+    : roundMoney(Math.min(TIERS[club.tier].annualRevenue * MERCADO_VIVO.bids.revenueCap, wRef(p.ovr) * CALENDAR.weeks * MERCADO_VIVO.bids.maxWageYears));
 
 function buyerOptions(g: Game, club: Club, p: Player, profiles: Map<string, ClubNeedProfile>, rng: RngState): BuyerOption[] {
   const B = MERCADO_VIVO.bids;
@@ -246,19 +274,19 @@ function buyerOptions(g: Game, club: Club, p: Player, profiles: Map<string, Club
   for (const t of buyerTiers(club.tier)) {
     for (const id of g.divisions[t]) {
       const buyer = getClub(g, id);
-      if (buyer.isUser || buyer.balance <= 0 || buyer.squad.length >= SQUAD.aiBuyMax) continue;
+      if (buyer.isUser || buyer.balance <= 0 || !buyerHasRoom(buyer, p)) continue;
       let prof = profiles.get(id);
       if (!prof) {
         prof = needProfile(buyer);
         profiles.set(id, prof);
       }
-      const need = buyerNeed(buyer, p, prof);
+      const need = buyerNeed(buyer, p, prof, club.tier);
       if (need.need < B.minNeed) continue;
       const base = baseValue(club, buyer, p);
       const cash = clamp01(buyer.balance / Math.max(1, base * 6));
       // Monto: de la necesidad y de la caja del comprador (con algo de regateo propio).
       const mult = lerp(TRANSFERS.bidMin, TRANSFERS.bidMax, need.need * 0.65 + cash * 0.35 + range(rng, -0.06, 0.06));
-      const amount = roundMoney(base * mult * approvalBand(club.approval).offers);
+      const amount = Math.min(bidCap(club, p), roundMoney(base * mult * approvalBand(club.approval).offers));
       if (amount <= 0 || buyer.balance < amount * TRANSFERS.bidBuyerCash) continue;
       const reserve = roundMoney(amount * (1 + lerp(B.reserveExtra[0], B.reserveExtra[1], need.need * 0.7 + cash * 0.3)));
       if (ffpTransferRoom(g, buyer) < reserve) continue;
@@ -266,6 +294,17 @@ function buyerOptions(g: Game, club: Club, p: Player, profiles: Map<string, Club
     }
   }
   return out;
+}
+
+/**
+ * La IA compra con la misma regla de plantel que el usuario: sin tamaño fijo. Le sirve el jugador (necesidad, ya
+ * filtrada aparte) y puede pagar su sueldo dentro de su tope salarial; solo frena el máximo técnico (`PLAYERS.maxSquad`).
+ */
+export function buyerHasRoom(buyer: Club, p: Player): boolean {
+  if (buyer.squad.length >= PLAYERS.maxSquad) return false;
+  // Con plantel corto compra sin más trámite; con plantel largo (desde `SQUAD.aiBuyMax`) exige margen de sueldos.
+  if (buyer.squad.length < SQUAD.aiBuyMax) return true;
+  return aiWageTarget(buyer) * AI.overspendLimit - weeklyWages(buyer) >= Math.max(p.wage, wRef(p.ovr));
 }
 
 const isStarter = (club: Club, p: Player): boolean => plannedXI(club).some((x) => x.player?.id === p.id);

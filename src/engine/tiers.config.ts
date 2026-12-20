@@ -395,7 +395,7 @@ export const SQUAD = {
     /** Pide irse otra vez recién cuando recupera esta moral (histéresis: no oscila). */
     clearAbove: 55,
   },
-  /** IA: un club con este plantel o más no ofrece por jugadores del usuario (su propia lógica; antes el tope de 25). */
+  /** IA: la liquidación garantizada evita a los clubes con este plantel o más. Las ofertas comunes ya no lo usan (necesidad + margen de sueldos + `PLAYERS.maxSquad`). */
   aiBuyMax: 25,
   /** IA: la cantera solo suma juveniles mientras el plantel tenga menos que esto (como antes del tope: 25). */
   aiIntakeMax: 25,
@@ -777,8 +777,19 @@ export const MERCADO_VIVO = {
     minNeed: 0.3,
     /** Máximo que paga el comprador sobre su oferta: 1 + (min..max) según necesidad y caja. */
     reserveExtra: [0.04, 0.3] as const,
-    /** N6–N5: el comprador (N4+) valúa al jugador en su división con este descuento. */
-    lowerDivisionDiscount: 0.8,
+    /**
+     * Coherencia (Bloque 5, punto 8; solo vendedores de N6–N5, sin traspasos pagos: en N4–N2 las ofertas ya rondan 4–5 años
+     * de sueldo y el arbitraje de la Invariante 6 vive de ellas): un comprador de división superior solo oferta por quien le sirve (OVR ≥ mínimo de su
+     * división − `aboveMargin`, o ≤ `prospectAge` años con potencial ≥ ese mínimo). El precio parte del valor en la división
+     * del vendedor, con `buyerQualityPlus` por cada división que el comprador está por encima, y tiene un tope: `revenueCap`
+     * del ingreso anual del vendedor.
+     */
+    aboveMargin: 5,
+    prospectAge: 21,
+    buyerQualityPlus: 0.08,
+    revenueCap: 0.2,
+    /** Tope por años de sueldo de mercado (`wRef(OVR)`) del jugador. */
+    maxWageYears: 5,
     /** Contraoferta: se pide este múltiplo del monto. Hasta `reserve` acepta; hasta `reserve × haggle` rebaja al máximo; más se va. */
     counterAsk: 1.2,
     haggle: 1.12,
