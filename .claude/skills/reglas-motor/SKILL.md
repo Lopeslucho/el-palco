@@ -138,8 +138,19 @@ Las reglas generales (arquitectura, principios, verificación) están en `CLAUDE
 ## Bloque 5 · instalaciones
 
 - **Módulo `facilities.ts` + constantes `FACILITIES` (`tiers.config.ts`).** Solo el usuario construye (la IA y los bots no: ningún invariante se mueve). Cada nivel es una obra (`Work`) con inversión (fracción creciente del ingreso anual de la división), semanas y un gasto semanal fijo (`opexFixed + opexShare × weeklyInfraStaff`) fijado al construir y sumado a `infraWeekly` (`facilitiesOpex`). No se cierran ni reintegran. `upgradeFacility(g, kind)` inicia la obra (`startWorks` delega); `getFacilityQuotes(g)` es el selector de la UI (nivel, costo, semanas, mantenimiento, efecto de hoy y del próximo nivel, ingreso extra, neto y recupero). Datos en `Stadium.training / medical / museum / parking` (`{ level, opex }`, ausente = 0); `migrateGame` los valida (nivel entero 0..máximo, `opex` finito ≥ 0) y descarta obras sin `opex`.
-- **Centro de entrenamiento (0–5):** +5 de coaching por nivel a la evolución anual (`developmentCoachOf`, tope 99; `developPlayer` también lo recorta) y −5 % de riesgo de lesión por nivel (`trainingInjuryFactor` en `injuryChance`). Al cierre, `closingSquad` debe llamar `developPlayer(…, developmentCoachOf(c), …)`.
-- **Área médica (0–5):** −9 % de duración por nivel (`medicalWeeks`, redondeo al azar con la misma tirada propia de la lesión, mínimo 1 semana; nivel 0 no consume nada).
-- **Museo y tour (0–3):** ingreso semanal fijo `0,02 × nivel × ingreso anual × hinchada relativa (0,4–1,6× el público medio) × repFactor / 52`, ledger `museum` (en `INCOME_KEYS`, `weeklyRecurring` y `weeklyCommercial`).
-- **Estacionamiento (0–3):** +3 % de demanda de local por nivel (`parkingFactor` en demanda de liga, clásico y copa); solo rinde si sobra lugar en la cancha.
-- **Calibración:** primer nivel desde N4 recupera en ~4,5–7 temporadas (museo y accesos), N5 5–7, N6 no se paga; entrenamiento y área médica no rinden en caja (`sporting`, sin recupero). Nunca neto positivo en la primera temporada (test con hinchada y reputación al máximo). Nada consume `g.rng`.
+- **Niveles y efectos acumulados (arrays por nivel en `FACILITIES`, rendimiento decreciente; N1–N5 de entrenamiento/médica y N1–N3 de museo/accesos quedan como antes).** Entrenamiento y médica 0–10; museo y accesos 0–6. `cum(tabla, nivel)` (economy.ts) lee el acumulado; nivel fuera de rango = último/0.
+
+| Nivel | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Coaching (`trainingCoachBonus`, tope 99) | +5 | +10 | +15 | +20 | +25 | +27 | +29 | +30,5 | +32 | +33 |
+| Lesiones (`trainingInjuryFactor`) | −5 % | −10 % | −15 % | −20 % | −25 % | −27 % | −29 % | −30,5 % | −31,5 % | −32 % |
+| Duración de lesiones (`medicalDurationFactor`, mín. 1 sem.) | −9 % | −18 % | −27 % | −36 % | −45 % | −47,5 % | −49,5 % | −51 % | −52 % | −52,5 % |
+
+| Nivel | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| Demanda de local (`parkingFactor`) | +3 % | +6 % | +9 % | +11 % | +12,5 % | +14 % |
+| Museo (parte acumulada del ingreso anual × hinchada × rep.) | 0,02 | 0,04 | 0,06 | 0,075 | 0,088 | 0,10 |
+
+- Museo: ingreso semanal `incomeShare[nivel] × ingreso anual × hinchada relativa (0,4–1,6×) × repFactor / 52`, ledger `museum`. Médica: redondeo al azar con la tirada propia de la lesión (nivel 0 no consume nada).
+- **Inversión, obra y mantenimiento crecientes:** `invest` (fracción del ingreso anual de la división) y `weeks` suben por nivel (entrenamiento N10 = 0,65 y 26 sem.; médica 0,48 y 24; museo N6 0,23 y 18; accesos N6 0,31 y 16). El gasto fijo del nivel es `(opexFixed + opexShare × weeklyInfraStaff) × opexGrowth[nivel]` (`facilityLevelOpex(tier, kind, nivelActual)`; ×1 hasta N5 / N3, luego ×1,3…×2,5 en deportivas y ×1,4…×2,2 en museo y accesos). Se fija al construir en `Work.opex`.
+- **Calibración:** primer nivel desde N4 recupera en ~4,5–7 temporadas (museo y accesos), N5 5–7, N6 no se paga; los niveles altos (N4–N6 de museo y accesos) son de clubes de división alta y casi nunca se pagan en las bajas; entrenamiento y área médica no rinden en caja (`sporting`, sin recupero). Nunca neto positivo en la primera temporada, en ningún nivel (test con hinchada y reputación al máximo). Nada consume `g.rng`.

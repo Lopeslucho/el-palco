@@ -369,6 +369,9 @@ export const venuesOpex = (club: Club): number => venueOf(club, 'catering').opex
 export const FACILITY_KINDS: readonly FacilityKind[] = ['training', 'medical', 'museum', 'parking'];
 export const isFacilityKind = (k: string): k is FacilityKind => (FACILITY_KINDS as readonly string[]).includes(k);
 
+/** Valor acumulado de una tabla por nivel (nivel 0 = 0; por encima del máximo se queda en el último). */
+export const cum = (table: readonly number[], level: number): number => (level > 0 ? (table[Math.min(Math.floor(level), table.length) - 1] ?? 0) : 0);
+
 /** Nivel construido y gasto semanal fijo de una instalación (ausente = nivel 0, como en partidas viejas y en la IA). */
 export const facilityOf = (club: Club, kind: FacilityKind): { level: number; opex: number } => club.stadium[kind] ?? { level: 0, opex: 0 };
 
@@ -382,17 +385,17 @@ export function museumWeekly(club: Club, level: number = facilityOf(club, 'museu
   const t = TIERS[club.tier];
   const ratio = Number.isFinite(club.fanbase) ? clamp(club.fanbase / t.avgAttendance, F.fanMin, F.fanMax) : 1;
   const rep = Number.isFinite(club.reputation) ? clamp(club.reputation, 0, 1) : 0;
-  return (F.incomeShare * level * t.annualRevenue * ratio * repFactor(rep)) / CALENDAR.weeks;
+  return (cum(F.incomeShare, level) * t.annualRevenue * ratio * repFactor(rep)) / CALENDAR.weeks;
 }
 
 /** Puntos de coaching extra que suma el centro de entrenamiento a la evolución anual de los jugadores (nivel 0 = 0). */
-export const trainingCoachBonus = (club: Club, level: number = facilityOf(club, 'training').level): number => Math.max(0, level) * FACILITIES.training.coachPerLevel;
+export const trainingCoachBonus = (club: Club, level: number = facilityOf(club, 'training').level): number => cum(FACILITIES.training.coachBonus, level);
 
 /** Multiplicador del riesgo de lesión por el centro de entrenamiento (nivel 0 = exactamente 1). */
-export const trainingInjuryFactor = (club: Club, level: number = facilityOf(club, 'training').level): number => 1 - Math.max(0, level) * FACILITIES.training.injuryPerLevel;
+export const trainingInjuryFactor = (club: Club, level: number = facilityOf(club, 'training').level): number => 1 - cum(FACILITIES.training.injuryCut, level);
 
 /** Multiplicador de la duración de las lesiones por el área médica (nivel 0 = exactamente 1). */
-export const medicalDurationFactor = (club: Club, level: number = facilityOf(club, 'medical').level): number => 1 - Math.max(0, level) * FACILITIES.medical.durationPerLevel;
+export const medicalDurationFactor = (club: Club, level: number = facilityOf(club, 'medical').level): number => 1 - cum(FACILITIES.medical.durationCut, level);
 
 /**
  * Semanas de baja de una lesión con el área médica del club: `weeks × factor` con redondeo al azar (de la misma tirada
@@ -407,7 +410,7 @@ export function medicalWeeks(club: Club, weeks: number, r: RngState, level: numb
 }
 
 /** Multiplicador de la demanda de los partidos de local por el estacionamiento y los accesos (nivel 0 = exactamente 1). */
-export const parkingFactor = (club: Club, level: number = facilityOf(club, 'parking').level): number => 1 + Math.max(0, level) * FACILITIES.parking.demandPerLevel;
+export const parkingFactor = (club: Club, level: number = facilityOf(club, 'parking').level): number => 1 + cum(FACILITIES.parking.demandBonus, level);
 
 /** Proyección exacta de gastronomía o tienda al público y la hinchada de hoy (temporada = 19 partidos de local / 52 semanas). */
 export interface VenueProjection {

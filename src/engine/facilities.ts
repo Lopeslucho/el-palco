@@ -49,9 +49,12 @@ export function facilityLevelCost(tier: Tier, kind: FacilityKind, level: number)
 /** Semanas de obra del nivel `level + 1`. */
 export const facilityLevelWeeks = (kind: FacilityKind, level: number): number => FACILITIES[kind].weeks[Math.min(Math.max(0, level), FACILITIES[kind].weeks.length - 1)] ?? 0;
 
-/** Gasto semanal fijo que suma un nivel nuevo construido en esta división (no cambia aunque el club baje o suba). */
-export const facilityLevelOpex = (tier: Tier, kind: FacilityKind): number =>
-  FACILITIES[kind].opexFixed + FACILITIES[kind].opexShare * TIERS[tier].weeklyInfraStaff;
+/** Gasto semanal fijo que suma el nivel `level + 1` construido en esta división (crece con el nivel desde el N6; no cambia aunque el club baje o suba). */
+export const facilityLevelOpex = (tier: Tier, kind: FacilityKind, level = 0): number => {
+  const G = FACILITIES[kind].opexGrowth;
+  const mult = G[Math.min(Math.max(0, Math.floor(level)), G.length - 1)] ?? 1;
+  return (FACILITIES[kind].opexFixed + FACILITIES[kind].opexShare * TIERS[tier].weeklyInfraStaff) * mult;
+};
 
 /** Coaching con el que evolucionan los jugadores del club: el del DT más el del centro de entrenamiento (tope `coachCap`). */
 export const developmentCoachOf = (club: Club): number => Math.min(FACILITIES.training.coachCap, developmentCoach(club.manager) + trainingCoachBonus(club));
@@ -133,7 +136,7 @@ export function facilityQuoteFor(g: Game, club: Club, kind: FacilityKind): Facil
   const busy = club.stadium.works.find((w) => w.kind === kind);
   const cost = facilityLevelCost(club.tier, kind, v.level);
   const weeks = facilityLevelWeeks(kind, v.level);
-  const opexWeekly = facilityLevelOpex(club.tier, kind);
+  const opexWeekly = facilityLevelOpex(club.tier, kind, v.level);
   const sporting = kind === 'training' || kind === 'medical';
   const next = Math.min(levels, v.level + 1);
   const extraWeekly = kind === 'museum' ? museumWeekly(club, next) - museumWeekly(club, v.level) : 0;

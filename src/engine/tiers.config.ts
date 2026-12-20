@@ -1070,18 +1070,58 @@ export const VENUES = {
  * semanal fijo (`opexFixed` + `opexShare` × infraestructura y staff semanal) que se fija al construir y se suma a
  * infraestructura. Cerrar no existe: lo construido se queda. Nunca rinden más de lo que cuestan en una temporada:
  * el recupero es de varias temporadas desde N4 y en N6–N5 no se paga (el gasto fijo se come el ingreso).
- * - `training` (0–5): suma `coachPerLevel` puntos de coaching a la evolución anual (tope `coachCap`) y baja el riesgo de
- *   lesión `injuryPerLevel` por nivel.
- * - `medical` (0–5): las lesiones duran `durationPerLevel` menos por nivel (mínimo 1 semana).
- * - `museum` (0–3): ingreso fijo semanal = `incomeShare` × nivel × ingreso anual × hinchada relativa (entre `fanMin` y
+ * - `training` (0–10): suma `coachBonus[nivel]` puntos de coaching a la evolución anual (tope `coachCap`) y baja el riesgo de
+ *   lesión `injuryCut[nivel]` (acumulados, rendimiento decreciente desde el N6; el gasto fijo crece con `opexGrowth`).
+ * - `medical` (0–10): las lesiones duran `durationCut[nivel]` menos (mínimo 1 semana).
+ * - `museum` (0–6): ingreso fijo semanal = `incomeShare[nivel]` × ingreso anual × hinchada relativa (entre `fanMin` y
  *   `fanMax` veces el público medio de la división) × factor de reputación, repartido en 52 semanas.
- * - `parking` (0–3): `demandPerLevel` más de demanda en los partidos de local (se nota solo si sobra lugar en la cancha).
+ * - `parking` (0–6): `demandBonus[nivel]` más de demanda en los partidos de local (se nota solo si sobra lugar en la cancha).
  */
 export const FACILITIES = {
-  training: { levels: 5, invest: [0.04, 0.06, 0.09, 0.13, 0.18], weeks: [8, 10, 12, 14, 16], opexFixed: 60, opexShare: 0.018, coachPerLevel: 5, coachCap: 99, injuryPerLevel: 0.05 },
-  medical: { levels: 5, invest: [0.03, 0.045, 0.07, 0.1, 0.14], weeks: [6, 8, 10, 12, 14], opexFixed: 50, opexShare: 0.014, durationPerLevel: 0.09 },
-  museum: { levels: 3, invest: [0.07, 0.09, 0.11], weeks: [8, 10, 12], opexFixed: 50, opexShare: 0.012, incomeShare: 0.02, fanMin: 0.4, fanMax: 1.6 },
-  parking: { levels: 3, invest: [0.06, 0.09, 0.13], weeks: [6, 8, 10], opexFixed: 60, opexShare: 0.008, demandPerLevel: 0.03 },
+  training: {
+    levels: 10,
+    invest: [0.04, 0.06, 0.09, 0.13, 0.18, 0.24, 0.31, 0.4, 0.51, 0.65],
+    weeks: [8, 10, 12, 14, 16, 18, 20, 22, 24, 26],
+    opexFixed: 60,
+    opexShare: 0.018,
+    opexGrowth: [1, 1, 1, 1, 1, 1.3, 1.6, 1.9, 2.2, 2.5],
+    /** Coaching acumulado por nivel (0 = nivel 1) y recorte acumulado del riesgo de lesión; rendimiento decreciente desde el N6. */
+    coachBonus: [5, 10, 15, 20, 25, 27, 29, 30.5, 32, 33],
+    injuryCut: [...[1, 2, 3, 4, 5].map((n) => n * 0.05), 0.27, 0.29, 0.305, 0.315, 0.32],
+    coachCap: 99,
+  },
+  medical: {
+    levels: 10,
+    invest: [0.03, 0.045, 0.07, 0.1, 0.14, 0.18, 0.23, 0.3, 0.38, 0.48],
+    weeks: [6, 8, 10, 12, 14, 16, 18, 20, 22, 24],
+    opexFixed: 50,
+    opexShare: 0.014,
+    opexGrowth: [1, 1, 1, 1, 1, 1.3, 1.6, 1.9, 2.2, 2.5],
+    /** Recorte acumulado de la duración de las lesiones por nivel. */
+    durationCut: [...[1, 2, 3, 4, 5].map((n) => n * 0.09), 0.475, 0.495, 0.51, 0.52, 0.525],
+  },
+  museum: {
+    levels: 6,
+    invest: [0.07, 0.09, 0.11, 0.14, 0.18, 0.23],
+    weeks: [8, 10, 12, 14, 16, 18],
+    opexFixed: 50,
+    opexShare: 0.012,
+    opexGrowth: [1, 1, 1, 1.4, 1.8, 2.2],
+    /** Parte acumulada del ingreso anual por nivel (con techo: cada nivel suma menos que el anterior desde el N4). */
+    incomeShare: [0.02, 0.04, 0.06, 0.075, 0.088, 0.1],
+    fanMin: 0.4,
+    fanMax: 1.6,
+  },
+  parking: {
+    levels: 6,
+    invest: [0.06, 0.09, 0.13, 0.18, 0.24, 0.31],
+    weeks: [6, 8, 10, 12, 14, 16],
+    opexFixed: 60,
+    opexShare: 0.008,
+    opexGrowth: [1, 1, 1, 1.4, 1.8, 2.2],
+    /** Demanda de local acumulada por nivel. */
+    demandBonus: [0.03, 0.06, 0.09, 0.11, 0.125, 0.14],
+  },
   /** Más allá de estas temporadas el recupero se muestra como «no se recupera». */
   maxPaybackSeasons: 30,
 } as const;
