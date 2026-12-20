@@ -322,16 +322,12 @@ describe('Promesa pública (PROMISE)', () => {
     const g = createCareer({ seed: 9, tier: 4 });
     BOTS.competent.week(g);
     expect(makePromise(g, 'cumplir').ok).toBe(true);
-    let verdict: unknown;
-    while (!g.gameOver && !g.closing) {
-      botWeek(g, { ...BOTS.competent });
-      if (g.closing) break;
-    }
-    // botWeek usa el cierre automático: la promesa queda evaluada en el libro del club y en el historial de noticias.
-    verdict = userClub(g).promise;
+    botSeason(g, BOTS.competent);
+    // botSeason usa el cierre automático: la promesa queda evaluada (una sola vez) en el club y en las noticias.
+    const verdict = userClub(g).promise;
     expect(verdict).toMatchObject({ level: 'cumplir' });
-    expect(typeof (verdict as { kept?: boolean }).kept).toBe('boolean');
-    expect(g.news.some((n) => n.text.startsWith('Promesa '))).toBe(true);
+    expect(typeof verdict?.kept).toBe('boolean');
+    expect(g.news.filter((n) => n.text.startsWith('Promesa ')).length).toBe(2); // hecha y evaluada
     // Sin promesa el veredicto no la trae.
     const h = createCareer({ seed: 9, tier: 4 });
     botSeason(h, BOTS.competent);
