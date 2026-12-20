@@ -276,6 +276,8 @@ export function WeekCash({ report, games }: { report: WeekReport; games: LiveGam
   const capital = report.loanCapital ?? 0;
   const net = report.income - report.expense - capital;
   const att = games.find((g) => g.attendance !== null);
+  const lg = games.find((g) => g.league && typeof g.fanDelta === 'number');
+  const fans = lg && typeof lg.fanDelta === 'number' ? Math.round(lg.fanDelta) : null;
   const sold = att && att.userSide === 'home' && !att.neutral ? soldOutOf(att, true) : null;
   return (
     <section className="surface max-h-full min-w-0 overflow-hidden rounded-2xl p-3" aria-label="Caja de la semana">
@@ -301,6 +303,12 @@ export function WeekCash({ report, games }: { report: WeekReport; games: LiveGam
         <div className="mt-1.5 flex min-h-[36px] items-center justify-between gap-2 rounded-xl bg-bg/50 px-3 text-sm tabular-nums">
           <span className="min-w-0 text-mute">Taquilla del partido</span>
           <b className="shrink-0 font-display text-lg font-bold text-ok">{fmtExact(att.gate)}</b>
+        </div>
+      )}
+      {fans !== null && (
+        <div data-fan-delta className="mt-1.5 flex min-h-[36px] items-center justify-between gap-2 rounded-xl bg-bg/50 px-3 text-sm tabular-nums">
+          <span className="min-w-0 text-mute">Hinchada</span>
+          <b className={`shrink-0 font-display text-lg font-bold ${fans > 0 ? 'text-ok' : fans < 0 ? 'text-bad' : 'text-ink'}`}>{fans > 0 ? `+${fans.toLocaleString('es-AR')}` : fans < 0 ? `−${Math.abs(fans).toLocaleString('es-AR')}` : 'sin cambios'}</b>
         </div>
       )}
       {att && att.attendance !== null && (

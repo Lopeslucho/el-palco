@@ -5,7 +5,7 @@
  * suma aprobación y confianza del DT, incumplida resta mucho más. Nada consume `g.rng`. Números en `PROMISE`.
  */
 import { CALENDAR, OBJECTIVE, PROMISE } from './tiers.config';
-import { objectiveKind, type ObjectiveKind } from './objective';
+import { getSeasonObjective, objectiveKind, type ObjectiveKind } from './objective';
 import { addNews, applyManagerConfidence, clamp, userClub } from './util';
 import type { Club, Game, PromiseLevel, Tier } from './types';
 import type { ActionResult } from './seasonActions';
@@ -96,6 +96,37 @@ export function getPromiseOptions(g: Game): PromiseOptions {
     };
   });
   return { available: reason === null, reason, made: u.promise && u.promise.season === g.season ? u.promise.level : null, options };
+}
+
+export interface PromiseProgress {
+  level: PromiseLevel;
+  /** Frase de la promesa («Superar el objetivo: play-off»). */
+  label: string;
+  /** Puesto actual (null antes de la fecha 1). */
+  position: number | null;
+  /** ¿Va camino a cumplirse con la tabla de hoy? Null antes de la fecha 1 o en el cierre. */
+  onTrack: boolean | null;
+  /** Veredicto ya dado al cierre (ausente mientras la temporada sigue). */
+  kept?: boolean;
+}
+
+/** Selector: cómo va la promesa de esta temporada (null sin promesa). Usa las mismas reglas del cierre con el puesto de hoy. */
+export function getPromiseProgress(g: Game): PromiseProgress | null {
+  const u = userClub(g);
+  const p = u.promise;
+  if (!p || p.season !== g.season) return null;
+  const opt = getPromiseOptions(g).options.find((o) => o.level === p.level);
+  const target = opt?.target ?? targets(u.tier, u.expectedRank).find((x) => x.level === p.level)?.target ?? 'mid';
+  const label = opt?.label ?? `${OBJECTIVE.phrases[target].short}`;
+  const o = getSeasonObjective(g);
+  const pos = o.position;
+  const onTrack =
+    pos === null || g.closing
+      ? null
+      : p.level === 'cumplir'
+        ? o.met === true
+        : rungMet(target, pos, target === 'promotion' && pos <= OBJECTIVE.direct);
+  return { level: p.level, label, position: pos, onTrack, kept: p.kept };
 }
 
 /** Hace la promesa pública: sube la aprobación ya; el veredicto llega al cierre. */

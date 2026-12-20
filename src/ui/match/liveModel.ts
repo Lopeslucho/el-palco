@@ -65,6 +65,8 @@ export interface LiveGame {
   demand?: number;
   /** Bloque 5 · Fase 2: taquilla del partido (solo de local; ausente en partidas viejas y partidos sin taquilla). */
   gate?: number;
+  /** Siguiente paso: hinchas que ganó o perdió NUESTRO club en este partido de liga (con signo; ausente fuera de la liga y en partidas viejas). */
+  fanDelta?: number;
   neutral: boolean;
   userSide: Side;
   league: boolean;
@@ -224,6 +226,7 @@ export function liveGames(g: Game, r: WeekReport): LiveGame[] {
       capacity: m.capacity,
       demand: m.demand,
       gate: m.gate,
+      fanDelta: m.fanDelta ? m.fanDelta[m.home === g.userId ? 'home' : 'away'] : undefined,
       neutral: m.neutral,
       userSide: m.home === g.userId ? 'home' : 'away',
       league: m.comp === 'Liga',

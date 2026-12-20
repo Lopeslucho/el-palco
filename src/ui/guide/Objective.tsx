@@ -2,10 +2,12 @@
  * Objetivo de la temporada (UI sobre `getSeasonObjective`): línea compacta de Club, tarjeta de detalle (la misma en la
  * pantalla de la cola y en la subpantalla de Club) y esa subpantalla. Solo lee el selector; no calcula nada.
  */
+import { useState } from 'react';
 import { OBJECTIVE, TIERS, fmtDecimal, getSeasonObjective, type Game, type ObjectiveStatus, type SeasonObjective } from '../../engine';
-import { Screen } from '../kit';
+import { JumpRow, Screen, type Act, type Say } from '../kit';
 import { Panel } from '../decisions/steps';
 import { Figure } from '../market/MarketDecisions';
+import { PromiseScreen, StoryScreen, promiseRow, storyRow } from './PromiseStory';
 
 export const STATUS_MARK: Record<ObjectiveStatus, string> = { above: '▲', on: '≈', below: '▼' };
 const STATUS_TEXT: Record<ObjectiveStatus, string> = { above: 'Por encima', on: 'En línea', below: 'Por debajo' };
@@ -81,10 +83,22 @@ export function ObjectiveCard({ game }: { game: Game }) {
   );
 }
 
-export function ObjectiveScreen({ game, onBack }: { game: Game; onBack: () => void }) {
+/** Subpantalla del objetivo: la tarjeta y, debajo, saltos a la historia de la temporada y a la promesa pública. */
+export function ObjectiveScreen({ game, act, say, onBack }: { game: Game; act: Act; say: Say; onBack: () => void }) {
+  const [sub, setSub] = useState<'promise' | 'story' | null>(null);
+  const story = storyRow(game);
+  const promise = promiseRow(game);
   return (
     <Screen title="Objetivo" backLabel="Club" onBack={onBack}>
       <ObjectiveCard game={game} />
+      {(story || promise) && (
+        <div className="stagger mt-2 grid gap-1.5">
+          {story && <JumpRow compact title={story.title} sub={story.sub} tone={story.tone} onClick={() => setSub('story')} />}
+          {promise && <JumpRow compact title={promise.title} sub={promise.sub} tone={promise.tone} onClick={() => setSub('promise')} />}
+        </div>
+      )}
+      {sub === 'story' && <StoryScreen game={game} onBack={() => setSub(null)} />}
+      {sub === 'promise' && <PromiseScreen game={game} act={act} say={say} onBack={() => setSub(null)} />}
     </Screen>
   );
 }
