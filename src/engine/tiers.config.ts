@@ -395,7 +395,7 @@ export const SQUAD = {
     /** Pide irse otra vez recién cuando recupera esta moral (histéresis: no oscila). */
     clearAbove: 55,
   },
-  /** IA: un club con este plantel o más no ofrece por jugadores del usuario (su propia lógica; antes el tope de 25). */
+  /** IA: la liquidación garantizada evita a los clubes con este plantel o más. Las ofertas comunes ya no lo usan (necesidad + margen de sueldos + `PLAYERS.maxSquad`). */
   aiBuyMax: 25,
   /** IA: la cantera solo suma juveniles mientras el plantel tenga menos que esto (como antes del tope: 25). */
   aiIntakeMax: 25,

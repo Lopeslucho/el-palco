@@ -10,9 +10,10 @@
  * Todo el azar sale de sub-semillas (partida + temporada + semana + etiqueta): nunca consume `g.rng`.
  */
 import { createRng, hashSeed, chance, int, next, range, type RngState } from './rng';
-import { CALENDAR, MERCADO_VIVO, PLAYERS, SQUAD, TIERS, TRANSFERS, WINDOW_BUDGET, type BudgetTier, type Tier } from './tiers.config';
+import { CALENDAR, MERCADO_VIVO, PLAYERS, TIERS, TRANSFERS, WINDOW_BUDGET, type BudgetTier, type Tier } from './tiers.config';
 import type { Bid, Club, Decision, Game, MercadoVivoState, Player, Pos } from './types';
 import { approvalBand } from './economy';
+import { aiWageTarget } from './ai';
 import { plannedXI, weeklyWages } from './players';
 import { classicKind, markLegendExit } from './soul';
 import { stdManagerLevel } from './managerMarket';
@@ -271,7 +272,7 @@ function buyerOptions(g: Game, club: Club, p: Player, profiles: Map<string, Club
   for (const t of buyerTiers(club.tier)) {
     for (const id of g.divisions[t]) {
       const buyer = getClub(g, id);
-      if (buyer.isUser || buyer.balance <= 0 || buyer.squad.length >= SQUAD.aiBuyMax) continue;
+      if (buyer.isUser || buyer.balance <= 0 || !buyerHasRoom(buyer, p)) continue;
       let prof = profiles.get(id);
       if (!prof) {
         prof = needProfile(buyer);
@@ -291,6 +292,15 @@ function buyerOptions(g: Game, club: Club, p: Player, profiles: Map<string, Club
     }
   }
   return out;
+}
+
+/**
+ * La IA compra con la misma regla de plantel que el usuario: sin tamaño fijo. Le sirve el jugador (necesidad, ya
+ * filtrada aparte) y puede pagar su sueldo dentro de su tope salarial; solo frena el máximo técnico (`PLAYERS.maxSquad`).
+ */
+export function buyerHasRoom(buyer: Club, p: Player): boolean {
+  if (buyer.squad.length >= PLAYERS.maxSquad) return false;
+  return aiWageTarget(buyer) - weeklyWages(buyer) >= Math.max(p.wage, wRef(p.ovr));
 }
 
 const isStarter = (club: Club, p: Player): boolean => plannedXI(club).some((x) => x.player?.id === p.id);
