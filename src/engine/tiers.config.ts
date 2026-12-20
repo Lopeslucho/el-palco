@@ -1383,7 +1383,7 @@ export const SPONSOR_FORM = {
   positionK: 0.02,
   midRank: 10.5,
   positionSpan: 9.5,
-  promotion: 0.12,
+  promotion: 0.06,
   relegation: 0.12,
   cup: { Campeón: 0.08, Final: 0.05, Semifinal: 0.03 } as Readonly<Record<string, number>>,
   min: 0.8,
