@@ -307,6 +307,14 @@ function Tile({ title, value, status, tone, onClick, disabled }: { title: string
   );
 }
 
+/** Nivel construido de cada instalación (para dibujarlas en el estadio). */
+export const facilityLevelsOf = (club: Club): Record<FacilityKind, number> => ({
+  training: facilityOf(club, 'training').level,
+  medical: facilityOf(club, 'medical').level,
+  museum: facilityOf(club, 'museum').level,
+  parking: facilityOf(club, 'parking').level,
+});
+
 /** Nivel del estadio (1–6) para el escenario de Club. */
 export function stadiumLevel(club: Club): StadiumLevel {
   return stadiumLevelFor(club.stadium.capacity, stdCapacity(club.tier), club.stadium.comfort);
@@ -367,7 +375,7 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
   return (
     <Screen title="Estadio y obras" onBack={onBack} backLabel="Club" right={<span className="shrink-0 text-xs font-semibold tabular-nums text-mute">Nivel {level}/6</span>}>
       <section className="surface relative h-[136px] animate-enter overflow-hidden rounded-2xl">
-        <StadiumVisual level={level} primary={club.primary} fit="slice" framed={false} pad={12} className="absolute inset-0 h-full" />
+        <StadiumVisual level={level} primary={club.primary} facilities={facilityLevelsOf(club)} fit="slice" framed={false} pad={12} className="absolute inset-0 h-full" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-bg/95 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 flex min-w-0 items-baseline justify-between gap-2 px-3 pb-2 text-xs">
           <span className="min-w-0 truncate font-semibold text-ink">{STADIUM_LEVEL_LABELS[level]}</span>

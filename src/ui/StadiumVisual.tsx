@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import type { FacilityKind } from '../engine/types';
 
 /**
  * Estadio en SVG geométrico puro (vista aérea), en 6 etapas de crecimiento.
@@ -380,6 +381,57 @@ function Arena({ tint, roofClip }: { tint: string; roofClip: string }) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Instalaciones construidas (fichas arriba a la izquierda)             */
+/* ------------------------------------------------------------------ */
+/** Niveles máximos de cada instalación (solo para dibujar los puntitos). */
+const FACILITY_MAX: Record<FacilityKind, number> = { training: 5, medical: 5, museum: 3, parking: 3 };
+const FACILITY_ORDER: readonly FacilityKind[] = ['training', 'medical', 'museum', 'parking'];
+const FACILITY_LABEL: Record<FacilityKind, string> = { training: 'centro de entrenamiento', medical: 'área médica', museum: 'museo', parking: 'estacionamiento' };
+
+/** Ficha de 16 × 16 con un símbolo geométrico de la instalación y un punto por nivel construido. */
+function FacilityChip({ kind, level, x, y }: { kind: FacilityKind; level: number; x: number; y: number }) {
+  const max = FACILITY_MAX[kind];
+  const cx = x + 8;
+  let glyph: ReactNode;
+  if (kind === 'training') {
+    glyph = (
+      <g fill="none" stroke="#34D399" strokeWidth={0.9}>
+        <rect x={x + 3} y={y + 3} width={10} height={7} />
+        <line x1={cx} y1={y + 3} x2={cx} y2={y + 10} />
+      </g>
+    );
+  } else if (kind === 'medical') {
+    glyph = <path d={`M${cx - 1.2} ${y + 2.6}h2.4v2.6h2.6v2.4h-2.6v2.6h-2.4v-2.6h-2.6v-2.4h2.6z`} fill="#F87171" />;
+  } else if (kind === 'museum') {
+    glyph = (
+      <g fill={C.line}>
+        <path d={`M${x + 2.5} ${y + 5.2}L${cx} ${y + 2.4}L${x + 13.5} ${y + 5.2}z`} />
+        {[4.6, 7.4, 10.2].map((dx) => (
+          <rect key={dx} x={x + dx} y={y + 6} width={1.4} height={4} />
+        ))}
+        <rect x={x + 2.5} y={y + 10.4} width={11} height={1} />
+      </g>
+    );
+  } else {
+    glyph = (
+      <text x={cx} y={y + 10.6} textAnchor="middle" fontSize={10} fontWeight={700} fill="#60A5FA" fontFamily="sans-serif">
+        P
+      </text>
+    );
+  }
+  return (
+    <g data-facility={kind} data-level={level}>
+      <title>{`${FACILITY_LABEL[kind]}: nivel ${level} de ${max}`}</title>
+      <rect x={x} y={y} width={16} height={16} rx={3} fill={C.ring} stroke={C.edge} strokeWidth={0.6} fillOpacity={0.92} />
+      {glyph}
+      {Array.from({ length: max }, (_, i) => (
+        <circle key={i} cx={x + 8 + (i - (max - 1) / 2) * 2.4} cy={y + 13.4} r={0.8} fill={i < level ? '#C8F031' : C.edge} />
+      ))}
+    </g>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Componente                                                          */
 /* ------------------------------------------------------------------ */
 export function StadiumVisual({
@@ -389,6 +441,7 @@ export function StadiumVisual({
   fit = 'meet',
   framed = true,
   pad = 0,
+  facilities,
 }: {
   level: StadiumLevel;
   primary: string;
@@ -399,6 +452,8 @@ export function StadiumVisual({
   framed?: boolean;
   /** Terreno extra arriba y abajo (unidades del viewBox) para escenarios más altos que el dibujo. */
   pad?: number;
+  /** Instalaciones construidas (nivel de cada una): se dibujan como fichas arriba a la izquierda; las de nivel 0 no aparecen. */
+  facilities?: Partial<Record<FacilityKind, number>>;
 }) {
   const uid = `st${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const clip = `${uid}-clip`;
@@ -481,6 +536,9 @@ export function StadiumVisual({
         {structure}
         {/* Luz de los focos sobre el césped: la cancha es lo más brillante de la escena nocturna. */}
         <ellipse cx={CX} cy={CY} rx={92} ry={58} fill={`url(#${lit})`} />
+        {FACILITY_ORDER.filter((k) => (facilities?.[k] ?? 0) > 0).map((k, i) => (
+          <FacilityChip key={k} kind={k} level={facilities?.[k] ?? 0} x={14 + i * 19} y={22} />
+        ))}
       </g>
       {framed && <rect x={0.5} y={0.5} width={VB_W - 1} height={VB_H - 1} rx={10} fill="none" stroke={C.wall} />}
     </svg>

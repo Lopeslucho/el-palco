@@ -3,7 +3,7 @@ import { getSolvencyForecast, userClub } from '../../engine';
 import { JumpTile, tint, type TabProps } from '../kit';
 import { NextMatch } from '../club/NextMatch';
 import { ManagerScreen, managerSummary } from '../club/ManagerCard';
-import { WorksScreen, stadiumLevel, worksSummary } from '../club/StadiumCard';
+import { WorksScreen, facilityLevelsOf, stadiumLevel, worksSummary } from '../club/StadiumCard';
 import { StadiumVisual } from '../StadiumVisual';
 import { flowItems } from '../decisions/flow';
 import { RiskCard } from '../club/RiskCard';
@@ -30,7 +30,7 @@ export function ClubTab({ game, act, say, openFlow, openAlerts, openRescue }: Ta
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 tabular-nums">
       <section aria-label={`${club.name}, estadio`} className="surface relative min-h-[96px] max-h-[240px] flex-1 animate-enter overflow-hidden rounded-2xl">
-        <StadiumVisual level={stadiumLevel(club)} primary={club.primary} fit="slice" framed={false} pad={28} className="absolute inset-0 h-full" />
+        <StadiumVisual level={stadiumLevel(club)} primary={club.primary} facilities={facilityLevelsOf(club)} fit="slice" framed={false} pad={28} className="absolute inset-0 h-full" />
         {/* Viñeta: oscurece los bordes y deja el césped iluminado en el centro. */}
         <div
           aria-hidden
