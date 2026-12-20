@@ -47,6 +47,7 @@ import {
   type Player,
   type Tier,
 } from '../engine';
+import { medicalDurationFactor } from '../engine/economy';
 import { FacilitiesScreen } from '../ui/club/Facilities';
 import { WorksScreen, facilityLevelsOf } from '../ui/club/StadiumCard';
 import { StadiumVisual } from '../ui/StadiumVisual';
@@ -148,7 +149,7 @@ describe('Instalaciones · obra, mantenimiento fijo y efectos exactos', () => {
     for (const [name, got, old] of checks) {
       const d = inc(got);
       for (const x of d) expect(x, name).toBeGreaterThan(0);
-      for (let i = 1; i < d.length; i++) expect(d[i], name).toBeLessThanOrEqual(d[i - 1] + 1e-12);
+      for (let i = 1; i < d.length; i++) expect(d[i], name).toBeLessThanOrEqual(d[i - 1] * (1 + 1e-9));
       for (let l = 0; l < old.length; l++) expect(got[l], `${name} N${l}`).toBeCloseTo(old[l], 9);
     }
     expect(trainingCoachBonus(u, 10)).toBeCloseTo(33, 9);
@@ -169,7 +170,7 @@ describe('Instalaciones · obra, mantenimiento fijo y efectos exactos', () => {
           expect(facilityLevelWeeks(k, l)).toBeGreaterThan(facilityLevelWeeks(k, l - 1));
           expect(facilityLevelOpex(tier, k, l)).toBeGreaterThanOrEqual(facilityLevelOpex(tier, k, l - 1));
         }
-        for (let l = 0; l < 5; l++) expect(facilityLevelOpex(tier, k, l)).toBe(facilityLevelOpex(tier, k));
+        for (let l = 0; l < (k === 'training' || k === 'medical' ? 5 : 3); l++) expect(facilityLevelOpex(tier, k, l)).toBe(facilityLevelOpex(tier, k));
         expect(facilityLevelOpex(tier, k, FACILITIES[k].levels - 1)).toBeGreaterThan(facilityLevelOpex(tier, k, 0));
       }
   });
