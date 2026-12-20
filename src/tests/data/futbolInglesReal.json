@@ -1,0 +1,101 @@
+{
+  "fuente": "openfootball/england (CC0)",
+  "temporadas": "2010-11 a 2024-25 sin 2019-20 ni 2020-21",
+  "divisiones": {
+    "N1": {
+      "temporadas": 13,
+      "partidos": 4940,
+      "local": 45.4,
+      "empate": 24.2,
+      "visita": 30.4,
+      "goles": 2.82,
+      "goles_local": 1.57,
+      "goles_visita": 1.24,
+      "cero_cero": 6.7,
+      "pts38": {
+        "champ": 89.0,
+        "second": 84.0,
+        "sixth": 63.0,
+        "seventh": 60.0,
+        "rel": 34.0,
+        "last": 25.0
+      }
+    },
+    "N2": {
+      "temporadas": 13,
+      "partidos": 7196,
+      "local": 43.5,
+      "empate": 27.0,
+      "visita": 29.5,
+      "goles": 2.59,
+      "goles_local": 1.45,
+      "goles_visita": 1.14,
+      "cero_cero": 7.7,
+      "pts38": {
+        "champ": 76.8,
+        "second": 73.5,
+        "sixth": 61.1,
+        "seventh": 57.8,
+        "rel": 35.6,
+        "last": 24.8
+      }
+    },
+    "N3": {
+      "temporadas": 13,
+      "partidos": 7176,
+      "local": 42.9,
+      "empate": 26.2,
+      "visita": 30.9,
+      "goles": 2.62,
+      "goles_local": 1.44,
+      "goles_visita": 1.18,
+      "cero_cero": 7.4,
+      "pts38": {
+        "champ": 81.0,
+        "second": 76.0,
+        "sixth": 61.1,
+        "seventh": 59.5,
+        "rel": 36.3,
+        "last": 30.6
+      }
+    },
+    "N4": {
+      "temporadas": 13,
+      "partidos": 7176,
+      "local": 42.0,
+      "empate": 27.1,
+      "visita": 30.9,
+      "goles": 2.57,
+      "goles_local": 1.41,
+      "goles_visita": 1.17,
+      "cero_cero": 8.0,
+      "pts38": {
+        "champ": 71.9,
+        "second": 70.2,
+        "sixth": 60.3,
+        "seventh": 58.7,
+        "rel": 38.0,
+        "last": 31.4
+      }
+    },
+    "N5": {
+      "temporadas": 8,
+      "partidos": 4370,
+      "local": 42.5,
+      "empate": 25.9,
+      "visita": 31.6,
+      "goles": 2.7,
+      "goles_local": 1.48,
+      "goles_visita": 1.22,
+      "cero_cero": 7.0,
+      "pts38": {
+        "champ": 81.5,
+        "second": 74.8,
+        "sixth": 61.5,
+        "seventh": 61.5,
+        "rel": 35.5,
+        "last": 27.3
+      }
+    }
+  }
+}

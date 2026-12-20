@@ -53,12 +53,14 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 - Fase 2 del Bloque 5: `canchaLlena` (ocupación, economía por puesto, taquilla por partido, ampliaciones, ascenso, extremos) y `sponsorPoach`.
 - Tanda de mercado: `tandaMercado` (Inv6, plantel sin tope, A2/A6/A7/A8, U2, 5.2).
 - Auditoría: `auditoriaFase3`, `auditoriaFase4`, `auditoriaFase6` (un test por punto del anexo).
+- Realismo: `realismo` (motor de partidos vs fútbol inglés real; datos en `tests/data/futbolInglesReal.json`, se regeneran con `scripts/futbol-real.py` sobre un clon de openfootball/england).
 - Uno por bloque: `ui-bloque5-f2` (UI de la Fase 2 con datos falsos), `objetivo`, `guiaPrimerasVeces`, `abonos`, `asistenciaFuror`, `lesionesEstadio`, `dilemasContextuales`, `mercadoDt`, `pedidoDt`, `primerDt`, `quiebraAviso`, `rescates`, `ofertaUltimaSemana`…
 - Ojo: cambiar cuánto consume `g.rng` mueve trayectorias y puede voltear invariantes de muestra chica (Inv6). Para azar nuevo usar `soulRng(g, etiqueta)` o `createRng(hashSeed(...))`.
 
 ## Atajos de trabajo
 
 - Tests con salida corta: `npm run test:q` (solo puntos y fallas). Un archivo: `npx vitest run src/tests/<archivo>`.
+- Auditorías: `npm run audit:muerto` (knip, código sin uso), `npm run audit:enredo` (fta-cli, archivos más enredados), `npm run test:cobertura` (cobertura del motor, ~4 min).
 - Ejecutar TS suelto: `node_modules/.bin/jiti archivo.ts` (no hay tsx).
 - Navegador para capturas: Playwright ya instalado (`require('playwright')`), 360×800 y 320×700.
 - Agentes en worktrees propios (`git worktree add`), con `node_modules` enlazado al del repo principal.

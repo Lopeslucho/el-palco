@@ -9,7 +9,10 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:q": "vitest run --reporter=dot --silent",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "audit:muerto": "knip --no-progress",
+    "audit:enredo": "fta src --score-cap 1000",
+    "test:cobertura": "vitest run --reporter=dot --silent --coverage --coverage.include=src/engine --coverage.reporter=text-summary --coverage.reporter=json-summary"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -21,6 +24,9 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "fta-cli": "^3.2.0",
+    "knip": "^6.57.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",

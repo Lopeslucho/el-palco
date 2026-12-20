@@ -46,7 +46,22 @@ Al terminar la tanda en curso (exigencias + ofertas + IA que construye), unir, v
    - **FFP casi no muerde:** 1 sanción leve en 192 temporadas (el competente nunca gasta de más). IA de N1–N3 solvente 99,7–99,9 % (la meta de 10 años era 88–94 %).
    - **Medio (N3–N2):** sano: puestos variados, descensos, aprobación que sube y baja, sin Game Over.
    - **Motor de partidos vs fútbol inglés real** (openfootball, CC0, 2010–2025 sin las temporadas de la pandemia): local 41–45 % (real 42–45), empate 24–27 % (24–27), goles 2,54–2,64 (2,57–2,82), 0-0 7,3–8,2 % (6,7–8,0), 6.º ~60 pts (~61), descenso ~35 pts (34–38). Única diferencia grande: el campeón de la Premier suma ~73 pts en el juego y ~89 en la realidad (la N1 real es mucho más desigual).
-9. **Próximo (propuesto al usuario, falta su OK):** contrapesos del juego tardío sin frenar la bola de nieve (rivales que reaccionan, exigencias en N1, más formas de gastar arriba) y que el descenso no sea una alcancía; después, profundidad del plantel (cansancio y rotación) y arranque en N6. En paralelo, la línea "Siguiente paso" (ver `SIGUIENTE-PASO.md` en `claude/siguiente-paso`).
+9. **Próximo (propuesto al usuario, falta su OK):** contrapesos del juego tardío sin frenar la bola de nieve (rivales que reaccionan, exigencias en N1, más formas de gastar arriba) y que el descenso no sea una alcancía; después, profundidad del plantel (cansancio y rotación) y arranque en N6. En paralelo, la línea "Siguiente paso" (abajo).
+
+## Línea "Siguiente paso" (rama `claude/siguiente-paso`, sale del Bloque 5 terminado; decisiones del usuario del 2026-12-20)
+
+- **Funciones nuevas elegidas (diseño corto y OK del usuario ANTES de construir):**
+  1. Hinchas por partido: la cantidad de hinchas sube con cada victoria y baja con cada derrota (la asistencia por rachas ya la cubre el furor: se reusa).
+  2. Campaña en la ciudad: invertir caja para que la hinchada crezca más rápido hacia su techo; el efecto se vence.
+  3. Promesa pública: el presidente anuncia un objetivo; sube la aprobación ahora y la baja fuerte al cierre si no lo cumple (se apoya en `objective.ts`).
+  4. Historia de temporada: relato y meta especial al arrancar cada temporada, con premio o castigo al cierre.
+  5. Periodista del club: cronista inventado que comenta la gestión cada pocas fechas y recuerda decisiones pasadas.
+  6. Crónica de temporada: relato corto al cierre.
+  - 4–6 solo para el club del usuario, con `soulRng` y un **generador de textos propio** (estilo Tracery, sin estado global ni `Math.random`; no se instala Tracery).
+- **Herramientas sumadas** (probadas con TypeScript 7): `npm run audit:muerto` (knip: 59 exports y 4 tipos sin uso, ningún archivo ni dependencia de más), `npm run audit:enredo` (fta-cli: lo más enredado es `transfers.ts`, `seasonWeek.ts` y `soul.ts`), `npm run test:cobertura` (motor: 97 % de líneas, 87,5 % de ramas; lo menos cubierto: `initialManager.ts`, `selectors.ts` y las ramas de `closing.ts`) y el test `realismo` contra el fútbol inglés real (openfootball, CC0).
+- **Descartado por el usuario:** Stryker, Optuna, penaltyblog, engsoccerdata (uso no comercial), inkjs, guardado de partidas (valibot, lz-string), Lighthouse, PWA/instalable, sonido, playtest con personas, botón "Avanzar hasta lo importante", Municipio y Asamblea de socios. Sin decidir: dependency-cruiser, cspell, axe-core.
+- **Auditoría con fast-check** (Bloque 5 en `94b90ae`): 0 fallas en 24 carreras con presidente al azar; guardado JSON idéntico; ninguna estrategia simple domina. Script en `auditoria/fastcheck.test.ts.txt` (fast-check no está instalado).
+- **A confirmar:** `CLAUDE.md` dice "Sin Gemini" (2026-12-17), pero el 2026-12-20 el usuario pidió consultarlo; no se pudo (sin clave ni acceso a su PC).
 
 ## Datos útiles
 
