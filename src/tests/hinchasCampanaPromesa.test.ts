@@ -86,6 +86,7 @@ describe('Hinchas por partido (FAN_MATCH)', () => {
   it('victoria ×(1+paso), derrota ×(1−paso), empate igual; nunca sale de la banda del techo y no toca g.rng', () => {
     const g = createCareer({ seed: 4, tier: 3 });
     const c = userClub(g);
+    const rng = JSON.stringify(g.rng);
     const ceil = clubFanCeiling(c);
     c.fanbase = ceil;
     expect(applyFanMatch(c, 3)).toBeCloseTo(ceil * FAN_MATCH.step, 6);
