@@ -1,8 +1,9 @@
 import { aiExpansion } from './expansion';
 import { int, range } from './rng';
-import { AI, AI_EXPECTED_WIN_RATE, CALENDAR, ECONOMY, PLAYERS, TIERS, tierMid } from './tiers.config';
-import type { AiProfile, Club, Game, Player, Pos } from './types';
-import { credit, debit, infraWeekly, projectAnnual, severanceCost, sponsorOffers, namingOffer } from './economy';
+import { AI, AI_BUILD, AI_EXPECTED_WIN_RATE, AI_SQUAD, CALENDAR, ECONOMY, PLAYERS, SQUAD, TIERS, tierMid } from './tiers.config';
+import type { AiProfile, Club, FacilityKind, Game, Player, Pos, VenueKind, WorkKind } from './types';
+import { credit, debit, facilitiesOpex, infraWeekly, projectAnnual, severanceCost, sponsorOffers, namingOffer, venueProjection, venuesOpex, worksQuote } from './economy';
+import { facilityQuoteFor, startFacilityFor } from './facilities';
 import { plannedXI, makePlayer, POSITIONS, randomAge, weeklyWages } from './players';
 import { playerValue, reserveOvr, wRef } from './valuation';
 
@@ -54,6 +55,83 @@ export function aiDividend(club: Club): void {
   if (club.isUser) return;
   const cap = TIERS[club.tier].annualRevenue * AI.reserveCap;
   if (club.balance > cap) club.balance = cap;
+}
+
+/**
+ * La IA construye con las mismas reglas y costos que el usuario (gastronomía, tienda y las 4 instalaciones), pero solo con
+ * excedente: la caja por encima del tope de reservas que hoy retira como dividendo. Una vez por temporada, al cierre y antes
+ * del dividendo (sin azar). Primero lo que se recupera en su división (menor recupero primero, dentro del máximo que acepta su
+ * perfil, con tope de mantenimiento semanal); con lo que sobra, un poco de entrenamiento y área médica según el perfil.
+ */
+export function aiBuild(g: Game, club: Club): string[] {
+  const built: string[] = [];
+  if (club.isUser) return built;
+  const prof = aiProfileOf(club);
+  const A = TIERS[club.tier].annualRevenue;
+  const excess = club.balance - A * AI.reserveCap;
+  if (excess <= 0) return built;
+  let money = excess * AI_BUILD.share[prof];
+  let sportMoney = Math.min(money, excess * AI_BUILD.sportingShare[prof]);
+  const busy = (kind: WorkKind): boolean => club.stadium.works.some((w) => w.kind === kind);
+  const pendingOpex = (): number => club.stadium.works.reduce((s, w) => s + (w.opex ?? 0), 0);
+  const opexRoom = (): number => (AI_BUILD.opexCap[prof] * A) / CALENDAR.weeks - venuesOpex(club) - facilitiesOpex(club) - pendingOpex();
+  interface Cand { kind: WorkKind; cost: number; opex: number; payback: number; sporting: boolean; start: () => boolean }
+  const earners = (): Cand[] => {
+    const out: Cand[] = [];
+    for (const kind of ['catering', 'shop'] as VenueKind[]) {
+      if (busy(kind)) continue;
+      const q = venueProjection(club, kind);
+      if (!q.available || q.paybackSeasons === null) continue;
+      out.push({
+        kind, cost: q.cost, opex: q.opexWeekly, payback: q.paybackSeasons, sporting: false,
+        start: () => {
+          const w = worksQuote(club, kind);
+          debit(club, 'works', w.cost);
+          club.stadium.works.push({ kind, weeksLeft: w.weeks, cost: w.cost, amount: w.amount, ...(w.opex !== undefined ? { opex: w.opex } : {}) });
+          return true;
+        },
+      });
+    }
+    for (const kind of ['museum', 'parking'] as FacilityKind[]) {
+      const q = facilityQuoteFor(g, club, kind);
+      if (!q.available || q.paybackSeasons === null) continue;
+      out.push({ kind, cost: q.cost, opex: q.opexWeekly, payback: q.paybackSeasons, sporting: false, start: () => startFacilityFor(g, club, kind).ok });
+    }
+    return out;
+  };
+  const sportings = (): Cand[] => {
+    const out: Cand[] = [];
+    for (const kind of ['training', 'medical'] as FacilityKind[]) {
+      const q = facilityQuoteFor(g, club, kind);
+      if (!q.available || q.level >= AI_BUILD.sportingMaxLevel[prof]) continue;
+      out.push({ kind, cost: q.cost, opex: q.opexWeekly, payback: q.level, sporting: true, start: () => startFacilityFor(g, club, kind).ok });
+    }
+    return out;
+  };
+  while (built.length < AI_BUILD.maxBuilds) {
+    const room = opexRoom();
+    const pick = earners()
+      .filter((c) => c.cost <= money && c.opex <= room && c.payback <= AI_BUILD.maxPayback[prof])
+      .sort((a, b) => a.payback - b.payback)[0];
+    if (!pick) break;
+    if (!pick.start()) break;
+    money -= pick.cost;
+    sportMoney = Math.min(sportMoney, money);
+    built.push(pick.kind);
+  }
+  while (built.length < AI_BUILD.maxBuilds) {
+    const room = opexRoom();
+    // Lo que menos nivel tiene primero (entrenamiento antes que área médica en el empate).
+    const pick = sportings()
+      .filter((c) => c.cost <= sportMoney && c.opex <= room)
+      .sort((a, b) => a.payback - b.payback)[0];
+    if (!pick) break;
+    if (!pick.start()) break;
+    money -= pick.cost;
+    sportMoney -= pick.cost;
+    built.push(pick.kind);
+  }
+  return built;
 }
 
 function sign(g: Game, club: Club, pos: Pos, ovr: number, reserve: boolean): Player {
@@ -122,7 +200,42 @@ export function ensureMinimumSquad(g: Game, club: Club, T?: number): void {
   }
 }
 
-/** Homeostasis de la IA: ajusta el plantel a su tope salarial. */
+/**
+ * Jugadores que la IA no convoca: los que quedan fuera del XI y de los mejores suplentes sanos hasta `SQUAD.matchday`
+ * (la misma convocatoria con la que la moral de desuso cuenta a los que no juegan).
+ */
+function outsidersOf(club: Club): Player[] {
+  const xiIds = new Set(plannedXI(club).map((x) => x.player?.id));
+  const called = new Set<number>([...xiIds].filter((id): id is number => id !== undefined));
+  for (const p of [...club.squad].filter((x) => !xiIds.has(x.id) && !x.loanFrom && x.injury <= 0).sort((a, b) => b.ovr - a.ovr || a.id - b.id)) {
+    if (called.size >= SQUAD.matchday) break;
+    called.add(p.id);
+  }
+  return club.squad.filter((p) => !p.loanFrom && !called.has(p.id));
+}
+
+/**
+ * Plantel sin tamaño fijo: la IA conserva fuera de la convocatoria solo lo que sus sueldos permiten (parte de la masa
+ * salarial objetivo según el perfil del dueño) y lo que necesita para cubrir cada puesto; el resto se libera o se vende.
+ * El que pidió irse por falta de minutos sale primero. Los más baratos y mejores (o con proyección) se quedan.
+ */
+function trimSquad(club: Club, WT: number): void {
+  let budget = WT * AI_SQUAD.outsiderShare[aiProfileOf(club)];
+  const out = outsidersOf(club).sort((a, b) => Number(a.wantsOut) - Number(b.wantsOut) || b.ovr + (b.age <= SQUAD.idle.youthMaxAge ? 3 : 0) - (a.ovr + (a.age <= SQUAD.idle.youthMaxAge ? 3 : 0)));
+  const keep = new Set<number>();
+  for (const p of out) {
+    if (p.wantsOut || p.wage > budget) continue;
+    budget -= p.wage;
+    keep.add(p.id);
+  }
+  for (const p of out) {
+    if (keep.has(p.id)) continue;
+    if (club.squad.filter((x) => x.pos === p.pos && !x.loanFrom).length <= MIN_BY_POS[p.pos]) continue; // el puesto quedaría sin cobertura
+    dropPlayer(club, p);
+  }
+}
+
+/** Homeostasis de la IA: ajusta el plantel a su tope salarial y a su necesidad (sin tamaño fijo; freno técnico `PLAYERS.maxSquad`). */
 export function aiManageSquad(g: Game, club: Club, maxChanges: number = AI.maxChanges): void {
   if (club.isUser) return;
   // Igual que el usuario: un titular que cobra menos del 70 % de W_ref exige mejora (la IA la concede).
@@ -138,12 +251,8 @@ export function aiManageSquad(g: Game, club: Club, maxChanges: number = AI.maxCh
   let changes = 0;
   // Muy por encima del tope (típico tras descender): ajuste sin límite de cambios.
   if (weeklyWages(club) > WT * AI.overspendLimit) maxChanges = PLAYERS.maxSquad;
-  // Exceso de plantel: soltar los peores.
-  while (club.squad.length > PLAYERS.aiSquad + 1) {
-    const worst = [...club.squad].sort((a, b) => a.ovr - b.ovr || b.age - a.age)[0];
-    if (!worst) break;
-    dropPlayer(club, worst);
-  }
+  // Lo que sobra por plata y por necesidad se libera antes de tocar a los titulares.
+  trimSquad(club, WT);
   // Sobre el tope: vender caros y reemplazar por más baratos.
   while (weeklyWages(club) > WT * AI.overTolerance && changes < maxChanges) {
     const xiIds = new Set(plannedXI(club).map((x) => x.player?.id));
@@ -167,8 +276,15 @@ export function aiManageSquad(g: Game, club: Club, maxChanges: number = AI.maxCh
       revertSign(club, p);
       break;
     }
-    if (club.squad.length > PLAYERS.aiSquad && weakest.player) dropPlayer(club, weakest.player);
     changes++;
+  }
+  // El titular desplazado queda de suplente: si ya no cabe en lo que permiten los sueldos, se libera.
+  trimSquad(club, WT);
+  // Freno técnico: nunca se ve en un juego normal.
+  while (club.squad.length > PLAYERS.maxSquad) {
+    const worst = [...club.squad].filter((p) => !p.loanFrom).sort((a, b) => a.ovr - b.ovr || b.age - a.age)[0];
+    if (!worst) break;
+    dropPlayer(club, worst);
   }
 }
 

@@ -327,7 +327,7 @@ export const PLAYERS = {
    * plata (sueldos) y la moral de los que no juegan (`SQUAD.idle`). Ver `SQUAD`.
    */
   maxSquad: 40,
-  /** Tamaño que la IA mantiene por su propia lógica de sueldos (suelta los peores sobre este número + 1 al cerrar). */
+  /** Plantel estándar de referencia de la IA (ya no es un tope: lo fijan sus sueldos, ver `AI_SQUAD`). Lo usa el mercado entre clubes IA. */
   aiSquad: 22,
   youthIntake: [3, 5] as const,
   retireFrom: 34,
@@ -395,10 +395,8 @@ export const SQUAD = {
     /** Pide irse otra vez recién cuando recupera esta moral (histéresis: no oscila). */
     clearAbove: 55,
   },
-  /** IA: un club con este plantel o más no ofrece por jugadores del usuario (su propia lógica; antes el tope de 25). */
-  aiBuyMax: 25,
-  /** IA: la cantera solo suma juveniles mientras el plantel tenga menos que esto (como antes del tope: 25). */
-  aiIntakeMax: 25,
+  /** IA: un club con este plantel o más no ofrece por jugadores del usuario (mismo umbral de plantel largo que el DT; antes un tope de 25). */
+  aiBuyMax: 28,
   /** Auto-DT (partidas automáticas): sube juveniles de la cantera solo hasta este plantel. */
   autoPromoteTo: 28,
 } as const;
