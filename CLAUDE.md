@@ -73,6 +73,11 @@ Conservar: rama y worktree actuales, fase en curso y qué falta, decisiones del 
 - Todo agente que se lance para escribir o revisar código usa **Sonnet 5.5** (en la herramienta Agent: `model: "sonnet"`): esfuerzo **high** para lógica del motor y economía, **medium** para tareas claras (pantallas con diseño cerrado, textos, cambios mecánicos), salvo que el usuario pida otro modelo o nivel.
 - **Ahorro de tokens sin perder calidad:** el coordinador da pedidos precisos (archivos, líneas y criterios de aceptación) para que el agente no explore; el agente lee solo las secciones de reglas que necesita, corre la suite completa una sola vez al final, saca capturas solo de las pantallas clave y responde con un informe de ≤ 300 palabras. Lo chico lo hace el coordinador directo, sin agente.
 - **Control del coordinador:** mira el avance de cada agente por sus guardados de cada minuto (`git diff --stat`), corrige el rumbo temprano con mensajes y revisa él mismo el diff final antes de unir.
+- **Optimización acordada con el usuario (2026-12-20):**
+  - Durante el trabajo el agente corre SOLO sus tests (`npx vitest run src/tests/<archivo>`); la suite completa (`npm run test:q`) una sola vez al final, y capturas solo de las pantallas que tocó.
+  - Máximo **2 agentes a la vez sobre el motor** (menos choques al unir y menos riesgo de agotar el límite de uso); un tercero solo si es de interfaz o de otra zona.
+  - Esfuerzo **medio** también para pantallas con diseño cerrado y cambios acotados; **alto** para motor, economía y balance.
+  - Cuando la conversación del coordinador se vuelve muy larga, seguir en un chat nuevo con `RETOMAR.md` (es lo que más ahorra).
 - Guía de modelos:
   - **Sonnet high:** diseño, pantallas, textos y ajustes visuales. **Sonnet medium:** tareas mecánicas (renombrar, cambios en masa).
   - **Haiku:** solo búsquedas en el código, resúmenes y cambios muy acotados. Nunca para diseño, motor ni uniones de ramas.

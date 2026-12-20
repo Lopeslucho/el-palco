@@ -2,6 +2,10 @@
 
 Archivo único de traspaso entre sesiones. Se lee primero y se actualiza (corto) al cerrar cada tarea. Las reglas están en `CLAUDE.md` y en las skills de `.claude/skills/`; la historia vieja, en `RESUMEN.md`.
 
+## Próximo cambio de chat (acordado, 2026-12-20)
+
+Al terminar la tanda en curso (exigencias + ofertas + IA que construye), unir, verificar, pasar el link al usuario y **seguir en un chat nuevo** con: "Hacé checkout de claude/bloque5, leé RETOMAR.md y seguí".
+
 ## Cómo seguir en un chat nuevo
 
 1. El usuario escribe: **"Leé RETOMAR.md y seguí"**.
