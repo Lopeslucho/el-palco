@@ -381,7 +381,7 @@ export function museumWeekly(club: Club, level: number = facilityOf(club, 'museu
   const F = FACILITIES.museum;
   const t = TIERS[club.tier];
   const ratio = Number.isFinite(club.fanbase) ? clamp(club.fanbase / t.avgAttendance, F.fanMin, F.fanMax) : 1;
-  const rep = Number.isFinite(club.reputation) ? club.reputation : 0;
+  const rep = Number.isFinite(club.reputation) ? clamp(club.reputation, 0, 1) : 0;
   return (F.incomeShare * level * t.annualRevenue * ratio * repFactor(rep)) / CALENDAR.weeks;
 }
 

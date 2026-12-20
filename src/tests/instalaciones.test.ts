@@ -20,6 +20,7 @@ import {
   developPlayer,
   developmentCoachOf,
   expectedInjuryWeeks,
+  fanCeiling,
   facilityLevelCost,
   facilityLevelOpex,
   facilityOf,
@@ -184,12 +185,12 @@ describe('Instalaciones · obra, mantenimiento fijo y efectos exactos', () => {
     setLevel(u, 'museum', 2);
     const t = TIERS[4];
     u.fanbase = t.avgAttendance;
-    u.reputation = 50;
-    const expected = (FACILITIES.museum.incomeShare * 2 * t.annualRevenue * repFactor(50)) / CALENDAR.weeks;
+    u.reputation = 0.5;
+    const expected = (FACILITIES.museum.incomeShare * 2 * t.annualRevenue * repFactor(0.5)) / CALENDAR.weeks;
     expect(museumWeekly(u)).toBeCloseTo(expected, 6);
     u.fanbase = t.avgAttendance * 1.3;
     expect(museumWeekly(u)).toBeCloseTo(expected * 1.3, 6);
-    u.reputation = 90;
+    u.reputation = 0.9;
     expect(museumWeekly(u)).toBeGreaterThan(expected * 1.3);
     const m0 = u.ledger.museum ?? 0;
     const before = museumWeekly(u);
@@ -259,8 +260,9 @@ describe('Instalaciones · calibración y recupero', () => {
       for (const kind of ['museum', 'parking'] as const) {
         const g = createCareer({ seed: 40 + tier, tier });
         const u = rich(g);
-        u.fanbase = TIERS[tier].avgAttendance * 50;
-        u.reputation = 100;
+        // La mayor hinchada posible de la división (techo por reputación y comodidad) y un estadio que nunca se llena.
+        u.fanbase = fanCeiling(tier, 1, 1);
+        u.reputation = 1;
         u.stadium.capacity = 1e7;
         const q = getFacilityQuotes(g).find((x) => x.kind === kind);
         expect(q).toBeDefined();
