@@ -33,7 +33,7 @@ export const COLUMN_GRAMMAR: Grammar = {
   cuerpo_exito: [
     '{dt} encontró una idea y los resultados lo respaldan; la meta de {meta} se mira con otros ojos.',
     'El equipo gana con oficio y {tribuna}, algo que hace unas fechas parecía lejano.',
-    'Lo último que muestra el equipo: {forma}. Cuando eso pasa, el resto del torneo se juega con más aire.',
+    'Lo último que muestra el equipo: {forma}. Con eso alcanza, por ahora, para ilusionarse.',
     'La ventaja sobre lo que se esperaba ya es un activo que este club no siempre tuvo.',
   ],
   cierre_exito: [
@@ -67,7 +67,7 @@ export const COLUMN_GRAMMAR: Grammar = {
     'Con {pj} fechas jugadas, el {pos} puesto de {club} dejó de ser un susto para ser un problema.',
   ],
   cuerpo_crisis: [
-    '{dt} habla de trabajo, pero lo último que muestra el equipo es {forma}, y eso no se explica con suerte.',
+    '{dt} habla de trabajo, pero el último tramo ({forma}) no deja nada para festejar.',
     'La meta de {meta} se aleja y {tribuna}.',
     'Cada fecha sin respuestas le quita crédito a la dirigencia y al banco, y {tribuna}.',
     'Lo último que muestra el equipo: {forma}. Así es difícil sostener el discurso.',
@@ -122,7 +122,7 @@ export const CHRONICLE_GRAMMAR: Grammar = {
   goleador: ['{jugador} fue el goleador del equipo con {goles} {golesPalabra} en la liga.', 'Los goles de {jugador} ({goles}) fueron lo más seguro del año.'],
   clasicos: ['En los clásicos, el balance fue de {g} ganados, {e} empatados y {p} perdidos.', 'Los clásicos dejaron {g} triunfos, {e} empates y {p} derrotas.'],
   copa_campeon: ['En la Copa Nacional, el club se quedó con el título.', 'La Copa Nacional terminó en las vitrinas del club.'],
-  copa_cayo: ['En la Copa Nacional, el camino terminó en la ronda «{copa}».', 'La Copa Nacional se acabó temprano: eliminación en «{copa}».'],
+  copa_cayo: ['En la Copa Nacional, el camino terminó en «{copa}».', 'La Copa Nacional se acabó temprano: eliminación en «{copa}».'],
   historia_ok: ['La historia del año, «{titulo}», se cumplió: {goal}.', 'Se cumplió la historia de la temporada, «{titulo}» ({goal}).'],
   historia_no: ['La historia del año, «{titulo}», quedó pendiente: {goal}.', 'No se cumplió la historia de la temporada, «{titulo}» ({goal}).'],
 };

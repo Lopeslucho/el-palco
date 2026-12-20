@@ -140,7 +140,7 @@ function finalMet(g: Game, st: StoryState, position: number, promoted: boolean):
 
 /** Título del relato (para el veredicto, las noticias y la crónica). */
 export function storyTitle(g: Game, st: StoryState): string {
-  return storyTexts(st, g.clubs[st.rivalId ?? '']?.name ?? 'el rival').title;
+  return storyTexts(st, g.clubs[st.rivalId ?? '']?.name ?? 'el rival', TIERS[userClub(g).tier].name).title;
 }
 
 /**
@@ -188,7 +188,7 @@ function storyTexts(st: StoryState, rivalName: string, tierName = ''): { title: 
   switch (st.id) {
     case 'ascendido':
       return {
-        title: 'Primer año entre los grandes',
+        title: `Primer año en la ${tierName}`,
         text: `Es la primera temporada en la ${tierName}. La hinchada sueña, pero primero hay que sostenerse en la categoría.`,
         goal: `Terminar ${fmtOrdinal(st.target)} o mejor`,
       };

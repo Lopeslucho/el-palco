@@ -103,8 +103,11 @@ export function pressTone(g: Game): Tone {
   return 'neutral';
 }
 
-function crowdPhrase(approval: number): string {
-  return approval <= P.lowApproval ? 'la tribuna ya no perdona' : approval >= P.highApproval ? 'la tribuna acompaña' : 'la tribuna está dividida';
+/** Frase de la tribuna según la aprobación y el tono (así nunca contradice al resto de la columna). */
+function crowdPhrase(approval: number, tone: Tone): string {
+  if (approval <= P.lowApproval) return tone === 'crisis' ? 'la tribuna ya no perdona' : tone === 'neutral' ? 'la tribuna está inquieta' : 'la tribuna sigue desconfiada';
+  if (approval >= P.highApproval) return tone === 'crisis' ? 'la tribuna todavía acompaña' : 'la tribuna acompaña';
+  return tone === 'crisis' ? 'la tribuna se impacienta' : tone === 'neutral' ? 'la tribuna está dividida' : 'la tribuna se ilusiona';
 }
 
 function formPhrase(winless: number, streak: number): string {
@@ -135,7 +138,7 @@ export function buildColumn(g: Game): string {
     tier: TIERS[u.tier].name,
     pj: g.tables[u.tier]?.[u.id]?.p ?? 0,
     meta: obj.short,
-    tribuna: crowdPhrase(u.approval),
+    tribuna: crowdPhrase(u.approval, tone),
     forma: formPhrase(winlessRun(u), winStreak(u)),
     memo: memo?.text ?? '',
   };
