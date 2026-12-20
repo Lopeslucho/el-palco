@@ -226,7 +226,7 @@ export function buyerNeed(buyer: Club, p: Player, prof: ClubNeedProfile = needPr
  * Los compradores de la misma división del vendedor no tienen este filtro.
  */
 export function servesBuyer(buyer: Club, p: Player, sellerTier: Tier): boolean {
-  if (buyer.tier >= sellerTier) return true;
+  if (buyer.tier >= sellerTier || TIERS[sellerTier].paidTransfers) return true;
   const min = TIERS[buyer.tier].ovrMin;
   const B = MERCADO_VIVO.bids;
   return p.ovr >= min - B.aboveMargin || (p.age <= B.prospectAge && p.pot >= min);
@@ -250,21 +250,23 @@ interface BuyerOption {
 }
 
 /**
- * Precio base de la oferta: el valor del jugador en la división del VENDEDOR (en todas las divisiones; antes N6–N5 lo
- * valuaban con los precios de la división del comprador) con un plus por la calidad del comprador (por división de
+ * Precio base de la oferta: el valor del jugador en la división del VENDEDOR (antes N6–N5 lo valuaban con los precios
+ * de la división del comprador; N4–N1 no cambian) y, en N6–N5, con un plus por la calidad del comprador (por división de
  * diferencia). La necesidad y la caja del comprador entran después, en el múltiplo (`bidMin`..`bidMax`).
  */
 function baseValue(club: Club, buyer: Club, p: Player): number {
-  const above = Math.max(0, club.tier - buyer.tier);
-  return valueOf(p, club) * (1 + MERCADO_VIVO.bids.buyerQualityPlus * above);
+  if (TIERS[club.tier].paidTransfers) return valueOf(p, club);
+  return valueOf(p, club) * (1 + MERCADO_VIVO.bids.buyerQualityPlus * Math.max(0, club.tier - buyer.tier));
 }
 
 /**
- * Tope de una oferta: fracción del ingreso anual de la división del vendedor y `maxWageYears` años del sueldo de mercado
+ * Tope de una oferta de N6–N5 (en N4–N1 no hay): fracción del ingreso anual de la división del vendedor y `maxWageYears` años del sueldo de mercado
  * de su OVR (así un juvenil con sueldo mínimo no se vende por 13 años de sueldo).
  */
 export const bidCap = (club: Club, p: Player): number =>
-  roundMoney(Math.min(TIERS[club.tier].annualRevenue * MERCADO_VIVO.bids.revenueCap, wRef(p.ovr) * CALENDAR.weeks * MERCADO_VIVO.bids.maxWageYears));
+  TIERS[club.tier].paidTransfers
+    ? Infinity
+    : roundMoney(Math.min(TIERS[club.tier].annualRevenue * MERCADO_VIVO.bids.revenueCap, wRef(p.ovr) * CALENDAR.weeks * MERCADO_VIVO.bids.maxWageYears));
 
 function buyerOptions(g: Game, club: Club, p: Player, profiles: Map<string, ClubNeedProfile>, rng: RngState): BuyerOption[] {
   const B = MERCADO_VIVO.bids;
