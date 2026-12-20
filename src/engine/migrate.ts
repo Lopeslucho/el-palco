@@ -3,7 +3,7 @@
  */
 import { TIER_LIST } from './tiers.config';
 import type { Club, ClubRecords, Game, Player, SeasonRecord, SoulState, Trophy } from './types';
-import { CALENDAR, EXPANSION, FACILITIES, MERCH_SELLOUT, PITCH, SOUL, VENUES } from './tiers.config';
+import { CALENDAR, CITY_CAMPAIGN, EXPANSION, PROMISE, FACILITIES, MERCH_SELLOUT, PITCH, SOUL, VENUES } from './tiers.config';
 import { TIERS } from './tiers.config';
 import { REAL_CLUBS, REAL_RIVALS } from './clubs.catalog';
 import { DILEMMA_BY_ID } from './dilemmas';
@@ -297,6 +297,11 @@ export function migrateGame(raw: Game): Game {
     if (k.merchBoost !== undefined && !(typeof k.merchBoost === 'number' && Number.isFinite(k.merchBoost) && k.merchBoost > 0)) delete k.merchBoost;
     else if (k.merchBoost !== undefined) k.merchBoost = Math.min(MERCH_SELLOUT.maxBoost, k.merchBoost);
     migrateLoanLedger(k);
+    // Campaña en la ciudad y promesa pública (solo el usuario; opcionales): un valor inválido se descarta.
+    const cp = k.campaign as Partial<NonNullable<Club['campaign']>> | undefined;
+    if (cp !== undefined && !(cp !== null && typeof cp === 'object' && Number.isInteger(cp.season) && Number.isInteger(cp.weeksLeft) && (cp.weeksLeft ?? -1) >= 0 && (cp.weeksLeft ?? 99) <= CITY_CAMPAIGN.weeks)) delete k.campaign;
+    const pr = k.promise as Partial<NonNullable<Club['promise']>> | undefined;
+    if (pr !== undefined && !(pr !== null && typeof pr === 'object' && Number.isInteger(pr.season) && typeof pr.level === 'string' && pr.level in PROMISE.levels && (pr.kept === undefined || typeof pr.kept === 'boolean'))) delete k.promise;
   }
   for (const c of Object.values(g.clubs)) migrateRescue(c);
   if (missingRival) assignRivals(g);

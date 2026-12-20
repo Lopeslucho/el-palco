@@ -550,6 +550,8 @@ export interface MatchResult {
   lambdas: [number, number];
   bars: { home: Bars; away: Bars };
   attendance: number | null;
+  /** Hinchas por partido (liga): cuántos hinchas sumó o perdió la hinchada de cada club con este resultado. Ausente en partidas viejas. */
+  fanDelta?: { home: number; away: number };
   /**
    * Bloque 4: capacidad física del estadio en ese partido (solo partidos de local con taquilla: liga, clásico y copa).
    * Partidas viejas: ausente (`soldOutInfo` responde «no agotado»).
