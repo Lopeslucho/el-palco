@@ -395,7 +395,7 @@ export const SQUAD = {
     /** Pide irse otra vez recién cuando recupera esta moral (histéresis: no oscila). */
     clearAbove: 55,
   },
-  /** IA: un club con este plantel o más no ofrece por jugadores del usuario (mismo umbral de plantel largo que el DT; antes un tope de 25). */
+  /** IA: un club con este plantel o más no ofrece por jugadores del usuario (umbral de necesidad de la IA, no un tope del plantel: el club compra si su plantel está por debajo). */
   aiBuyMax: 25,
   /** Auto-DT (partidas automáticas): sube juveniles de la cantera solo hasta este plantel. */
   autoPromoteTo: 28,
