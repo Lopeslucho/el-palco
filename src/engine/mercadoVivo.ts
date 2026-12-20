@@ -207,15 +207,28 @@ export interface BuyerNeed {
  * Cuánto necesita el comprador a este jugador: sería titular (mejora el XI), le falta cobertura en el puesto o es una
  * promesa con potencial para su división. 0 = no oferta.
  */
-export function buyerNeed(buyer: Club, p: Player, prof: ClubNeedProfile = needProfile(buyer)): BuyerNeed {
+export function buyerNeed(buyer: Club, p: Player, prof: ClubNeedProfile = needProfile(buyer), sellerTier: Tier = buyer.tier): BuyerNeed {
   const B = MERCADO_VIVO.bids;
   const t = TIERS[buyer.tier];
+  if (!servesBuyer(buyer, p, sellerTier)) return { need: 0, kind: 'titular' };
   let best: BuyerNeed = { need: 0, kind: 'titular' };
   const gain = p.ovr - prof.weak[p.pos];
   if (gain >= 1) best = { need: lerp(B.starterNeedMin, 1, (gain - 1) / 6), kind: 'titular' };
   if (prof.count[p.pos] <= MIN_BY_POS[p.pos] && p.ovr >= t.ovrMin - 3 && B.depthNeed > best.need) best = { need: B.depthNeed, kind: 'cobertura' };
   if (p.age <= 21 && p.pot >= t.ovrMin - 4 && p.pot - p.ovr >= 8 && B.prospectNeed > best.need) best = { need: B.prospectNeed, kind: 'promesa' };
   return best;
+}
+
+/**
+ * ¿Le sirve el jugador a un comprador de división superior a la del vendedor? Solo si está cerca del nivel de su
+ * división (OVR ≥ mínimo − `aboveMargin`) o es joven (≤ `prospectAge`) con potencial que llegue a su división.
+ * Los compradores de la misma división del vendedor no tienen este filtro.
+ */
+export function servesBuyer(buyer: Club, p: Player, sellerTier: Tier): boolean {
+  if (buyer.tier >= sellerTier) return true;
+  const min = TIERS[buyer.tier].ovrMin;
+  const B = MERCADO_VIVO.bids;
+  return p.ovr >= min - B.aboveMargin || (p.age <= B.prospectAge && p.pot >= min);
 }
 
 /** Divisiones compradoras para un club de `tier`: la misma y hasta `tiersAbove` por encima, solo con traspasos pagos. */
@@ -235,10 +248,18 @@ interface BuyerOption {
   reserve: number;
 }
 
-/** Precio base de la oferta: valuación en la división del comprador con descuento si el usuario no la puede pagar (N6–N5). */
+/**
+ * Precio base de la oferta: el valor del jugador en la división del VENDEDOR (en todas las divisiones; antes N6–N5 lo
+ * valuaban con los precios de la división del comprador) con un plus por la calidad del comprador (por división de
+ * diferencia). La necesidad y la caja del comprador entran después, en el múltiplo (`bidMin`..`bidMax`).
+ */
 function baseValue(club: Club, buyer: Club, p: Player): number {
-  return TIERS[club.tier].paidTransfers ? valueOf(p, club) : playerValue(p, buyer.tier) * MERCADO_VIVO.bids.lowerDivisionDiscount * (p.valueBoost ?? 1);
+  const above = Math.max(0, club.tier - buyer.tier);
+  return valueOf(p, club) * (1 + MERCADO_VIVO.bids.buyerQualityPlus * above);
 }
+
+/** Tope de una oferta: fracción del ingreso anual de la división del vendedor. */
+export const bidCap = (club: Club): number => roundMoney(TIERS[club.tier].annualRevenue * MERCADO_VIVO.bids.revenueCap);
 
 function buyerOptions(g: Game, club: Club, p: Player, profiles: Map<string, ClubNeedProfile>, rng: RngState): BuyerOption[] {
   const B = MERCADO_VIVO.bids;
@@ -252,13 +273,13 @@ function buyerOptions(g: Game, club: Club, p: Player, profiles: Map<string, Club
         prof = needProfile(buyer);
         profiles.set(id, prof);
       }
-      const need = buyerNeed(buyer, p, prof);
+      const need = buyerNeed(buyer, p, prof, club.tier);
       if (need.need < B.minNeed) continue;
       const base = baseValue(club, buyer, p);
       const cash = clamp01(buyer.balance / Math.max(1, base * 6));
       // Monto: de la necesidad y de la caja del comprador (con algo de regateo propio).
       const mult = lerp(TRANSFERS.bidMin, TRANSFERS.bidMax, need.need * 0.65 + cash * 0.35 + range(rng, -0.06, 0.06));
-      const amount = roundMoney(base * mult * approvalBand(club.approval).offers);
+      const amount = Math.min(bidCap(club), roundMoney(base * mult * approvalBand(club.approval).offers));
       if (amount <= 0 || buyer.balance < amount * TRANSFERS.bidBuyerCash) continue;
       const reserve = roundMoney(amount * (1 + lerp(B.reserveExtra[0], B.reserveExtra[1], need.need * 0.7 + cash * 0.3)));
       if (ffpTransferRoom(g, buyer) < reserve) continue;

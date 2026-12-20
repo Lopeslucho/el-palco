@@ -777,8 +777,16 @@ export const MERCADO_VIVO = {
     minNeed: 0.3,
     /** Máximo que paga el comprador sobre su oferta: 1 + (min..max) según necesidad y caja. */
     reserveExtra: [0.04, 0.3] as const,
-    /** N6–N5: el comprador (N4+) valúa al jugador en su división con este descuento. */
-    lowerDivisionDiscount: 0.8,
+    /**
+     * Coherencia (Bloque 5, punto 8): un comprador de división superior solo oferta por quien le sirve (OVR ≥ mínimo de su
+     * división − `aboveMargin`, o ≤ `prospectAge` años con potencial ≥ ese mínimo). El precio parte del valor en la división
+     * del vendedor, con `buyerQualityPlus` por cada división que el comprador está por encima, y tiene un tope: `revenueCap`
+     * del ingreso anual del vendedor.
+     */
+    aboveMargin: 3,
+    prospectAge: 21,
+    buyerQualityPlus: 0.08,
+    revenueCap: 0.25,
     /** Contraoferta: se pide este múltiplo del monto. Hasta `reserve` acepta; hasta `reserve × haggle` rebaja al máximo; más se va. */
     counterAsk: 1.2,
     haggle: 1.12,
