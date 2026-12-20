@@ -741,6 +741,54 @@ export const SOUL = {
     /** La compensación por el DT sale de `MANAGER_MARKET.compensation` (sueldo real y semanas de contrato, con tope). */
     interimConfidence: 70,
   },
+  /** Siguiente paso · historia de temporada (`story.ts`): un relato por temporada con meta propia y premio o castigo único al cierre. */
+  story: {
+    /** Cumplida: aprobación y hinchada (%). Incumplida: aprobación. */
+    metApproval: 4,
+    metFanbase: 0.015,
+    missedApproval: -3,
+    /** Peso de cada relato cuando aplica más de uno (el sorteo usa `soulRng`). */
+    weights: { ascendido: 3, descendido: 3, aniversario: 3, idolo: 2, revancha: 2, cantera: 1, copa: 1, lleno: 1 } as Record<string, number>,
+    /** Recién ascendido: puesto máximo para sostenerse. */
+    risenRank: 16,
+    /** Recién descendido: puesto hasta el que se considera «en carrera» por el ascenso (3 directos + play-off). */
+    relegatedChaseRank: 6,
+    /** Último año del ídolo: edad mínima y partidos de liga a jugar. */
+    idolAge: 33,
+    idolApps: 20,
+    /** Joya de la cantera: edad máxima y partidos de liga a jugar. */
+    youthMaxAge: 21,
+    youthApps: 15,
+    /** Aniversario redondo: cada tantos años; el primero de la carrera cae entre estas temporadas; edades posibles al caer. */
+    anniversaryEvery: 25,
+    anniversaryFirstSeason: [3, 10] as const,
+    anniversaryAges: [100, 125, 150] as const,
+    /** Aniversario: terminar en la mitad de arriba (puesto máximo). */
+    anniversaryRank: 10,
+    /** Año de copa: rondas ya jugadas con las que se entra en cuartos, y rondas de eliminación temprana o que cuentan como llegar a cuartos. */
+    cupQuarterRound: 4,
+    cupEarlyExits: ['Primera ronda', 'Segunda ronda', 'Tercera ronda'] as readonly string[],
+    cupReachedRounds: ['Cuartos de final', 'Semifinal', 'Final'] as readonly string[],
+    /** Estadio lleno: partidos de local de liga a agotar y hinchada mínima (fracción de la capacidad) para que aplique. */
+    soldOutMatches: 5,
+    soldOutFanShare: 0.9,
+  },
+  /** Siguiente paso · periodista del club (`press.ts`): columnas en Noticias y memoria de decisiones. */
+  press: {
+    /** Fechas de liga entre columnas (mín.–máx.): 6–7 columnas por temporada. */
+    gap: [5, 6] as const,
+    /** Decisiones recordadas (las más viejas se descartan) y cuántas recientes puede citar una columna. */
+    memoryMax: 30,
+    recallWindow: 6,
+    /** Largo máximo de cada recuerdo. */
+    memoryChars: 160,
+    /** Tono: aprobación por debajo de la cual la tribuna «no perdona» y por encima de la cual «acompaña». */
+    lowApproval: 35,
+    highApproval: 65,
+    /** Crónica de fin de temporada: oraciones mínimas y máximas, y racha mínima que se cuenta. */
+    chronicleSentences: [2, 4] as const,
+    chronicleStreak: 3,
+  },
 } as const;
 
 /* ------------------------------------------------------------------ */
