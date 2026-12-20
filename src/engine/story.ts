@@ -7,6 +7,7 @@
 import { hashSeed, weighted } from './rng';
 import { SOUL, TIERS } from './tiers.config';
 import { soulRng } from './soulRng';
+import { fanCeiling } from './economy';
 import { isSoldOut } from './selectors';
 import type { ClosingMovement, Club, Game, MatchResult, Player, StoryId, StoryState, StoryStatus, StoryVerdict, WeekReport } from './types';
 import { clamp, club as getClub, fmtOrdinal, positionOf, userClub } from './util';
@@ -156,7 +157,11 @@ export function resolveStory(g: Game, u: Club, mv: ClosingMovement | undefined):
   st.applied = true;
   const approval = met ? S.metApproval : S.missedApproval;
   u.approval = clamp(u.approval + approval, 0, 100);
-  if (met) u.fanbase = Math.round(u.fanbase * (1 + S.metFanbase));
+  if (met) {
+    // La hinchada sube, pero nunca por encima del techo de la división a la que va (cumplir una historia no regala estadio lleno).
+    const ceiling = mv ? Math.round(fanCeiling(mv.next, u.reputation, u.stadium.comfort)) : Infinity;
+    u.fanbase = Math.max(u.fanbase, Math.min(Math.round(u.fanbase * (1 + S.metFanbase)), ceiling));
+  }
   const out: StoryVerdict = { id: st.id, title: storyTitle(g, st), met, approval, fanbase: met ? S.metFanbase : 0 };
   return out;
 }
