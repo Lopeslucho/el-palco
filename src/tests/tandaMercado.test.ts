@@ -46,6 +46,7 @@ import {
 } from '../engine';
 import { primaryLabel } from '../ui/match/liveModel';
 import { DockButton } from '../ui/shell/ActionDock';
+import { aiWageTarget } from '../engine/ai';
 import { BOTS, botWeek } from './bots';
 
 /** Juega con el bot hasta el cierre de temporada (sin resolverlo solo: el cierre queda en el paso 1). */
@@ -359,11 +360,13 @@ describe('A2 · aceptar una oferta nunca deja al plantel con menos de 16 ni sin 
 });
 
 describe('A6 · los planteles de la IA no se desbordan con las ventas del usuario', () => {
-  it('un club IA con el plantel largo (desde `SQUAD.aiBuyMax`) no oferta por jugadores del usuario', () => {
+  it('un club IA con el plantel largo (desde `SQUAD.aiBuyMax`) y sin margen de sueldos no oferta por jugadores del usuario', () => {
+    // Misma regla que el usuario (sin tamaño fijo): el plantel largo solo frena si no hay margen de sueldos (punto 8).
     const { g, u } = setup(51, 3);
     for (const c of Object.values(g.clubs)) {
       if (c.isUser) continue;
       while (c.squad.length < SQUAD.aiBuyMax) c.squad.push(makePlayer(g, { pos: 'MED', ovr: 60, age: 25, tier: c.tier, squad: c.squad }));
+      for (const p of c.squad) p.wage = Math.max(p.wage, Math.round(aiWageTarget(c)));
     }
     for (let w = 2; w <= 3; w++) {
       g.week = w;
