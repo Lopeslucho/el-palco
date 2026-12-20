@@ -1380,14 +1380,14 @@ export const EXIGENCIAS = {
  * va entre `min` y `max`. Sin azar: sale del cierre ya jugado (`Club.lastSeason`), igual para la IA.
  */
 export const SPONSOR_FORM = {
-  positionK: 0.03,
+  positionK: 0.02,
   positionSpan: 6,
   promotion: 0.12,
   relegation: 0.12,
   cup: { Campeón: 0.08, Final: 0.05, Semifinal: 0.03 } as Readonly<Record<string, number>>,
   min: 0.8,
   max: 1.4,
-  sensitivity: { high1: 1, fixed3: 0.6, objective: 0.8 },
+  sensitivity: { high1: 1.3, fixed3: 0.7, objective: 1 },
 } as const;
 
 /* ------------------------------------------------------------------ */
