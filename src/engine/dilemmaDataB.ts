@@ -118,7 +118,7 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     balanced: 'B',
     options: [
       opt('A', 'Respaldarlo en público', 0, 'fines', ['DT fortalecido', 'Hinchada molesta'], { confidence: 10, approval: -4 }, 'El DT se fortalece, pero los hinchas se molestan.'),
-      opt('B', 'Silencio de la directiva', 0, 'fines', ['DT debilitado', 'Hinchada expectante'], { confidence: -8 }, 'No gastás capital político, pero el DT se debilita.'),
+      opt('B', 'Silencio de la directiva', 0, 'fines', ['DT algo debilitado', 'Hinchada expectante'], { confidence: -4 }, 'No lo desautorizás en público, pero el DT se debilita y la hinchada espera.'),
       opt('C', 'Recibir a los hinchas y escucharlos', 0, 'fines', ['Hinchada contenida', 'DT desautorizado'], { approval: 3, confidence: -6 }, 'La hinchada se calma, pero el DT queda desautorizado.'),
       opt('D', 'Reunir al DT con la barra', 0.002, 'gate', ['Tensión a la baja', 'Plantel distraído'], { approval: 2, confidence: -3, squadMorale: -1 }, 'Hinchada y DT se encuentran y baja la tensión, pero cuesta algo y el plantel se distrae.'),
       opt('E', 'Anunciar que se revisa el proyecto', 0, 'fines', ['Hinchada calmada', 'DT sin autoridad'], { approval: 4, confidence: -12, squadMorale: -1 }, 'La hinchada se calma al ver una respuesta, pero el DT pierde casi toda su autoridad.'),
@@ -440,8 +440,8 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     balanced: 'B',
     options: [
       opt('A', 'Reforzar el cuerpo médico', 0.008, 'infra', ['Menos desgaste acumulado', 'DT respaldado', 'Gasto extra'], { confidence: 6, fatigue: -0.5 }, 'Menos desgaste y el DT respaldado, pero es un gasto extra.'),
-      opt('B', 'Bajar la carga y rotar más', 0, 'infra', ['Plantel más descansado', 'DT con menos variantes'], { fatigue: -0.5, confidence: -3 }, 'El plantel descansa, pero el DT pierde variantes y confianza.'),
-      opt('C', 'Pedirle al DT que se arregle', 0, 'infra', ['Caja intacta', 'DT molesto', 'Más desgaste'], { confidence: -8, fatigue: 0.5 }, 'No gastás, pero el DT se molesta y el desgaste sigue.'),
+      opt('B', 'Bajar la carga y rotar más', 0, 'infra', ['Plantel más descansado', 'Titulares con menos minutos'], { fatigue: -0.5, confidence: -3, squadMorale: -1 }, 'El plantel descansa, pero el DT pierde variantes y los titulares juegan menos.'),
+      opt('C', 'Pedirle al DT que se arregle', 0, 'infra', ['Caja intacta', 'Titulares contentos', 'DT molesto', 'Más desgaste'], { confidence: -8, fatigue: 0.5, squadMorale: 1 }, 'No gastás y los titulares siguen jugando, pero el DT se molesta y el desgaste sigue.'),
       opt('D', 'Sumar un fisioterapeuta de apoyo', 0.003, 'infra', ['Menos desgaste', 'DT agradecido', 'Mejora modesta'], { fatigue: -0.25, confidence: 2 }, 'Alivia algo el desgaste y el DT lo agradece, pero la mejora es modesta y cuesta.'),
     ],
   },

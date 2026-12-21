@@ -355,7 +355,7 @@ describe('Más opciones · 4 o 5 por dilema, cada una con su costo y ninguna dom
 
   it('ninguna opción domina a otra del mismo dilema en todos los ejes', () => {
     // Dos pares heredados de antes de las opciones nuevas (sus efectos no se tocaron para no alterar partidas guardadas).
-    const legacy = new Set(['bandera-dt:C>B', 'dt-queja-lesiones:B>C']);
+    const legacy = new Set<string>(); // sin excepciones: bandera-dt y dt-queja-lesiones rebalanceados (2026-12-21)
     for (const d of DILEMMAS) {
       for (const a of d.options) {
         for (const b of d.options) {
