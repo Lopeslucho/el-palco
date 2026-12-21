@@ -137,14 +137,15 @@ export function sponsorPoachConsequence(g: Game, d: PoachDecision, option: strin
     return {
       cash: 0,
       annual: d.offer.annual,
-      reaction: `${d.offer.yearsLeft} temporadas. Si descendés, el sponsor recorta ${pct(d.offer.relegationCut ?? 0)} (queda en ${fmtExact(Math.round(d.offer.annual * (1 - (d.offer.relegationCut ?? 0))))}). Pagan la rescisión de ${cur?.name ?? 'el actual'}.`,
+      // Duración y cláusula ya van en `contractTerms`: acá solo lo que falta (cuánto queda y quién paga la salida).
+      reaction: `Si descendés queda en ${fmtExact(Math.round(d.offer.annual * (1 - (d.offer.relegationCut ?? 0))))} (−${pct(d.offer.relegationCut ?? 0)}). Pagan la rescisión de ${cur?.name ?? 'el actual'}.`,
     };
   }
   if (option === 'B' && d.counter) {
     return {
       cash: 0,
       annual: d.counter.annual,
-      reaction: `${d.counter.yearsLeft} temporadas fijas con ${d.counter.name}, inmune a descensos. Si ascendés, el contrato no se renegocia con la división nueva.`,
+      reaction: 'Si ascendés, no se renegocia con la división nueva.',
     };
   }
   return {

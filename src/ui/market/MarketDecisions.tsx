@@ -192,7 +192,7 @@ export function ExitSuggestionSummary({ game, club, d, compact }: { game: Game; 
           <Figure label="Plazo" value={`${p.years} ${p.years === 1 ? 'año' : 'años'}`} />
         </div>
       )}
-      <p className={`${compact ? 'mt-1 line-clamp-2' : 'mt-2 line-clamp-3'} text-xs leading-snug text-mute`}>{d.body}</p>
+      <p className={`${compact ? 'mt-1 line-clamp-4' : 'mt-2 line-clamp-3'} text-xs leading-snug text-mute`}>{d.body}</p>
     </div>
   );
 }
@@ -224,7 +224,7 @@ export function BidSummary({ game, club, d, compact }: { game: Game; club: Club;
       {compact ? (
         <FigureLine
           items={[
-            ['Valor de mercado', fmtMoney(value)],
+            ['Valor', fmtMoney(value)],
             ['Oferta / valor', `×${multiple.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${multiple >= 1.05 ? 'por encima' : multiple <= 0.95 ? 'por debajo' : 'en línea'})`],
           ]}
         />
@@ -238,7 +238,7 @@ export function BidSummary({ game, club, d, compact }: { game: Game; club: Club;
           />
         </div>
       )}
-      {idol ? <Warn>{idol}</Warn> : band.offers < 1 ? <Warn>Aprobación en {band.name}: las ofertas por tus jugadores llegan rebajadas.</Warn> : null}
+      {idol ? <Warn>{idol}</Warn> : band.offers < 1 ? compact ? <p className="mt-1 truncate text-xs leading-snug text-warn">{band.name}: las ofertas llegan rebajadas.</p> : <Warn>Aprobación en {band.name}: las ofertas por tus jugadores llegan rebajadas.</Warn> : null}
     </div>
   );
 }

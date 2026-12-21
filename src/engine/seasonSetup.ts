@@ -290,6 +290,8 @@ export function startSeason(g: Game): void {
 export function contractTerms(o: Contract): string {
   if (o.kind === 'naming') return `Contrato por ${o.yearsLeft} años.`;
   if (o.kind === 'high1') return `Contrato por ${o.yearsLeft} año: se renegocia el año que viene.`;
+  // Con cláusula de descenso (sponsor que sigue al éxito) no es «pase lo que pase».
+  if (o.kind === 'fixed3' && o.relegationCut) return `Contrato por ${o.yearsLeft} años; si descendés, el monto baja ${Math.round(o.relegationCut * 100)} %.`;
   if (o.kind === 'fixed3') return `Contrato fijo por ${o.yearsLeft} años, pase lo que pase.`;
   if (o.kind === 'step2')
     return `Contrato por ${o.yearsLeft} años: el segundo año sube ${fmtExact(Math.round(o.annual * ECONOMY.sponsorOffers.step2.raise))} si ascendés (en la Premier, si terminás entre los ${ECONOMY.sponsorOffers.step2.topN1} primeros); si no, queda igual.`;

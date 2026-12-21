@@ -216,7 +216,7 @@ function exitOptions(c: ExitCandidate): DecisionOption[] {
   out.push({
     id: 'use',
     label: 'Pedirle al DT que lo use más',
-    consequence: `Confianza del DT ${EXIT_SUGGESTION.use.confidence}. El jugador gana minutos: moral +${EXIT_SUGGESTION.use.morale} y se le borra el desuso. No vende ni cede.`,
+    consequence: `Al DT no le gusta (confianza ${EXIT_SUGGESTION.use.confidence}). El jugador suma minutos (moral +${EXIT_SUGGESTION.use.morale}) y se le borra el desuso. No vende ni cede.`,
   });
   out.push({ id: 'keep', label: 'Mantener en el plantel', consequence: 'Sigue en el plantel.' });
   return out;

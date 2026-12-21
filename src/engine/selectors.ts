@@ -417,14 +417,8 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
       case 'sponsor': {
         const s = d.offers[Number(o.id)];
         if (s) c.annual = s.annual;
-        c.reaction =
-          s?.kind === 'objective'
-            ? `Premio de ${Math.round(s.bonus)} por temporada si terminás ${s.target}° o mejor.`
-            : s?.kind === 'step2'
-              ? `Sube ${Math.round(s.annual * ECONOMY.sponsorOffers.step2.raise)} el segundo año si ascendés${' (en la Premier, si terminás entre los ' + ECONOMY.sponsorOffers.step2.topN1 + ' primeros)'}.`
-              : s?.kind === 'local'
-                ? `Bono de ${Math.round(s.bonus)} por temporada si la aprobación llega a ${ECONOMY.sponsorOffers.local.minApproval} al cierre.`
-                : '';
+        // Las condiciones de `step2` y `local` ya están en `contractTerms`, con £ exactas: acá se repetían y sin formato.
+        c.reaction = s?.kind === 'objective' ? `Premio de ${Math.round(s.bonus)} por temporada si terminás ${s.target}° o mejor.` : '';
         return c;
       }
       case 'naming': {
@@ -555,7 +549,7 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
           const cut = sp ? exitCutWage(sp) : null;
           c.weeklyWages = sp && cut !== null ? cut - sp.wage : 0;
           c.reaction = sp?.personality === 'Ambicioso' ? `Lo toma muy mal: moral ${EXIT_SUGGESTION.cut.ambitiousMorale} y pide irse.` : `Lo toma mal: moral ${EXIT_SUGGESTION.cut.morale}.`;
-        } else if (o.id === 'use') c.reaction = `Confianza del DT ${EXIT_SUGGESTION.use.confidence}; el jugador gana minutos y moral +${EXIT_SUGGESTION.use.morale}.`;
+        } else if (o.id === 'use') c.reaction = 'El DT pierde confianza y el jugador se motiva.';
         return c;
       }
       case 'managerPick': {

@@ -246,8 +246,9 @@ describe('sponsor que sigue al éxito', () => {
       expect(views[2]!.note).not.toContain('Contrato');
       const spec = buildStep(g, poachItem(g), noop, noop, noop, noop, null);
       const out = text(html(createElement('div', null, spec.body, spec.rows!(null, noop))));
-      expect(count(out, `${fmtExact(54_000)} por año`)).toBe(1);
-      expect(count(out, `${fmtExact(49_000)} por año`)).toBe(1);
+      // En la lista compacta el monto va como «£54.000/año»: se cuenta el monto, esté como esté escrito.
+      expect(count(out, fmtExact(54_000))).toBe(1);
+      expect(count(out, fmtExact(49_000))).toBe(1);
       // La frase del motor que repite el monto se omite de la tarjeta (la fila ya lo dice).
       expect(out).not.toContain('Con el equipo arriba, Aerolíneas Delta ofrece £54.000');
       expect(out).toContain('Si descendés, el monto baja.');

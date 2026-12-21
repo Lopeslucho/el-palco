@@ -243,6 +243,9 @@ export function OptionRow({
 /** Desde cuántas opciones la elección pasa al modo compacto (lista de filas de un renglón + detalle de la elegida). */
 export const COMPACT_FROM = 4;
 
+/** Elecciones que llegan a 4–5 opciones según el caso: van siempre en lista, así no cambian de forma ni desbordan a 320×700. */
+export const ALWAYS_COMPACT: ReadonlySet<string> = new Set(['bid', 'exitSuggestion', 'sponsorPoach']);
+
 /**
  * Dinero de una fila compacta: el primer tramo («Caja +£180.000» → «+£180.000», «£295.500 por año» → «£295.500/año»);
  * los demás tramos («Sueldos −£1.802/sem») van al detalle, así cada monto sigue apareciendo una sola vez.
@@ -283,7 +286,7 @@ export function DetailLines({ o }: { o: OptionView }) {
   return (
     <>
       {lines.map((l) => (
-        <p key={l.k} {...(l.k === 'impact' ? { 'data-impact': true } : l.k === 'why' ? { 'data-why': true } : {})} className={`text-xs leading-[1.3] ${l.k === 'impact' ? '' : 'line-clamp-2'} ${l.cls}`}>
+        <p key={l.k} {...(l.k === 'impact' ? { 'data-impact': true } : l.k === 'why' ? { 'data-why': true } : {})} className={`text-xs leading-[1.3] ${l.k === 'impact' ? '' : 'line-clamp-4'} ${l.cls}`}>
           {l.t}
         </p>
       ))}

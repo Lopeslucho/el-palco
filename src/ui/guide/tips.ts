@@ -35,7 +35,7 @@ export const TIPS: Record<TipId, Tip> = {
     id: 'sponsor',
     title: 'Sponsor de camiseta',
     lines: [
-      'Elegís entre 3 ofertas: 1 año con monto alto, 3 años con monto fijo o por objetivos.',
+      'Elegís entre 5 ofertas: 1 año alto, 3 años fijo, por objetivos, una que sube si ascendés y una local con bono por aprobación.',
       'La de objetivos paga un premio si terminás en el puesto esperado o mejor.',
     ],
   },
@@ -75,7 +75,7 @@ export const TIPS: Record<TipId, Tip> = {
     id: 'dilemma',
     title: 'Dilema',
     lines: [
-      'Una situación del club con 2 o 3 salidas, todas con algún costo (caja, moral, aprobación o confianza del DT).',
+      'Una situación del club con 4 o 5 salidas, todas con algún costo (caja, moral, aprobación o confianza del DT).',
       `Si no elegís, a las ${SOUL.dilemmas.expiresIn} semanas se aplica la opción equilibrada.`,
     ],
   },

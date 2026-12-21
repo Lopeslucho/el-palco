@@ -157,3 +157,10 @@ Solo leen selectores del motor (`getCityCampaignQuote`, `getPromiseOptions`, `ge
 - **Elegir + confirmar:** nada preseleccionado; botón fijo «Elegí una opción» → «Confirmar · {opción}» (`renewalDockLabel`). Se quitaron los botones «Renovar» por oferta y «Dejar libre» aparte del cierre. «Dejar libres restantes y seguir» no cambia. Con el plantel en el máximo técnico solo se puede dejar libre (`blockRenew`).
 - **Partidas viejas:** una decisión `renewal` con ids `renew`/`renewCut`… se muestra como lista simple de sus propias opciones.
 - **Medido** (Playwright, estado real del motor) a 360×800 y 320×700 con 1, 3 y 5 vencidos y una decisión `renewal`: sin scroll fuera de la lista del cierre (`data-scroll-body="list"`; con 5 filas a 320×700 la lista rueda 2 px), sin scroll horizontal, controles ≥ 44 px. La decisión de la cola a 320×700 queda con 20 px de holgura antes del botón: si se agrega contenido, volver a medir.
+
+## Elecciones: revisión con datos reales (2026-12-21)
+
+- `ALWAYS_COMPACT` (`DecisionCard.tsx`): ofertas por jugadores, salida sugerida y sponsor que sigue al éxito van en lista compacta aunque lleguen con 3 opciones; las demás, desde `COMPACT_FROM` (4).
+- La situación (`sub` de `Panel`) y el detalle de la opción se leen enteros: nada de «…» en el texto que hace falta para decidir.
+- Medir con decisiones reales del motor (los 50 dilemas y los demás tipos), con las fuentes cargadas, tocando cada opción, a 360×800 y 320×700.
+- Reacciones con número: el número va entre paréntesis («El DT acepta a disgusto (confianza −4)»), así `qualitative()` lo saca sin cortar la frase. Montos siempre con `fmtExact`.
