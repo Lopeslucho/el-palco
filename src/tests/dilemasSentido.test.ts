@@ -302,3 +302,85 @@ describe('Fase 4 · azar aislado', () => {
     }
   });
 });
+
+/** Eje por eje, "más es mejor": caja, probabilidad de sobrecosto, moral, aprobación, confianza, desgaste, césped, lesiones, etc. */
+function axes(o: DilemmaOptionDef): number[] {
+  const e = o.effects;
+  const risk = (r?: readonly [number, number]) => (r ? r[0] * r[1] : 0);
+  return [
+    -o.cost,
+    -(e.costRisk ? e.costRisk[0] : 0), // una apuesta de caja no es comparable con un gasto seguro: se mide aparte
+    e.approval ?? 0,
+    e.confidence ?? 0,
+    e.squadMorale ?? 0,
+    e.playerMorale ?? 0,
+    -(e.fatigue ?? 0),
+    e.pitch ?? 0,
+    (e.reputation ?? 0) * 100,
+    (e.merchBoost ?? 0) * 10,
+    (e.consumption ?? 0) * 10,
+    e.poachBlock ? 1 : 0,
+    e.extendYear ? 1 : 0,
+    -(e.playerOut ?? 0),
+    -risk(e.injuryRisk),
+    -risk(e.injuryAfterMatch),
+    -risk(e.outRisk),
+    -(e.wageRaise ?? 0) * 10,
+    -(e.wantsOutChance ?? 0),
+    e.protest ? e.protest[0] * e.protest[1] * 0.1 : 0,
+  ];
+}
+
+describe('Más opciones · 4 o 5 por dilema, cada una con su costo y ninguna dominante', () => {
+  it('todos los dilemas tienen 4 o 5 opciones, con ids únicos y en orden, y la equilibrada existe', () => {
+    for (const d of DILEMMAS) {
+      expect(d.options.length, d.id).toBeGreaterThanOrEqual(4);
+      expect(d.options.length, d.id).toBeLessThanOrEqual(5);
+      expect(d.options.map((o) => o.id), d.id).toEqual(['A', 'B', 'C', 'D', 'E'].slice(0, d.options.length));
+      expect(d.options.some((o) => o.id === d.balanced), d.id).toBe(true);
+      expect(new Set(d.options.map((o) => o.label)).size, `${d.id} rótulos`).toBe(d.options.length);
+    }
+    expect(DILEMMAS.filter((d) => d.options.length === 5).length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('cada opción tiene un costo real (caja o efecto que empeora) y un "por qué"', () => {
+    for (const d of DILEMMAS) {
+      for (const o of d.options) {
+        // Precio propio, o renuncia a un ingreso que ofrece otra opción del mismo dilema (nunca gratis).
+        expect(hasPrice(o) || d.options.some((x) => x.cost < 0), `${d.id}/${o.id} sin costo`).toBe(true);
+        expect((o.why ?? '').length, `${d.id}/${o.id} sin why`).toBeGreaterThanOrEqual(20);
+      }
+    }
+  });
+
+  it('ninguna opción domina a otra del mismo dilema en todos los ejes', () => {
+    // Dos pares heredados de antes de las opciones nuevas (sus efectos no se tocaron para no alterar partidas guardadas).
+    const legacy = new Set(['bandera-dt:C>B', 'dt-queja-lesiones:B>C']);
+    for (const d of DILEMMAS) {
+      for (const a of d.options) {
+        for (const b of d.options) {
+          if (a === b || legacy.has(`${d.id}:${a.id}>${b.id}`)) continue;
+          const x = axes(a);
+          const y = axes(b);
+          const dominates = x.every((v, i) => v >= y[i]! - 1e-9) && x.some((v, i) => v > y[i]! + 1e-9);
+          expect(dominates, `${d.id}: ${a.id} domina a ${b.id}`).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('las opciones nuevas se resuelven sin tocar g.rng y sin efectos fuera de rango', () => {
+    const g = midSeason(5, 4, 20);
+    const before = JSON.stringify(g.rng);
+    for (const def of DILEMMAS) {
+      for (const o of def.options) {
+        const r = resolveOn(g, def, o.id);
+        expect(JSON.stringify(r.game.rng), `${def.id}/${o.id} movió g.rng`).toBe(before);
+        expect(r.text, `${def.id}/${o.id}`).toContain(o.label);
+        const u = userClub(r.game);
+        expect(u.approval).toBeGreaterThanOrEqual(0);
+        expect(u.approval).toBeLessThanOrEqual(100);
+      }
+    }
+  });
+});
