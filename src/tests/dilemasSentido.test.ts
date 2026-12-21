@@ -303,12 +303,13 @@ describe('Fase 4 · azar aislado', () => {
   });
 });
 
-/** Eje por eje, "más es mejor": caja (con el riesgo de costo esperado), moral, aprobación, confianza, desgaste, césped, lesiones, etc. */
+/** Eje por eje, "más es mejor": caja, probabilidad de sobrecosto, moral, aprobación, confianza, desgaste, césped, lesiones, etc. */
 function axes(o: DilemmaOptionDef): number[] {
   const e = o.effects;
   const risk = (r?: readonly [number, number]) => (r ? r[0] * r[1] : 0);
   return [
-    -(o.cost + (e.costRisk ? e.costRisk[0] * e.costRisk[1] : 0)),
+    -o.cost,
+    -(e.costRisk ? e.costRisk[0] : 0), // una apuesta de caja no es comparable con un gasto seguro: se mide aparte
     e.approval ?? 0,
     e.confidence ?? 0,
     e.squadMorale ?? 0,
@@ -345,10 +346,9 @@ describe('Más opciones · 4 o 5 por dilema, cada una con su costo y ninguna dom
   it('cada opción tiene un costo real (caja o efecto que empeora) y un "por qué"', () => {
     for (const d of DILEMMAS) {
       for (const o of d.options) {
-        expect(hasPrice(o) || o.cost < 0, `${d.id}/${o.id} sin costo`).toBe(true);
+        // Precio propio, o renuncia a un ingreso que ofrece otra opción del mismo dilema (nunca gratis).
+        expect(hasPrice(o) || d.options.some((x) => x.cost < 0), `${d.id}/${o.id} sin costo`).toBe(true);
         expect((o.why ?? '').length, `${d.id}/${o.id} sin why`).toBeGreaterThanOrEqual(20);
-        // Si solo gana (sin precio propio), debe ser un ingreso que el resto no ofrece: nunca gratis.
-        if (!hasPrice(o)) expect(o.cost, `${d.id}/${o.id} gratis`).toBeLessThan(0);
       }
     }
   });

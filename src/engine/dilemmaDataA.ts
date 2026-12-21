@@ -192,7 +192,7 @@ export const DILEMMAS_A: readonly DilemmaDef[] = [
       }, 'Más consumo por partido, pero la popular puede protestar fuerte.'),
       opt('B', 'Mantener la popular', 0, 'hospitality', ['Hinchada fiel', 'Ingreso que se pierde'], { approval: 2 }, 'La popular queda contenta, pero se pierde el ingreso de los palcos.'),
       opt('C', 'Palcos en la tribuna lateral', -0.015, 'hospitality', ['Consumo en alza', 'Ingreso menor'], { consumption: 0.03, approval: -1, protest: [0.2, -4] }, 'Más consumo sin tocar la popular, pero el ingreso es menor y algunos igual protestan.'),
-      opt('D', 'Vender el nombre de un sector', -0.01, 'naming', ['Ingreso por el nombre', 'Símbolo vendido'], { approval: -2 }, 'Entra ingreso por el nombre del sector, pero los hinchas lo sienten como un símbolo vendido.'),
+      opt('D', 'Vender el nombre de un sector', -0.01, 'naming', ['Ingreso por el nombre', 'Símbolo vendido'], { approval: -2 }, 'Entra ingreso por el nombre del sector, pero los hinchas lo sienten como símbolo vendido.'),
     ],
   },
   {
