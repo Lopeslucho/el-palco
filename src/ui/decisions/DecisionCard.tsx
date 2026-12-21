@@ -281,9 +281,9 @@ function DetailLines({ o }: { o: OptionView }) {
   return (
     <>
       {lines.map((l) => (
-        <span key={l.k} {...(l.k === 'impact' ? { 'data-impact': true } : l.k === 'why' ? { 'data-why': true } : {})} className={`line-clamp-2 block text-xs leading-snug ${l.cls}`}>
+        <p key={l.k} {...(l.k === 'impact' ? { 'data-impact': true } : l.k === 'why' ? { 'data-why': true } : {})} className={`text-xs leading-snug ${l.k === 'impact' ? '' : 'line-clamp-2'} ${l.cls}`}>
           {l.t}
-        </span>
+        </p>
       ))}
     </>
   );
@@ -314,7 +314,7 @@ export function CompactOptions({
   const shown = views.map((o) => (noMoney?.(o.id) ? { ...o, money: '' } : o));
   return (
     <div className="min-w-0">
-      <div role="radiogroup" className="stagger space-y-1">
+      <div role="radiogroup" className="stagger space-y-[3px]">
         {shown.map((o) => (
           <div key={o.id}>
             <SelectRow selected={selected === o.id} onSelect={() => onSelect(o.id)} tone={tone?.[o.id]} compact>
@@ -324,7 +324,7 @@ export function CompactOptions({
         ))}
       </div>
       <div data-option-detail className={`mt-1.5 grid min-w-0 rounded-xl bg-bg/50 px-3 py-1.5 ring-1 ring-inset ${selected ? 'ring-accent/40' : 'ring-line/60'}`} aria-live="polite">
-        <span className={`col-start-1 row-start-1 text-xs leading-snug text-dim ${selected ? 'invisible' : ''}`}>Tocá una opción para ver su detalle.</span>
+        <p className={`col-start-1 row-start-1 text-xs leading-snug text-dim ${selected ? 'invisible' : ''}`}>Tocá una opción para ver su detalle.</p>
         {shown.map((o) => (
           <div key={o.id} className={`col-start-1 row-start-1 min-w-0 ${selected === o.id ? '' : 'invisible'}`} aria-hidden={selected !== o.id}>
             <DetailLines o={o} />
@@ -363,7 +363,7 @@ export function SelectRow({
       aria-checked={selected}
       disabled={disabled}
       onClick={onSelect}
-      className={`surface ${compact ? 'flex min-h-[44px] flex-col justify-center px-3 py-1' : `block min-h-[48px] px-3.5 ${dense ? 'py-1' : 'py-1.5'}`} w-full min-w-0 rounded-xl text-left transition-[background-color,box-shadow] duration-150 disabled:opacity-55 ${
+      className={`surface ${compact ? 'flex min-h-[44px] flex-col justify-center px-3 py-0.5' : `block min-h-[48px] px-3.5 ${dense ? 'py-1' : 'py-1.5'}`} w-full min-w-0 rounded-xl text-left transition-[background-color,box-shadow] duration-150 disabled:opacity-55 ${
         selected ? 'bg-accent/10 ring-2 ring-inset ring-accent' : `active:bg-raised ${tone ?? ''}`
       } ${className}`}
     >

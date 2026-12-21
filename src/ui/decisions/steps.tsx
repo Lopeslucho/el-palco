@@ -55,6 +55,7 @@ export function Panel({
   sub,
   badge,
   dense,
+  compact,
   children,
 }: {
   eyebrow?: string;
@@ -64,14 +65,16 @@ export function Panel({
   badge?: ReactNode;
   /** Tres opciones abajo: la tarjeta se compacta (título menor, contexto en menos renglones). */
   dense?: boolean;
+  /** Cuatro o cinco opciones (modo compacto): aún más apretada. */
+  compact?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <section className={`surface relative min-w-0 overflow-hidden rounded-2xl ${dense ? 'p-3.5' : 'p-4'}`}>
+    <section className={`surface relative min-w-0 overflow-hidden rounded-2xl ${compact ? 'p-3' : dense ? 'p-3.5' : 'p-4'}`}>
       {/* Filete de luz arriba: la tarjeta se lee como el foco de la pantalla. */}
       <span aria-hidden className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
       {(eyebrow || lead || badge) && (
-        <div className="mb-2 flex min-h-[22px] min-w-0 items-center justify-between gap-2">
+        <div className={`${compact ? 'mb-1.5' : 'mb-2'} flex min-h-[22px] min-w-0 items-center justify-between gap-2`}>
           {lead ? (
             <p className="line-clamp-2 min-w-0 text-balance text-sm font-semibold leading-tight text-ink">{lead}</p>
           ) : eyebrow ? (
@@ -82,8 +85,8 @@ export function Panel({
           {badge && <div className="shrink-0">{badge}</div>}
         </div>
       )}
-      {title && <h3 className={`font-display font-bold leading-[1.05] text-ink ${dense ? 'text-[22px] [@media(max-height:720px)]:text-xl' : 'text-[26px]'}`}>{title}</h3>}
-      {sub && <div className={`mt-1.5 text-sm leading-snug text-mute ${dense ? 'line-clamp-3 [@media(max-height:720px)]:line-clamp-2' : 'line-clamp-6'}`}>{sub}</div>}
+      {title && <h3 className={`font-display font-bold leading-[1.05] text-ink ${compact ? 'line-clamp-2 text-xl [@media(max-height:720px)]:text-lg' : dense ? 'text-[22px] [@media(max-height:720px)]:text-xl' : 'text-[26px]'}`}>{title}</h3>}
+      {sub && <div className={`${compact ? 'mt-1 text-[13px]' : 'mt-1.5 text-sm'} leading-snug text-mute ${compact ? 'line-clamp-2 [@media(min-height:760px)]:line-clamp-3' : dense ? 'line-clamp-3 [@media(max-height:720px)]:line-clamp-2' : 'line-clamp-6'}`}>{sub}</div>}
       {children && <div className={title || sub ? 'mt-3' : ''}>{children}</div>}
     </section>
   );
@@ -375,6 +378,7 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
         sub={d.kind === 'sponsorPoach' ? withoutMoneySentences(d.body) || d.body : d.body}
         badge={badge}
         dense={dense}
+        compact={compact}
       />
     ),
     choices: plain(),
