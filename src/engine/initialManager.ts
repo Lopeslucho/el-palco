@@ -52,12 +52,12 @@ function variant(base: Manager, profile: InitialManagerProfile, seed: number): M
     else if (clampAttr(S + d) !== S) S += d;
     else break;
   }
-  // Más opciones: los perfiles nuevos corren puntos entre C / M / S (suma 0) sin cambiar el nivel; los de siempre, `skew` 0.
+  // Más opciones: los perfiles nuevos reparten el nivel con un sesgo fijo entre C / M / S (suma 0): coaching fuerte y poco ojo, o buen grupo.
   if (cfg.skew.some((k) => k !== 0)) {
-    const sk = cfg.skew;
-    C = clampAttr(C + sk[0]);
-    M = clampAttr(M + sk[1]);
-    S = clampAttr(S + sk[2]);
+    const mean = (C + M + S) / 3;
+    C = clampAttr(mean + cfg.skew[0]);
+    M = clampAttr(mean + cfg.skew[1]);
+    S = clampAttr(mean + cfg.skew[2]);
   }
   return {
     name: personName(rng),

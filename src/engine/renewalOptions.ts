@@ -75,7 +75,9 @@ export function renewalResponse(g: Game, p: Player, id: Exclude<RenewalOptionId,
   const ratio = id === 'renewDiscount' ? MAS_OPCIONES.renewal.discount.wage : 1;
   if (blocksRenewal(p, ratio)) return { response: 'Rechaza', accepts: false };
   if (ratio >= PLAYERS.acceptRatio[p.personality]) return { response: 'Acepta', accepts: true };
-  return { response: 'Lo duda', accepts: doubtRoll(g, p) };
+  // Como en el resto del mercado, solo el Profesional lo piensa (si ofrecen al menos lo que acepta el Leal).
+  if (p.personality === 'Profesional' && ratio >= PLAYERS.acceptRatio.Leal) return { response: 'Lo duda', accepts: doubtRoll(g, p) };
+  return { response: 'Rechaza', accepts: false };
 }
 
 export interface RenewalOptionView {

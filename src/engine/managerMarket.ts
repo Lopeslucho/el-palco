@@ -130,8 +130,8 @@ function buildManager(rng: RngState, tier: Tier, shift: number, o: BuildOpts): M
     if (clampAttr(v + d) !== v) attrs[k] = v + d;
   }
   const [C0, M0, S0] = attrs as [number, number, number];
-  const sk = o.skew ?? [0, 0, 0];
-  const [C, M, S] = [clampAttr(C0 + sk[0]), clampAttr(M0 + sk[1]), clampAttr(S0 + sk[2])];
+  // Más opciones: los perfiles con `skew` reparten el nivel exacto con un sesgo fijo; los de siempre, sin cambios.
+  const [C, M, S] = o.skew ? [clampAttr(target + o.skew[0]), clampAttr(target + o.skew[1]), clampAttr(target + o.skew[2])] : [C0, M0, S0];
   return {
     name: personName(rng),
     age: int(rng, o.age[0], o.age[1]),
