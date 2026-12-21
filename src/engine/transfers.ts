@@ -1,6 +1,7 @@
 import { chance, int, range, shuffle } from './rng';
 import { promotionWageFactor } from './promotion';
 import { newcomerDemandText, newcomerRaise } from './exigencias';
+import { lateRaise } from './lateGame';
 import { CALENDAR, ECONOMY, MANAGER, MERCADO_VIVO, NO_BONUSES_FACTOR, PLAYERS, SCOUTING_DIV, SQUAD, TIERS, TRANSFERS, WINDOW_BUDGET, tierMid, type BudgetTier, type Tier } from './tiers.config';
 import type { Club, Decision, DecisionOption, Directive, Game, Player, Pos, TransferProposal, WindowBudget } from './types';
 import { approvalBand, clubDebtCap, credit, debit } from './economy';
@@ -26,7 +27,7 @@ export function demandedWage(p: Player, club: Club): number {
 }
 
 /** Lo que pide para renovar: el sueldo justo y, si el club acaba de ascender, el aumento de los titulares (`exigencias.ts`). */
-export const renewalWage = (p: Player, club: Club): number => demandedWage(p, club) * newcomerRaise(p, club);
+export const renewalWage = (p: Player, club: Club): number => demandedWage(p, club) * newcomerRaise(p, club) * lateRaise(club);
 
 /** El jugador no negocia: quiere irse, o no renueva y no es un mal pago al que le ofrecen un sueldo justo (`ratio` ≥ 1). */
 export const blocksRenewal = (p: Player, ratio: number): boolean => p.wantsOut || (p.noRenew && !(p.underpaid && ratio >= 1));

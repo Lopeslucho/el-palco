@@ -504,6 +504,10 @@ export interface Club {
   risen?: { tier: Tier; season: number; wageRank?: number };
   /** Cómo terminó la última temporada (la lee el sponsor de la pretemporada, `sponsorForma.ts`). Se pisa en cada cierre. */
   lastSeason?: { position: number; expected: number; promoted: boolean; relegated: boolean; cup: string };
+  /** Contrapesos del juego tardío (`lateGame.ts`): racha de títulos de liga de N2–N1 (ausente = 0). */
+  titleHeat?: number;
+  /** Contrapesos del juego tardío: aumento del tope salarial de un rival IA contra el campeón vigente de su división (se fija al cierre; ausente = 0). */
+  rivalBoost?: number;
   /** Bloque 5 · Premios: última vez que el club bajó de división (anti-abuso del premio de ascenso repetido). */
   lastRelegation?: { tier: Tier; season: number };
   /** Bloque 5 · Fase 1: medidas de rescate ya usadas esta temporada (se vacía al empezar la siguiente). */

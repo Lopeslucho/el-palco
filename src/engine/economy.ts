@@ -22,6 +22,7 @@ import type { Club, Contract, FacilityKind, Ledger, LedgerKey, Loan, PitchCare, 
 import { weeklyWages } from './players';
 import { clamp, winStreak, winlessRun } from './util';
 import { roundMoney } from './valuation';
+import { academyCostShare, academyMax, managerAsk } from './lateGame';
 
 /* ------------------------------------------------------------------ */
 /* Aprobación                                                          */
@@ -612,7 +613,7 @@ export const managerWage = (club: Club): number => club.manager.contractWage ?? 
  * cierre se pasa la división de la temporada que viene (todavía no se aplicó el ascenso o descenso).
  */
 export function repriceManagerWage(club: Club, tier: Tier = club.tier): void {
-  club.manager.contractWage = stdManagerWage(tier) * (club.manager.wageFactor ?? 1);
+  club.manager.contractWage = stdManagerWage(tier) * (club.manager.wageFactor ?? 1) * managerAsk(club);
 }
 
 /** Diferencia semanal del sueldo del DT contra el estándar (positiva = gasto extra; negativa = ahorro). */
@@ -655,7 +656,7 @@ export function worksQuote(club: Club, kind: WorksQuote['kind']): WorksQuote {
     const building = club.stadium.works.filter((w) => w.kind === kind).length;
     return { kind, cost: venueLevelCost(club.tier, kind), weeks: VENUES[kind].weeks, amount: 1, available: v.level + building < VENUES[kind].levels, opex: venueLevelOpex(club.tier, kind) };
   }
-  return { kind, cost: roundMoney(rev * W.academy.cost), weeks: W.academy.weeks, amount: 1, available: club.stadium.academy < W.academy.max };
+  return { kind, cost: roundMoney(rev * academyCostShare(club)), weeks: W.academy.weeks, amount: 1, available: club.stadium.academy < academyMax(club) };
 }
 
 /* ------------------------------------------------------------------ */

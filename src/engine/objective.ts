@@ -4,7 +4,8 @@
  * salen de las mismas constantes que usa el cierre (`season.ts`): `APPROVAL.positionK`, `MANAGER.seasonConfidenceK`,
  * ascenso, descenso y título. Umbrales y frases: `OBJECTIVE` en `tiers.config.ts`.
  */
-import { APPROVAL, LOWEST_TIER, MANAGER, OBJECTIVE } from './tiers.config';
+import { APPROVAL, LATE_GAME, LOWEST_TIER, MANAGER, OBJECTIVE } from './tiers.config';
+import { heatOf, titleMissPenalty } from './lateGame';
 import { expectationLift } from './exigencias';
 import type { Game, Tier } from './types';
 import { fmtDecimal, fmtExact, positionOf, userClub } from './util';
@@ -67,6 +68,8 @@ export function getSeasonObjective(g: Game): SeasonObjective {
     stakes.unshift(`Recién ascendidos: la hinchada espera más que tu masa salarial (puesto ${exp}° en vez del ${u.risen.wageRank}°).`);
   if (tier > 1) stakes.push(`Ascender: +${num(APPROVAL.promotion)} de aprobación y +${num(MANAGER.promotionConfidence)} de confianza del DT.`);
   stakes.push(`Salir campeón: +${num(APPROVAL.title)} de aprobación.`);
+  const heat = heatOf(u);
+  if (heat > 0) stakes.push(`La hinchada espera títulos (racha de ${heat}): no ganar la liga resta hasta ${num(Math.round(titleMissPenalty(u, 1 + LATE_GAME.fans.farRank) * 10) / 10)} pts más.`);
   stakes.push(
     tier === LOWEST_TIER
       ? 'Descender desde N6 termina la carrera (Game Over).'

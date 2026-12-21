@@ -8,9 +8,10 @@
  * Todo con constantes de `EXIGENCIAS`; sin azar (nunca toca `g.rng`). Igual para la IA y el usuario.
  */
 import { bestXI, plannedXI } from './players';
-import { EXIGENCIAS, PLAYERS, TIERS, tierMid, type Tier } from './tiers.config';
+import { EXIGENCIAS, LATE_GAME, PLAYERS, TIERS, tierMid, type Tier } from './tiers.config';
 import type { Club, Game, Player } from './types';
 import { clamp, fmtDecimal, fmtExactWeekly } from './util';
+import { heatOf, lateRaise } from './lateGame';
 import { wRef } from './valuation';
 
 const E = EXIGENCIAS;
@@ -133,4 +134,20 @@ export function newcomerDemandText(p: Player, c: Club): string | null {
   const head = `Subimos a la ${TIERS[d.tier].code}: el titular medio cobra ${fmtExactWeekly(d.divisionAvg)} y ${p.name} ${fmtExactWeekly(d.wage)} (${Math.round(d.below * 100)} % menos).`;
   const raise = d.raise > 0 ? ` Pide ${fmtDecimal(d.raise * 100)} % más al renovar.` : '';
   return `${head}${raise} Mientras cobre tan poco, su moral de equilibrio baja ${fmtDecimal(d.moralePull)} pts.`;
+}
+
+/**
+ * Contrapesos del juego tardío: con racha de títulos, los titulares que todavía cobran el sueldo «de antes» (sin el
+ * aumento que piden al renovar, `lateRaise`) se desaniman, como en la exigencia del ascenso. Una vez renovados, la
+ * brecha se cierra. Una fórmula para el usuario y la IA; sin azar. Se llama una vez por semana tras `newcomerMoraleDrag`.
+ */
+export function lateMoraleDrag(c: Club): void {
+  if (heatOf(c) <= 0) return;
+  const raise = lateRaise(c);
+  for (const x of bestXI(c)) {
+    const p = x.player;
+    if (!p || p.loanFrom || p.underpaid) continue;
+    const gap = clamp(1 - (p.pendingWage ?? p.wage) / (wRef(p.ovr) * raise), 0, 1);
+    if (gap > 0) p.morale = clamp(p.morale - PLAYERS.morale.drift * LATE_GAME.raise.moralePull * gap, 0, 100);
+  }
 }

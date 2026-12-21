@@ -33,6 +33,7 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 - `renewalOptions.ts` (5 opciones de renovación y `getRenewalOptions`) y `reventa.ts` (reventa de ventas del usuario). Test: `masOpcionesMercado`.
 - `mercadoVivo.ts`: Fase 3 del Bloque 5 (tandas del DT, ofertas por necesidad, contraoferta, tope de titulares, compensaciones IA en N6–N5; `MERCADO_VIVO`).
 - `objective.ts`: `getSeasonObjective` (meta, puesto, estado y qué está en juego al cierre; puro).
+- `lateGame.ts`: contrapesos del juego tardío (racha de títulos `titleHeat`, rivales que reaccionan `rivalBoost`/`rivalWageFactor`, `lateRaise`, `managerAsk`, `titleMissPenalty`, cantera de élite `academyMax`, `relegationBleed`; constantes `LATE_GAME`). Test: `contrapesos`. Se engancha con una línea en `transfers.ts` (`renewalWage`), `economy.ts` (`repriceManagerWage`, `worksQuote`), `players.ts` (`youthPlayer`), `ai.ts`, `exigencias.ts` (`lateMoraleDrag`) y `seasonClosing.ts`.
 - `ai.ts`: gestión de los clubes IA (`aiBuild`: obras de comercio e instalaciones con excedente, `aiManageSquad`/`trimSquad`: plantel sin tamaño fijo; constantes `AI_BUILD` y `AI_SQUAD`). `closing.ts`: renovaciones, cantera. `ffp.ts`, `continental.ts`.
 - `dilemmas.ts`: punto de entrada que re-exporta `dilemma*.ts`.
 - `dilemmaTypes.ts`: tipos, `opt`, `inLeague`, `semifinalAhead`; `dilemmaDataA.ts` y `dilemmaDataB.ts`: las 50 plantillas; `dilemmaLogic.ts`: `DILEMMAS`, selección, creación y resolución.

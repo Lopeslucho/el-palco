@@ -1,7 +1,7 @@
 import { shuffle } from './rng';
 import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, PLAYERS, SQUAD, TIERS, TIER_LIST, FORM_MORALE, type Tier } from './tiers.config';
 import { euphoriaMoraleLift } from './promotion';
-import { newcomerMoraleDrag } from './exigencias';
+import { lateMoraleDrag, newcomerMoraleDrag } from './exigencias';
 import { type Club, type Decision, type Game, type MatchResult, type WeekReport, type WorkKind } from './types';
 import { credit, classicAttendance, cupAttendance, debit, clubDebtCap, leagueAttendance, ledgerExpense, ledgerIncome, matchIncome, weeklyRecurring, pitchRecover, pitchWear, liveDemandFactor, positionDemand, venueOf, facilityOf, isFacilityKind, applyFanMatch } from './economy';
 import { cityCampaignWeek } from './cityCampaign';
@@ -457,6 +457,7 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
     weeklyPlayers(g, c);
     euphoriaMoraleLift(c);
     newcomerMoraleDrag(g, c);
+    lateMoraleDrag(c);
     if (c.isUser) cityCampaignWeek(c); // Campaña en la ciudad: una semana más de acercamiento al techo
     if (c.manager.confidence < MANAGER.resignBelow) replaceManager(g, c, 'renunció: no tenía más confianza', true);
   }

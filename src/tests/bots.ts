@@ -24,6 +24,8 @@ import {
   type BudgetTier,
   squadValue,
   startWorks,
+  upgradeFacility,
+  getFacilityQuotes,
   startExpansion,
   getExpansionQuotes,
   improvePlayerContract,
@@ -109,6 +111,25 @@ function preseason(
     const comfort = worksQuote(c, 'comfort');
     if (comfort.available && c.balance > Math.max(comfort.cost * 3, TIERS[c.tier].annualRevenue * 0.4)) startWorks(g, 'comfort');
   }
+}
+
+/**
+ * Caja acumulada en N2–N1 (más de 1,2 veces el ingreso anual): en la pretemporada invierte hasta un tercio del excedente
+ * en lo que más rinde: museo y accesos si se recuperan, después entrenamiento y médica, y la cantera de élite.
+ */
+function spendSurplus(g: Game, c: Club): void {
+  const rev = TIERS[c.tier].annualRevenue;
+  if (g.week !== 1 || c.tier > 2 || c.balance < rev * 1.2) return;
+  let room = (c.balance - rev * 0.8) / 3;
+  const order = ['museum', 'parking', 'training', 'medical'] as const;
+  for (const kind of order) {
+    const q = getFacilityQuotes(g).find((x) => x.kind === kind);
+    if (!q || !q.available || q.cost > room) continue;
+    if (q.sporting ? q.level >= 6 : q.paybackSeasons === null) continue;
+    if (upgradeFacility(g, kind).ok) room -= q.cost;
+  }
+  const academy = worksQuote(c, 'academy');
+  if (academy.available && academy.cost <= room && !c.stadium.works.some((w) => w.kind === 'academy')) startWorks(g, 'academy');
 }
 
 /**
@@ -246,6 +267,7 @@ export const competent: BotPolicy = {
     // Cerrada la ventana de verano, nada queda en venta (si no, las ofertas normales se llevarían titulares).
     if (g.week === 5) for (const p of c.squad) if (p.transferListed) setTransferListed(g, p.id, false);
     preseason(g, c, { course: true, works: true, aggressive: 1.02, transferShare: c.balance > 0 ? 0.8 : 0 });
+    spendSurplus(g, c);
     expandIfNeeded(g, c);
     // Cantera en el ascenso amateur; en el profesionalismo, perfil equilibrado (los veteranos se deprecian rápido).
     setDirective(g, TIERS[c.tier].paidTransfers ? 'Equilibrado' : 'Formar y Vender');

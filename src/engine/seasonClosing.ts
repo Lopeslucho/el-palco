@@ -23,6 +23,7 @@ import { settlePromise } from './promise';
 import { type ActionResult } from './seasonActions';
 import { resolveStory } from './story';
 import { buildChronicle } from './press';
+import { noteSeasonHeat, relegationBleed, setRivalBoosts, titleMissPenalty } from './lateGame';
 
 const PROMISE_PHRASE: Record<PromiseLevel, string> = { cumplir: 'cumplir el objetivo', superar: 'superar el objetivo', maxima: 'ir por el máximo' };
 
@@ -180,6 +181,8 @@ export function beginClosing(g: Game, auto: boolean): void {
     if (m.promoted) a += APPROVAL.promotion;
     if (m.relegated) a += APPROVAL.relegation;
     if (m.position === 1) a += APPROVAL.title;
+    // Contrapesos del juego tardío: la hinchada de un club con racha de títulos espera el campeonato.
+    a -= titleMissPenalty(c, m.position);
     c.approval = clamp(APPROVAL.memory * clamp(a, 0, 100) + (1 - APPROVAL.memory) * APPROVAL.neutral, 0, 100);
     const R = ECONOMY.reputation;
     const repTarget = clamp(
@@ -205,6 +208,7 @@ export function beginClosing(g: Game, auto: boolean): void {
     if (m.promoted) c.stats.promotions++;
     if (m.relegated) c.stats.relegations++;
     if (m.position === 1) c.stats.titles++;
+    noteSeasonHeat(c, c.tier, m.position, m.relegated);
     // Resultado de la temporada: sin el capital de préstamos (recibido o devuelto), que es financiación.
     const net = ledgerIncome(c.ledger) - ledgerExpense(c.ledger);
     c.seasonNet.push(net);
@@ -432,6 +436,12 @@ function closingSummary(g: Game, auto: boolean): void {
     }
     if (m?.relegated) {
       applyRelegationClause(g, c.id);
+      // Contrapeso del juego tardío: sueldos e indemnizaciones se llevan parte de la caja (descender nunca conviene).
+      const bleed = relegationBleed(c.balance, c.tier);
+      if (bleed > 0) {
+        debit(c, 'severance', bleed);
+        if (c.isUser) addNews(g, `Descenso: sueldos, indemnizaciones y gastos se llevan ${fmtExact(bleed)} de la caja.`);
+      }
       const cut = applyNamingRelegationCut(c);
       if (cut > 0 && c.isUser) addNews(g, `${c.naming?.name ?? 'El naming'} recorta ${fmtExact(cut)} por año por el descenso (cláusula del contrato).`);
     }
@@ -450,6 +460,8 @@ function closingSummary(g: Game, auto: boolean): void {
     checkAdministration(g, c, true);
   }
   for (const t of TIER_LIST) g.divisions[t] = Object.values(g.clubs).filter((c) => c.tier === t).map((c) => c.id);
+  // Contrapeso del juego tardío: los rivales IA del campeón que sigue en su división se refuerzan la temporada que viene.
+  setRivalBoosts(g, Object.values(g.clubs).filter((c) => mv[c.id]?.position === 1 && !mv[c.id]?.promoted));
   coolSportingRival(g);
   settleExpiredResales(g); // «Vender con % de reventa»: tasa los acuerdos que cumplieron su plazo
   for (const c of Object.values(g.clubs)) {
