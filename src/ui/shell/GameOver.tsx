@@ -1,9 +1,10 @@
 import { ACHIEVEMENTS, LOWEST_TIER, TIERS, clubDebtCap, fmtMoney, positionOf, standings, userClub, type Game, type Tier } from '../../engine';
 import { useState, type ReactNode } from 'react';
-import { Btn, COLORS, Empty, JumpTile, Pill, Screen, tint } from '../kit';
+import { COLORS, Empty, JumpTile, Pill, Screen, tint } from '../kit';
 import { Crest } from '../Crest';
 import { fmtExact } from '../match/money';
 import { fmtInt, seasonYears } from './format';
+import { DockButton, DockFooter } from './ActionDock';
 
 interface CareerRow {
   season: number;
@@ -218,14 +219,10 @@ export function GameOver({ game, onRestart }: { game: Game; onRestart: () => voi
           />
         </div>
       </div>
-      <div className="shrink-0 border-t border-line pb-[max(8px,env(safe-area-inset-bottom))] pt-2">
-        <span className="block animate-enter-up" style={{ animationDelay: '300ms' }}>
-          <Btn tone="primary" full onClick={onRestart}>
-            Nueva carrera
-          </Btn>
-        </span>
-        <p className="mt-1 text-center text-[11px] text-mute">Antes podés exportar esta partida desde Ajustes.</p>
-      </div>
+      <DockFooter>
+        <p className="mb-1.5 text-center text-[11px] text-mute">Antes podés exportar esta partida desde Ajustes.</p>
+        <DockButton onClick={onRestart}>Nueva carrera</DockButton>
+      </DockFooter>
 
       {sub === 'career' && (
         <Screen title="Tu carrera" onBack={back} backLabel="Resumen" scroll>

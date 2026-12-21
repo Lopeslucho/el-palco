@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { PLAYERS, type ActionResult } from '../../engine';
+import { PLAYERS, SQUAD, type ActionResult } from '../../engine';
 import { Pill, type Say } from '../kit';
+import { DockButton, DockFooter } from '../shell/ActionDock';
 
 export { fmtExact, fmtExactWeekly } from '../match/money';
 
@@ -47,20 +48,18 @@ export function StepCard({ title, right, children, className = '' }: { title: st
   );
 }
 
-/** Contador del plantel contra el tope de 25. */
+/** Contador del plantel (sin tope: se pone en aviso cuando ya es largo y cada jugador pesa en sueldos y moral). */
 export function SquadCount({ n }: { n: number }) {
-  const tone = n >= PLAYERS.maxSquad ? 'warn' : n < PLAYERS.minSquad ? 'bad' : 'neutral';
+  const tone = n >= SQUAD.longFrom ? 'warn' : n < PLAYERS.minSquad ? 'bad' : 'neutral';
   return (
     <Pill tone={tone}>
-      <span className="tabular-nums">
-        {n}/{PLAYERS.maxSquad}
-      </span>
+      <span className="tabular-nums">{n} jugadores</span>
     </Pill>
   );
 }
 
 /**
- * Barra de acción fija al pie del asistente: botón principal de 48 px (acento lima) con la consecuencia debajo.
+ * Barra de acción fija al pie del asistente: el mismo botón de 56 px y en el mismo lugar que el del resto de la app.
  * Si el motor rechaza el paso (decisiones pendientes), muestra su mensaje.
  */
 export function Footer({
@@ -78,15 +77,15 @@ export function Footer({
 }) {
   const [blocked, setBlocked] = useState<string | null>(null);
   return (
-    <div className="shrink-0 animate-enter border-t border-line bg-bg pb-[max(8px,env(safe-area-inset-bottom))] pt-2">
+    <DockFooter>
       {blocked && (
         <p className="mb-1.5 animate-enter text-xs text-warn" role="alert">
           {blocked}
         </p>
       )}
-      <button
-        type="button"
+      <DockButton
         disabled={disabled}
+        sub={sub}
         onClick={() => {
           const r = onClick();
           if (r && !r.ok) {
@@ -94,11 +93,9 @@ export function Footer({
             say(r.message);
           } else setBlocked(null);
         }}
-        className="flex min-h-[52px] w-full min-w-0 flex-col items-center justify-center rounded-xl bg-accent px-3 text-on-accent shadow-[0_6px_20px_-8px_rgb(200_240_49/0.55)] active:brightness-95 disabled:bg-raised disabled:text-mute disabled:shadow-none"
       >
-        <span className="block max-w-full truncate text-sm font-bold tracking-wide">{label}</span>
-        {sub && <span className="block max-w-full truncate text-[11px] font-medium tabular-nums opacity-80">{sub}</span>}
-      </button>
-    </div>
+        {label}
+      </DockButton>
+    </DockFooter>
   );
 }

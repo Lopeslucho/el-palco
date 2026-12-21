@@ -224,6 +224,29 @@ Simulador **móvil** de presidencia de un club del fútbol inglés **ficticio**.
 - **Tarjeta:** rótulo de contexto y vencimiento en el encabezado, hasta 3 opciones sin scroll a 360 y 320 px.
 - **Tests:** 17 nuevos; 184 de 184, 13 de 13 invariantes, sin cambios en el balance.
 
-## 18. Próximos pasos
+## 18. Asistencia viva, furor y tienda reactiva (Bloque 4, motor)
 
+- **Antes:** la asistencia solo dependía de la banda de aprobación (×0,8 / ×1,0 / ×1,1, con saltos en 40 y 75). Como la aprobación en los partidos ronda 50–54 para todos, el Top 4 y la mitad de tabla llenaban igual (≈61 % vs ≈60 %) y los picos (79–86 %) salían solo de los clásicos.
+- **Ahora (iguales para la IA y el usuario):**
+  - Curva continua de aprobación (30 → ×0,8; 45–65 → ×1,0; 80 → ×1,1), sin saltos; el resto de las bandas no cambia y el Boicot conserva su techo del 40 %.
+  - Racha: 2 / 3 / 4+ victorias seguidas suman +8 / +12 / +15 %; 3 / 4 / 5 sin ganar restan 6 / 8 / 10 %.
+  - Recta final (últimas 12 fechas): peleando el Top 4 (N1) o el ascenso y el play-off (N2–N6), a 3 puntos o menos con 12 por jugar, +18 %; mitad de tabla sin nada en juego o zona de descenso, −12 %.
+  - El furor solo mueve la entrada suelta: los abonos de la Sem 1 y el trade-off 0 / 10 / 20 % quedan idénticos (N6: hoy £14.497 / £19.631 / £21.386; temporada arriba / media / mala la gana el 0 % / 10 % / 20 %).
+  - Entradas agotadas: cada partido de local guarda capacidad y demanda; `soldOutInfo` dice si se agotó y cuántos quedaron afuera (lo usa la UI con "ENTRADAS AGOTADAS").
+  - Tienda reactiva: con Tienda, el momento deportivo mueve su extra entre −10 % y +25 %. N6 sigue en pérdida; N4 recupera en 3,4 temporadas (2,8 arriba, 4,0 abajo). Gastronomía gana sola con más público.
+  - Dilema nuevo `camisetas-agotadas` (racha buena o Top 4): tanda extra, edición limitada más cara o esperar. 50 plantillas.
+- **Medido (bot competente, semillas 1–150, hasta 3 temporadas en la división de arranque):**
+
+| División | Ocupación Top 4 | Pico medio Top 4 | Agotados Top 4 | Ocupación mitad (8–12) | Asistencia media de la liga |
+|---|---|---|---|---|---|
+| N6 | 61,1 → 66,2 % | 86 → 93 % | 0 → 2,5 % | 59,9 → 59,3 % | 415 → 415 (+0,01 %) |
+| N4 | 60,7 → 65,7 % | 80 → 89 % | 0 → 1,4 % | 59,4 → 58,5 % | 3.509 → 3.518 (+0,26 %) |
+| N2 | 60,7 → 66,1 % | 79 → 88 % | 0 → 1,3 % | 60,5 → 59,3 % | 18.084 → 18.090 (+0,04 %) |
+
+- **Lo que no se alcanzó:** la meta de 70–78 % para el Top 4 no entra en los rangos pedidos (racha hasta +15 %, recta final hasta +18 %): el Top 4 llega con 2+ victorias seguidas solo al 25–29 % de sus partidos de local y la recta final es el 31 % de los partidos; el máximo medido dentro de los rangos es ≈66 %. Una tabla viva todo el año (desde la fecha 6: Top 4 +20 %, mitad −4 %, descenso −10 %) lo llevaría a ≈69–70 % sin mover el promedio de la liga.
+- **Tests:** 20 nuevos (`asistenciaFuror.test.ts`); 13 de 13 invariantes.
+
+## 19. Próximos pasos
+
+- Decidir si se suma la tabla viva todo el año para acercar el Top 4 al 70 %.
 - Ajustes de balance o UX según la auditoría de Gemini.

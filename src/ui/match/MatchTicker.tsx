@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CONTINENTAL, TIMELINE, fmtDecimal, userClub, type Game, type WeekReport } from '../../engine';
 import { Crest } from '../Crest';
-import { Btn, readMatchSpeed, tint } from '../kit';
+import { SoldOutNote, soldOutOf } from '../club/SoldOut';
+import { readMatchSpeed, tint } from '../kit';
+import { DockButton, NAV_SPACE } from '../shell/ActionDock';
 import { Breakdown } from './Breakdown';
 import { Feed } from './Feed';
 import { LiveTable } from './LiveTable';
@@ -100,7 +102,13 @@ function Ticker({ game, report, games, onClose }: { game: Game; report: WeekRepo
   }, [done, onClose, skip]);
 
   return (
-    <div className="fixed inset-0 z-30 flex animate-enter justify-center bg-black/80" role="dialog" aria-modal="true" aria-label="Partido en vivo">
+    <div
+      className="fixed inset-x-0 top-0 z-30 flex animate-enter justify-center bg-black/80"
+      style={{ bottom: NAV_SPACE }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Partido en vivo"
+    >
       <div className="flex h-full w-full min-w-0 max-w-[480px] animate-enter-up flex-col bg-bg text-ink">
         <header
           className="flex shrink-0 items-center justify-between gap-2 px-3 pb-2 pt-[max(8px,env(safe-area-inset-top))]"
@@ -166,19 +174,10 @@ function Ticker({ game, report, games, onClose }: { game: Game; report: WeekRepo
           </div>
         </div>
 
-        <footer className="shrink-0 border-t border-line bg-bg px-3 pb-[max(8px,env(safe-area-inset-bottom))] pt-2">
-          {done ? (
-            <span key="continue" className="block animate-enter-up">
-              <Btn tone="primary" full onClick={onClose}>
-                Continuar
-              </Btn>
-            </span>
-          ) : (
-            <Btn tone="ghost" full onClick={skip}>
-              Saltar al final
-            </Btn>
-          )}
-        </footer>
+        {/* Mismo rectángulo que el botón fijo del resto de la app: el overlay deja a la vista el lugar de las pestañas. */}
+        <div data-dock className="shrink-0 border-t border-line/70 bg-bg px-3 py-1.5">
+          <DockButton onClick={done ? onClose : skip}>{done ? 'Continuar' : 'Saltar al final'}</DockButton>
+        </div>
       </div>
     </div>
   );
@@ -246,14 +245,14 @@ function RivalCard({ lg }: { lg: LiveGame }) {
           <Crest crest={rival.crest} size={52} />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="label truncate">Rival generado</div>
+          <div className="label truncate">{lg.derby ? 'Derbi inglés' : 'Rival generado'}</div>
           <div className="truncate font-display text-lg font-bold uppercase leading-tight">{rival.name}</div>
           <div className="flex min-w-0 items-baseline gap-1.5">
             <span className="font-display text-[34px] font-bold leading-none tabular-nums text-ink">{fmtOvr(lg.rivalOvr ?? 0)}</span>
             <span className="label">OVR</span>
           </div>
         </div>
-        {range && (
+        {range && !lg.derby && (
           <div className="shrink-0 rounded-xl bg-bg/60 px-2.5 py-1.5 text-center ring-1 ring-inset ring-line">
             <div className="label">Ronda</div>
             <div className="font-display text-base font-bold leading-tight tabular-nums">
@@ -263,16 +262,24 @@ function RivalCard({ lg }: { lg: LiveGame }) {
         )}
       </div>
       <p className="mt-3 text-[11px] leading-snug text-mute">
-        Los rivales de la Copa Continental se generan con un OVR del rango de cada ronda: estos partidos no traen el desglose de 3 barras.
+        {lg.derby
+          ? 'Dos clubes de la liga inglesa se cruzan: es un partido entre equipos reales, con su OVR actual.'
+          : 'Los rivales de la Copa Continental se generan con un OVR del rango de cada ronda: estos partidos no traen el desglose de 3 barras.'}
       </p>
     </div>
   );
 }
 
 /** Movimiento de caja del club en la semana (todo el club, no solo la taquilla). */
-function WeekCash({ report, games }: { report: WeekReport; games: LiveGame[] }) {
-  const net = report.income - report.expense;
+export function WeekCash({ report, games }: { report: WeekReport; games: LiveGame[] }) {
+  // La devolución de capital de un préstamo sale de la caja, pero no es gasto: va en su propio renglón.
+  const capital = report.loanCapital ?? 0;
+  const net = report.income - report.expense - capital;
   const att = games.find((g) => g.attendance !== null);
+  const lg = games.find((g) => g.league && typeof g.fanDelta === 'number');
+  const fans = lg && typeof lg.fanDelta === 'number' ? Math.round(lg.fanDelta) : null;
+  const gate = att && att.userSide === 'home' && !att.neutral && typeof att.gate === 'number' ? att.gate : null;
+  const sold = att && att.userSide === 'home' && !att.neutral ? soldOutOf(att, true) : null;
   return (
     <section className="surface max-h-full min-w-0 overflow-hidden rounded-2xl p-3" aria-label="Caja de la semana">
       <h2 className="label">Neto de la semana</h2>
@@ -286,16 +293,43 @@ function WeekCash({ report, games }: { report: WeekReport; games: LiveGame[] }) 
           <dt className="min-w-0 text-mute">Gastos</dt>
           <dd className="shrink-0 font-display text-lg font-bold">{fmtExact(-report.expense)}</dd>
         </div>
+        {capital >= 0.5 && (
+          <div className="flex min-h-[36px] items-center justify-between gap-2 rounded-xl bg-bg/50 px-3">
+            <dt className="min-w-0 truncate text-mute">Devolución de capital</dt>
+            <dd className="shrink-0 font-display text-lg font-bold">{fmtExact(-capital)}</dd>
+          </div>
+        )}
       </dl>
+      {(gate !== null || fans !== null) && (
+        <div className={`mt-1.5 grid gap-1.5 ${gate !== null && fans !== null ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          {gate !== null && (
+            <div className="min-w-0 rounded-xl bg-bg/50 px-3 py-1.5 text-sm tabular-nums">
+              <div className="truncate text-[11px] leading-tight text-mute">Taquilla del partido</div>
+              <b className="block truncate font-display text-lg font-bold leading-tight text-ok">{fmtExact(gate)}</b>
+            </div>
+          )}
+          {fans !== null && (
+            <div data-fan-delta className="min-w-0 rounded-xl bg-bg/50 px-3 py-1.5 text-sm tabular-nums">
+              <div className="truncate text-[11px] leading-tight text-mute">Hinchada</div>
+              <b className={`block truncate font-display text-lg font-bold leading-tight ${fans > 0 ? 'text-ok' : fans < 0 ? 'text-bad' : 'text-ink'}`}>
+                {fans > 0 ? `+${fans.toLocaleString('es-AR')}` : fans < 0 ? `−${Math.abs(fans).toLocaleString('es-AR')}` : 'sin cambios'}
+              </b>
+            </div>
+          )}
+        </div>
+      )}
       {att && att.attendance !== null && (
-        <p className="mt-3 text-xs tabular-nums text-mute">
-          Asistencia: <span className="font-display text-base font-bold text-ink">{att.attendance.toLocaleString('es-AR')}</span> espectadores
-          {att.userSide === 'home' && !att.neutral ? ' en nuestra cancha' : ''}
+        <p className="mt-2 text-xs tabular-nums text-mute">
+          Asistencia: <span className="font-display text-base font-bold text-ink">{att.attendance.toLocaleString('es-AR')}</span>
+          {att.capacity !== undefined && att.userSide === 'home' && !att.neutral ? ` / ${att.capacity.toLocaleString('es-AR')}` : ''} espectadores
         </p>
       )}
-      <p className="mt-1 text-[11px] leading-snug text-mute">
-        Todo el club: taquilla y palcos si jugamos de local, TV, sponsors y premios, menos sueldos y estructura.
-      </p>
+      {sold && (
+        <div className="mt-2">
+          <SoldOutNote turnedAway={sold.turnedAway} />
+        </div>
+      )}
+      <p className="mt-1 text-[11px] leading-snug text-mute">Todo el club: taquilla, TV, sponsors y premios, menos sueldos y estructura.</p>
     </section>
   );
 }

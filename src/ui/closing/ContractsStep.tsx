@@ -2,8 +2,7 @@ import {
   MANAGER,
   PLAYERS,
   advanceClosing,
-  getContractNegotiationPreview,
-  getIdolExitWarning,
+  getRenewalOptions,
   organizeTribute,
   tributeIncome,
   releaseExpired,
@@ -19,14 +18,13 @@ import {
 } from '../../engine';
 import { fmtExact } from '../match/money';
 import { IdolTag } from '../soulTags';
-import { OfferMoney, RenewalAsk, cutLine } from '../squad/ContractPreview';
+import { RenewalAsk, RenewalOptions, isStarter, renewalDockLabel } from '../squad/ContractPreview';
+import { DockButton } from '../shell/ActionDock';
 import { useState } from 'react';
-import { Btn, Empty, JumpRow, Pill, Screen, type Act, type Say } from '../kit';
+import { Btn, JumpRow, Pill, Screen, type Act, type Say } from '../kit';
 import { Footer, SquadCount, StepBody, StepCard, StepList, fmtExactWeekly } from './parts';
 
 const RESPONSE_TONE = { Acepta: 'good', 'Lo duda': 'warn', Rechaza: 'bad' } as const;
-const RESPONSE_HINT = { Acepta: 'Acepta', 'Lo duda': 'Lo duda: puede irse', Rechaza: 'Rechaza: se va libre' } as const;
-const MOOD_TONE = { Contento: 'good', Conforme: 'neutral', Dolido: 'bad' } as const;
 
 /** Paso 2: contrato del DT y jugadores con el contrato vencido (renovar con vista previa o dejar libre). */
 export function ContractsStep({ game, cl, act, say }: { game: Game; cl: ClosingState; act: Act; say: Say }) {
@@ -72,7 +70,7 @@ export function ContractsStep({ game, cl, act, say }: { game: Game; cl: ClosingS
             {n + (cl.managerExpired ? 1 : 0) === 0
               ? 'No quedan contratos por decidir.'
               : full && n > 0
-                ? `Plantel completo (${PLAYERS.maxSquad}): no se puede renovar a nadie más.`
+                ? `Plantel en el máximo técnico (${PLAYERS.maxSquad}): no se puede renovar a nadie más.`
                 : 'Tocá cada jugador para ver su respuesta antes de ofrecer. Si rechaza, se va libre.'}
           </p>
         </StepCard>
@@ -111,9 +109,7 @@ export function ContractsStep({ game, cl, act, say }: { game: Game; cl: ClosingS
         </Screen>
       )}
       {selected && (
-        <Screen title={selected.name} onBack={() => setSel(null)} backLabel="Contratos" scroll>
-          <ExpiredPlayer game={game} p={selected} full={full} act={act} say={say} />
-        </Screen>
+        <ExpiredScreen game={game} p={selected} full={full} act={act} say={say} onBack={() => setSel(null)} />
       )}
     </>
   );
@@ -121,8 +117,8 @@ export function ContractsStep({ game, cl, act, say }: { game: Game; cl: ClosingS
 
 /** Fila compacta de un vencido: abre la pantalla de renovación con la respuesta de cada oferta. */
 function ExpiredRow({ game, p, onOpen }: { game: Game; p: Player; onOpen: () => void }) {
-  const prev = getContractNegotiationPreview(game, p.id);
-  const best = prev?.options.find((o) => o.response === 'Acepta') ?? prev?.options[0];
+  const prev = getRenewalOptions(game, p.id);
+  const best = prev?.options.find((o) => o.id !== 'release' && o.response === 'Acepta') ?? prev?.options[0];
   return (
     <button
       type="button"
@@ -148,7 +144,7 @@ function ExpiredRow({ game, p, onOpen }: { game: Game; p: Player; onOpen: () => 
           </span>
         )}
       </span>
-      {best && <Pill tone={RESPONSE_TONE[best.response]}>{prev?.starter ? 'Titular' : best.response}</Pill>}
+      {best && <Pill tone={RESPONSE_TONE[best.response]}>{isStarter(game, p.id) ? 'Titular' : best.id === 'release' ? 'No renueva' : best.response}</Pill>}
       <span aria-hidden className="shrink-0 text-xl text-dim">
         ›
       </span>
@@ -225,62 +221,36 @@ function ManagerCard({ game, act, say }: { game: Game; act: Act; say: Say }) {
   );
 }
 
-function ExpiredPlayer({ game, p, full, act, say }: { game: Game; p: Player; full: boolean; act: Act; say: Say }) {
-  const prev = getContractNegotiationPreview(game, p.id);
-  const idolWarn = getIdolExitWarning(game, p.id);
-  // Una sola acción principal en lima: la primera oferta que acepta.
-  const bestId = prev?.options.find((o) => o.response === 'Acepta')?.id;
+/**
+ * Pantalla de un vencido: las 5 opciones de `getRenewalOptions` (renovar 1, 2 o 3 años, con rebaja o dejar libre) en la
+ * lista compacta. Nada preseleccionado: «Elegí una opción» → «Confirmar · {opción}» es lo único que decide.
+ */
+function ExpiredScreen({ game, p, full, act, say, onBack }: { game: Game; p: Player; full: boolean; act: Act; say: Say; onBack: () => void }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const prev = getRenewalOptions(game, p.id);
+  const valid = picked !== null && (prev?.options.some((o) => o.id === picked && (o.id === 'release' || !full)) ?? false) ? picked : null;
+  const confirm = () => {
+    if (!valid) return;
+    if (valid === 'release') say(act((g) => releaseExpired(g, p.id))?.message);
+    else say(act((g) => renewExpired(g, p.id, valid))?.message);
+  };
   return (
-    <div className="min-w-0">
+    <Screen title={p.name} onBack={onBack} backLabel="Contratos" dock={<DockButton disabled={!valid} onClick={confirm}>{renewalDockLabel(game, p.id, valid)}</DockButton>}>
       <div className="flex min-w-0 items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="truncate text-sm font-semibold">{p.name}</div>
           <div className="text-xs tabular-nums text-mute">
             {p.pos} · {p.age} años · OVR {p.ovr} · pot. {p.pot} · {p.personality}
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap justify-end gap-1">
           {p.isIdol && <IdolTag />}
-          {prev?.starter && <Pill tone="info">Titular</Pill>}
+          {isStarter(game, p.id) && <Pill tone="info">Titular</Pill>}
         </div>
       </div>
       <div className="mb-2 mt-1">
         <RenewalAsk game={game} playerId={p.id} past />
       </div>
-      {prev ? (
-        <ul className="stagger space-y-1.5">
-          {prev.options.map((o) => (
-            <li key={o.id} className="surface grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl p-2.5">
-              <div className="min-w-0">
-                <div className="truncate text-sm font-semibold">{o.label}</div>
-                <OfferMoney game={game} playerId={p.id} wage={o.wage} weeklyDelta={o.weeklyDelta} />
-                <div className="mt-1 flex flex-wrap gap-1">
-                  <Pill tone={RESPONSE_TONE[o.response]}>{RESPONSE_HINT[o.response]}</Pill>
-                  <Pill tone={MOOD_TONE[o.mood]}>{o.mood}</Pill>
-                </div>
-                {o.id === 'renewCut' && <div className="mt-1 text-[11px] tabular-nums leading-snug text-warn">{cutLine(o.wage)}</div>}
-                {o.note && !(o.id === 'renewCut' && o.note.startsWith('Cobra')) && <div className="mt-1 text-[11px] leading-snug text-warn">{o.note}</div>}
-              </div>
-              <Btn
-                tone={o.id === bestId ? 'primary' : 'neutral'}
-                disabled={full}
-                ariaLabel={`${o.label}: ofrecer a ${p.name}`}
-                onClick={() => say(act((g) => renewExpired(g, p.id, o.id))?.message)}
-              >
-                Renovar
-              </Btn>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <Empty>Sin vista previa de renovación.</Empty>
-      )}
-      <div className="mt-2">
-        {idolWarn && <p className="mb-1 text-[11px] font-semibold leading-snug text-warn">{idolWarn}</p>}
-        <Btn tone="ghost" full onClick={() => say(act((g) => releaseExpired(g, p.id))?.message)}>
-          Dejar libre · libera su sueldo
-        </Btn>
-      </div>
-    </div>
+      <RenewalOptions game={game} playerId={p.id} renewal={null} selected={valid} onSelect={setPicked} blockRenew={full} />
+    </Screen>
   );
 }

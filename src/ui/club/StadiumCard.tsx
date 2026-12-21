@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   APPROVAL,
-  ECONOMY,
+  academyMax,
   PITCH,
   PITCH_CARE_NAMES,
   closeVenue,
@@ -14,6 +14,10 @@ import {
   pitchCareOf,
   pitchCareWeekly,
   pitchHomeFactor,
+  FACILITY_KINDS,
+  FACILITY_NAMES,
+  facilityOf,
+  getFacilityQuotes,
   pitchOf,
   pitchRiskFactor,
   pitchTrend,
@@ -27,6 +31,7 @@ import {
   userClub,
   worksQuote,
   type Club,
+  type FacilityKind,
   type Game,
   type PitchCare,
   type VenueKind,
@@ -36,12 +41,18 @@ import {
 import { STADIUM_LEVEL_LABELS, StadiumVisual, stadiumLevelFor, type StadiumLevel } from '../StadiumVisual';
 import { Btn, JumpRow, Screen, Sheet, type Act, type Say } from '../kit';
 import { fmtExact, fmtExactWeekly } from '../match/money';
+import { CampaignScreen, campaignRowSub } from './Campaign';
 import { CourseSheet } from './CourseSheet';
+import { ExpansionScreen } from './Expansion';
+import { FacilitiesScreen } from './Facilities';
 import { Badge, CashAfter, KV, fmtInt } from './parts';
 
 const VENUE_LEVELS = 3;
 
-const WORK_LABEL: Record<WorkKind, string> = { capacity: 'Tribunas', comfort: 'Comodidad y palcos', academy: 'Cantera', catering: 'Gastronomía', shop: 'Tienda' };
+/** Obras del estadio que cotiza `worksQuote` (las instalaciones nuevas se cotizan en `getFacilityQuotes`). */
+type StadiumWork = Exclude<WorkKind, FacilityKind>;
+
+const WORK_LABEL: Record<WorkKind, string> = { capacity: 'Tribunas', comfort: 'Comodidad y palcos', academy: 'Cantera', catering: 'Gastronomía', shop: 'Tienda', ...FACILITY_NAMES };
 
 /** Club con la mejora cotizada ya aplicada (WorksQuote.amount: lugares, fracción de comodidad o niveles de cantera). */
 function withWork(club: Club, q: WorksQuote): Club {
@@ -57,15 +68,15 @@ function withWork(club: Club, q: WorksQuote): Club {
   return { ...club, stadium };
 }
 
-function currentValue(club: Club, kind: WorkKind): string {
+function currentValue(club: Club, kind: StadiumWork): string {
   const s = club.stadium;
   if (kind === 'capacity') return `${fmtInt(s.capacity)} lugares`;
   if (kind === 'comfort') return `${Math.round(s.comfort * 100)} %`;
   if (kind === 'catering' || kind === 'shop') return `nivel ${venueOf(club, kind).level}/${VENUE_LEVELS}`;
-  return `nivel ${s.academy}/${ECONOMY.works.academy.max}`;
+  return `nivel ${s.academy}/${academyMax(club)}`;
 }
 
-function WorksSheet({ kind, onClose, game, act, say }: { kind: WorkKind | null; onClose: () => void; game: Game; act: Act; say: Say }) {
+function WorksSheet({ kind, onClose, game, act, say }: { kind: StadiumWork | null; onClose: () => void; game: Game; act: Act; say: Say }) {
   const club = userClub(game);
   // Ensayo sobre una copia: el motor decide si hoy se puede (caja, obra en curso, tope).
   const dry = useMemo(() => (kind ? startWorks(structuredClone(game), kind) : null), [game, kind]);
@@ -102,7 +113,7 @@ function WorksSheet({ kind, onClose, game, act, say }: { kind: WorkKind | null; 
             onClose();
           }}
         >
-          Iniciar · <span className="whitespace-nowrap">{fmtMoney(q.cost)}</span>
+          Iniciar · <span className="whitespace-nowrap">{fmtExact(q.cost)}</span>
         </Btn>
       </div>
     </Sheet>
@@ -183,7 +194,7 @@ function PitchSheet({ open, onClose, game, act, say }: { open: boolean; onClose:
           Volver
         </Btn>
         <Btn tone="primary" disabled={!dry?.ok} onClick={() => say(act((g) => reseedPitch(g).message))}>
-          Resembrar · <span className="whitespace-nowrap">{fmtMoney(rq.cost)}</span>
+          Resembrar · <span className="whitespace-nowrap">{fmtExact(rq.cost)}</span>
         </Btn>
       </div>
     </Sheet>
@@ -264,7 +275,7 @@ function VenueSheet({ kind, onClose, game, act, say }: { kind: VenueKind | null;
               onClose();
             }}
           >
-            Construir · <span className="whitespace-nowrap">{fmtMoney(v.cost)}</span>
+            Construir · <span className="whitespace-nowrap">{fmtExact(v.cost)}</span>
           </Btn>
         </div>
       )}
@@ -297,6 +308,14 @@ function Tile({ title, value, status, tone, onClick, disabled }: { title: string
   );
 }
 
+/** Nivel construido de cada instalación (para dibujarlas en el estadio). */
+export const facilityLevelsOf = (club: Club): Record<FacilityKind, number> => ({
+  training: facilityOf(club, 'training').level,
+  medical: facilityOf(club, 'medical').level,
+  museum: facilityOf(club, 'museum').level,
+  parking: facilityOf(club, 'parking').level,
+});
+
 /** Nivel del estadio (1–6) para el escenario de Club. */
 export function stadiumLevel(club: Club): StadiumLevel {
   return stadiumLevelFor(club.stadium.capacity, stdCapacity(club.tier), club.stadium.comfort);
@@ -316,12 +335,18 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
   const s = club.stadium;
   const std = stdCapacity(club.tier);
   const level = stadiumLevel(club);
-  const [sheet, setSheet] = useState<WorkKind | 'training' | 'pitch' | null>(null);
+  const [sheet, setSheet] = useState<StadiumWork | 'training' | 'pitch' | 'facilities' | 'campaign' | null>(null);
   const [menu, setMenu] = useState<'stadium' | 'commercial' | null>(null);
   const m = club.manager;
+  const facilityQuotes = getFacilityQuotes(game);
+  const facilityLevels = FACILITY_KINDS.reduce((n, k) => n + facilityOf(club, k).level, 0);
+  const facilityMax = facilityQuotes.reduce((n, q) => n + q.levels, 0);
+  const facilityBusy = facilityQuotes.some((q) => q.building !== null);
+  const facilityOpen = facilityQuotes.filter((q) => q.level < q.levels);
+  const facilityNext = facilityOpen.length > 0 ? Math.min(...facilityOpen.map((q) => q.cost)) : null;
   const courseBusy = m.course !== undefined;
   const courseDone = courseBlocker(game) !== null;
-  const tile = (kind: WorkKind) => {
+  const tile = (kind: StadiumWork) => {
     const q = worksQuote(club, kind);
     const busy = s.works.find((w) => w.kind === kind);
     const status = busy ? `En obra · faltan ${busy.weeksLeft} sem.` : q.available ? `Mejorar · ${fmtMoney(q.cost)}` : 'Al máximo';
@@ -337,8 +362,13 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
       />
     );
   };
-  const workSub = (kind: WorkKind): string => {
+  const workSub = (kind: StadiumWork): string => {
     const busy = s.works.find((w) => w.kind === kind);
+    if (kind === 'capacity') {
+      const temp = s.tempSeats ?? 0;
+      if (busy) return `${currentValue(club, kind)} · en obra, faltan ${busy.weeksLeft} sem.${busy.closed ? ` · ${fmtInt(busy.closed)} cerradas` : ''}`;
+      return temp > 0 ? `${currentValue(club, kind)} · tribuna temporal +${fmtInt(temp)}` : `${currentValue(club, kind)} · ampliar tribunas`;
+    }
     if (busy) return `${currentValue(club, kind)} · en obra, faltan ${busy.weeksLeft} sem.`;
     const q = worksQuote(club, kind);
     return q.available ? `${currentValue(club, kind)} · mejorar por ${fmtMoney(q.cost)}` : `${currentValue(club, kind)} · al máximo`;
@@ -346,7 +376,7 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
   return (
     <Screen title="Estadio y obras" onBack={onBack} backLabel="Club" right={<span className="shrink-0 text-xs font-semibold tabular-nums text-mute">Nivel {level}/6</span>}>
       <section className="surface relative h-[136px] animate-enter overflow-hidden rounded-2xl">
-        <StadiumVisual level={level} primary={club.primary} fit="slice" framed={false} pad={12} className="absolute inset-0 h-full" />
+        <StadiumVisual level={level} primary={club.primary} facilities={facilityLevelsOf(club)} fit="slice" framed={false} pad={12} className="absolute inset-0 h-full" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-bg/95 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 flex min-w-0 items-baseline justify-between gap-2 px-3 pb-2 text-xs">
           <span className="min-w-0 truncate font-semibold text-ink">{STADIUM_LEVEL_LABELS[level]}</span>
@@ -378,6 +408,15 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
           onClick={() => setSheet('training')}
         />
       </div>
+      <div className="mt-2 grid">
+        <Tile
+          title="Instalaciones"
+          value={`${facilityLevels}/${facilityMax}`}
+          status={facilityBusy ? 'Obra en curso' : facilityNext !== null ? `Mejorar · desde ${fmtMoney(facilityNext)}` : 'Todo al máximo'}
+          tone={facilityBusy ? 'busy' : facilityNext === null ? 'max' : undefined}
+          onClick={() => setSheet('facilities')}
+        />
+      </div>
       <div className="mt-2.5 flex min-w-0 items-baseline justify-between gap-2 rounded-xl border border-line/70 bg-bg/40 px-3 py-2 text-xs text-mute">
         <span>Infraestructura y staff</span>
         <span className="font-semibold tabular-nums text-ink">{fmtWeekly(infraWeekly(club))}</span>
@@ -398,10 +437,14 @@ export function WorksScreen({ game, act, say, onBack }: { game: Game; act: Act; 
           <JumpRow title="Comodidad y palcos" sub={workSub('comfort')} onClick={() => setSheet('comfort')} />
           <JumpRow title="Gastronomía" sub={workSub('catering')} onClick={() => setSheet('catering')} />
           <JumpRow title="Tienda" sub={workSub('shop')} onClick={() => setSheet('shop')} />
+          <JumpRow title="Campaña en la ciudad" sub={campaignRowSub(game)} onClick={() => setSheet('campaign')} />
         </div>
       </Sheet>
+      {sheet === 'facilities' && <FacilitiesScreen game={game} act={act} say={say} onBack={() => setSheet(null)} />}
+      {sheet === 'campaign' && <CampaignScreen game={game} act={act} say={say} onBack={() => setSheet(null)} />}
+      {sheet === 'capacity' && <ExpansionScreen game={game} act={act} say={say} onBack={() => setSheet(null)} />}
       <WorksSheet
-        kind={sheet === 'capacity' || sheet === 'comfort' || sheet === 'academy' ? sheet : null}
+        kind={sheet === 'comfort' || sheet === 'academy' ? sheet : null}
         onClose={() => setSheet(null)}
         game={game}
         act={act}

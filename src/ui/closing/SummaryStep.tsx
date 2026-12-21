@@ -4,6 +4,7 @@ import { Card, COLORS, Empty, JumpRow, Pill, Screen, Stat, tint, type Act, type 
 import { fmtSigned } from '../match/money';
 import { Crest } from '../Crest';
 import { seasonYears } from '../shell/format';
+import { ChronicleScreen } from './Chronicle';
 import { Footer, SquadCount, StepBody, delay, fmtExact, signed } from './parts';
 
 function TrophyIcon({ className = '' }: { className?: string }) {
@@ -41,6 +42,8 @@ export function SummaryStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
   const continental = game.continental.includes(u.id);
 
   const [open, setOpen] = useState(false);
+  const [chron, setChron] = useState(false);
+  const chronicle = game.history.find((h) => h.season === cl.season)?.chronicle;
   const move = mv?.promoted ? { text: '▲ Ascendimos', tone: 'good' as const } : mv?.relegated ? { text: '▼ Descendimos', tone: 'bad' as const } : null;
   const glow = rec ? (rec.net >= 0 ? COLORS.green : COLORS.red) : u.primary;
 
@@ -96,16 +99,21 @@ export function SummaryStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
             <Stat label="Copa Nacional" value={rec.cupRound} sub={rec.continentalRound === '—' ? undefined : `Continental: ${rec.continentalRound}`} />
           </div>
         )}
-        <div className="shrink-0 animate-enter-up" style={delay(200)}>
+        {/* Con crónica, las dos filas de salto comparten renglón (a 320×700 no entraría otra fila entera). */}
+        <div className={`shrink-0 animate-enter-up ${chronicle ? 'grid grid-cols-2 gap-2' : ''}`} style={delay(200)}>
           <JumpRow
+            compact={Boolean(chronicle)}
             title="Trofeos y logros"
             sub={
               trophies.length + unlocked.length === 0
-                ? 'Sin títulos ni logros nuevos'
-                : `${trophies.length} trofeo${trophies.length === 1 ? '' : 's'} · ${unlocked.length} logro${unlocked.length === 1 ? '' : 's'} nuevo${unlocked.length === 1 ? '' : 's'}`
+                ? chronicle
+                  ? 'Sin novedades'
+                  : 'Sin títulos ni logros nuevos'
+                : `${trophies.length} trofeo${trophies.length === 1 ? '' : 's'} · ${unlocked.length} logro${unlocked.length === 1 ? '' : 's'}${chronicle ? '' : ` nuevo${unlocked.length === 1 ? '' : 's'}`}`
             }
             onClick={() => setOpen(true)}
           />
+          {chronicle && <JumpRow compact title="Crónica" sub="Cómo fue el año" onClick={() => setChron(true)} />}
         </div>
         <section className="surface shrink-0 animate-enter-up rounded-2xl px-3.5 py-2.5" style={delay(260)}>
           <div className="flex min-w-0 items-center justify-between gap-2">
@@ -136,7 +144,7 @@ export function SummaryStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
       </StepBody>
       <Footer
         label={`Empezar la temporada ${cl.season + 1}`}
-        sub={`${TIERS[u.tier].name} · pretemporada de ${CALENDAR.preseason[1]} semanas`}
+        sub={`${TIERS[u.tier].code} · pretemporada de ${CALENDAR.preseason[1]} semanas`}
         say={say}
         onClick={() => {
           const r = act((g) => advanceClosing(g));
@@ -144,6 +152,7 @@ export function SummaryStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
           return r;
         }}
       />
+      {chron && chronicle && <ChronicleScreen season={cl.season} year={rec?.year} text={chronicle} backLabel="Resumen" onBack={() => setChron(false)} />}
       {open && (
         <Screen title="Trofeos y logros" onBack={() => setOpen(false)} backLabel="Resumen" scroll>
           <h3 className="label mb-1.5">Trofeos</h3>
@@ -157,7 +166,7 @@ export function SummaryStep({ game, cl, act, say }: { game: Game; cl: ClosingSta
                   className="surface flex min-h-[48px] min-w-0 items-center gap-2.5 rounded-2xl px-3 text-sm font-semibold text-warn"
                 >
                   <TrophyIcon className="shrink-0" />
-                  <span className="truncate">{t.name}</span>
+                  <span className="line-clamp-2 min-w-0 leading-tight">{t.name}</span>
                 </li>
               ))}
             </ul>

@@ -7,7 +7,7 @@ import {
   CALENDAR,
   EXIT_SUGGESTION,
   MANAGER,
-  PLAYERS,
+  SQUAD,
   advanceWeek,
   createCareer,
   exitOccupancy,
@@ -71,10 +71,10 @@ function career(seed = 31, tier: 4 | 5 = 4): Game {
   return g;
 }
 
-/** Plantel 25/25 con un suplente claramente más flojo que el resto. */
+/** Plantel largo (desde el umbral) con un suplente claramente más flojo que el resto. */
 function fullSquad(g: Game): Player {
   const u = userClub(g);
-  while (u.squad.length < PLAYERS.maxSquad - 1) addBench(g, { ovr: 52 });
+  while (u.squad.length < SQUAD.longFrom - 1) addBench(g, { ovr: 52 });
   return addBench(g, { ovr: 40 });
 }
 
@@ -138,7 +138,7 @@ describe('Pedido del DT: sugerencia de salidas', () => {
     expect(d.reason).toBe('plantelLleno');
     expect(d.playerId).toBe(weakest.id);
     expect(d.route).toBe('transfer');
-    expect(d.options.map((o) => o.id)).toEqual(['list', 'keep']);
+    expect(d.options.map((o) => o.id)).toEqual(['list', 'cut', 'use', 'keep']);
     expect(d.expires).toBe(CALENDAR.windows[0][1]);
     // Con la sugerencia pendiente, y después de resolverla, no llega otra en la misma ventana.
     expect(suggestExit(g)).toBeNull();
@@ -179,7 +179,7 @@ describe('Pedido del DT: sugerencia de salidas', () => {
     expect(c?.route).toBe('loan');
     expect(c?.player.id).toBe(kid.id);
     const d = suggestExit(g) as ExitDecision;
-    expect(d.options.map((o) => o.id)).toEqual(['loan', 'keep']);
+    expect(d.options.map((o) => o.id)).toEqual(['loan', 'cut', 'use', 'keep']);
   });
 
   it('suplente caro fuera del XI: sugiere ponerlo en transferibles', () => {
@@ -234,10 +234,10 @@ describe('Pedido del DT: sugerencia de salidas', () => {
     expect(kid.loanListed).toBeUndefined();
   });
 
-  it('mantener: confianza −leve solo si el descarte era necesario (25/25)', () => {
+  it('mantener: confianza −leve solo si el descarte era necesario (plantel largo)', () => {
     const g = career();
     fullSquad(g);
-    expect(exitOccupancy(g)).toBe(PLAYERS.maxSquad);
+    expect(exitOccupancy(g)).toBe(SQUAD.longFrom);
     const conf = userClub(g).manager.confidence;
     const d = suggestExit(g) as ExitDecision;
     expect(getDecisionConsequences(g, d.id)?.options.find((o) => o.id === 'keep')?.reaction).toMatch(/no le gusta/);

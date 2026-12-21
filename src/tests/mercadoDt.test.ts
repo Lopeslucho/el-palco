@@ -93,16 +93,17 @@ describe('Mercado de DTs — candidatos visibles y determinísticos', () => {
   it('3–4 candidatos con nivel, C/M/S, estilo, sueldo, paciencia y compensación visibles', () => {
     let withClub = 0;
     let free = 0;
-    let four = 0;
+    let five = 0;
     for (const tier of TIER_LIST) {
       for (const seed of [1, 2]) {
         const g = createCareer({ seed: 40 + seed, tier });
         for (const week of [1, 5, 13, 27, 41]) {
           g.week = week;
           const v = getManagerMarket(g);
+          // Más opciones: los 3–4 de siempre más perfiles nuevos hasta 5 en total.
           expect(v.candidates.length).toBeGreaterThanOrEqual(MANAGER_MARKET.candidates[0]);
-          expect(v.candidates.length).toBeLessThanOrEqual(MANAGER_MARKET.candidates[1]);
-          if (v.candidates.length === 4) four++;
+          expect(v.candidates.length).toBeLessThanOrEqual(MANAGER_MARKET.totalCandidates);
+          if (v.candidates.length === 5) five++;
           expect(new Set(v.candidates.map((c) => c.manager.name)).size).toBe(v.candidates.length);
           for (const c of v.candidates) {
             const m = c.manager;
@@ -129,17 +130,17 @@ describe('Mercado de DTs — candidatos visibles y determinísticos', () => {
         }
       }
     }
-    log(`Mercado DT: ${withClub} con club y ${free} libres; ${four} listas de 4`);
+    log(`Mercado DT: ${withClub} con club y ${free} libres; ${five} listas de 5`);
     expect(withClub).toBeGreaterThan(0);
     expect(free).toBeGreaterThan(0);
-    expect(four).toBeGreaterThan(0);
+    expect(five).toBeGreaterThan(0);
   });
 
   it('despedir con un ex-ídolo disponible: ocupa uno de los lugares, gratis y con aplausos', () => {
     const g = careerAt(33, 4, 12);
     g.soul.formerIdolManagers.push({ playerId: 7, name: 'Ron Whitlock', age: 40, personality: 'Leal', season: g.season - 1 });
     const v = getManagerMarket(g);
-    expect(v.candidates.length).toBeLessThanOrEqual(4);
+    expect(v.candidates.length).toBeLessThanOrEqual(MANAGER_MARKET.totalCandidates);
     const ex = v.candidates.find((c) => c.idol);
     expect(ex?.manager.name).toBe('Ron Whitlock');
     expect(ex?.fee).toBe(0);
@@ -151,10 +152,10 @@ describe('Mercado de DTs — interino (sin interinato eterno)', () => {
   it('el despido deja un interino 6–8 puntos abajo, a sueldo estándar y sin bonus de desarrollo', () => {
     const g = careerAt(34, 4, 12);
     const u = userClub(g);
-    const fines = u.ledger.fines ?? 0;
+    const out = u.ledger.managerOut ?? 0; // la indemnización es gestión del DT, no multa (Fase 4.1)
     const cost = managerFireCost(u);
     expect(fireManager(g).ok).toBe(true);
-    expect((u.ledger.fines ?? 0) - fines).toBeCloseTo(cost, 6);
+    expect((u.ledger.managerOut ?? 0) - out).toBeCloseTo(cost, 6);
     const m = u.manager;
     expect(m.interim).toBe(true);
     const gap = stdManagerLevel(4) - managerLevel(m);
@@ -368,12 +369,11 @@ describe('Mercado de DTs — compensación acotada (sin granja de DTs)', () => {
     expect(pv?.fireCost).toBeCloseTo(managerFireCost(u), 6);
     expect(pv?.total).toBeCloseTo((pv?.fee ?? 0) + (pv?.fireCost ?? 0), 6);
     expect(pv?.cashAfter).toBeCloseTo(u.balance - (pv?.total ?? 0), 6);
-    const fines = u.ledger.fines ?? 0;
     const out = u.ledger.managerOut ?? 0;
     const bal = u.balance;
     expect(hireManager(g, target?.id as string).ok).toBe(true);
-    expect((u.ledger.fines ?? 0) - fines).toBeCloseTo(pv?.fireCost ?? 0, 6);
-    expect((u.ledger.managerOut ?? 0) - out).toBeCloseTo(pv?.fee ?? 0, 6);
+    // Fase 4.1: la indemnización y la compensación van las dos a la gestión del DT.
+    expect((u.ledger.managerOut ?? 0) - out).toBeCloseTo((pv?.fireCost ?? 0) + (pv?.fee ?? 0), 6);
     expect(u.balance).toBeCloseTo(bal - (pv?.total ?? 0), 6);
     expect(u.manager.name).toBe(target?.manager.name);
     expect(u.manager.interim).toBeUndefined();
@@ -491,8 +491,10 @@ describe('Mercado de DTs — compatibilidad de partidas guardadas', () => {
     });
     const m = migrateGame(JSON.parse(snap(g)) as Game);
     const p = m.decisions.find((d) => d.kind === 'poaching') as Extract<Decision, { kind: 'poaching' }>;
-    expect(p.clause).toBe(poachingCompensation(m));
-    expect(p.clause).toBeLessThanOrEqual(managerCompensationCap(4));
+    // Bloque 5 · Fase 3: la paga el club de arriba, así que escala con su ingreso (tope: 10 % del ingreso del usuario).
+    expect(p.clause).toBe(poachingCompensation(m, m.clubs[p.suitorId]));
+    expect(p.clause).toBeLessThanOrEqual(TIERS[4].annualRevenue * MANAGER_MARKET.poach.maxRevenueShare);
+    expect(p.clause).toBeLessThan(800_000);
     expect(p.options.find((o) => o.id === 'release')?.consequence).toContain('mercado de DTs');
     const once = snap(m);
     expect(snap(migrateGame(JSON.parse(once) as Game))).toBe(once);

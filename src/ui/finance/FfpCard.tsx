@@ -23,7 +23,8 @@ function Sanctions() {
   return (
     <p className="mt-2 text-[11px] leading-snug text-mute">
       Leve: multa del {pct(FFP.mild.fine)} del exceso y −{FFP.mild.points} puntos. Grave (exceso de más del {pct(FFP.mildExcess)} del límite): multa del {pct(FFP.severe.fine)}, −
-      {FFP.severe.points} puntos y la temporada siguiente gasto neto en traspasos y primas de £0 como máximo. Las obras no cuentan.
+      {FFP.severe.points} puntos y la temporada siguiente gasto neto en traspasos y primas de £0 como máximo. No cuentan las obras ni el capital de los
+      préstamos (los intereses sí).
     </p>
   );
 }

@@ -1,7 +1,7 @@
 import { chance, createRng, hashSeed, next, poisson, weighted, type RngState } from './rng';
 import { INJURIES, MATCH } from './tiers.config';
 import type { Bars, Club, Comp, Game, MatchResult, Player, Result, SideFactors, Style } from './types';
-import { approvalBand, pitchHomeFactor, pitchRiskFactor } from './economy';
+import { approvalBand, medicalWeeks, pitchHomeFactor, pitchRiskFactor, trainingInjuryFactor } from './economy';
 import { addNews } from './util';
 import { bestXI, xiMorale, xiOvr, type XISlot } from './players';
 
@@ -29,6 +29,8 @@ export function tacticDelta(club: Club, opponent: Club | null): number {
   }
   if (m.confidence < MATCH.tactic.lowConfidence) t = Math.min(t, 0) - MATCH.tactic.lowConfidencePenalty;
   if (m.styleAdaptLeft > 0) t -= MATCH.tactic.styleChangePenalty;
+  // Robo de DT: el que ya acordó irse a fin de temporada rinde algo menos en el banco.
+  if (m.leaving) t -= MATCH.tactic.leavingPenalty;
   return clamp(t, -MATCH.tactic.max, MATCH.tactic.max);
 }
 
@@ -38,13 +40,18 @@ export function physicalDelta(club: Club): number {
   return clamp(-(club.fatigue + thin), MATCH.physical.min, 0);
 }
 
+/** Ventaja de localía de un club: banda de aprobación × estado del césped. */
+export function homeDelta(club: Club): number {
+  return approvalBand(club.approval).home * pitchHomeFactor(club);
+}
+
 export function sideFactors(club: Club, xi: XISlot[], opts: { home: boolean; neutral: boolean; opponent: Club | null }): SideFactors {
   return {
     base: xiOvr(xi),
     moral: moraleDelta(xiMorale(xi)),
     form: formDelta(club.form),
     tactic: tacticDelta(club, opts.opponent),
-    home: opts.home && !opts.neutral ? approvalBand(club.approval).home * pitchHomeFactor(club) : 0,
+    home: opts.home && !opts.neutral ? homeDelta(club) : 0,
     physical: physicalDelta(club),
   };
 }
@@ -178,7 +185,7 @@ export function injuryChance(club: Club, p: Player, venue: Club | null): number 
   const load = 1 + INJURIES.fatigueK * club.fatigue;
   const pitch = venue ? pitchRiskFactor(venue) : 1;
   const training = 1 - (INJURIES.trainingK * (club.manager.C - 50)) / 49;
-  return INJURIES.base * injuryAgeFactor(p.age) * load * pitch * training;
+  return INJURIES.base * injuryAgeFactor(p.age) * load * pitch * training * trainingInjuryFactor(club);
 }
 
 /**
@@ -194,6 +201,7 @@ export function aftermath(g: Game, club: Club, xi: XISlot[], gf: number, ga: num
   const players = xi.map((x) => x.player).filter((p): p is Player => p !== null);
   for (const p of players) {
     p.apps++;
+    if (comp === 'Liga') p.leagueApps = (p.leagueApps ?? p.apps - 1) + 1;
     if (p.adaptLeft > 0) p.adaptLeft--;
   }
   const scorers: Player[] = [];
@@ -201,6 +209,7 @@ export function aftermath(g: Game, club: Club, xi: XISlot[], gf: number, ga: num
     if (players.length === 0) break;
     const s = weighted(g.rng, players.map((p) => [p, SCORER_W[p.pos]] as const));
     s.goals++;
+    if (comp === 'Liga') s.leagueGoals = (s.leagueGoals ?? s.goals - 1) + 1;
     scorers.push(s);
   }
   for (const p of players) {
@@ -210,7 +219,7 @@ export function aftermath(g: Game, club: Club, xi: XISlot[], gf: number, ga: num
     // `apps` (ya sumado) distingue dos partidos de la misma semana (semifinal y final de copa).
     const r = createRng(hashSeed(g.seed, 'lesion', g.season, g.week, club.id, p.id, p.apps));
     if (next(r) >= injuryChance(club, p, venue)) continue;
-    const weeks = weighted(r, INJURIES.weeks);
+    const weeks = medicalWeeks(club, weighted(r, INJURIES.weeks), r);
     // +1: la semana en curso se descuenta al cerrarla, así se pierde exactamente `weeks` semanas.
     p.injury = Math.max(p.injury, weeks + 1);
     if (club.isUser && p.id >= 0) addNews(g, `${p.name} se lesionó${comp === 'Liga' ? '' : ` (${comp})`}: ${weeks} ${weeks === 1 ? 'semana' : 'semanas'} de baja.`);

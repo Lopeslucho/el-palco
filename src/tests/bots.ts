@@ -24,6 +24,10 @@ import {
   type BudgetTier,
   squadValue,
   startWorks,
+  upgradeFacility,
+  getFacilityQuotes,
+  startExpansion,
+  getExpansionQuotes,
   improvePlayerContract,
   demandedWage,
   wRef,
@@ -110,6 +114,25 @@ function preseason(
 }
 
 /**
+ * Caja acumulada en N2–N1 (más de 1,2 veces el ingreso anual): en la pretemporada invierte hasta un tercio del excedente
+ * en lo que más rinde: museo y accesos si se recuperan, después entrenamiento y médica, y la cantera de élite.
+ */
+function spendSurplus(g: Game, c: Club): void {
+  const rev = TIERS[c.tier].annualRevenue;
+  if (g.week !== 1 || c.tier > 2 || c.balance < rev * 1.2) return;
+  let room = (c.balance - rev * 0.8) / 3;
+  const order = ['museum', 'parking', 'training', 'medical'] as const;
+  for (const kind of order) {
+    const q = getFacilityQuotes(g).find((x) => x.kind === kind);
+    if (!q || !q.available || q.cost > room) continue;
+    if (q.sporting ? q.level >= 6 : q.paybackSeasons === null) continue;
+    if (upgradeFacility(g, kind).ok) room -= q.cost;
+  }
+  const academy = worksQuote(c, 'academy');
+  if (academy.available && academy.cost <= room && !c.stadium.works.some((w) => w.kind === 'academy')) startWorks(g, 'academy');
+}
+
+/**
  * Masa salarial por encima de lo sostenible (típico tras un descenso): rescinde a los más caros que no son clave.
  * Rescindir cuesta el 60 % de lo que resta, así que conviene aunque la caja esté en rojo, mientras no acerque el tope.
  */
@@ -176,14 +199,17 @@ function fixUnderpaid(g: Game, c: Club): void {
   }
 }
 
-/** Amplía tribunas cuando la demanda roza la capacidad (con préstamo si hace falta). */
+/** Amplía tribunas cuando la demanda roza la capacidad (Fase 2: por tamaño; con préstamo si hace falta). */
 function expandIfNeeded(g: Game, c: Club): void {
   if (c.stadium.works.some((w) => w.kind === 'capacity')) return;
-  if (c.fanbase < c.stadium.capacity * 0.92) return;
-  const q = worksQuote(c, 'capacity');
+  const ratio = c.fanbase / Math.max(1, c.stadium.capacity);
+  if (ratio < 0.92) return;
+  const size = ratio > 1.4 ? 'grande' : ratio > 1.1 ? 'mediana' : 'chica';
+  const q = getExpansionQuotes(g).find((x) => x.size === size);
+  if (!q) return;
   const cushion = TIERS[c.tier].annualRevenue * 0.1;
   if (c.balance - q.cost < cushion && c.balance > 0 && TIERS[c.tier].bankLoans) takeLoan(g, q.cost);
-  if (c.balance - q.cost > (g.week <= 4 ? cushion : 0)) startWorks(g, 'capacity');
+  if (c.balance - q.cost > (g.week <= 4 ? cushion : 0)) startExpansion(g, size);
 }
 
 function sponsorChoice(d: Extract<Decision, { kind: 'sponsor' }>): string {
@@ -218,7 +244,8 @@ function renewChoice(g: Game, d: Extract<Decision, { kind: 'renewal' }>): string
     const ask = x.wage * 1.05;
     if (sum + ask > budget) continue;
     sum += ask;
-    if (x.id === p.id) return d.options.some((o) => o.id === 'renewCut') ? 'renewCut' : 'renew';
+    // Las opciones de la tarjeta son las nuevas (1/2/3 años, rebaja); el bot sigue eligiendo lo de siempre: renewCut en N4–N1, renew en N6–N5.
+    if (x.id === p.id) return TIERS[c.tier].paidTransfers ? 'renewCut' : 'renew';
   }
   return 'release';
 }
@@ -240,6 +267,7 @@ export const competent: BotPolicy = {
     // Cerrada la ventana de verano, nada queda en venta (si no, las ofertas normales se llevarían titulares).
     if (g.week === 5) for (const p of c.squad) if (p.transferListed) setTransferListed(g, p.id, false);
     preseason(g, c, { course: true, works: true, aggressive: 1.02, transferShare: c.balance > 0 ? 0.8 : 0 });
+    spendSurplus(g, c);
     expandIfNeeded(g, c);
     // Cantera en el ascenso amateur; en el profesionalismo, perfil equilibrado (los veteranos se deprecian rápido).
     setDirective(g, TIERS[c.tier].paidTransfers ? 'Equilibrado' : 'Formar y Vender');
@@ -387,9 +415,14 @@ export const BOTS = { competent, fair, lowball, zero, arbitrage };
 /** Juega una semana con el bot: decide todo lo pendiente y avanza. */
 export function botWeek(g: Game, bot: BotPolicy): void {
   bot.week(g);
-  let guard = 0;
-  while (g.decisions.length > 0 && guard++ < 50) {
-    const d = g.decisions[0] as Decision;
+  // Un pedido del DT que no se pudo concretar queda pendiente: se intenta una sola vez por semana (y por ronda de
+  // negociación), así un 25/25 o un tope de sueldos no genera un bucle ni traba el resto de las decisiones.
+  const tried = new Set<string>();
+  const keyOf = (d: Decision): string => `${d.id}:${d.kind === 'proposal' ? d.proposal.round : 0}`;
+  for (let guard = 0; guard < 50; guard++) {
+    const d = g.decisions.find((x) => !tried.has(keyOf(x)));
+    if (!d) break;
+    tried.add(keyOf(d));
     resolveDecision(g, d.id, bot.decide(g, d));
   }
   advanceWeek(g, { auto: true });

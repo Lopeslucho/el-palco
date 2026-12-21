@@ -57,7 +57,16 @@ export interface LiveGame {
   bars: { home: Bars; away: Bars } | null;
   /** OVR del rival generado (copa continental). */
   rivalOvr: number | null;
+  /** Derbi inglés de la copa continental: el rival es un club real de la liga. */
+  derby?: boolean;
   attendance: number | null;
+  /** Aforo y demanda previa al tope del partido (Bloque 4); ausentes en partidos sin taquilla y partidas viejas. */
+  capacity?: number;
+  demand?: number;
+  /** Bloque 5 · Fase 2: taquilla del partido (solo de local; ausente en partidas viejas y partidos sin taquilla). */
+  gate?: number;
+  /** Siguiente paso: hinchas que ganó o perdió NUESTRO club en este partido de liga (con signo; ausente fuera de la liga y en partidas viejas). */
+  fanDelta?: number;
   neutral: boolean;
   userSide: Side;
   league: boolean;
@@ -151,14 +160,17 @@ export function liveGames(g: Game, r: WeekReport): LiveGame[] {
   if (tie && tie.clubId === g.userId) {
     const me = clubSide(g, g.userId);
     const crest = rivalCrest(tie.rival);
-    const rival: LiveSide = {
-      name: tie.rival,
-      short: rivalShort(tie.rival),
-      crest,
-      isUser: false,
-      primary: crest.primary,
-      secondary: crest.secondary,
-    };
+    const rival: LiveSide =
+      tie.rivalClubId && g.clubs[tie.rivalClubId]
+        ? clubSide(g, tie.rivalClubId)
+        : {
+            name: tie.rival,
+            short: rivalShort(tie.rival),
+            crest,
+            isUser: false,
+            primary: crest.primary,
+            secondary: crest.secondary,
+          };
     // En la planilla el usuario figura como local si juega en casa o en cancha neutral.
     const userSide: Side = tie.home || tie.neutral ? 'home' : 'away';
     const ri = continentalRoundAt(r.week);
@@ -181,6 +193,7 @@ export function liveGames(g: Game, r: WeekReport): LiveGame[] {
       final: ri === CONTINENTAL.rounds.length - 1,
       bars: null,
       rivalOvr: tie.rivalOvr,
+      derby: !!tie.rivalClubId,
       attendance: null,
       neutral: tie.neutral,
       userSide,
@@ -210,6 +223,10 @@ export function liveGames(g: Game, r: WeekReport): LiveGame[] {
       bars: m.bars,
       rivalOvr: null,
       attendance: m.attendance,
+      capacity: m.capacity,
+      demand: m.demand,
+      gate: m.gate,
+      fanDelta: m.fanDelta ? m.fanDelta[m.home === g.userId ? 'home' : 'away'] : undefined,
       neutral: m.neutral,
       userSide: m.home === g.userId ? 'home' : 'away',
       league: m.comp === 'Liga',

@@ -1,7 +1,8 @@
 import { chance, int, normal, pick, range, weighted, type RngState } from './rng';
-import { INJURIES, MANAGER, MANAGER_MARKET, MATCH, PLAYERS, TIERS, VISUAL_POLISH, tierMid, type Tier } from './tiers.config';
+import { DEVELOPMENT, FACILITIES, INJURIES, MANAGER, MANAGER_MARKET, MATCH, PLAYERS, TIERS, VISUAL_POLISH, tierMid, type Tier } from './tiers.config';
 import type { Club, Game, Manager, Personality, Player, Pos, Style } from './types';
 import { reserveOvr, wRef } from './valuation';
+import { academyYouthOvr } from './lateGame';
 
 const FIRST = [
   'Alfie', 'Archie', 'Ben', 'Callum', 'Charlie', 'Connor', 'Dan', 'Dylan', 'Eddie', 'Elliot', 'Finn', 'Freddie',
@@ -104,6 +105,8 @@ export function makePlayer(g: Game, o: MakePlayerOpts): Player {
     youth: false,
     apps: 0,
     goals: 0,
+    leagueApps: 0,
+    leagueGoals: 0,
     careerApps: 0,
     careerGoals: 0,
     seasonsAtClub: 0,
@@ -284,16 +287,12 @@ export function makeManager(rng: RngState, tier: Tier, quality = 0): Manager {
 /* ------------------------------------------------------------------ */
 export function developPlayer(rng: RngState, p: Player, coachC: number, academy: number): void {
   p.age += 1;
-  const coach = 0.8 + coachC / 250;
-  let d: number;
-  if (p.age <= 20) d = range(rng, 2, 5.5);
-  else if (p.age <= 23) d = range(rng, 1, 4);
-  else if (p.age <= 27) d = range(rng, -0.5, 2);
-  else if (p.age <= 30) d = range(rng, -1.5, 1);
-  else if (p.age <= 32) d = range(rng, -3, -0.5);
-  else d = range(rng, -4.5, -1.5);
+  // El centro de entrenamiento puede sumar coaching al del DT, pero nunca pasa del tope (el DT solo llega a 99).
+  const coach = DEVELOPMENT.coachBase + Math.min(coachC, FACILITIES.training.coachCap) / DEVELOPMENT.coachDiv;
+  const band = DEVELOPMENT.curve.find((r) => p.age <= r.upTo) ?? DEVELOPMENT.curve[DEVELOPMENT.curve.length - 1]!;
+  let d = range(rng, band.min, band.max);
   if (d > 0) {
-    d *= coach * (p.youth ? 1 + academy * 0.04 : 1);
+    d *= coach * (p.youth ? 1 + academy * DEVELOPMENT.academyYouthK : 1);
     d = Math.min(d, Math.max(0, p.pot - p.ovr));
   }
   p.ovr = clampOvr(p.ovr + d);
@@ -307,7 +306,7 @@ export function retires(rng: RngState, p: Player): boolean {
 }
 
 export function youthPlayer(g: Game, club: Club, pos: Pos): Player {
-  const base = tierMid(club.tier) - 13 + club.stadium.academy * 1.5;
+  const base = tierMid(club.tier) - 13 + academyYouthOvr(club.stadium.academy);
   const p = makePlayer(g, {
     pos,
     ovr: base + range(g.rng, -4, 4),

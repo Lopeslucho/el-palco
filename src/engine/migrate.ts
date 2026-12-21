@@ -3,11 +3,12 @@
  */
 import { TIER_LIST } from './tiers.config';
 import type { Club, ClubRecords, Game, Player, SeasonRecord, SoulState, Trophy } from './types';
-import { CALENDAR, PITCH, SOUL, VENUES } from './tiers.config';
+import { CALENDAR, CITY_CAMPAIGN, EXPANSION, PROMISE, FACILITIES, MERCH_SELLOUT, PITCH, SOUL, VENUES } from './tiers.config';
 import { TIERS } from './tiers.config';
 import { REAL_CLUBS, REAL_RIVALS } from './clubs.catalog';
 import { DILEMMA_BY_ID } from './dilemmas';
 import { poachingCompensation, poachingReleaseConsequence, syncManagerSearch } from './managerMarket';
+import { loanCapitalShare } from './economy';
 
 export function emptyRecords(): ClubRecords {
   return { biggestWin: null, recordAttendance: null, recordSale: null, recordSigning: null, allTimeTopScorer: null, allTimeTopApps: null, giantKillings: [] };
@@ -157,10 +158,15 @@ function migrateManagerMarket(g: Game): void {
     g.managerSearch ??= g.closing ? { season: g.season + 1, firstWeek: 1 } : { season: g.season, firstWeek: g.week };
   }
   if (u.manager.interim && !g.managerSearch) g.managerSearch = { season: g.season, firstWeek: g.week };
-  if (g.managerSearch) syncManagerSearch(g);
+  // Auditoría F6 · A9: solo se reconstruye la tarjeta del mercado si falta o quedó fuera de época; una vigente no se
+  // toca (antes se rehacía en cada carga y su copia del interino cambiaba, p. ej. la confianza).
+  const s = g.managerSearch;
+  const hasPick = g.decisions.some((d) => d.kind === 'managerPick' && d.search === true);
+  if (s && (!hasPick || !u.manager.interim || !!g.closing || s.season !== g.season)) syncManagerSearch(g);
   for (const d of g.decisions) {
     if (d.kind !== 'poaching') continue;
-    d.clause = Math.min(d.clause, poachingCompensation(g));
+    // Con el comprador (Fase 3) la compensación escala con su ingreso: idempotente en partidas nuevas.
+    d.clause = Math.min(d.clause, poachingCompensation(g, g.clubs[d.suitorId]));
     const release = d.options.find((o) => o.id === 'release');
     if (release) release.consequence = poachingReleaseConsequence(d.clause);
   }
@@ -186,6 +192,58 @@ function migrateDilemmas(g: Game): void {
     d.amounts ??= {};
     if (def && !d.options.some((o) => o.id === d.defaultOption)) d.defaultOption = def.balanced;
   }
+}
+
+/** Bloque 5 · Fase 1: campos opcionales de los rescates; un valor inválido se descarta. */
+function migrateRescue(c: Club): void {
+  const k = c as Partial<Club> & Club;
+  const kinds: readonly string[] = ['prestamo', 'colecta', 'rebaja', 'venta', 'sponsor'];
+  if (k.rescueUsed !== undefined) {
+    const used = Array.isArray(k.rescueUsed) ? [...new Set(k.rescueUsed.filter((x) => kinds.includes(x)))] : [];
+    if (used.length > 0) k.rescueUsed = used;
+    else delete k.rescueUsed;
+  }
+  const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+  if (k.fanPressure !== undefined && !(num(k.fanPressure) && k.fanPressure > 1)) delete k.fanPressure;
+  else if (k.fanPressure !== undefined) k.fanPressure = Math.min(k.fanPressure, 3);
+  if (k.merchCut !== undefined && !(num(k.merchCut) && k.merchCut > 0)) delete k.merchCut;
+  else if (k.merchCut !== undefined) k.merchCut = Math.min(k.merchCut, 1);
+  // Bloque 5 · Premios: euforia del ascenso y último descenso (opcionales; un valor inválido se descarta).
+  const eu = k.euphoria;
+  if (eu !== undefined) {
+    const fine = (v: unknown, max: number): v is number => num(v) && v >= 0 && v <= max;
+    if (!(eu && fine(eu.tickets, 1) && fine(eu.merch, 1) && fine(eu.morale, 30) && fine(eu.wage, 0.5))) delete k.euphoria;
+  }
+  // Exigencias tras el ascenso y cierre de la última temporada (opcionales; un valor inválido se descarta).
+  const rs = k.risen;
+  if (rs !== undefined && !(rs && num(rs.tier) && rs.tier >= 1 && rs.tier <= 6 && num(rs.season) && (rs.wageRank === undefined || (num(rs.wageRank) && rs.wageRank >= 1 && rs.wageRank <= 20)))) delete k.risen;
+  const ls = k.lastSeason;
+  if (ls !== undefined && !(ls && num(ls.position) && ls.position >= 1 && ls.position <= 20 && num(ls.expected) && ls.expected >= 1 && ls.expected <= 20 && typeof ls.promoted === 'boolean' && typeof ls.relegated === 'boolean' && typeof ls.cup === 'string')) delete k.lastSeason;
+  if (k.titleHeat !== undefined && !(num(k.titleHeat) && k.titleHeat >= 0)) delete k.titleHeat;
+  if (k.rivalBoost !== undefined && !(num(k.rivalBoost) && k.rivalBoost >= 0)) delete k.rivalBoost;
+  const lr = k.lastRelegation;
+  if (lr !== undefined && !(lr && num(lr.tier) && lr.tier >= 1 && lr.tier <= 6 && num(lr.season))) delete k.lastRelegation;
+  const w = k.wageCut;
+  if (w !== undefined) {
+    const ok = w && num(w.pct) && w.pct > 0 && w.pct < 1 && num(w.weeksLeft) && w.weeksLeft > 0 && Array.isArray(w.ids) && w.ids.every(num);
+    if (!ok) delete k.wageCut;
+    else k.wageCut = { pct: w.pct, weeksLeft: Math.min(Math.round(w.weeksLeft), 52), ids: w.ids };
+  }
+}
+
+/**
+ * Auditoría 1.1: las cuotas de los préstamos se separan en intereses (`loans`, egreso) y capital (`loanCapital`,
+ * financiación fuera del resultado y del FFP). Un libro de una partida anterior trae las cuotas completas en `loans` y
+ * nada en `loanCapital` (en una partida actual toda cuota pagada deja capital > 0): se separa con la proporción fija de
+ * la cuota, igual para todos los préstamos. Idempotente. Las temporadas ya cerradas conservan su resultado.
+ */
+function migrateLoanLedger(c: Club): void {
+  const L = c.ledger;
+  const paid = L.loans ?? 0;
+  if (!(paid > 0) || L.loanCapital !== undefined) return;
+  const capital = paid * loanCapitalShare();
+  L.loans = paid - capital;
+  L.loanCapital = capital;
 }
 
 export function migrateGame(raw: Game): Game {
@@ -223,8 +281,31 @@ export function migrateGame(raw: Game): Game {
       const ok = typeof v.level === 'number' && Number.isInteger(v.level) && v.level >= 0 && v.level <= VENUES[kind].levels && typeof v.opex === 'number' && Number.isFinite(v.opex) && v.opex >= 0;
       if (!ok) delete st[kind];
     }
-    st.works = st.works.filter((w) => (w.kind !== 'catering' && w.kind !== 'shop') || (typeof w.opex === 'number' && Number.isFinite(w.opex)));
+    // Bloque 5: instalaciones (centro de entrenamiento, área médica, museo, estacionamiento): opcionales; un valor inválido se descarta.
+    for (const kind of ['training', 'medical', 'museum', 'parking'] as const) {
+      const v = st[kind];
+      if (v === undefined) continue;
+      const ok = v !== null && typeof v === 'object' && typeof v.level === 'number' && Number.isInteger(v.level) && v.level >= 0 && v.level <= FACILITIES[kind].levels && typeof v.opex === 'number' && Number.isFinite(v.opex) && v.opex >= 0;
+      if (!ok) delete st[kind];
+    }
+    // Fase 2: ampliaciones por tamaño, butacas cerradas y tribuna temporal son opcionales; las obras viejas (sin tamaño) siguen igual.
+    for (const w of st.works) {
+      if (w.size !== undefined && !(w.size in EXPANSION)) delete w.size;
+      if (w.closed !== undefined && !(typeof w.closed === 'number' && Number.isFinite(w.closed) && w.closed >= 0)) delete w.closed;
+    }
+    if (st.tempSeats !== undefined && !(typeof st.tempSeats === 'number' && Number.isFinite(st.tempSeats) && st.tempSeats > 0)) delete st.tempSeats;
+    st.works = st.works.filter((w) => (w.kind !== 'catering' && w.kind !== 'shop' && w.kind !== 'training' && w.kind !== 'medical' && w.kind !== 'museum' && w.kind !== 'parking') || (typeof w.opex === 'number' && Number.isFinite(w.opex)));
+    // Bloque 4: tanda extra de camisetas (opcional, ausente = 0); un valor inválido se descarta y se recorta al tope.
+    if (k.merchBoost !== undefined && !(typeof k.merchBoost === 'number' && Number.isFinite(k.merchBoost) && k.merchBoost > 0)) delete k.merchBoost;
+    else if (k.merchBoost !== undefined) k.merchBoost = Math.min(MERCH_SELLOUT.maxBoost, k.merchBoost);
+    migrateLoanLedger(k);
+    // Campaña en la ciudad y promesa pública (solo el usuario; opcionales): un valor inválido se descarta.
+    const cp = k.campaign as Partial<NonNullable<Club['campaign']>> | undefined;
+    if (cp !== undefined && !(cp !== null && typeof cp === 'object' && Number.isInteger(cp.season) && Number.isInteger(cp.weeksLeft) && (cp.weeksLeft ?? -1) >= 0 && (cp.weeksLeft ?? 99) <= CITY_CAMPAIGN.weeks)) delete k.campaign;
+    const pr = k.promise as Partial<NonNullable<Club['promise']>> | undefined;
+    if (pr !== undefined && !(pr !== null && typeof pr === 'object' && Number.isInteger(pr.season) && typeof pr.level === 'string' && pr.level in PROMISE.levels && (pr.kept === undefined || typeof pr.kept === 'boolean'))) delete k.promise;
   }
+  for (const c of Object.values(g.clubs)) migrateRescue(c);
   if (missingRival) assignRivals(g);
   const h = g as Partial<Game> & Game;
   h.closing ??= null;
@@ -277,6 +358,37 @@ export function migrateGame(raw: Game): Game {
   }
   migrateDilemmas(g);
   migrateManagerMarket(g);
+  migrateStoryPress(g);
   g.version = 2;
   return g;
+}
+
+/* ------------------------------------------------------------------ */
+/* Siguiente paso: historia, periodista y crónica (campos opcionales)  */
+/* ------------------------------------------------------------------ */
+const STORY_IDS: readonly string[] = ['ascendido', 'descendido', 'idolo', 'revancha', 'cantera', 'aniversario', 'copa', 'lleno', 'objetivo'];
+const MEMORY_KINDS: readonly string[] = ['dilema', 'veto', 'venta', 'clasico', 'dt', 'promesa', 'campana'];
+const fin = (n: unknown): boolean => typeof n === 'number' && Number.isFinite(n);
+
+/**
+ * Una partida anterior a la historia, el periodista y la crónica no tiene estos campos (todos opcionales): se queda sin ellos.
+ * Si vienen con forma rota, se descartan (nunca se inventan), así el juego sigue sin errores.
+ */
+function migrateStoryPress(g: Game): void {
+  const s = g.soul;
+  const st = s.story;
+  if (st && !(typeof st === 'object' && STORY_IDS.includes(st.id) && fin(st.season) && fin(st.target) && fin(st.progress) && ['active', 'met', 'missed'].includes(st.status) && st.season <= g.season)) delete s.story;
+  if (s.memory !== undefined) {
+    const ok = Array.isArray(s.memory) ? s.memory.filter((m) => m && fin(m.season) && fin(m.week) && MEMORY_KINDS.includes(m.kind) && typeof m.text === 'string') : [];
+    if (ok.length > 0) s.memory = ok.slice(-SOUL.press.memoryMax);
+    else delete s.memory;
+  }
+  if (s.press && !(fin(s.press.season) && fin(s.press.last))) delete s.press;
+  const log = s.seasonLog;
+  if (log && !(fin(log.season) && fin(log.run) && fin(log.best) && Array.isArray(log.clasicos))) delete s.seasonLog;
+  const loss = s.lastClassicLoss;
+  if (loss && !(fin(loss.season) && typeof loss.rivalId === 'string')) delete s.lastClassicLoss;
+  for (const h of g.history) if (h.chronicle !== undefined && typeof h.chronicle !== 'string') delete h.chronicle;
+  const verdict = g.closing?.verdict;
+  if (verdict?.story && typeof verdict.story.title !== 'string') delete verdict.story;
 }

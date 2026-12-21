@@ -98,6 +98,8 @@ export const CALENDAR = {
 /* Economía                                                            */
 /* ------------------------------------------------------------------ */
 export const ECONOMY = {
+  /** Tope de la suba permanente del consumo por espectador (`Club.consumptionBoost`, palcos corporativos): +30 %. */
+  consumptionBoostMax: 0.3,
   /** Demanda E(p): 1 + 0.35·(1 − p) si p ≤ 1; si no, p^−2.2. */
   elasticityBelow: 0.35,
   elasticityAbove: -2.2,
@@ -125,10 +127,15 @@ export const ECONOMY = {
   tvShare: 0.55,
   tvFixed: 0.6,
   tvMerit: 0.4,
-  /** Mérito por posición: lineal de (1 + spread) a (1 − spread), media 1.0. */
-  tvMeritSpread: 0.5,
+  /**
+   * Mérito por posición: lineal de (1 + spread) a (1 − spread), media 1.0 (el pozo de la división no cambia).
+   * Bloque 5 · Premios: 0,75 (era 0,5) → el 1.º cobra 7 veces lo del 20.º (antes 3).
+   */
+  tvMeritSpread: 0.75,
   merchShare: 0.1,
   namingShare: 0.1,
+  /** Aceptar un naming del estadio le cuesta este golpe único a la aprobación (a algunos hinchas no les gusta el nombre nuevo). */
+  namingApprovalHit: 2,
   debtCapRatio: 0.35,
   /** Paracaídas: la temporada siguiente a un descenso, el tope de deuda es este % del ingreso de la NUEVA división. */
   parachuteDebtRatio: 0.5,
@@ -151,16 +158,32 @@ export const ECONOMY = {
   reputation: { positionSpan: 0.3, overK: 0.01, promotion: 0.1, speed: 0.3 },
   comfortStd: 0.5,
   repStd: 0.5,
-  /** Capacidad estándar = asistencia media × este factor. */
-  stdCapacityFactor: 1.6,
+  /** Capacidad estándar = asistencia media × este factor (Fase 2 · Cancha llena: era 1,6). */
+  stdCapacityFactor: 1.3,
+  /** Piso de capacidad al armar el club: hinchada × este factor (IA y club del usuario). */
+  capacityFloorAi: 1.2,
+  capacityFloorUser: 1.3,
   defaultPrice: 1,
   defaultDiscount: 0.1,
   sponsorOffers: {
     high1: { mult: 1.15, years: 1 },
     fixed3: { mult: 1.0, years: 3 },
     objective: { mult: 0.8, bonus: 0.45, years: 2 },
+    /** Más opciones: 2 años escalonado (sube `raise` si ascendés; en N1, si terminás entre los `topN1` primeros). */
+    step2: { mult: 0.9, raise: 0.3, years: 2, topN1: 4 },
+    /** Más opciones: sponsor local, más chico, con bono anual si la aprobación al cierre llega a `minApproval`. */
+    local: { mult: 0.72, bonus: 0.38, years: 2, minApproval: 60 },
   },
   namingYears: 5,
+  /**
+   * Más opciones en el naming: la oferta 1 es la de siempre (`namingYears`, golpe `namingApprovalHit`).
+   * `short`: más caro por año, 3 años, golpe fuerte y, si se desciende, el monto cae `relegationCut`.
+   * `cash`: más barato por año, 5 años, sin golpe de aprobación y con un adelanto en caja al firmar (× monto anual).
+   */
+  namingOffers: {
+    short: { mult: 1.25, years: 3, approvalHit: 4, relegationCut: 0.5 },
+    cash: { mult: 0.8, years: 5, approvalHit: 0, upfront: 0.9 },
+  },
   /** Rescisión: este % del sueldo por las semanas que restan (mínimo simbólico de semanas, nunca más del 100 %). */
   severanceShare: 0.6,
   severanceMinWeeks: 4,
@@ -211,6 +234,8 @@ export const CONTINENTAL = {
   /** Semanas fijas: octavos, cuartos, semifinal y final (sin choque con la Copa Nacional). */
   weeks: [13, 19, 25, 37] as const,
   rounds: ['Octavos de final', 'Cuartos de final', 'Semifinal', 'Final'] as const,
+  /** Cruces del cuadro de 16 por ronda: si hay más ingleses vivos que cruces, se enfrentan entre sí (derbis). */
+  bracketTies: [8, 4, 2, 1] as const,
   /** OVR de los rivales continentales generados por ronda. */
   rivalOvr: [[87, 90], [90, 93], [92, 95], [94, 96]] as const,
   /** Premios: clasificación (semana 1) y un escalón por cada ronda ganada (octavos, cuartos, semis, final). Campeón: £26,5M. */
@@ -286,7 +311,7 @@ export const MATCH = {
   lambdaAway: [0.2, 4.2] as const,
   moral: { center: 55, div: 12, min: -3, max: 2.5 },
   form: { max: 1.5, k: 1.1, avgPts: 1.37 },
-  tactic: { max: 2, lowConfidence: 35, lowConfidencePenalty: 1, styleChangePenalty: 1, styleEdge: 0.3 },
+  tactic: { max: 2, lowConfidence: 35, lowConfidencePenalty: 1, styleChangePenalty: 1, styleEdge: 0.3, leavingPenalty: 0.5 },
   physical: { min: -2.5, cupFatigue: 1, decay: 0.5, thinSquad: 16, thinPenalty: 0.3 },
   outOfPosition: 6,
   missingPlayer: 25,
@@ -310,7 +335,12 @@ export const PLAYERS = {
   starterSpread: 0.8,
   reserveSpread: 1.2,
   minSquad: 16,
-  maxSquad: 25,
+  /**
+   * Freno TÉCNICO del plantel (no es una regla de juego: nunca se ve jugando). Lo que limita el tamaño del plantel es la
+   * plata (sueldos) y la moral de los que no juegan (`SQUAD.idle`). Ver `SQUAD`.
+   */
+  maxSquad: 40,
+  /** Plantel estándar de referencia de la IA (ya no es un tope: lo fijan sus sueldos, ver `AI_SQUAD`). Lo usa el mercado entre clubes IA. */
   aiSquad: 22,
   youthIntake: [3, 5] as const,
   retireFrom: 34,
@@ -355,6 +385,36 @@ export const PLAYERS = {
 };
 
 /**
+ * Plantel sin tope (decisión del usuario, 2026-12-18): el club del usuario y la IA usan la misma regla. Cada jugador
+ * cobra su sueldo y los que no juegan pierden moral semana a semana (los juveniles, la mitad) y pueden pedir irse.
+ */
+export const SQUAD = {
+  /** Umbral (no tope): con jugadores + pedidos pendientes desde este número, el DT no pide más refuerzos. */
+  longFrom: 28,
+  /** Convocados por fecha: XI + banco. Quien queda afuera (sano y no cedido) acumula semanas sin entrar. */
+  matchday: 18,
+  idle: {
+    /** Puntos que se restan por semana acumulada sin entrar en la convocatoria al objetivo de moral del jugador. */
+    weeklyDrop: 1,
+    /** Máximo que puede restar el desuso al objetivo de moral. */
+    maxDrop: 30,
+    /** Juveniles (<= esta edad) pierden la mitad de rápido. */
+    youthMaxAge: 21,
+    youthFactor: 0.5,
+    /** Semanas acumuladas que se descuentan por cada semana que vuelve a la convocatoria. */
+    recover: 2,
+    /** Con la moral por debajo de esto, el jugador sin minutos pide irse. */
+    wantsOutBelow: 40,
+    /** Pide irse otra vez recién cuando recupera esta moral (histéresis: no oscila). */
+    clearAbove: 55,
+  },
+  /** IA: umbral, no tope. Desde este plantel la IA solo ofrece por tus jugadores si le sirven y le alcanza el margen de sueldos (freno técnico en `PLAYERS.maxSquad`); la liquidación garantizada evita a los clubes con este plantel o más. */
+  aiBuyMax: 25,
+  /** Auto-DT (partidas automáticas): sube juveniles de la cantera solo hasta este plantel. */
+  autoPromoteTo: 28,
+} as const;
+
+/**
  * Cesiones salientes a toda edad. La demanda se evalúa una vez por ventana (semilla por temporada + ventana + jugador)
  * y el club destino cubre una parte del sueldo según el perfil; el resto lo sigue pagando el club cada semana.
  */
@@ -389,7 +449,13 @@ export const VALUATION = {
   contract: [0.4, 0.75, 0.95, 1] as const,
   potentialK: 0.04,
   potentialMax: 1.6,
-  division: { 1: 1.3, 2: 1.1, 3: 1, 4: 0.9, 5: 0.8, 6: 0.7 } as Record<Tier, number>,
+  /**
+   * Precios por división (2026-12-20, decisión del usuario: "se venden muy muy caros"). Antes 1,3 / 1,1 / 1 / 0,9 / 0,8 / 0,7:
+   * la oferta típica valía 11–20 % del ingreso anual en todas las divisiones (en el fútbol inglés real, ~1–5 %).
+   * Ahora ÷1,7 en N1–N3 (en la Championship y la Premier vender sí es negocio), ÷3 en N4, ÷4 en N5 y ÷10 en N6.
+   * Con ÷2,5 arriba el bot que compra y vende ascendía menos que el que no hace nada (Inv6).
+   */
+  division: { 1: 0.76, 2: 0.65, 3: 0.59, 4: 0.3, 5: 0.2, 6: 0.07 } as Record<Tier, number>,
 };
 
 export const MANAGER = {
@@ -420,9 +486,12 @@ export const MANAGER = {
    * `confidence`: confianza inicial; `patience`: multiplicador de las caídas de confianza por partido.
    */
   initial: {
-    Austero: { step: -7, wage: 0.6, confidence: 65, patience: 0.75 },
-    Equilibrado: { step: 0, wage: 1, confidence: 60, patience: 1 },
-    Exigente: { step: 7, wage: 1.8, confidence: 55, patience: 1.35 },
+    Austero: { step: -7, wage: 0.6, confidence: 65, patience: 0.75, age: [48, 64], potMargin: [4, 14], skew: [0, 0, 0] },
+    Equilibrado: { step: 0, wage: 1, confidence: 60, patience: 1, age: [36, 50], potMargin: [10, 28], skew: [0, 0, 0] },
+    Exigente: { step: 7, wage: 1.8, confidence: 55, patience: 1.35, age: [36, 50], potMargin: [10, 28], skew: [0, 0, 0] },
+    /** Más opciones: «Formador» (joven, con techo alto: coaching fuerte y poco ojo para fichar) y «Veterano» (confianza alta, muy paciente y sin techo). `skew`: puntos que se mueven entre C / M / S (suma 0). */
+    Formador: { step: -3, wage: 0.85, confidence: 60, patience: 1, age: [33, 41], potMargin: [18, 32], skew: [8, 0, -8] },
+    Veterano: { step: -4, wage: 0.9, confidence: 75, patience: 0.6, age: [58, 70], potMargin: [0, 3], skew: [-4, 8, -4] },
   },
 };
 
@@ -442,8 +511,19 @@ export const TRANSFERS = {
   freeAgentTierReach: 3,
   proposalsPerWindow: [1, 3] as const,
   maxCounterRounds: 2,
+  /** Holgura (£/sem) al validar el tope de sueldos: las cesiones al 50 % redondean el sueldo del pedido hasta 0,5 por jugador. */
+  wageBudgetSlack: 1,
+  /** Aceptar la oferta por un titular que no quiere irse (y que el presidente no puso en venta): baja la confianza del DT (antes del multiplicador de paciencia). */
+  starterSaleConfidenceHit: 3,
+  /** Edad máxima de los candidatos del DT con la directiva «Formar y Vender» (mínimo 17): jóvenes y en edad de revalorizarse (antes 22: casi nunca alcanzaban el nivel del XI). */
+  formarVenderMaxAge: 25,
   counterFee: 0.85,
   counterWage: 0.9,
+  /**
+   * Segunda ronda de la contraoferta (tras un rechazo): no es un clon de la primera. El presidente ya vio que el 85 % no
+   * alcanzó, así que ofrece más cerca de lo pedido y el vendedor lo acepta con más probabilidad.
+   */
+  counterRound2: { fee: 0.93, wage: 0.95, sellerAccept: 0.6 },
   askMin: 1,
   askMax: 1.25,
   bidChance: 0.18,
@@ -494,6 +574,47 @@ export const AI = {
   overspendLimit: 1.25,
   /** Piso de la masa salarial de la IA, como fracción de la masa de referencia de su división. */
   minWageBill: 0.3,
+};
+
+/** Un valor por perfil de dueño IA (los mismos nombres que `AiProfile` de `types.ts`). */
+type ProfileValues = Record<'Agresivo' | 'Equilibrado' | 'Austero', number>;
+
+/**
+ * Bloque 5 · «IA con las mismas reglas»: la IA construye gastronomía, tienda y las 4 instalaciones con las MISMAS cotizaciones
+ * y costos que el usuario (`worksQuote`, `facilityQuoteFor`), pero solo con excedente: lo que hoy retira como dividendo
+ * (caja por encima de `AI.reserveCap`). Decide una vez por temporada, al cierre, antes del dividendo; sin azar (nada de `g.rng`).
+ * - `share`: parte del excedente que cada perfil de dueño invierte (el resto se retira como dividendo).
+ * - `maxPayback`: temporadas máximas de recupero que acepta para lo que rinde en caja (gastronomía, tienda, museo, accesos).
+ * - `sportingShare` / `sportingMaxLevel`: del excedente que sobra, parte que va al centro de entrenamiento y al área médica
+ *   (no rinden en caja) y nivel máximo que cada perfil construye.
+ * - `sportingFromTier`: solo los clubes de esta división o superior (N4 o más) construyen entrenamiento y área médica (en N5–N6 el mantenimiento pesa demasiado
+ *   y un descenso lo deja pagando de más).
+ * - `opexCap`: mantenimiento semanal máximo de todo lo construido, como fracción del ingreso semanal de la división.
+ * - `maxLevel`: nivel máximo de gastronomía, tienda, museo y accesos que construye cada perfil. Calibrado para que el ingreso
+ *   medio de la liga (ancla por división) suba poco: la IA construye solo con excedente y un nivel rinde ~+4 % del ingreso.
+ * - `maxEarnerLevels`: niveles totales de gastronomía + tienda + museo + accesos que acumula cada perfil (con las obras en curso).
+ * - `maxBuilds`: obras nuevas por temporada de cada perfil.
+ */
+export const AI_BUILD = {
+  share: { Agresivo: 0.9, Equilibrado: 0.6, Austero: 0.3 } as ProfileValues,
+  maxPayback: { Agresivo: 12, Equilibrado: 8, Austero: 5 } as ProfileValues,
+  sportingShare: { Agresivo: 0.5, Equilibrado: 0.35, Austero: 0.15 } as ProfileValues,
+  sportingMaxLevel: { Agresivo: 3, Equilibrado: 2, Austero: 1 } as ProfileValues,
+  opexCap: { Agresivo: 0.05, Equilibrado: 0.035, Austero: 0.02 } as ProfileValues,
+  sportingFromTier: 4,
+  maxLevel: { Agresivo: 2, Equilibrado: 1, Austero: 1 } as ProfileValues,
+  maxEarnerLevels: { Agresivo: 3, Equilibrado: 2, Austero: 1 } as ProfileValues,
+  maxBuilds: { Agresivo: 2, Equilibrado: 1, Austero: 1 } as ProfileValues,
+};
+
+/**
+ * Plantel de la IA sin tamaño fijo (misma regla que el usuario: lo limita la plata y la moral de los que no juegan).
+ * `outsiderShare`: parte de la masa salarial objetivo que cada perfil puede gastar en jugadores fuera de la convocatoria
+ * (los que no entran en el XI + `SQUAD.matchday − 11` suplentes); el resto se libera. `outsiderMin`: nunca baja de estos
+ * jugadores de reserva de cantera (los juveniles cuestan casi nada y siguen creciendo).
+ */
+export const AI_SQUAD = {
+  outsiderShare: { Agresivo: 0.2, Equilibrado: 0.14, Austero: 0.09 } as ProfileValues,
 };
 
 /** Umbrales de los logros del club. */
@@ -588,6 +709,9 @@ export const SOUL = {
     bonusWageShare: 0.5,
     /** Moral inmediata del plantel al prometer el premio. */
     bonusMorale: 4,
+    /** Más opciones: premio chico y grande (fracción de la masa semanal y moral inmediata). El medio es el de arriba. */
+    bonusSmall: { share: 0.25, morale: 2 },
+    bonusBig: { share: 1.0, morale: 6 },
     /** Rival deportivo: diferencia máxima de puntos al cierre y temporadas sin compartir división para enfriarse. */
     sportingPoints: 3,
     sportingCooldown: 3,
@@ -626,7 +750,7 @@ export const SOUL = {
     weeklyChance: 0.06,
     promotedChance: 0.5,
     weeks: [14, 36] as const,
-    /** Sueldo anual de referencia del DT para el blindaje, como fracción del ingreso anual de la división. */
+    /** Obsoleta (Fase 4.1): el blindaje usa el sueldo real del DT (`managerWage * semanas`). Queda solo por un test histórico. */
     salaryShare: 0.05,
     blockConfidence: -25,
     /** Bloqueado: no renueva hasta volver a esta confianza. */
@@ -641,6 +765,64 @@ export const SOUL = {
     promiseBrokenConfidence: -15,
     /** La compensación por el DT sale de `MANAGER_MARKET.compensation` (sueldo real y semanas de contrato, con tope). */
     interimConfidence: 70,
+    /** Más opciones · pedir un jugador a cambio: valor del jugador entre estas fracciones de la cláusula (se cobra en especie, algo menos). */
+    swapValue: [0.4, 0.85] as const,
+    /** El sueldo del jugador pedido entra si cabe en el tope de sueldos o no pasa de esta fracción de la masa semanal actual. */
+    swapWageShare: 0.08,
+    /** Más opciones · que se vaya a fin de temporada: confianza que pierde el DT y parte de la cláusula que se cobra al cierre. */
+    laterConfidence: -12,
+    laterShare: 0.6,
+  },
+  /** Siguiente paso · historia de temporada (`story.ts`): un relato por temporada con meta propia y premio o castigo único al cierre. */
+  story: {
+    /** Cumplida: aprobación y hinchada (%). Incumplida: aprobación. */
+    metApproval: 4,
+    metFanbase: 0.005,
+    missedApproval: -3,
+    /** Peso de cada relato cuando aplica más de uno (el sorteo usa `soulRng`). */
+    weights: { ascendido: 3, descendido: 3, aniversario: 3, idolo: 2, revancha: 2, cantera: 1, copa: 1, lleno: 1 } as Record<string, number>,
+    /** Recién ascendido: puesto máximo para sostenerse. */
+    risenRank: 16,
+    /** Recién descendido: puesto hasta el que se considera «en carrera» por el ascenso (3 directos + play-off). */
+    relegatedChaseRank: 6,
+    /** Último año del ídolo: edad mínima y partidos de liga a jugar. */
+    idolAge: 33,
+    idolApps: 20,
+    /** Joya de la cantera: edad máxima y partidos de liga a jugar. */
+    youthMaxAge: 21,
+    youthApps: 12,
+    /** Aniversario redondo: cada tantos años; el primero de la carrera cae entre estas temporadas; edades posibles al caer. */
+    anniversaryEvery: 25,
+    anniversaryFirstSeason: [3, 10] as const,
+    anniversaryAges: [100, 125, 150] as const,
+    /** Aniversario: terminar en la mitad de arriba (puesto máximo). */
+    anniversaryRank: 6,
+    /** Año de copa: aplica tras una eliminación temprana; la meta es ganar partidos de copa según la división (N1 → N6). */
+    cupEarlyExits: ['Primera ronda', 'Segunda ronda', 'Tercera ronda'] as readonly string[],
+    cupWins: { 1: 2, 2: 2, 3: 1, 4: 1 } as Record<number, number>,
+    /** Solo desde esta división hacia arriba (en N6–N5 la copa casi siempre cruza con rivales de más arriba). */
+    cupMaxTier: 4,
+    /** Estadio lleno: partidos de local de liga a agotar y hinchada mínima (fracción de la capacidad) para que aplique. */
+    soldOutMatches: 12,
+    soldOutFanShare: 0.9,
+  },
+  /** Siguiente paso · periodista del club (`press.ts`): columnas en Noticias y memoria de decisiones. */
+  press: {
+    /** Crónica: diferencia de puestos frente a lo esperado que todavía cuenta como «en línea» (±). */
+    chronicleLineBand: 2,
+    /** Fechas de liga entre columnas (mín.–máx.): 6–7 columnas por temporada. */
+    gap: [5, 6] as const,
+    /** Decisiones recordadas (las más viejas se descartan) y cuántas recientes puede citar una columna. */
+    memoryMax: 30,
+    recallWindow: 6,
+    /** Largo máximo de cada recuerdo. */
+    memoryChars: 160,
+    /** Tono: aprobación por debajo de la cual la tribuna «no perdona» y por encima de la cual «acompaña». */
+    lowApproval: 35,
+    highApproval: 65,
+    /** Crónica de fin de temporada: oraciones mínimas y máximas, y racha mínima que se cuenta. */
+    chronicleSentences: [2, 4] as const,
+    chronicleStreak: 3,
   },
 } as const;
 
@@ -653,6 +835,8 @@ export const WINDOW_BUDGET = {
   tiers: ['Austeridad', 'Bajo', 'Medio', 'Alto'] as readonly BudgetTier[],
   /** Techo de traspasos y primas de la ventana, como fracción del ingreso anual de la división (N6–N5: £0). */
   share: { Austeridad: 0, Bajo: 0.05, Medio: 0.12, Alto: 0.22 } as Record<BudgetTier, number>,
+  /** Escala por división: los precios bajaron (VALUATION.division) y el techo baja casi igual; un poco menos, porque las primas de los libres dependen del sueldo y no bajaron. */
+  divisionScale: { 1: 0.7, 2: 0.7, 3: 0.7, 4: 0.5, 5: 1, 6: 1 } as Record<number, number>,
   /**
    * Margen de masa salarial que habilita el escalón elegido: tope = masa de REFERENCIA de la división × (1 + margen),
    * sin componerse ventana tras ventana. Nunca baja un tope mayor. Es lo único que diferencia los escalones en N6–N5.
@@ -664,11 +848,100 @@ export const WINDOW_BUDGET = {
   standard: 'Medio' as BudgetTier,
 } as const;
 
-/** Escenarios de ocupación de la pretemporada: aprobación representativa de cada campaña. */
+/**
+ * Bloque 5 · Fase 3 — Mercado vivo: tandas de pedidos del DT en toda la ventana, ofertas por necesidad del comprador,
+ * contraoferta, tope de titulares vendidos, traspasos chicos de la IA en N6–N5 y la compensación por el DT.
+ * El azar sale de sub-semillas (nunca de `g.rng`).
+ */
+export const MERCADO_VIVO = {
+  /** Fracción del techo de la ventana que gasta la primera tanda (el resto se reparte en las siguientes). */
+  firstBatchShare: 0.5,
+  /** Fracción del margen salarial que puede usar la primera tanda (las siguientes, todo lo que quede). */
+  firstBatchWageShare: 0.85,
+  /**
+   * Parte de lo cobrado por vender un jugador (oferta aceptada o cláusula) que vuelve al techo de la ventana en curso:
+   * el DT puede reponer sin que vender lo deje con el techo viejo. Menos de 1: reponer nunca sale gratis.
+   */
+  saleToCeilingShare: 0.9,
+  /** Pedidos esperados por tanda según el escalón (DT estándar). La primera tanda lleva `firstBatchWeight`; las demás, `laterBatchWeight`. */
+  batchBase: { Austeridad: 0.45, Bajo: 1.6, Medio: 2.6, Alto: 3.6 } as Record<BudgetTier, number>,
+  firstBatchWeight: 1,
+  laterBatchWeight: 0.3,
+  /** Factor del DT: scouting (por punto de S sobre el estándar de la división), confianza y perfil (por paciencia del DT). */
+  scoutingK: 0.012,
+  scoutingMin: 0.6,
+  scoutingMax: 1.5,
+  confidenceBase: 0.7,
+  confidenceSlope: 0.6,
+  /** Perfil: Exigente (impaciente) ×1,3 y Austero (paciente) ×0,7. */
+  profile: { exigente: 1.3, austero: 0.7 },
+  /** Vetos de la ventana a partir de los cuales el DT pide menos, y cuánto. */
+  vetoesBeforeLess: 3,
+  vetoFactor: 0.6,
+  /** Plazo de un pedido: 1–2 semanas (siempre >= semana de generación + 1). */
+  proposalWeeks: [1, 2] as const,
+  /** Ofertas por tus jugadores. */
+  bids: {
+    /** Clubes compradores: misma división y hasta esta cantidad de divisiones por encima. */
+    tiersAbove: 2,
+    /** Máximo de ofertas nuevas por semana y de ofertas pendientes a la vez. */
+    perWeek: 2,
+    pending: 4,
+    /** Probabilidad semanal por jugador = 1 − exp(−k × suma de la necesidad de los compradores). */
+    interestK: 0.009,
+    /** N6–N5 (sin traspasos pagos): solo vendés y los compradores son de N4+; el interés semanal se multiplica por esto. */
+    unpaidBoost: 3,
+    /** Multiplicador del interés: en venta, quiere irse, premiado. */
+    listedBoost: 2.5,
+    /** Necesidad: el jugador sería titular / mejora (escala por la mejora, 6 puntos de OVR = máxima), falta cobertura en el puesto, promesa. */
+    starterNeedMin: 0.35,
+    depthNeed: 0.4,
+    prospectNeed: 0.35,
+    /** Un comprador sin necesidad de al menos este valor no ofrece. */
+    minNeed: 0.3,
+    /** Máximo que paga el comprador sobre su oferta: 1 + (min..max) según necesidad y caja. */
+    reserveExtra: [0.04, 0.3] as const,
+    /**
+     * Coherencia (Bloque 5, punto 8; solo vendedores de N6–N5, sin traspasos pagos: en N4–N2 las ofertas ya rondan 4–5 años
+     * de sueldo y el arbitraje de la Invariante 6 vive de ellas): un comprador de división superior solo oferta por quien le sirve (OVR ≥ mínimo de su
+     * división − `aboveMargin`, o ≤ `prospectAge` años con potencial ≥ ese mínimo). El precio parte del valor en la división
+     * del vendedor, con `buyerQualityPlus` por cada división que el comprador está por encima, y tiene un tope: `revenueCap`
+     * del ingreso anual del vendedor.
+     */
+    aboveMargin: 5,
+    prospectAge: 21,
+    buyerQualityPlus: 0.08,
+    /** Tope por división del vendedor (N6–N5), fracción de su ingreso anual (antes 0,2 en ambas). */
+    revenueCap: { 5: 0.06, 6: 0.1 } as Record<number, number>,
+    /** Tope por años de sueldo de mercado (`wRef(OVR)`) del jugador. */
+    maxWageYears: 5,
+    /** Contraoferta: se pide este múltiplo del monto. Hasta `reserve` acepta; hasta `reserve × haggle` rebaja al máximo; más se va. */
+    counterAsk: 1.2,
+    haggle: 1.12,
+    /** Tope de titulares vendidos por ventana y golpes por vender al clásico. */
+    maxStartersSold: 3,
+    classicSaleApprovalHit: 2,
+  },
+  /** N6–N5, clubes IA entre sí ("compensación"): tope por jugador como fracción del ingreso anual del comprador. */
+  aiSwaps: {
+    perWeek: 1,
+    revenueCap: 0.012,
+    /** Fracción del valor del jugador (en la división del comprador) que se paga, antes del tope. */
+    valueShare: 0.5,
+    /** La masa salarial de comprador y vendedor no sube más que este múltiplo de la propia por el intercambio. */
+    wageTolerance: 1.03,
+  },
+} as const;
+
+/**
+ * Escenarios de ocupación de la pretemporada: aprobación representativa de cada campaña y, desde el Bloque 4, su
+ * contexto de tribuna: racha típica (`streak`: victorias seguidas si es positiva, partidos sin ganar si es negativa) y
+ * situación en la recta final (`stretch`). La ocupación es el promedio de la temporada (fechas normales + recta final).
+ */
 export const OCCUPANCY_SCENARIOS = {
-  mala: { label: 'Mala campaña', approval: 30 },
-  media: { label: 'Mitad de tabla', approval: 55 },
-  arriba: { label: 'Pelea arriba', approval: 80 },
+  mala: { label: 'Mala campaña', approval: 30, streak: -3, stretch: 'abajo' },
+  media: { label: 'Mitad de tabla', approval: 55, streak: 0, stretch: 'mitad' },
+  arriba: { label: 'Pelea arriba', approval: 80, streak: 2, stretch: 'pelea' },
 } as const;
 
 /** Percepción del precio de la entrada (p = entrada / referencia): techo de cada etiqueta. */
@@ -760,8 +1033,8 @@ export const VISUAL_POLISH = {
 export const EXIT_SUGGESTION = {
   /** Sugerencias como máximo por ventana de mercado (no cuentan como pedidos de fichaje). */
   perWindow: 1,
-  /** Plantel cerca del tope: jugadores + pedidos de fichaje pendientes desde este número (tope `PLAYERS.maxSquad`). */
-  fullSquadFrom: 24,
+  /** Plantel largo: jugadores + pedidos de fichaje pendientes desde este número el DT sugiere una salida (igual al umbral `SQUAD.longFrom`). */
+  fullSquadFrom: SQUAD.longFrom,
   /** Juvenil con potencial sin minutos: edad máxima, margen mínimo POT − OVR y partidos jugados (fracción de los del club). */
   youthMaxAge: 21,
   youthPotGap: 5,
@@ -770,8 +1043,32 @@ export const EXIT_SUGGESTION = {
   expensiveRatio: 1.3,
   /** Arqueros propios que el DT nunca propone dejar ir (se queda con al menos estos). */
   minKeepers: 2,
-  /** Confianza del DT si el presidente bloquea un descarte necesario (plantel lleno, 25/25 contando pedidos). */
+  /** Confianza del DT si el presidente bloquea un descarte necesario (plantel largo, desde `fullSquadFrom` contando pedidos). */
   keepConfidence: -2,
+  /** Más opciones: «Bajarle el sueldo» (fracción que se recorta y moral que pierde; el Ambicioso pierde más y pide irse) y «Pedirle al DT que lo use más» (confianza del DT que cuesta y moral que gana). */
+  cut: { share: 0.2, morale: -12, ambitiousMorale: -18 },
+  use: { confidence: -4, morale: 8 },
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Más opciones en las elecciones (tanda 2: ofertas, renovaciones)     */
+/* ------------------------------------------------------------------ */
+export const MAS_OPCIONES = {
+  /**
+   * Oferta por un jugador, «Vender con % de reventa»: se cobra `1 − discount` del monto ahora y `profitShare` de la
+   * ganancia (precio de la reventa − lo que pagó el comprador) si ese club lo vende dentro de `seasons` temporadas,
+   * con tope de `capShare` × el monto de la oferta. Si no lo vende, al vencer se tasa a su valor de mercado de entonces
+   * (en la división del vendedor de aquel día): la plata llega igual. Va al renglón `transfersIn` (cuenta en el FFP).
+   */
+  resale: { discount: 0.15, profitShare: 0.3, capShare: 0.4, seasons: 3 },
+  /**
+   * Renovación a 1, 2 o 3 años: múltiplo del sueldo que pide por año de contrato (1 año más caro; 3 años más barato).
+   * «Renovar con rebaja»: ofrece `wage` × lo que pide, por `years` años; moral que pierde si acepta o si rechaza.
+   */
+  renewal: {
+    yearsWage: { 1: 1.08, 2: 1.0, 3: 0.94 } as Record<1 | 2 | 3, number>,
+    discount: { wage: 0.85, years: 2, moraleAccepted: -10, moraleRejected: -8 },
+  },
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -789,6 +1086,9 @@ export const MANAGER_MARKET = {
   refreshWeeks: 2,
   /** Candidatos visibles en total (el ex-ídolo, si hay, ocupa uno de los lugares). */
   candidates: [3, 4] as const,
+  /** Más opciones: candidatos visibles en total (los de siempre más perfiles nuevos con sub-semilla propia, `extraProfiles`). */
+  totalCandidates: 5,
+  extraProfiles: ['formador', 'ojeador'] as const,
   /**
    * Perfiles del mercado. `level`: escalón respecto del nivel estándar; `wage`: múltiplo del sueldo estándar;
    * `years`: años de contrato con su club (0 = libre, sin compensación); `patience`: perfiles de paciencia posibles.
@@ -798,6 +1098,9 @@ export const MANAGER_MARKET = {
     enAscenso: { level: [0, 4], wage: [1.0, 1.3], age: [36, 46], potMargin: [8, 18], years: [1, 2], patience: ['Normal', 'Impaciente'] },
     joven: { level: [-3, 1], wage: [0.8, 1.05], age: [34, 42], potMargin: [12, 25], years: [0, 0], patience: ['Normal', 'Impaciente'] },
     veterano: { level: [-4, -1], wage: [0.7, 0.95], age: [52, 66], potMargin: [2, 8], years: [0, 0], patience: ['Paciente', 'Normal'] },
+    /** Más opciones. `skew`: puntos que pasan entre C / M / S sin cambiar el nivel (coaching fuerte y poco ojo; o ojo fuerte y poco grupo). */
+    formador: { level: [-2, 2], wage: [0.85, 1.1], age: [34, 42], potMargin: [16, 28], years: [0, 0], patience: ['Paciente', 'Normal'], skew: [8, 0, -8] },
+    ojeador: { level: [-1, 3], wage: [0.95, 1.25], age: [40, 54], potMargin: [4, 12], years: [1, 2], patience: ['Normal', 'Impaciente'], skew: [-4, -4, 8] },
   },
   /** Paciencia: multiplicador de las caídas de confianza y confianza con la que asume. */
   patience: {
@@ -811,6 +1114,13 @@ export const MANAGER_MARKET = {
    * `revenueCap` × ingreso anual de la división del usuario. Nunca más que lo que cuesta reemplazarlo.
    */
   compensation: { wageShare: 0.5, maxWeeks: 52, revenueCap: 0.03 },
+  /**
+   * Bloque 5 · Fase 3: lo que PAGA el club de arriba por llevarse al DT del usuario (robo y cláusula). Es la compensación
+   * por contrato multiplicada por (ingreso del comprador / ingreso del usuario)^`buyerExponent` (entre 1 y `maxScale`), con tope de
+   * `maxRevenueShare` del ingreso anual del usuario. Contratar un reemplazo de nivel parecido cuesta menos: vender deja saldo.
+   * `continuityMatches`: partidos de adaptación del reemplazo (penalidad táctica de estilo) y su confianza máxima al asumir.
+   */
+  poach: { buyerExponent: 0.6, maxScale: 3, maxRevenueShare: 0.1, continuityMatches: 6, continuityConfidenceCap: 55 },
   /** Elección automática (bots, simulaciones y vencimiento del interinato): parte de la caja positiva que puede usar. */
   autoCashShare: 0.5,
   interim: {
@@ -918,4 +1228,502 @@ export const PITCH = {
 export const VENUES = {
   catering: { levels: 3, uplift: 0.12, opexFixed: 100, opexShare: 0.05, investShare: 0.14, weeks: 6 },
   shop: { levels: 3, uplift: 0.4, opexFixed: 80, opexShare: 0.13, investShare: 0.75, weeks: 10 },
+} as const;
+
+/**
+ * Bloque 5 · instalaciones del club (solo el usuario; la IA y los bots no construyen: ningún invariante se mueve). Cada
+ * nivel nuevo es una obra con inversión (fracción del ingreso anual de la división, creciente por nivel) y un gasto
+ * semanal fijo (`opexFixed` + `opexShare` × infraestructura y staff semanal) que se fija al construir y se suma a
+ * infraestructura. Cerrar no existe: lo construido se queda. Nunca rinden más de lo que cuestan en una temporada:
+ * el recupero es de varias temporadas desde N4 y en N6–N5 no se paga (el gasto fijo se come el ingreso).
+ * - `training` (0–10): suma `coachBonus[nivel]` puntos de coaching a la evolución anual (tope `coachCap`) y baja el riesgo de
+ *   lesión `injuryCut[nivel]` (acumulados, rendimiento decreciente desde el N6; el gasto fijo crece con `opexGrowth`).
+ * - `medical` (0–10): las lesiones duran `durationCut[nivel]` menos (mínimo 1 semana).
+ * - `museum` (0–6): ingreso fijo semanal = `incomeShare[nivel]` × ingreso anual × hinchada relativa (entre `fanMin` y
+ *   `fanMax` veces el público medio de la división) × factor de reputación, repartido en 52 semanas.
+ * - `parking` (0–6): `demandBonus[nivel]` más de demanda en los partidos de local (se nota solo si sobra lugar en la cancha).
+ */
+export const FACILITIES = {
+  training: {
+    levels: 10,
+    invest: [0.04, 0.06, 0.09, 0.13, 0.18, 0.24, 0.31, 0.4, 0.51, 0.65],
+    weeks: [8, 10, 12, 14, 16, 18, 20, 22, 24, 26],
+    opexFixed: 60,
+    opexShare: 0.018,
+    opexGrowth: [1, 1, 1, 1, 1, 1.3, 1.6, 1.9, 2.2, 2.5],
+    /** Coaching acumulado por nivel (0 = nivel 1) y recorte acumulado del riesgo de lesión; rendimiento decreciente desde el N6. */
+    coachBonus: [5, 10, 15, 20, 25, 27, 29, 30.5, 32, 33],
+    injuryCut: [...[1, 2, 3, 4, 5].map((n) => n * 0.05), 0.27, 0.29, 0.305, 0.315, 0.32],
+    coachCap: 99,
+  },
+  medical: {
+    levels: 10,
+    invest: [0.03, 0.045, 0.07, 0.1, 0.14, 0.18, 0.23, 0.3, 0.38, 0.48],
+    weeks: [6, 8, 10, 12, 14, 16, 18, 20, 22, 24],
+    opexFixed: 50,
+    opexShare: 0.014,
+    opexGrowth: [1, 1, 1, 1, 1, 1.3, 1.6, 1.9, 2.2, 2.5],
+    /** Recorte acumulado de la duración de las lesiones por nivel. */
+    durationCut: [...[1, 2, 3, 4, 5].map((n) => n * 0.09), 0.475, 0.495, 0.51, 0.52, 0.525],
+  },
+  museum: {
+    levels: 6,
+    invest: [0.07, 0.09, 0.11, 0.14, 0.18, 0.23],
+    weeks: [8, 10, 12, 14, 16, 18],
+    opexFixed: 50,
+    opexShare: 0.012,
+    opexGrowth: [1, 1, 1, 1.4, 1.8, 2.2],
+    /** Parte acumulada del ingreso anual por nivel (con techo: cada nivel suma menos que el anterior desde el N4). */
+    incomeShare: [0.02, 0.04, 0.06, 0.075, 0.088, 0.1],
+    fanMin: 0.4,
+    fanMax: 1.6,
+  },
+  parking: {
+    levels: 6,
+    invest: [0.06, 0.09, 0.13, 0.18, 0.24, 0.31],
+    weeks: [6, 8, 10, 12, 14, 16],
+    opexFixed: 60,
+    opexShare: 0.008,
+    opexGrowth: [1, 1, 1, 1.4, 1.8, 2.2],
+    /** Demanda de local acumulada por nivel. */
+    demandBonus: [0.03, 0.06, 0.09, 0.11, 0.125, 0.14],
+  },
+  /** Más allá de estas temporadas el recupero se muestra como «no se recupera». */
+  maxPaybackSeasons: 30,
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Bloque 4: asistencia viva, furor y entradas agotadas                */
+/* ------------------------------------------------------------------ */
+/**
+ * Entradas agotadas (UI): un partido de local se considera lleno cuando la asistencia llega a esta fracción de la
+ * capacidad física, o cuando la demanda sin tope la supera (los que se quedaron afuera).
+ */
+export const SOLD_OUT = {
+  share: 0.98,
+} as const;
+
+/**
+ * Asistencia viva (todos los clubes por igual, IA y usuario con la misma fórmula). La demanda de liga es
+ * `hinchada × E(p) × curvaAprobación × furor`, más la fidelidad de los abonados. El furor solo mueve la entrada suelta:
+ * los abonos se venden en la Sem 1 sin él.
+ */
+export const ATTENDANCE_LIVE = {
+  /**
+   * Curva continua de la aprobación (puntos [aprobación, multiplicador], interpolados y fijos fuera del rango). Reemplaza
+   * los escalones de las bandas (0,8 / 1,0 / 1,1) sin saltos en 40 ni en 75: coincide con ellos en el centro de cada
+   * banda (Crisis 30 → 0,8; Estable 45–65 → 1,0; Euforia 80+ → 1,1). El Boicot conserva su techo del 40 % de la hinchada.
+   */
+  approvalCurve: [
+    [30, 0.8],
+    [45, 1],
+    [65, 1],
+    [80, 1.1],
+  ] as ReadonlyArray<readonly [number, number]>,
+  /** Racha (memoria de `Club.form`, últimos 5): victorias seguidas suman demanda de forma progresiva (tope +15 %). */
+  winStreak: [
+    [2, 0.08],
+    [3, 0.12],
+    [4, 0.15],
+  ] as ReadonlyArray<readonly [number, number]>,
+  /** Partidos seguidos sin ganar restan demanda. */
+  winless: [
+    [3, -0.06],
+    [4, -0.08],
+    [5, -0.1],
+  ] as ReadonlyArray<readonly [number, number]>,
+  /** Recta final: últimas fechas de liga en las que la tabla mueve a la tribuna. */
+  stretch: {
+    matchdays: 12,
+    /** Zona de pelea: N1 el Top 4 (Copa Continental); N2–N6 los 6 primeros (ascenso directo y play-off). */
+    zoneTop: 4,
+    zonePromotion: 6,
+    /**
+     * Sigue en la pelea quien está a lo sumo max(gapMin, gapPerMatch × fechas que quedan, incluida la de hoy) puntos del
+     * último de la zona: 3 puntos con 12 fechas por jugar, 2 en las últimas 8.
+     */
+    gapMin: 2,
+    gapPerMatch: 0.25,
+    /** Zona de descenso: los últimos N de la tabla. */
+    bottomZone: 3,
+    /**
+     * Demanda extra o perdida según la pelea: arriba +18 %; mitad de tabla sin nada en juego y zona de descenso −12 %
+     * (así el promedio de la liga queda en su lugar: medido −0,1 % a +0,4 % de asistencia).
+     */
+    fighting: 0.18,
+    mid: -0.12,
+    bottom: -0.12,
+  },
+  /** Topes de seguridad del multiplicador vivo total (racha × recta final: el rango real es 0,79–1,36). */
+  min: 0.75,
+  max: 1.4,
+  /**
+   * Bloque 5 · Fase 2 (cancha llena): factor de demanda por posición en la tabla, desde la fecha `fromMatchday`. Lineal
+   * de `first` (1.º) a `last` (último), media exacta 1. Multiplica la demanda de liga de TODOS los clubes junto con el
+   * furor; el clásico y la copa no lo usan.
+   */
+  position: { fromMatchday: 6, first: 1.24, last: 0.76 },
+} as const;
+
+/**
+ * Tienda reactiva (solo con Tienda construida): el momento deportivo multiplica el extra de la tienda (no las camisetas
+ * base). Arriba (Top 4) o en racha (3+ victorias): +15 % cada uno, tope +25 %. Mala racha (3+ sin ganar) o zona de
+ * descenso: −10 %. La tabla cuenta desde la fecha 5.
+ */
+export const SHOP_MOMENT = {
+  minPlayed: 5,
+  topZone: 4,
+  bottomZone: 3,
+  goodStreak: 3,
+  badWinless: 3,
+  up: 0.15,
+  maxUp: 0.25,
+  down: 0.1,
+} as const;
+
+/**
+ * Dilema de camisetas agotadas (Bloque 4, ánimo de éxito): aparece en la liga con el club en el Top 4 o con 3+
+ * victorias seguidas. La tanda extra suma esta fracción a la venta de camisetas hasta el cierre de la temporada
+ * (`Club.merchBoost`, con tope `maxBoost`): conviene si la compra llega temprano y la racha sigue.
+ */
+export const MERCH_SELLOUT = {
+  topZone: 4,
+  streak: 3,
+  boost: 0.2,
+  maxBoost: 0.5,
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Bloque 5 · Fase 1: aviso previo de quiebra y rescates               */
+/* ------------------------------------------------------------------ */
+/** Niveles del aviso previo de quiebra, en semanas hasta cruzar el tope de deuda (rojo también si ya hay alerta de administración). */
+export const SOLVENCY = {
+  redWeeks: 4,
+  yellowWeeks: 12,
+} as const;
+
+/**
+ * Medidas de rescate (solo con aviso amarillo o rojo, una por temporada). Cada tabla se indexa por el ánimo del club:
+ * buena racha / normal / mala racha o último. Los montos son fracciones del ingreso anual de la división.
+ */
+export const RESCUE = {
+  /** Préstamo de emergencia: principal, tasa anual (interés simple) y cuotas semanales. Siempre se devuelve más de lo que entra. */
+  prestamo: { principal: { buena: 0.2, normal: 0.16, mala: 0.12 }, rate: { buena: 0.12, normal: 0.15, mala: 0.18 }, weeks: 52 },
+  /** Colecta: aprobación mínima, caja, multiplicador de las caídas de aprobación por derrota y moral de todo el plantel. */
+  colecta: {
+    minApproval: { buena: 40, normal: 45, mala: 55 },
+    cash: { buena: 0.02, normal: 0.015, mala: 0.01 },
+    pressure: { buena: 1.5, normal: 1.75, mala: 2 },
+    morale: { buena: -2, normal: -4, mala: -6 },
+  },
+  /** Rebaja temporal de sueldos: porcentaje, semanas, moral de los que aceptan y probabilidad de pedir irse (Ambiciosos que se niegan, solo en mala). */
+  rebaja: {
+    pct: { buena: 0.2, normal: 0.15, mala: 0.1 },
+    weeks: 8,
+    morale: { buena: -2, normal: -5, mala: -8 },
+    wantsOutChance: 0.3,
+    /** Personalidades que aceptan según el ánimo. */
+    accepts: { buena: ['Leal', 'Profesional', 'Ambicioso'], normal: ['Leal', 'Profesional'], mala: ['Leal'] },
+  },
+  /** Venta de urgencia: candidatos, monto como fracción del valor y confianza del DT que cuesta vender a un titular habitual. */
+  venta: { maxPlayers: 5, valueShare: { buena: 0.75, normal: 0.7, mala: 0.65 }, starterConfidenceHit: 6 },
+  /** Sponsor auxiliar: caja, aprobación que cuesta y parte de las camisetas que se cede hasta el cierre de la temporada. */
+  sponsor: { cash: { buena: 0.03, normal: 0.02 }, approvalHit: 3, merchCut: 0.15 },
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Objetivo de la temporada (`objective.ts`)                           */
+/* ------------------------------------------------------------------ */
+/**
+ * Qué se le pide al presidente según el puesto esperado (`Club.expectedRank`, ranking salarial de la división).
+ * Los cortes reflejan lo que ya hace el motor: ascenso directo al 1°–2°, play-off al 3°–6° (zona de pelea de la recta
+ * final), Copa Continental al Top 4 de N1 y descenso desde el 18° (`movements` en `season.ts`).
+ */
+export const OBJECTIVE = {
+  /** Puesto esperado hasta este: pelear el título (N1) o el ascenso directo (N2–N6). */
+  direct: 2,
+  /** Hasta este puesto esperado (N2–N6): entrar al play-off (3.º a 6.º). */
+  playoff: ATTENDANCE_LIVE.stretch.zonePromotion,
+  /** Hasta este puesto esperado (N1): Copa Continental (Top 4). */
+  continental: CONTINENTAL.leagueSlots,
+  /** Desde este puesto esperado: el objetivo es salvarse del descenso. */
+  survive: 15,
+  /** Primer puesto que desciende (`pos >= 18` en `movements`). */
+  relegationFrom: 18,
+  /** «En línea»: a lo sumo este número de puestos del esperado, para arriba o para abajo. */
+  onLine: 2,
+  /** Frases del objetivo (`{slots}`: plazas continentales; `{rank}`: puesto esperado). */
+  phrases: {
+    title: { long: 'Pelear el título', short: 'título' },
+    promotion: { long: 'Pelear el ascenso directo', short: 'ascenso directo' },
+    continental: { long: 'Clasificar a la Copa Continental (Top {slots})', short: 'Copa Continental' },
+    playoff: { long: 'Entrar al play-off de ascenso', short: 'play-off' },
+    mid: { long: 'Mitad de tabla, cerca del {rank}°', short: 'mitad de tabla' },
+    survive: { long: 'Salvarse del descenso', short: 'salvarse' },
+  },
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Bloque 5 · Fase 2: ampliaciones de tribunas                         */
+/* ------------------------------------------------------------------ */
+/**
+ * Cuatro ampliaciones (una a la vez). `share`: butacas que suma, sobre la capacidad base (sin tribuna temporal ni butacas
+ * cerradas). `closed`: parte de la capacidad base que se cierra mientras dura la obra (vuelve al terminar). `costFactor`:
+ * costo por butaca = entrada de referencia × `ECONOMY.capacityCostGames` × `ECONOMY.works.capacity.costPerSeatFactor` ×
+ * este factor (más grande = más barata la butaca). La tribuna temporal se alquila: `rentPerHomeGame` × entrada de
+ * referencia × cada partido de local que queda de la temporada, por butaca; se desarma al cerrar sin reintegro.
+ * Las obras siguen avanzando durante el receso de 8 semanas.
+ */
+export const EXPANSION = {
+  chica: { share: 0.15, weeks: 8, closed: 0.05, costFactor: 1 },
+  mediana: { share: 0.35, weeks: 14, closed: 0.1, costFactor: 0.95 },
+  grande: { share: 0.75, weeks: 24, closed: 0.2, costFactor: 0.9 },
+  temporal: { share: 0.2, weeks: 2, closed: 0, rentPerHomeGame: 0.7 },
+  /** Piso de butacas de una obra: esta fracción de la capacidad estándar de la división. */
+  minShare: 0.02,
+  /** Partidos de muestra de la taquilla para estimar los hinchas que quedan afuera (si no, se usa el modelo de demanda). */
+  minSampleGames: 3,
+  /** Un recupero mayor a esto (temporadas) se informa como «no se recupera». */
+  maxPaybackSeasons: 40,
+  /** IA: amplía (chica, `AI.expandAt`) si la hinchada supera la capacidad base; mediana y grande desde estos cocientes hinchada / capacidad. */
+  ai: { mediana: 1.1, grande: 1.4 },
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Bloque 5 · Fase 2: hinchada al ascender según el éxito              */
+/* ------------------------------------------------------------------ */
+/**
+ * La convergencia de la hinchada al ascender ya no es 45 % fijo: va de `min` a `max` (18–38 %: medido con 25–45 % el promedio salía ×1,6 y N6→N5 ×1,9, sobre la meta) según cómo se ascendió (`how`:
+ * campeón > 2.º > play-off) y los puntos contra lo esperado (`pointsK` por punto sobre/bajo `expectedPoints`,
+ * acotado a ±`pointsSpan`). Meta: ×1,3–1,6 la primera temporada, el campeón arriba.
+ */
+export const PROMOTION_FANS = {
+  min: 0.18,
+  max: 0.38,
+  how: { champion: 0.5, second: 0.25, playoff: 0 },
+  pointsK: 0.004,
+  pointsSpan: 0.25,
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Bloque 5 · Fase 2: sponsor que sigue al éxito                       */
+/* ------------------------------------------------------------------ */
+/**
+ * Una vez por temporada (semanas `weeks`), con sponsor principal, si el club va `overperform`+ puestos mejor que lo
+ * esperado, está en el Top `topZone` o lleva `winStreak`+ victorias seguidas, otro sponsor quiere su lugar.
+ * A (cambiar): paga la rescisión y ofrece `switchRaise` (más cuanto mejor va, escala en `refRank`→1.º) por `switchYears`
+ * temporadas, con cláusula `relegationCut` si se desciende. B (renovar): el actual iguala `renewRaise` y se extiende
+ * `renewYears` temporadas fijas, inmune a descensos. C (seguir): sin cambios. Vence a las `expiresWeeks` semanas con C.
+ * Ninguna domina: A gana si el club sigue arriba sin ascender; B si hay riesgo de descenso; C si el ascenso es probable
+ * (el contrato más corto se renegocia con las cifras de la división nueva).
+ */
+export const SPONSOR_POACH = {
+  weeks: [12, 30] as const,
+  weeklyChance: 0.12,
+  overperform: 3,
+  topZone: 4,
+  winStreak: 4,
+  expiresWeeks: 2,
+  switchRaise: [0.25, 0.4] as const,
+  renewRaise: [0.1, 0.15] as const,
+  /** Puesto desde el cual el club no suma «éxito»; el 1.º suma todo. */
+  refRank: 10,
+  switchYears: 2,
+  renewYears: 2,
+  relegationCut: 0.4,
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Bloque 5 · Fase 4: rendimiento visible (Estado del equipo, impacto de opciones)           */
+/* ------------------------------------------------------------------ */
+export const READINESS = {
+  /** Un efecto de moral "dura" hasta que le queda esta fracción (la moral vuelve a su objetivo `PLAYERS.morale.drift` por semana). */
+  decayShare: 0.3,
+  /** Cantidad de mejoras que se destacan arriba del Estado del equipo. */
+  topImprovements: 3,
+  /** Por debajo de esto (en puntos de rendimiento) un cambio se considera ruido y no se muestra. */
+  noiseFloor: 0.05,
+  /** Tope de goles al integrar la distribución de Poisson (la chance de ganar por punto). */
+  goalsCap: 12,
+  /** Fracción de los partidos de liga que se juegan de local (la localía pesa esa parte del rendimiento medio). */
+  homeShare: 0.5,
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Bloque 5 · Premios: premio por ascenso y beneficios                 */
+/* ------------------------------------------------------------------ */
+/**
+ * Premio por ascenso (al cierre, renglón propio `promoPrize`, igual para la IA): fracción del ingreso anual de la
+ * división NUEVA según cómo se ascendió. "Ascender es hacerse rico de golpe": N6 → N5 = £125k–£175k (más que un año
+ * entero de N6; con 40 % de campeón el bot competente subía de N6 a N1 en 11–13 temporadas, y Inv10 pide 14–24). Anti-abuso: si el club ya había bajado de esa división hace `repeatSeasons` temporadas o menos, el premio
+ * y el bono del sponsor valen solo `repeatShare` (el ciclo ascenso/descenso nunca rinde más que mantenerse).
+ * No cuenta en el FFP (es un premio único, no un resultado operativo).
+ */
+export const PROMOTION_PRIZE = {
+  share: { champion: 0.35, second: 0.3, playoff: 0.25 },
+  repeatSeasons: 3,
+  repeatShare: 0.1,
+} as const;
+
+/**
+ * Beneficios del ascenso (además de la aprobación, la confianza del DT y la hinchada que ya existían):
+ * - `sponsorBonus`: bono único del sponsor principal vigente, fracción de su monto anual (ledger `sponsor`).
+ * - `byKind` (campeón / 2.º / play-off), todo para la temporada siguiente (`Club.euphoria`, se borra al cierre):
+ *   `tickets` suma a los abonados, `merch` a las camisetas, la moral del plantel sube de golpe (`bump`) y el equilibrio
+ *   semanal queda `lift` puntos más alto, y `wage` es el descuento de sueldo que aceptan los jugadores para ir a un
+ *   club recién ascendido. La moral se mide fuerte (pega directo en los resultados): con 6 de piso el bot competente
+ *   subía de N6 a N1 en 11 temporadas (Inv10 pide 14–24).
+ */
+export const PROMOTION_BENEFITS = {
+  sponsorBonus: 0.5,
+  byKind: {
+    champion: { tickets: 0.1, merch: 0.2, bump: 8, lift: 2, wage: 0.06 },
+    second: { tickets: 0.08, merch: 0.15, bump: 6, lift: 1.5, wage: 0.05 },
+    playoff: { tickets: 0.05, merch: 0.1, bump: 5, lift: 1, wage: 0.04 },
+  },
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Bloque 5 · Exigencias tras el ascenso y sponsor según la temporada   */
+/* ------------------------------------------------------------------ */
+/**
+ * Exigencias del recién ascendido (`exigencias.ts`; usuario, 2026-12-20: ritmo de carrera ~14 temporadas SIN achicar los premios).
+ * - `expectation.rank`: la primera temporada en la división nueva la hinchada espera, como mínimo, este puesto: el
+ *   puesto esperado (`Club.expectedRank`) pasa a ser `min(ranking salarial, rank)`. Aprobación (por partido y al cierre),
+ *   confianza del DT y reputación se miden contra esa expectativa.
+ * - `wages`: los jugadores se comparan con el titular medio de la división nueva (`wRef(tierMid)`). Quien cobra menos
+ *   de `tolerance` × ese promedio tiene una brecha (0–1) = 1 − sueldo / (tolerance × promedio). Los titulares con brecha
+ *   bajan su equilibrio de moral `moralePull` × brecha puntos por semana (como la euforia, al revés) y al renovar piden
+ *   `raiseK` × brecha más (tope `raiseCap`). Rige desde el cierre en que se asciende hasta el cierre siguiente.
+ */
+export const EXIGENCIAS = {
+  expectation: { rank: 8 },
+  wages: { tolerance: 1, moralePull: 6, raiseK: 0.5, raiseCap: 0.4 },
+} as const;
+
+/**
+ * Sponsor de camiseta según la temporada anterior (`sponsorForma.ts`, usuario 2026-12-20): las 3 ofertas de la
+ * pretemporada se multiplican por `1 + sensibilidad × puntaje`, con puntaje = `positionK` por puesto sobre la mitad de la tabla
+ * (`midRank`, puesto ABSOLUTO; tope ±`positionSpan`) + ascenso (+`promotion`) o descenso (−`relegation`) + copa (`cup`: ronda alcanzada). El factor
+ * va entre `min` y `max`. Sin azar: sale del cierre ya jugado (`Club.lastSeason`), igual para la IA.
+ */
+export const SPONSOR_FORM = {
+  positionK: 0.02,
+  midRank: 10.5,
+  positionSpan: 9.5,
+  promotion: 0.06,
+  relegation: 0.12,
+  cup: { Campeón: 0.08, Final: 0.05, Semifinal: 0.03 } as Readonly<Record<string, number>>,
+  min: 0.8,
+  max: 1.4,
+  sensitivity: { high1: 1, fixed3: 0.6, objective: 0.8, step2: 0.6, local: 0.4 },
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Auditoría · Fase 5: retiro de DTs y números mágicos                 */
+/* ------------------------------------------------------------------ */
+/** Retiro de DTs por edad: desde `retireFrom` retira con (edad − retireFrom + 1) × `perYear` de chance al cierre; desde `retireAlways`, siempre. */
+export const MANAGER_AGING = { retireFrom: 68, retireAlways: 75, perYear: 0.2 } as const;
+
+/** Evolución anual de los jugadores (`developPlayer`): rango por edad `[mín, máx]` y efecto del DT y la cantera. */
+export const DEVELOPMENT = {
+  /** Efecto del desarrollo del DT: `coachBase + C / coachDiv`. */
+  coachBase: 0.8,
+  coachDiv: 250,
+  /** Cada nivel de cantera suma este % al crecimiento de los juveniles. */
+  academyYouthK: 0.04,
+  /** Hasta la edad `upTo` (inclusive) el cambio anual es uniforme en `[min, max]`; la última fila no tiene tope. */
+  curve: [
+    { upTo: 20, min: 2, max: 5.5 },
+    { upTo: 23, min: 1, max: 4 },
+    { upTo: 27, min: -0.5, max: 2 },
+    { upTo: 30, min: -1.5, max: 1 },
+    { upTo: 32, min: -3, max: -0.5 },
+    { upTo: 99, min: -4.5, max: -1.5 },
+  ] as const,
+} as const;
+
+/** Forma → moral semanal (`weeklyPlayers`): puntos por partido neutros (sin partidos jugados) y tope del ajuste. */
+export const FORM_MORALE = { neutralPts: 1.37, adjCap: 8 } as const;
+
+/** Cierre: el tope de sueldos nunca queda por debajo de la masa salarial actual × este margen. */
+export const CLOSING_RULES = { wageBudgetRoom: 1.05 } as const;
+
+/** Renovar sin bonos: el jugador pide el punto medio de `PLAYERS.noBonusesRaise` (1,085). */
+export const NO_BONUSES_FACTOR = 1 + (PLAYERS.noBonusesRaise[0] + PLAYERS.noBonusesRaise[1]) / 2;
+
+/**
+ * Pendientes de cablear en archivos del mercado (`transfers.ts`, `ai.ts`): 1,085 de `transfers.ts:727` → `NO_BONUSES_FACTOR`;
+ * 0,37 de `ai.ts:8` → `AI_EXPECTED_WIN_RATE`; divisores de scouting de `transfers.ts` (`/25`, `/12`, `/150`) → `SCOUTING_DIV`.
+ */
+export const AI_EXPECTED_WIN_RATE = 0.37;
+export const SCOUTING_DIV = { freeAgentReach: 25, proposals: 12, adaptation: 150 } as const;
+
+/* ------------------------------------------------------------------ */
+/* Siguiente paso: hinchas por partido, campaña en la ciudad, promesa  */
+/* ------------------------------------------------------------------ */
+/**
+ * Hinchas por partido (todos los clubes): tras cada partido de liga la hinchada se mueve `step` (victoria ×(1+step),
+ * derrota ×(1−step), empate sin cambio) dentro de [`floor`, `cap`] × el techo de hinchada del club. No consume `g.rng`.
+ */
+export const FAN_MATCH = { step: 0.004, floor: 0.85, cap: 1.1 } as const;
+
+/**
+ * Campaña en la ciudad (solo el usuario). `costShare` (N1 → N6): costo de entrada, parte del ingreso anual de la
+ * división; sube hacia abajo porque cada hincha vale menos sobre el ingreso total en las divisiones chicas (calibrado
+ * para que, con la hinchada al 70 % del techo, se pague en ~2 temporadas en todas). Dura `weeks` semanas; cada una acerca
+ * la hinchada al techo `pull` de la distancia (nunca lo supera). Una por temporada, entre `fromWeek` y `toWeek`; no
+ * disponible con la hinchada en `maxFill` o más del techo.
+ */
+export const CITY_CAMPAIGN = { costShare: { 1: 0.03, 2: 0.034, 3: 0.038, 4: 0.042, 5: 0.05, 6: 0.047 } as Record<Tier, number>, weeks: 8, pull: 0.02, fromWeek: 1, toWeek: 36, maxFill: 0.95 } as const;
+
+/**
+ * Promesa pública (solo el usuario). `weeks`: pretemporada en que se puede prometer (después de vender los abonos).
+ * Por nivel: `now` = aprobación al prometer, `kept` = aprobación al cierre si se cumple, `broken` = aprobación que
+ * se pierde si no. `keptTrust`: confianza del DT al cumplir (cualquier nivel).
+ */
+export const PROMISE = {
+  weeks: { from: 1, to: 4 },
+  keptTrust: 3,
+  levels: {
+    cumplir: { now: 3, kept: 2, broken: 6 },
+    superar: { now: 6, kept: 4, broken: 12 },
+    maxima: { now: 10, kept: 6, broken: 20 },
+  },
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Contrapesos del juego tardío (usuario, 2026-12-21)                  */
+/* ------------------------------------------------------------------ */
+/**
+ * La bola de nieve es deseada (ganar → más plata → ganar más): nada de esto la frena; sube lo que se espera del que
+ * domina y hay más en qué gastar. Misma fórmula para el usuario y la IA. Sin azar (nunca toca `g.rng`).
+ * - `heat`: «racha de títulos» del club (`Club.titleHeat`). Solo cuentan los títulos de liga de N2–N1 (`fromTier`):
+ *   cada título suma 1 (tope `cap`), cada temporada sin título resta `decay`; descender la borra.
+ * - `react`: los clubes IA de la división donde sigue el campeón (si no ascendió, hoy solo N1) suben su tope salarial
+ *   `base + perHeat × (racha − 1)` (tope `max`); reaccionan los que pelean arriba (los `contenders` mejores de la temporada
+ *   que termina, sin contar a los recién ascendidos: la zona baja no se encarece). Solo si tienen caja (`minReserve`–`fullReserve` × ingreso anual de su
+ *   división, proporcional): sin caja no se endeudan para perseguirlo.
+ * - `raise`: sueldo extra que piden los jugadores al renovar `perHeat` × racha (tope `cap`); los titulares que aún cobran lo
+ *   de antes bajan su equilibrio de moral `moralePull` × brecha puntos (`lateMoraleDrag`).
+ * - `fans`: la hinchada espera títulos: no ganarlo resta `missK` × racha pts de aprobación al cierre (× fracción según
+ *   cuánto se aleja: llega al total a `farRank` puestos de distancia). Con racha ≥ `expectFrom` la meta del objetivo es el título.
+ * - `manager`: el DT pide `perHeat` × racha más de sueldo al renovar (tope `cap`).
+ * - `relegation`: al bajar, de la caja que supera `keep` × ingreso anual de la división nueva se va `rate` en sueldos,
+ *   indemnizaciones y gastos del club; nunca toca la caja por debajo de ese piso ni deja al club en rojo.
+ */
+export const LATE_GAME = {
+  heat: { fromTier: 2, cap: 5, decay: 1 },
+  react: { base: 0.6, perHeat: 0.1, max: 0.9, contenders: 8, extraChanges: 8, minReserve: 0.3, fullReserve: 0.5 },
+  raise: { perHeat: 0.08, cap: 0.4, moralePull: 6 },
+  fans: { missK: 2, farRank: 4, expectFrom: 2 },
+  manager: { perHeat: 0.12, cap: 0.6 },
+  relegation: { keep: 0.5, rate: 0.6 },
+  /**
+   * Destino para la caja acumulada (3): cantera de élite. En N2–N1 la cantera sigue más allá de `ECONOMY.works.academy.max`
+   * con un nivel por cada renglón de `cost` (fracción del ingreso anual de la división, cada vez más caro) que suma `ovr`
+   * al OVR base de los juveniles (cada vez menos que los 1,5 de los niveles comunes) y el costo fijo de infraestructura
+   * de siempre por nivel (`ECONOMY.infraAcademy`).
+   */
+  academy: { fromTier: 2, cost: [0.12, 0.2, 0.3, 0.42], ovr: [0.9, 0.6, 0.4, 0.3] },
 } as const;

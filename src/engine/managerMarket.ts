@@ -14,9 +14,9 @@
 import { createRng, hashSeed, int, normal, pick, range, type RngState } from './rng';
 import { CALENDAR, ECONOMY, MANAGER, MANAGER_MARKET, SOUL, TIERS, type Tier } from './tiers.config';
 import type { Club, Decision, Game, Manager, ManagerCandidate, ManagerSearch, Style } from './types';
-import { clubDebtCap, debit, managerWage, stdManagerWage } from './economy';
+import { clubDebtCap, credit, debit, managerWage, repriceManagerWage, stdManagerWage } from './economy';
 import { personName } from './players';
-import { addDecision, addNews, clamp, club as getClub, fmtExact, userClub } from './util';
+import { addDecision, addNews, applyManagerConfidence, clamp, club as getClub, fmtExact, userClub } from './util';
 import { roundMoney } from './valuation';
 
 export type PatienceLabel = keyof typeof MANAGER_MARKET.patience;
@@ -79,10 +79,27 @@ export function managerCompensation(tier: Tier, weeklyWage: number, weeksLeft: n
   return roundMoney(Math.min(raw, managerCompensationCap(tier)));
 }
 
-/** Lo que paga el club que se lleva al DT del usuario (semanas de contrato que le quedan y su sueldo real). */
-export function poachingCompensation(g: Game): number {
+/**
+ * Escala por el ingreso del COMPRADOR (Bloque 5 · Fase 3): (ingreso del club de arriba / ingreso del usuario)^exponente,
+ * entre 1 y `maxScale`. Un club mucho más rico paga más por el mismo DT.
+ */
+export function buyerCompensationScale(userTier: Tier, buyerTier: Tier): number {
+  const P = MANAGER_MARKET.poach;
+  const ratio = TIERS[buyerTier].annualRevenue / TIERS[userTier].annualRevenue;
+  return Math.max(1, Math.min(P.maxScale, Math.pow(Math.max(ratio, 1), P.buyerExponent)));
+}
+
+/**
+ * Lo que paga el club que se lleva al DT del usuario (robo y cláusula): la compensación por contrato (sueldo real y
+ * semanas que le quedan) escalada por el ingreso del comprador, con tope. Así cobrar y traer un reemplazo de nivel
+ * parecido (que cuesta como mucho la compensación base) deja saldo positivo. Sin `suitor`, la base sin escalar.
+ */
+export function poachingCompensation(g: Game, suitor?: Club): number {
   const u = userClub(g);
-  return managerCompensation(u.tier, managerWage(u), managerContractWeeks(u.manager.years, g.week));
+  const base = managerCompensation(u.tier, managerWage(u), managerContractWeeks(u.manager.years, g.week));
+  if (!suitor) return base;
+  const cap = TIERS[u.tier].annualRevenue * MANAGER_MARKET.poach.maxRevenueShare;
+  return roundMoney(Math.min(base * buyerCompensationScale(u.tier, suitor.tier), cap));
 }
 
 /** Texto de la opción "Cobrar la cláusula" del robo de DT (también lo reescribe la migración de partidas viejas). */
@@ -96,6 +113,8 @@ export const poachingReleaseConsequence = (clause: number): string =>
 interface BuildOpts {
   age: readonly [number, number];
   potMargin: readonly [number, number];
+  /** Más opciones: puntos que pasan entre C / M / S después de fijar el nivel (suma 0). Sin esto, nada cambia. */
+  skew?: readonly [number, number, number];
 }
 
 /** DT con el nivel exacto pedido (estándar de la división + escalón) y atributos con algo de dispersión. */
@@ -110,7 +129,9 @@ function buildManager(rng: RngState, tier: Tier, shift: number, o: BuildOpts): M
     const v = attrs[k] as number;
     if (clampAttr(v + d) !== v) attrs[k] = v + d;
   }
-  const [C, M, S] = attrs as [number, number, number];
+  const [C0, M0, S0] = attrs as [number, number, number];
+  // Más opciones: los perfiles con `skew` reparten el nivel exacto con un sesgo fijo; los de siempre, sin cambios.
+  const [C, M, S] = o.skew ? [clampAttr(target + o.skew[0]), clampAttr(target + o.skew[1]), clampAttr(target + o.skew[2])] : [C0, M0, S0];
   return {
     name: personName(rng),
     age: int(rng, o.age[0], o.age[1]),
@@ -156,7 +177,7 @@ function marketRng(g: Game, tier: Tier, tag: string): RngState {
 function marketCandidate(g: Game, u: Club, profile: MarketProfile): ManagerCandidate {
   const P = MANAGER_MARKET.profiles[profile];
   const rng = marketRng(g, u.tier, profile);
-  const m = buildManager(rng, u.tier, int(rng, P.level[0], P.level[1]), { age: P.age, potMargin: P.potMargin });
+  const m = buildManager(rng, u.tier, int(rng, P.level[0], P.level[1]), { age: P.age, potMargin: P.potMargin, skew: 'skew' in P ? P.skew : undefined });
   m.wageFactor = Math.round(range(rng, P.wage[0], P.wage[1]) * 100) / 100;
   const pat = pick(rng, P.patience as readonly PatienceLabel[]);
   m.patience = MANAGER_MARKET.patience[pat].k;
@@ -198,7 +219,7 @@ function exIdolCandidate(g: Game, u: Club): ManagerCandidate | null {
 }
 
 /**
- * Candidatos del mercado de la semana (3–4, con el ex-ídolo si hay). Puro y determinístico: misma partida, temporada,
+ * Candidatos del mercado de la semana (5: los 3–4 de siempre, con el ex-ídolo si hay, más perfiles nuevos). Puro y determinístico: misma partida, temporada,
  * bloque y división → misma lista. No consume `g.rng`. Excluye al DT actual (si se lo acaba de contratar).
  */
 export function marketCandidates(g: Game): ManagerCandidate[] {
@@ -208,6 +229,8 @@ export function marketCandidates(g: Game): ManagerCandidate[] {
   const profiles = PROFILE_ORDER[ex ? n - 1 : n] ?? PROFILE_ORDER[3] ?? [];
   const out = profiles.map((p) => marketCandidate(g, u, p));
   if (ex) out.push(ex);
+  // Más opciones: hasta `totalCandidates` en total; los perfiles nuevos tienen sub-semilla propia y no mueven a los de siempre.
+  for (const p of MANAGER_MARKET.extraProfiles) if (out.length < MANAGER_MARKET.totalCandidates) out.push(marketCandidate(g, u, p));
   return out
     .filter((c) => c.manager.name !== u.manager.name)
     .sort((a, b) => managerLevel(b.manager) - managerLevel(a.manager) || a.fee - b.fee || a.id.localeCompare(b.id));
@@ -478,6 +501,14 @@ export function syncManagerSearch(g: Game): void {
 
 /** Termina la búsqueda: sin interinato ni decisión pendiente. */
 function endSearch(g: Game): void {
+  // Continuidad (Fase 3): tras vender al DT, el reemplazo llega sin la confianza del plantel y con partidos de adaptación.
+  if (g.soul.dtSold) {
+    const m = userClub(g).manager;
+    const P = MANAGER_MARKET.poach;
+    m.styleAdaptLeft = Math.max(m.styleAdaptLeft, P.continuityMatches);
+    applyManagerConfidence(m, Math.min(0, P.continuityConfidenceCap - m.confidence));
+    delete g.soul.dtSold;
+  }
   delete g.managerSearch;
   g.decisions = g.decisions.filter((d) => !(d.kind === 'managerPick' && d.search === true));
 }
@@ -505,6 +536,7 @@ export function confirmInterim(g: Game): MarketResult {
   delete m.interim;
   m.years = I.confirmYears;
   m.seasonsAtClub = 0;
+  repriceManagerWage(u);
   endSearch(g);
   const msg = `${m.name} queda confirmado como DT (nivel ${managerLevel(m)}) por ${I.confirmYears} años.`;
   addNews(g, msg);
@@ -524,7 +556,10 @@ export function signFromMarket(g: Game, candidateId: string): MarketResult {
     return { ok: false, message: `No alcanza la caja para la compensación de ${fmtExact(c.fee)}.` };
   if (c.fee > 0) debit(u, 'managerOut', c.fee);
   const holder = c.clubId ? getClub(g, c.clubId) : null;
+  // La compensación que paga el usuario la cobra el club de origen (no se destruye plata).
+  if (holder && c.fee > 0) credit(holder, 'managerIn', c.fee);
   u.manager = { ...JSON.parse(JSON.stringify(c.manager)), years: MANAGER.contractYears, seasonsAtClub: 0 } as Manager;
+  repriceManagerWage(u);
   if (c.approval) u.approval = clamp(u.approval + c.approval, 0, 100);
   g.soul.backedManager = null;
   g.soul.managerRenewBlocked = false;

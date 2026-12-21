@@ -12,7 +12,10 @@ import {
   clubDebtCap,
   fmtMoney,
   getPricingSimulation,
+  getSolvencyForecast,
   infraWeekly,
+  loanInterestAhead,
+  loansWeekly,
   projectAnnual,
   tvFixedPerMatchday,
   weeklyCommercial,
@@ -140,7 +143,9 @@ export function weeklyProjection(game: Game, club: Club) {
   const cap = clubDebtCap(club);
   const wages = weeklyWages(club);
   const infra = infraWeekly(club);
-  const loans = club.loans.reduce((s, l) => s + l.weekly, 0);
+  // La caja paga la cuota completa; se muestra separada en intereses (resultado y FFP) y capital (financiación).
+  const loan = loansWeekly(club);
+  const loans = loan.total;
   const commercial = weeklyCommercial(club);
   const leagueWeek = game.week >= CALENDAR.leagueStart && game.week <= CALENDAR.leagueEnd;
   const tv = leagueWeek ? tvFixedPerMatchday(club.tier) : 0;
@@ -149,7 +154,7 @@ export function weeklyProjection(game: Game, club: Club) {
   const matchday = sim ? sim.gatePerMatch + sim.hospitalityPerMatch : 0;
   const interest = club.balance < 0 ? -club.balance * ECONOMY.weeklyInterest : 0;
   const net = commercial + tv + matchday - wages - infra - loans - interest;
-  return { cap, wages, infra, loans, commercial, leagueWeek, tv, home, matchday, interest, net, after: club.balance + net };
+  return { cap, wages, infra, loans, loanInterest: loan.interest, loanCapital: loan.capital, commercial, leagueWeek, tv, home, matchday, interest, net, after: club.balance + net };
 }
 
 /** Desglose del balance semanal proyectado (subpantalla Ingresos y egresos). */
@@ -161,7 +166,12 @@ export function WeeklyBreakdown({ game, club }: { game: Game; club: Club }) {
     ...(w.home ? [{ label: 'Taquilla y palcos (local)', value: w.matchday, tone: 'ok' as const }] : []),
     { label: 'Salarios', sub: `Presupuesto ${fmtExactWeekly(club.wageBudget)}`, value: -w.wages, tone: 'bad' },
     { label: 'Infraestructura y staff', value: -w.infra, tone: 'bad' },
-    ...(w.loans > 0 ? [{ label: `Cuotas de préstamos (${club.loans.length})`, value: -w.loans, tone: 'bad' as const }] : []),
+    ...(w.loans > 0
+      ? [
+          { label: 'Intereses del préstamo', value: -w.loanInterest, tone: 'bad' as const },
+          { label: 'Devolución de capital', sub: 'Sale de la caja; no es gasto ni cuenta en el FFP', value: -w.loanCapital, tone: 'bad' as const },
+        ]
+      : []),
     ...(w.interest > 0 ? [{ label: `Intereses (${pct(ECONOMY.weeklyInterest, 2)} semanal)`, value: -w.interest, tone: 'bad' as const }] : []),
   ];
   const max = Math.max(1, ...rows.map((r) => Math.abs(r.value)));
@@ -191,11 +201,13 @@ export function WeeklyBreakdown({ game, club }: { game: Game; club: Club }) {
  * Panel de solvencia de Finanzas: caja exacta grande con su estado, balance de la semana, medidor contra el tope
  * de deuda y, si corre, la alerta de administración con sus salidas.
  */
-export function SolvencyHero({ game, club, onLoans, onMarket }: { game: Game; club: Club; onLoans: (() => void) | null; onMarket: () => void }) {
+export function SolvencyHero({ game, club, onLoans, onMarket, onRescue }: { game: Game; club: Club; onLoans: (() => void) | null; onMarket: () => void; onRescue: () => void }) {
   const w = weeklyProjection(game, club);
   const cap = w.cap;
   const h = healthOf(club, cap);
   const admin = club.adminWeeksLeft !== null;
+  const forecast = getSolvencyForecast(game);
+  const warned = forecast.level !== 'ok';
   return (
     <section
       aria-label="Solvencia"
@@ -222,7 +234,22 @@ export function SolvencyHero({ game, club, onLoans, onMarket }: { game: Game; cl
         )}
       </div>
       <DebtMeter balance={club.balance} cap={cap} />
-      {!admin && (
+      {!admin && warned && (
+        <button
+          type="button"
+          onClick={onRescue}
+          aria-label={`${forecast.summary || 'Aviso de caja'} Ver medidas de rescate`}
+          className={`mt-2 flex min-h-[44px] w-full min-w-0 items-center gap-2 rounded-xl border px-3 py-1.5 text-left active:bg-raised ${forecast.level === 'rojo' ? 'border-bad/60 bg-bad/10' : 'border-warn/50 bg-warn/10'}`}
+        >
+          <span className={`line-clamp-2 min-w-0 flex-1 text-xs font-semibold leading-snug ${forecast.level === 'rojo' ? 'text-bad' : 'text-warn'}`}>
+            {forecast.summary || 'Al ritmo actual la caja se acerca al tope de deuda.'}
+          </span>
+          <span className="shrink-0 text-xs font-semibold text-ink">
+            Medidas <span aria-hidden>›</span>
+          </span>
+        </button>
+      )}
+      {!admin && !warned && (
         <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
           <Pill tone={club.parachute ? 'warn' : 'neutral'}>
             {club.parachute ? `Paracaídas: tope ${pct(ECONOMY.parachuteDebtRatio)} del ingreso` : `Tope: ${pct(ECONOMY.debtCapRatio)} del ingreso anual`}
@@ -237,7 +264,9 @@ export function SolvencyHero({ game, club, onLoans, onMarket }: { game: Game; cl
 export function AnnualProjection({ club }: { club: Club }) {
   const a = projectAnnual(club);
   const costs = annualCosts(club);
-  const margin = a.total - costs;
+  // Solo los intereses del préstamo son costo operativo; la devolución de capital es financiación.
+  const loanInterest = loanInterestAhead(club);
+  const margin = a.total - costs - loanInterest;
   const rows: { label: string; sub?: string; value: number }[] = [
     { label: 'TV (fija + mérito medio)', value: a.tv },
     { label: 'Sponsor principal', value: a.sponsor, sub: club.sponsor ? undefined : 'Sin contrato: valor de referencia' },
@@ -247,7 +276,7 @@ export function AnnualProjection({ club }: { club: Club }) {
     { label: 'Taquilla (entrada suelta)', value: a.gate },
     { label: 'Gastronomía y palcos', value: a.hospitality },
   ];
-  const max = Math.max(1, costs, ...rows.map((r) => r.value));
+  const max = Math.max(1, costs, loanInterest, ...rows.map((r) => r.value));
   return (
     <section className="surface animate-enter-up rounded-2xl p-3.5">
       <HeroFigure
@@ -265,8 +294,11 @@ export function AnnualProjection({ club }: { club: Club }) {
           <FlowRow key={r.label} label={r.label} sub={r.sub} value={fmtMoney(r.value)} ratio={r.value / max} tone="ok" index={i} />
         ))}
         <FlowRow label="Salarios e infraestructura" sub={`${CALENDAR.weeks} semanas`} value={`−${fmtMoney(costs)}`} ratio={costs / max} tone="bad" index={rows.length} />
+        {loanInterest > 0 && (
+          <FlowRow label="Intereses del préstamo" sub={`Próximas ${CALENDAR.weeks} semanas`} value={`−${fmtExact(loanInterest)}`} ratio={loanInterest / max} tone="bad" index={rows.length + 1} />
+        )}
       </ul>
-      <p className="mt-2 text-[11px] text-mute">Sin traspasos ni copas.</p>
+      <p className="mt-2 text-[11px] text-mute">{loanInterest > 0 ? 'Sin traspasos, copas ni devolución de capital.' : 'Sin traspasos ni copas.'}</p>
     </section>
   );
 }

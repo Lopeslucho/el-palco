@@ -376,12 +376,17 @@ describe('Invariante 12 (g) — pretemporada', () => {
     const g = createCareer({ seed: 12, tier: 5 });
     const u = userClub(g);
     u.squad = u.squad.filter((p) => p.pos !== 'POR').slice(0, 12);
-    for (let w = 1; w <= 3; w++) {
+    // Fase 3: las tandas del DT también completan el plantel; acá se dejan vencer para probar solo el autocompletado.
+    const ignoreRequests = (): void => {
+      for (const d of [...g.decisions]) if (d.kind === 'proposal') resolveDecision(g, d.id, 'expire');
       decideAll(g);
+    };
+    for (let w = 1; w <= 3; w++) {
+      ignoreRequests();
       advanceWeek(g);
       expect(u.squad.length).toBeLessThan(PLAYERS.minSquad);
     }
-    decideAll(g);
+    ignoreRequests();
     advanceWeek(g); // cierre de la Sem 4
     expect(u.squad.length).toBeGreaterThanOrEqual(PLAYERS.minSquad);
     expect(u.squad.some((p) => p.pos === 'POR')).toBe(true);

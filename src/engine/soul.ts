@@ -5,7 +5,7 @@
  * Todo afecta solo al club del usuario y todo el azar sale de sub-semillas aisladas (`soulRng`).
  */
 import { chance, int } from './rng';
-import { CALENDAR, LOANS, MANAGER, SOUL, TIERS, type Tier } from './tiers.config';
+import { CALENDAR, LOANS, MANAGER, PLAYERS, SOUL, TIERS, type Tier } from './tiers.config';
 import type {
   AwardKind,
   AwardWinner,
@@ -19,11 +19,14 @@ import type {
   Player,
   SeasonAwards,
 } from './types';
-import { credit, debit, matchIncome } from './economy';
+import { credit, debit, managerWage, matchIncome } from './economy';
 import { poachingCompensation, poachingReleaseConsequence, resolveManagerSearch, vacateUserManager } from './managerMarket';
 import { weeklyWages } from './players';
+import { canSellWithoutBreakingSquad, sellPlayer, wageRoom } from './transfers';
+import { playerValue, wRef } from './valuation';
 import { soulRng } from './soulRng';
-import { addDecision, addNews, clamp, club as getClub, fmtExact, positionOf, standings, userClub } from './util';
+import { noteClassic } from './press';
+import { applyManagerConfidence, addDecision, addNews, clamp, club as getClub, fmtExact, fmtExactWeekly, positionOf, standings, userClub } from './util';
 import { roundMoney } from './valuation';
 
 /* ------------------------------------------------------------------ */
@@ -85,12 +88,20 @@ export function afterClassic(g: Game, opponentId: string, won: boolean, drawn: b
     g.soul.classicBonus = null;
   }
   addNews(g, `${CLASSIC_LABEL[kind]} ante ${rival.name}: ${won ? 'triunfo que vale doble en la tribuna' : drawn ? 'empate' : 'derrota que duele el doble'}.`);
+  noteClassic(g, opponentId, won, drawn, cup);
 }
 
-/** Premio por ganar el clásico: media masa salarial semanal del plantel. */
-export function classicBonusAmount(c: Club): number {
-  return roundMoney(weeklyWages(c) * SOUL.classic.bonusWageShare);
+export type ClassicBonusLevel = 'small' | 'medium' | 'big';
+
+/** Premio por ganar el clásico: chico 25 %, medio 50 % (el de siempre) o grande 100 % de la masa salarial semanal. */
+export function classicBonusAmount(c: Club, level: ClassicBonusLevel = 'medium'): number {
+  const C = SOUL.classic;
+  const share = level === 'small' ? C.bonusSmall.share : level === 'big' ? C.bonusBig.share : C.bonusWageShare;
+  return roundMoney(weeklyWages(c) * share);
 }
+
+const classicMorale = (level: ClassicBonusLevel): number =>
+  level === 'small' ? SOUL.classic.bonusSmall.morale : level === 'big' ? SOUL.classic.bonusBig.morale : SOUL.classic.bonusMorale;
 
 /** Al terminar la semana: si la próxima fecha es un clásico, ofrece la decisión del premio (1 toque, opcional). */
 export function offerClassicBonus(g: Game): Decision | null {
@@ -98,18 +109,21 @@ export function offerClassicBonus(g: Game): Decision | null {
   if (!next || g.decisions.some((d) => d.kind === 'classicBonus')) return null;
   const u = userClub(g);
   const rival = getClub(g, next.rivalId);
-  const amount = classicBonusAmount(u);
+  const amounts = { small: classicBonusAmount(u, 'small'), medium: classicBonusAmount(u), big: classicBonusAmount(u, 'big') };
   return addDecision(g, {
     kind: 'classicBonus',
     rivalId: next.rivalId,
     classic: next.kind,
     week: g.week,
-    amount,
+    amount: amounts.medium,
+    amounts,
     title: `${next.kind === 'historico' ? 'Clásico' : 'Rivalidad'} con ${rival.name}`,
     body: `Esta semana jugamos ${next.home ? 'de local' : 'de visitante'} ante ${rival.name}. El plantel pregunta si hay premio por ganarlo.`,
     options: [
-      { id: 'promise', label: 'Prometer premio', consequence: `${fmtExact(amount)} solo si ganan · Plantel motivado` },
-      { id: 'discipline', label: 'Disciplina presupuestaria', consequence: '£0 · Sin premio extra · Plantel sin estímulo' },
+      { id: 'discipline', label: 'Sin premio', consequence: '£0 · Sin premio extra · Plantel sin estímulo' },
+      { id: 'small', label: 'Premio chico', consequence: `${fmtExact(amounts.small)} solo si ganan · Plantel algo motivado (moral +${SOUL.classic.bonusSmall.morale})` },
+      { id: 'promise', label: 'Premio medio', consequence: `${fmtExact(amounts.medium)} solo si ganan · Plantel motivado (moral +${SOUL.classic.bonusMorale})` },
+      { id: 'big', label: 'Premio grande', consequence: `${fmtExact(amounts.big)} solo si ganan · Plantel muy motivado (moral +${SOUL.classic.bonusBig.morale})` },
     ],
     defaultOption: 'discipline',
     expires: g.week,
@@ -118,11 +132,15 @@ export function offerClassicBonus(g: Game): Decision | null {
 
 export function resolveClassicBonus(g: Game, d: Extract<Decision, { kind: 'classicBonus' }>, option: string): string {
   const rival = getClub(g, d.rivalId);
-  if (option !== 'promise') return `Sin premio extra para el partido con ${rival.name}.`;
+  const level: ClassicBonusLevel | null = option === 'small' ? 'small' : option === 'promise' ? 'medium' : option === 'big' ? 'big' : null;
+  if (!level) return `Sin premio extra para el partido con ${rival.name}.`;
   const u = userClub(g);
-  g.soul.classicBonus = { season: g.season, week: d.week, amount: d.amount };
-  for (const p of u.squad) p.morale = clamp(p.morale + SOUL.classic.bonusMorale, 0, 100);
-  return `Prometiste ${fmtExact(d.amount)} si le ganamos a ${rival.name}.`;
+  const C = SOUL.classic;
+  // Decisiones viejas (sin `amounts`): el medio es `amount` y los otros escalan por su fracción.
+  const amount = d.amounts?.[level] ?? roundMoney(d.amount * (level === 'medium' ? 1 : (level === 'small' ? C.bonusSmall.share : C.bonusBig.share) / C.bonusWageShare));
+  g.soul.classicBonus = { season: g.season, week: d.week, amount };
+  for (const p of u.squad) p.morale = clamp(p.morale + classicMorale(level), 0, 100);
+  return `Prometiste ${fmtExact(amount)} si le ganamos a ${rival.name}.`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -215,6 +233,10 @@ export function checkGiantKilling(g: Game, winnerId: string, loserId: string, ro
 /* ------------------------------------------------------------------ */
 const starterThreshold = (): number => SOUL.idols.starterShare * CALENDAR.matchdays;
 
+/** Partidos y goles de liga de la temporada (partidas viejas sin el dato: caen al total de todas las competiciones). */
+export const leagueAppsOf = (p: Player): number => p.leagueApps ?? p.apps;
+export const leagueGoalsOf = (p: Player): number => p.leagueGoals ?? p.goals;
+
 function inRecords(c: Club, p: Player): boolean {
   return c.records.allTimeTopApps?.playerId === p.id || c.records.allTimeTopScorer?.playerId === p.id;
 }
@@ -255,7 +277,7 @@ export function idolSeasonEnd(g: Game, c: Club, mv: ClosingMovement | undefined)
   const success = mv ? mv.promoted || mv.position === 1 : false;
   for (const p of c.squad) {
     if (p.loanFrom) continue;
-    const starter = p.apps >= starterThreshold();
+    const starter = leagueAppsOf(p) >= starterThreshold();
     if (starter) p.starterSeasons = (p.starterSeasons ?? 0) + 1;
     if (starter && success) p.keySuccesses = (p.keySuccesses ?? 0) + 1;
     if (!p.isIdol && idolMerit(c, p, p.seasonsAtClub + 1)) {
@@ -278,7 +300,7 @@ export function noteRetiredIdol(g: Game, p: Player): void {
 
 /** Taquilla completa extra del partido homenaje. */
 export function tributeIncome(c: Club): number {
-  const att = { attendance: c.stadium.capacity, holdersPresent: 0, walkups: c.stadium.capacity };
+  const att = { attendance: c.stadium.capacity, holdersPresent: 0, walkups: c.stadium.capacity, demand: c.stadium.capacity };
   const inc = matchIncome(c, att);
   return Math.round(inc.gate + inc.hospitality);
 }
@@ -367,7 +389,7 @@ export function idolMoraleDamping(c: Club): number {
 /* Premios de fin de temporada                                         */
 /* ------------------------------------------------------------------ */
 function winner(p: Player, clubId: string): AwardWinner {
-  return { playerId: p.id, name: p.name, clubId, goals: p.goals, apps: p.apps };
+  return { playerId: p.id, name: p.name, clubId, goals: leagueGoalsOf(p), apps: leagueAppsOf(p) };
 }
 
 /** Paso 1: Goleador y Mejor Jugador de la división del usuario, y Jugador de la Hinchada del club. */
@@ -381,20 +403,20 @@ export function computeAwards(g: Game, tier: Tier): SeasonAwards {
     for (const p of c.squad) all.push({ p, c, pos });
   }
   const byScore = (score: (x: { p: Player; pos: number }) => number) =>
-    [...all].sort((a, b) => score(b) - score(a) || a.p.apps - b.p.apps || a.p.id - b.p.id)[0];
-  const top = byScore((x) => x.p.goals);
-  const best = byScore((x) => (x.p.apps >= starterThreshold() * 0.6 ? x.p.ovr + 0.4 * x.p.goals + 0.05 * x.p.apps + 0.3 * (21 - x.pos) : -1));
+    [...all].sort((a, b) => score(b) - score(a) || leagueAppsOf(a.p) - leagueAppsOf(b.p) || a.p.id - b.p.id)[0];
+  const top = byScore((x) => leagueGoalsOf(x.p));
+  const best = byScore((x) => (leagueAppsOf(x.p) >= starterThreshold() * 0.6 ? x.p.ovr + 0.4 * leagueGoalsOf(x.p) + 0.05 * leagueAppsOf(x.p) + 0.3 * (21 - x.pos) : -1));
   const fansPick = [...u.squad]
     .filter((p) => !p.loanFrom)
     .sort(
       (a, b) =>
-        b.apps * 0.1 + b.goals * 0.5 + (b.isIdol ? 3 : 0) + b.seasonsAtClub * 0.5 + (b.youth ? 1 : 0) -
-          (a.apps * 0.1 + a.goals * 0.5 + (a.isIdol ? 3 : 0) + a.seasonsAtClub * 0.5 + (a.youth ? 1 : 0)) || a.id - b.id,
+        leagueAppsOf(b) * 0.1 + leagueGoalsOf(b) * 0.5 + (b.isIdol ? 3 : 0) + b.seasonsAtClub * 0.5 + (b.youth ? 1 : 0) -
+          (leagueAppsOf(a) * 0.1 + leagueGoalsOf(a) * 0.5 + (a.isIdol ? 3 : 0) + a.seasonsAtClub * 0.5 + (a.youth ? 1 : 0)) || a.id - b.id,
     )[0];
   const awards: SeasonAwards = {
     season: g.season,
     tier,
-    topScorer: top && top.p.goals > 0 ? winner(top.p, top.c.id) : null,
+    topScorer: top && leagueGoalsOf(top.p) > 0 ? winner(top.p, top.c.id) : null,
     best: best ? winner(best.p, best.c.id) : null,
     fans: fansPick ? winner(fansPick, u.id) : null,
   };
@@ -417,9 +439,9 @@ export function computeAwards(g: Game, tier: Tier): SeasonAwards {
 /* ------------------------------------------------------------------ */
 /* Robo de DT                                                          */
 /* ------------------------------------------------------------------ */
-/** Sueldo anual de referencia del DT para el blindaje (el costo del cuerpo técnico vive dentro de Infra y staff). */
+/** Sueldo anual real del DT (el que paga el club) para el blindaje, igual que `poachingCompensation`. */
 export function managerSalary(c: Club): number {
-  return TIERS[c.tier].annualRevenue * SOUL.poaching.salaryShare;
+  return managerWage(c) * CALENDAR.weeks;
 }
 
 export function isLoyalManager(m: Manager): boolean {
@@ -429,6 +451,27 @@ export function isLoyalManager(m: Manager): boolean {
 export function shieldCost(c: Club): number {
   const P = SOUL.poaching;
   return roundMoney(managerSalary(c) * P.shieldRaise * (isLoyalManager(c.manager) ? P.loyalDiscount : 1));
+}
+
+/**
+ * «Pedir un jugador a cambio»: el jugador del club comprador de valor parecido a la cláusula (entre `swapValue[0]` y
+ * `swapValue[1]` de ella: en especie se cobra algo menos) cuyo sueldo entra en la masa del club y que no deja al
+ * comprador sin plantel. El de más valor que cumpla; sin azar. Null si nadie encaja (la opción no se ofrece).
+ */
+/** Sueldo máximo que admite el intercambio: lo que cabe en el tope de sueldos o, si no hay lugar, una fracción de la masa. */
+export const swapWageLimit = (u: Club): number => Math.max(wageRoom(u), weeklyWages(u) * SOUL.poaching.swapWageShare);
+
+export function swapCandidate(u: Club, suitor: Club, clause: number): Player | null {
+  const [lo, hi] = SOUL.poaching.swapValue;
+  if (u.squad.length >= PLAYERS.maxSquad) return null;
+  const room = swapWageLimit(u);
+  return (
+    suitor.squad
+      .filter((p) => !p.loanFrom && !p.isIdol && canSellWithoutBreakingSquad(suitor, p))
+      .map((p) => ({ p, v: playerValue(p, suitor.tier) }))
+      .filter(({ p, v }) => v >= clause * lo && v <= clause * hi && Math.max(p.wage, wRef(p.ovr)) <= room)
+      .sort((a, b) => b.v - a.v || b.p.ovr - a.p.ovr || a.p.id - b.p.id)[0]?.p ?? null
+  );
 }
 
 /** Semana a semana: ¿un club de arriba quiere llevarse al DT? Máximo una vez por temporada. */
@@ -451,9 +494,19 @@ export function maybePoaching(g: Game): Decision | null {
     .slice(0, 5);
   if (suitors.length === 0) return null;
   const suitor = suitors[int(rng, 0, suitors.length - 1)] as Club;
+  return offerPoaching(g, suitor);
+}
+
+/** Arma la decisión del robo de DT con las 5 opciones (la de «pedir un jugador» solo si alguien del comprador encaja). */
+export function offerPoaching(g: Game, suitor: Club): Decision {
+  const P = SOUL.poaching;
+  const u = userClub(g);
+  const w = g.week;
   // Compensación: parte del sueldo semanal real por las semanas de contrato que le quedan, con tope por división.
-  const clause = poachingCompensation(g);
+  const clause = poachingCompensation(g, suitor);
   const shield = shieldCost(u);
+  const swap = swapCandidate(u, suitor, clause);
+  const laterPay = roundMoney(clause * P.laterShare);
   g.soul.poachingSeason = g.season;
   const m = u.manager;
   return addDecision(g, {
@@ -461,6 +514,7 @@ export function maybePoaching(g: Game): Decision | null {
     suitorId: suitor.id,
     clause,
     shield,
+    ...(swap ? { swapPlayerId: swap.id } : {}),
     title: `${suitor.name} quiere a ${m.name}`,
     body: `${suitor.name}, de la ${TIERS[suitor.tier].name}, pidió permiso para negociar con nuestro DT.`,
     options: [
@@ -471,6 +525,20 @@ export function maybePoaching(g: Game): Decision | null {
         consequence: `${fmtExact(shield)} de aumento · Promesa de aprobar un pedido en la próxima ventana · DT más leal${isLoyalManager(m) ? ' · Pide condiciones razonables' : ''}`,
       },
       { id: 'release', label: 'Cobrar la cláusula y dejarlo ir', consequence: poachingReleaseConsequence(clause) },
+      ...(swap
+        ? [
+            {
+              id: 'player',
+              label: 'Pedir un jugador a cambio',
+              consequence: `Sin cláusula: llega ${swap.name} (${swap.pos}, OVR ${swap.ovr}, ${swap.age} años) de ${suitor.name}, valuado en ${fmtExact(playerValue(swap, suitor.tier))} · Su sueldo de ${fmtExactWeekly(Math.max(swap.wage, wRef(swap.ovr)))} entra en tu masa · El DT se va ya · Asume un interino`,
+            },
+          ]
+        : []),
+      {
+        id: 'later',
+        label: 'Que se vaya a fin de temporada',
+        consequence: `${fmtExact(laterPay)} al cierre (${Math.round(P.laterShare * 100)} % de la cláusula de ${fmtExact(clause)}) · Se queda hasta el final con confianza ${P.laterConfidence} y un leve castigo táctico · Sin DT en la pretemporada`,
+      },
     ],
     defaultOption: 'shield',
     expires: Math.min(CALENDAR.playoffFinal, w + 2),
@@ -483,12 +551,37 @@ export function resolvePoaching(g: Game, d: Extract<Decision, { kind: 'poaching'
   const suitor = getClub(g, d.suitorId);
   const P = SOUL.poaching;
   if (option === 'block') {
-    m.confidence = clamp(m.confidence + P.blockConfidence, 0, 100);
+    applyManagerConfidence(m, P.blockConfidence);
     g.soul.managerRenewBlocked = true;
     return `Le negaste el permiso a ${suitor.name}. ${m.name} quedó dolido y no renovará hasta recomponer la relación.`;
   }
+  if (option === 'player') {
+    const p = d.swapPlayerId !== undefined ? suitor.squad.find((x) => x.id === d.swapPlayerId) : undefined;
+    const fits = p && u.squad.length < PLAYERS.maxSquad && canSellWithoutBreakingSquad(suitor, p) && Math.max(p.wage, wRef(p.ovr)) <= swapWageLimit(u);
+    if (!p || !fits) {
+      // El jugador ya no está o ya no entra (plantel lleno, masa salarial): se cobra la cláusula como en «dejarlo ir».
+      return `${suitor.name} ya no puede entregar al jugador pedido. ${resolvePoaching(g, d, 'release')}`;
+    }
+    // Sin plata de por medio: el jugador es el pago. Mismo circuito de salida que «cobrar la cláusula».
+    sellPlayer(suitor, p, u, 0, g.season);
+    g.soul.dtSold = true;
+    const old = m.name;
+    g.soul.backedManager = null;
+    vacateUserManager(g, `se fue a ${suitor.name}`);
+    return `${old} se va a ${suitor.name}: a cambio llega ${p.name} (${p.pos}, OVR ${p.ovr}), con sueldo de ${fmtExactWeekly(p.wage)}.`;
+  }
+  if (option === 'later') {
+    // Se queda hasta el cierre: menos confianza y un leve castigo táctico (`leaving`); al cierre se va y se cobra una parte.
+    m.leaving = { suitorId: suitor.id, clause: d.clause };
+    applyManagerConfidence(m, P.laterConfidence);
+    g.soul.managerRenewBlocked = false;
+    return `${m.name} se queda hasta fin de temporada y después se va a ${suitor.name}: cobrarás ${fmtExact(roundMoney(d.clause * P.laterShare))}.`;
+  }
   if (option === 'release') {
     credit(u, 'managerIn', d.clause);
+    // La paga el club de arriba (antes no se le debitaba) y el reemplazo llega sin continuidad (ver `endSearch`).
+    debit(suitor, 'managerOut', d.clause);
+    g.soul.dtSold = true;
     const old = m.name;
     g.soul.backedManager = null;
     // Mismo circuito que cualquier salida del DT: interino y mercado de DTs.
@@ -503,6 +596,25 @@ export function resolvePoaching(g: Game, d: Extract<Decision, { kind: 'poaching'
   const nextWin = g.week < w2[0] ? { season: g.season, from: w2[0], to: w2[1] } : { season: g.season + 1, from: w1[0], to: w1[1] };
   g.soul.shieldPromise = { ...nextWin, kept: false, proposals: 0 };
   return `Blindaste a ${m.name}: ${fmtExact(d.shield)} de aumento y la promesa de aprobar un pedido en la próxima ventana.`;
+}
+
+/**
+ * Cierre (Paso 2): el DT que acordó irse a fin de temporada se va y el club cobra su parte de la cláusula
+ * (`laterShare`). Devuelve true si se fue (el llamador no sigue con su contrato).
+ */
+export function leavingManagerExit(g: Game): boolean {
+  const u = userClub(g);
+  const l = u.manager.leaving;
+  if (!l) return false;
+  const suitor = getClub(g, l.suitorId);
+  const pay = roundMoney(l.clause * SOUL.poaching.laterShare);
+  credit(u, 'managerIn', pay);
+  debit(suitor, 'managerOut', pay);
+  g.soul.dtSold = true;
+  const old = u.manager.name;
+  vacateUserManager(g, `se fue a ${suitor.name} como estaba acordado`);
+  addNews(g, `${suitor.name} pagó ${fmtExact(pay)} por ${old}.`);
+  return true;
 }
 
 /**
@@ -527,6 +639,17 @@ export function resolveManagerPick(g: Game, d: Extract<Decision, { kind: 'manage
   return `${c.manager.name} es el nuevo DT${c.fee > 0 ? ` (${fmtExact(c.fee)})` : ''}.`;
 }
 
+/**
+ * Promesa de blindaje: aprobar un pedido la cumple; vetar en la ventana duplica la penalización.
+ * Un pedido que vence sin decidir cuenta como pedido recibido (no cumple la promesa ni suma castigo propio):
+ * así dejar vencer todo no evita el golpe de la promesa rota.
+ */
+export function noteProposalExpiredForPromise(g: Game): void {
+  const sp = g.soul.shieldPromise;
+  if (!sp || sp.season !== g.season || g.week < sp.from || g.week > sp.to) return;
+  sp.proposals++;
+}
+
 /** Promesa de blindaje: aprobar un pedido la cumple; vetar en la ventana duplica la penalización. */
 export function noteProposalForPromise(g: Game, approved: boolean): number {
   const sp = g.soul.shieldPromise;
@@ -541,7 +664,7 @@ export function noteProposalForPromise(g: Game, approved: boolean): number {
   }
   // Veto con la promesa vigente: penalización doble (se suma otra vez la del veto).
   if (!approved && !sp.kept) {
-    m.confidence = clamp(m.confidence + MANAGER.vetoConfidence, 0, 100);
+    applyManagerConfidence(m, MANAGER.vetoConfidence);
     return MANAGER.vetoConfidence;
   }
   return 0;
@@ -565,8 +688,10 @@ export function soulWeekEnd(g: Game): void {
   }
   const sp = g.soul.shieldPromise;
   if (sp && sp.season === g.season && g.week >= sp.to) {
+    // Los pedidos que vencen justo esta semana se resuelven después de este gancho: también cuentan como recibidos.
+    sp.proposals += g.decisions.filter((d) => d.kind === 'proposal' && d.expires <= g.week).length;
     if (!sp.kept && sp.proposals > 0) {
-      u.manager.confidence = clamp(u.manager.confidence + SOUL.poaching.promiseBrokenConfidence, 0, 100);
+      applyManagerConfidence(u.manager, SOUL.poaching.promiseBrokenConfidence);
       addNews(g, `No cumpliste la promesa a ${u.manager.name}: la relación se resiente.`);
     }
     g.soul.shieldPromise = null;

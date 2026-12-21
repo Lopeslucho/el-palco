@@ -7,6 +7,7 @@ import { PlayerSheet } from '../squad/PlayerSheet';
 import { POS_LABEL, POS_ORDER, clubMatches, contagionRisk, effectiveMap, moraleQual, toneBox, toneText } from '../squad/helpers';
 import { METAL_TEXT, OVR_LEVEL_LABEL, PosDot, ovrLevel } from '../squad/chips';
 import { DecisionFlow } from '../decisions/DecisionFlow';
+import { ReadinessScreen } from '../squad/ReadinessScreen';
 
 type RenewalDecision = Extract<Decision, { kind: 'renewal' }>;
 type Filter = 'all' | Pos | 'alerts';
@@ -48,6 +49,7 @@ export function SquadTab({ game, act, say }: TabProps) {
   const [openId, setOpenId] = useState<number | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [flow, setFlow] = useState(false);
+  const [readiness, setReadiness] = useState(false);
   const [sort, setSort] = useState<Sort>({ key: 'pos', asc: true });
   const tapSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, asc: !s.asc } : { key, asc: FIRST_ASC[key] }));
 
@@ -96,6 +98,9 @@ export function SquadTab({ game, act, say }: TabProps) {
             <div className="label">Sueldos/sem</div>
             <div className={`font-display text-[22px] font-bold leading-none tabular-nums ${wages > club.wageBudget ? 'text-bad' : 'text-ink'}`}>{fmtMoney(wages)}</div>
           </div>
+        </div>
+        <div className="mb-2">
+          <JumpRow title="Estado del equipo" sub="Nivel del plantel, moral, forma y qué mejorar" onClick={() => setReadiness(true)} />
         </div>
         {(n < PLAYERS.minSquad || !gk) && (
           <p className={`mb-2 rounded-xl px-3 py-2 text-xs font-semibold text-bad ${toneBox.bad}`}>
@@ -176,6 +181,7 @@ export function SquadTab({ game, act, say }: TabProps) {
           onClose={() => setOpenId(null)}
         />
       )}
+      {readiness && <ReadinessScreen game={game} onBack={() => setReadiness(false)} />}
       {flow && <DecisionFlow game={game} act={act} say={say} onClose={() => setFlow(false)} kinds={new Set(['renewal'])} label="Renovación" backLabel="Plantel" />}
     </>
   );

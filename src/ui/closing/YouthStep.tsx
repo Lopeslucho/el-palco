@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PLAYERS, advanceClosing, dismissYouth, promoteYouth, userClub, type ClosingState, type Game } from '../../engine';
+import { SQUAD, advanceClosing, dismissYouth, promoteYouth, userClub, type ClosingState, type Game } from '../../engine';
 import { Empty, Pill, type Act, type Say } from '../kit';
 import { Footer, SquadCount, StepBody, StepCard, StepList, fmtExactWeekly } from './parts';
 
@@ -41,7 +41,7 @@ function Toggle({
   );
 }
 
-/** Paso 3: camada juvenil. Se elige Promover o Descartar para cada uno y se confirma todo junto (tope de 25). */
+/** Paso 3: camada juvenil. Se elige Promover o Descartar para cada uno y se confirma todo junto. */
 export function YouthStep({ game, cl, act, say }: { game: Game; cl: ClosingState; act: Act; say: Say }) {
   const u = userClub(game);
   const [choice, setChoice] = useState<Record<number, Choice>>({});
@@ -49,7 +49,7 @@ export function YouthStep({ game, cl, act, say }: { game: Game; cl: ClosingState
   const dismissed = cl.youth.filter((p) => choice[p.id] === 'dismiss').length;
   const pending = cl.youth.length - promoted - dismissed;
   const total = u.squad.length + promoted;
-  const full = total >= PLAYERS.maxSquad;
+  const long = total >= SQUAD.longFrom;
   const pick = (id: number, c: Choice) => setChoice((prev) => ({ ...prev, [id]: c }));
 
   const confirm = () =>
@@ -69,8 +69,8 @@ export function YouthStep({ game, cl, act, say }: { game: Game; cl: ClosingState
           <p className="mt-0.5 line-clamp-2 text-xs text-ink">
             {cl.youth.length === 0
               ? 'Esta temporada no hay juveniles para decidir.'
-              : full
-                ? `Plantel completo (${PLAYERS.maxSquad}) con los que elegiste: el resto vuelve a las inferiores.`
+              : long
+                ? 'Plantel largo: cada juvenil que sube cobra sueldo y, si no juega, pierde moral.'
                 : 'Subir suma su sueldo a la masa salarial; descartar no cuesta nada.'}
           </p>
         </StepCard>
@@ -80,7 +80,6 @@ export function YouthStep({ game, cl, act, say }: { game: Game; cl: ClosingState
           <StepList label="Juveniles">
             {cl.youth.map((p) => {
               const c = choice[p.id];
-              const blocked = full && c !== 'promote';
               return (
                 <li
                   key={p.id}
@@ -96,7 +95,7 @@ export function YouthStep({ game, cl, act, say }: { game: Game; cl: ClosingState
                     </div>
                     <div className="truncate text-[11px] tabular-nums text-mute">{fmtExactWeekly(p.wage)}</div>
                   </div>
-                  <Toggle active={c === 'promote'} tone="good" disabled={blocked} onClick={() => pick(p.id, 'promote')} label={`Subir a ${p.name} al plantel`}>
+                  <Toggle active={c === 'promote'} tone="good" onClick={() => pick(p.id, 'promote')} label={`Subir a ${p.name} al plantel`}>
                     Subir
                   </Toggle>
                   <Toggle active={c === 'dismiss'} tone="neutral" onClick={() => pick(p.id, 'dismiss')} label={`Descartar a ${p.name}`}>
@@ -110,7 +109,7 @@ export function YouthStep({ game, cl, act, say }: { game: Game; cl: ClosingState
       </StepBody>
       <Footer
         label={pending > 0 ? `Faltan ${pending} por decidir` : 'Confirmar y seguir'}
-        sub={cl.youth.length > 0 ? `Suben ${promoted} · vuelven a inferiores ${dismissed} · plantel ${total}/${PLAYERS.maxSquad}` : 'Resumen de la temporada'}
+        sub={cl.youth.length > 0 ? `Suben ${promoted} · vuelven a inferiores ${dismissed} · plantel ${total}` : 'Resumen de la temporada'}
         disabled={pending > 0}
         say={say}
         onClick={confirm}

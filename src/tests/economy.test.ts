@@ -76,9 +76,11 @@ describe('Invariante 1 — anti-exploit de precios', () => {
         };
         const exploit = run(1.5, 0.25);
         const base = run(1, 0.1);
-        netGap += base.net - exploit.net;
+        // El premio único de ascenso (Bloque 5) no es efecto del precio: sale del neto que se compara (es suerte deportiva).
+        const netOf = (h: typeof base): number => h.net - (h.promoPrize ?? 0);
+        netGap += netOf(base) - netOf(exploit);
         apprGap += base.approval - exploit.approval;
-        if (exploit.net < base.net) netWins++;
+        if (netOf(exploit) < netOf(base)) netWins++;
       }
       netGap /= SEEDS.length;
       apprGap /= SEEDS.length;

@@ -199,12 +199,12 @@ describe('Bloque 2 — estadio: césped, gastronomía y tienda', () => {
     const g = createCareer({ seed: 63, tier: 4 });
     const u = userClub(g);
     u.stadium.pitch = PITCH.min;
-    const works = u.ledger.works ?? 0;
+    const fines = u.ledger.fines ?? 0; // la resiembra obligatoria es una multa de la liga (Fase 4.1)
     advanceWeek(g, { auto: true });
     const v = userClub(g);
     const forced = forcedReseedCost(v);
     expect(forced).toBeCloseTo(reseedQuote(v).cost * PITCH.forcedReseedMult, 0);
-    expect((v.ledger.works ?? 0) - works).toBeCloseTo(forced, 6);
+    expect((v.ledger.fines ?? 0) - fines).toBeCloseTo(forced, 6);
     expect(pitchOf(v)).toBeCloseTo(PITCH.min + PITCH.reseed.gain + PITCH.care.estandar.recovery, 9);
     expect(g.news.some((n) => n.text.includes('obligó a resembrar'))).toBe(true);
 
@@ -242,7 +242,8 @@ describe('Bloque 2 — estadio: césped, gastronomía y tienda', () => {
   });
 
   it('la IA en estándar sigue sana 19 temporadas en todas las divisiones: nunca debajo del 35 % ni arriba del techo', () => {
-    const g = createCareer({ seed: 501, tier: 1 });
+    // El usuario va en automático y no es lo que se mide (solo los clubes IA): caja enorme para que no termine la partida en administración.
+    const g = createCareer({ seed: 501, tier: 1, balance: 5_000_000_000 });
     const cap = PITCH.care.estandar.cap;
     const range = new Map<number, [number, number]>();
     let seasons = 0;
@@ -250,14 +251,14 @@ describe('Bloque 2 — estadio: césped, gastronomía y tienda', () => {
     while (seasons < 19 && !g.gameOver) {
       const s0 = g.season;
       while (g.season === s0 && !g.gameOver) {
-        const works = new Map(Object.values(g.clubs).map((c) => [c.id, c.ledger.works ?? 0]));
+        const works = new Map(Object.values(g.clubs).map((c) => [c.id, c.ledger.fines ?? 0]));
         advanceWeek(g, { auto: true });
         for (const c of Object.values(g.clubs)) {
           if (c.isUser) continue;
           const p = pitchOf(c);
           const [lo, hi] = range.get(c.tier) ?? [1, 0];
           range.set(c.tier, [Math.min(lo, p), Math.max(hi, p)]);
-          if (g.season === s0 && (c.ledger.works ?? 0) > (works.get(c.id) ?? 0)) forced++;
+          if (g.season === s0 && (c.ledger.fines ?? 0) > (works.get(c.id) ?? 0)) forced++;
         }
       }
       seasons++;

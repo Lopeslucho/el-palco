@@ -21,10 +21,11 @@ import {
   type OccupancyScenario,
   type PricePerception,
 } from '../../engine';
-import { Btn, Pill, Screen, Stat, type Act, type Say } from '../kit';
-import { NextIcon, PrimaryAction } from '../shell/PrimaryAction';
+import { Btn, JumpRow, Pill, Screen, Stat, type Act, type Say } from '../kit';
+import { DockButton } from '../shell/ActionDock';
 import { HeroFigure, Meter, TONE_TEXT, type Tone as BarTone } from './Bars';
 import { fmtExact, fmtPrice, num, pct } from './format';
+import { GateScreen } from './GateScreen';
 
 const P_STEP = 0.05;
 const D_STEP = 0.01;
@@ -114,7 +115,7 @@ const TAG_DOT: Record<Tone, string> = { good: 'bg-ok', info: 'bg-info', warn: 'b
 
 function Tag({ label, value, tone }: { label: string; value: string; tone: Tone }) {
   return (
-    <div className="min-w-0 px-2.5 py-1.5">
+    <div className="min-w-0 px-2.5 py-1">
       <span className="block truncate text-[10px] font-semibold uppercase leading-tight tracking-[0.08em] text-mute">{label}</span>
       <span key={value} className={`mt-0.5 flex min-w-0 animate-enter items-center gap-1.5 text-[13px] font-bold leading-tight ${TAG_TEXT[tone]}`}>
         <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${TAG_DOT[tone]}`} />
@@ -145,8 +146,8 @@ const occTone = (s: OccupancyScenario): BarTone => (s.full || s.occupancy >= 0.8
 export function OccupancyScenarios({ scenarios }: { scenarios: OccupancyScenario[] }) {
   return (
     <div className="min-w-0">
-      <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-mute">Ocupación del estadio</div>
-      <ul className="space-y-1.5">
+      <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-mute">Ocupación del estadio</div>
+      <ul className="space-y-1">
         {scenarios.map((s, i) => {
           const tone = occTone(s);
           return (
@@ -204,10 +205,10 @@ function HoldersHero({
   compact?: boolean;
 }) {
   return (
-    <section className={`surface min-w-0 rounded-2xl ${compact ? 'px-3.5 py-3' : 'p-3.5'}`}>
+    <section className={`surface min-w-0 rounded-2xl ${compact ? 'px-3.5 py-2.5' : 'p-3.5'}`}>
       <HeroFigure label={label} value={value} tone={tone} sub={sub} right={status} />
       <Meter ratio={holders / Math.max(1, capacity)} tone="info" className={compact ? 'mt-2' : 'mt-2.5'} />
-      <p className={`${compact ? 'mt-1' : 'mt-1.5'} truncate text-xs tabular-nums text-mute`}>
+      <p className={`${compact ? 'mt-0.5' : 'mt-1.5'} truncate text-xs tabular-nums text-mute`}>
         <b className="font-display text-sm text-ink">{num(holders)}</b> abonados de {num(capacity)} lugares
       </p>
     </section>
@@ -225,6 +226,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
   const [p, setP] = useState(() => snap(club.pricing.p, P_STEP, ECONOMY.priceMin, ECONOMY.priceMax));
   const [d, setD] = useState(() => snap(club.pricing.d, D_STEP, ECONOMY.discountMin, ECONOMY.discountMax));
   const [confirm, setConfirm] = useState(false);
+  const [gateOpen, setGateOpen] = useState(false);
   const tier = TIERS[club.tier];
 
   const pp = canSell ? p : club.pricing.p;
@@ -277,6 +279,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
 
   if (!canSell)
     return (
+      <>
       <Screen title="Taquilla" backLabel={backLabel} onBack={onBack}>
         <div className="stagger space-y-2.5">
           <HoldersHero
@@ -300,12 +303,15 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
           <section className="surface min-w-0 rounded-2xl p-3.5">
             <OccupancyScenarios scenarios={scenarios} />
           </section>
+          <JumpRow title="Taquilla por partido" sub="Público, hinchas afuera y taquilla de cada local" onClick={() => setGateOpen(true)} />
           <p className="flex items-center px-0.5 text-xs text-mute">
             <LockIcon />
             {game.closing ? 'Los precios de la próxima temporada se fijan en la Sem 1 de la pretemporada.' : 'Los precios quedan fijos hasta la próxima pretemporada.'}
           </p>
         </div>
       </Screen>
+      {gateOpen && <GateScreen game={game} onBack={() => setGateOpen(false)} />}
+      </>
     );
 
   return (
@@ -313,13 +319,9 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
       title="Taquilla"
       backLabel={backLabel}
       onBack={onBack}
-      footer={
-        <PrimaryAction onClick={() => setConfirm(true)} icon={<NextIcon />}>
-          Fijar precios y vender abonos
-        </PrimaryAction>
-      }
+      dock={<DockButton onClick={() => setConfirm(true)}>Fijar precios y vender abonos</DockButton>}
     >
-      <div className="stagger space-y-2">
+      <div className="stagger space-y-1.5">
         <HoldersHero
           label="Caja de abonos hoy"
           value={fmtExact(sim.seasonTicketCash)}
@@ -329,7 +331,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
           status={<Pill tone="warn">Sin vender</Pill>}
           compact
         />
-        <section className="surface min-w-0 space-y-1 rounded-2xl px-3.5 py-2.5">
+        <section className="surface min-w-0 rounded-2xl px-3.5 py-1.5">
           <Slider
             label="Entrada"
             value={p}
@@ -354,7 +356,7 @@ export function TaquillaScreen({ game, act, say, onBack, backLabel = 'Finanzas' 
           />
         </section>
         <PriceTags p={p} />
-        <section className="surface min-w-0 rounded-2xl px-3.5 py-2.5">
+        <section className="surface min-w-0 rounded-2xl px-3.5 py-2">
           <OccupancyScenarios scenarios={scenarios} />
         </section>
       </div>

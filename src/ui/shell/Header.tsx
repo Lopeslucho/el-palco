@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CALENDAR, TIERS, approvalBand, fmtMoney, positionOf, standings, userClub, type ApprovalBandName, type Game } from '../../engine';
+import { CALENDAR, TIERS, approvalBand, fmtMoney, getSolvencyForecast, positionOf, standings, userClub, type ApprovalBandName, type Game } from '../../engine';
 import { HEADER_H, tint } from '../kit';
 import { Crest } from '../Crest';
 
@@ -63,7 +63,10 @@ export function Header({ game, onSettings }: { game: Game; onSettings: () => voi
   const band = approvalBand(club.approval);
   const admin = game.gameOver ? null : club.adminWeeksLeft;
   const approval = Math.round(club.approval);
-  const cashClass = admin !== null ? 'animate-pulse text-bad' : club.balance < 0 ? 'text-warn' : 'text-ink';
+  // Aviso previo de quiebra: ámbar con aviso amarillo, rojo con aviso rojo; la alerta de administración sigue pulsando.
+  const level = game.gameOver ? 'ok' : getSolvencyForecast(game).level;
+  const cashClass =
+    admin !== null ? 'animate-pulse text-bad' : level === 'rojo' ? 'rounded bg-bad/15 px-1 text-bad' : level === 'amarillo' ? 'rounded bg-warn/15 px-1 text-warn' : club.balance < 0 ? 'text-warn' : 'text-ink';
 
   return (
     <header
@@ -78,9 +81,9 @@ export function Header({ game, onSettings }: { game: Game; onSettings: () => voi
           {tier.code} · {pos}
         </Cell>
         <Cell
-          label={admin !== null ? `Caja ${fmtMoney(club.balance)}, alerta de administración: ${admin} semanas` : `Caja ${fmtMoney(club.balance)}`}
-          sub={admin !== null ? `Alerta ${admin} sem` : 'Caja'}
-          subClass={admin !== null ? 'animate-pulse text-bad' : undefined}
+          label={admin !== null ? `Caja ${fmtMoney(club.balance)}, alerta de administración: ${admin} semanas` : `Caja ${fmtMoney(club.balance)}${level === 'rojo' ? ', riesgo de quiebra' : level === 'amarillo' ? ', aviso de caja' : ''}`}
+          sub={admin !== null ? `Alerta ${admin} sem` : level === 'rojo' ? 'Riesgo' : level === 'amarillo' ? 'Aviso' : 'Caja'}
+          subClass={admin !== null ? 'animate-pulse text-bad' : level === 'rojo' ? 'text-bad' : level === 'amarillo' ? 'text-warn' : undefined}
           tight={admin !== null}
           grow="flex-1"
         >

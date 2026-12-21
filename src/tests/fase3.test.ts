@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CALENDAR,
+  MANAGER_MARKET,
   DILEMMAS,
   PLAYERS,
   SOUL,
@@ -60,14 +61,14 @@ function careerAt(seed: number, tier: Tier, week = 10): Game {
 }
 
 describe('Invariante 13 (a) — catálogo de dilemas', () => {
-  it('catálogo contextual: ids únicos, títulos cortos, 2–3 opciones con £ exacto y 2–3 etiquetas, ánimo y categoría', () => {
+  it('catálogo contextual: ids únicos, títulos cortos, 4–5 opciones con £ exacto y 2–3 etiquetas, ánimo y categoría', () => {
     expect(DILEMMAS.length).toBeGreaterThanOrEqual(40);
     expect(new Set(DILEMMAS.map((d) => d.id)).size).toBe(DILEMMAS.length);
     for (const d of DILEMMAS) {
       expect(d.title.split(/\s+/).length, d.id).toBeLessThanOrEqual(7);
-      expect(d.options.length).toBeGreaterThanOrEqual(2);
-      expect(d.options.length).toBeLessThanOrEqual(3);
-      expect(d.options.map((o) => o.id)).toEqual(['A', 'B', 'C'].slice(0, d.options.length));
+      expect(d.options.length).toBeGreaterThanOrEqual(4);
+      expect(d.options.length).toBeLessThanOrEqual(5);
+      expect(d.options.map((o) => o.id)).toEqual(['A', 'B', 'C', 'D', 'E'].slice(0, d.options.length));
       expect(d.options.some((o) => o.id === d.balanced)).toBe(true);
       expect(['exito', 'crisis', 'neutral']).toContain(d.mood);
       for (const o of d.options) expect(o.tags.length, `${d.id}/${o.id}`).toBeGreaterThanOrEqual(2);
@@ -296,9 +297,11 @@ describe('Invariante 13 (d) — ídolos, homenaje y premios', () => {
     const g = careerAt(10, 4, 2);
     const u = userClub(g);
     const star = u.squad.find((x) => !x.loanFrom) as (typeof u.squad)[number];
-    for (const id of g.divisions[u.tier]) for (const p of g.clubs[id]?.squad ?? []) p.goals = 0;
+    for (const id of g.divisions[u.tier]) for (const p of g.clubs[id]?.squad ?? []) { p.goals = 0; p.leagueGoals = 0; }
     star.goals = 40;
+    star.leagueGoals = 40; // los premios cuentan solo la liga (Fase 4.2)
     star.apps = 38;
+    star.leagueApps = 38;
     const v0 = valueOf(star, u);
     const aw = computeAwards(g, u.tier);
     expect(aw.topScorer?.playerId).toBe(star.id);
@@ -369,7 +372,7 @@ describe('Invariante 13 (e) — robo de DT', () => {
     expect(kinds.filter((k) => k === 'interino')).toHaveLength(1);
     expect(kinds.filter((k) => k === 'exIdolo')).toHaveLength(1);
     expect(kinds.filter((k) => k !== 'interino').length).toBeGreaterThanOrEqual(3);
-    expect(kinds.filter((k) => k !== 'interino').length).toBeLessThanOrEqual(4);
+    expect(kinds.filter((k) => k !== 'interino').length).toBeLessThanOrEqual(MANAGER_MARKET.totalCandidates);
     u.approval = 50;
     resolveManagerPick(g, pick, pick.candidates.find((c) => c.kind === 'exIdolo')?.id as string);
     expect(u.manager.name).toBe('Ben Hollis');

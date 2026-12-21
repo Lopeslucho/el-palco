@@ -1,6 +1,18 @@
-import type { Club, Decision, Game, TableRow, Tier } from './types';
+import type { Club, Decision, Game, Manager, TableRow, Tier } from './types';
 
 export const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
+
+/**
+ * Cambia la confianza del DT (0–100). Los deltas negativos se multiplican por su paciencia (`patience ?? 1`: un
+ * Exigente se enoja más, un Paciente menos); los positivos no. Único punto de entrada para todo evento que mueva la
+ * confianza (partidos, vetos, cesiones de titulares, dilemas, cierre). Devuelve el delta realmente aplicado
+ * (antes del límite 0–100).
+ */
+export function applyManagerConfidence(m: Pick<Manager, 'confidence' | 'patience'>, delta: number): number {
+  const d = delta < 0 ? delta * (m.patience ?? 1) : delta;
+  m.confidence = clamp(m.confidence + d, 0, 100);
+  return d;
+}
 
 /** Formato de dinero en libras, estilo rioplatense (texto plano). */
 export function fmtMoney(v: number): string {
@@ -32,6 +44,20 @@ export function fmtExact(v: number): string {
 
 export const fmtExactWeekly = (v: number): string => `${fmtExact(v)}/sem`;
 
+/** Partidos de liga seguidos sin ganar al cierre de `Club.form` (máx. 5, su memoria). Dilemas y furor de la tribuna. */
+export function winlessRun(c: Club): number {
+  let n = 0;
+  for (let i = c.form.length - 1; i >= 0 && c.form[i] !== 'G'; i--) n++;
+  return n;
+}
+
+/** Victorias de liga seguidas al cierre de `Club.form` (máx. 5). Dilemas y furor de la tribuna. */
+export function winStreak(c: Club): number {
+  let n = 0;
+  for (let i = c.form.length - 1; i >= 0 && c.form[i] === 'G'; i--) n++;
+  return n;
+}
+
 export function userClub(g: Game): Club {
   const c = g.clubs[g.userId];
   if (!c) throw new Error('Club del usuario inexistente');
@@ -55,6 +81,16 @@ export function addDecision(g: Game, d: NewDecision): Decision {
   const full = { ...d, id: g.nextId++ } as Decision;
   g.decisions.push(full);
   return full;
+}
+
+/**
+ * Auditoría F6 · A4: quita de Pendientes lo que habla de un jugador que ya no está disponible (cedido o rescindido):
+ * ofertas por él, su renovación y la sugerencia de salida del DT. Devuelve cuántas quitó.
+ */
+export function dropPlayerDecisions(g: Game, playerId: number): number {
+  const before = g.decisions.length;
+  g.decisions = g.decisions.filter((d) => !((d.kind === 'bid' && d.bid.playerId === playerId) || (d.kind === 'renewal' && d.playerId === playerId) || (d.kind === 'exitSuggestion' && d.playerId === playerId)));
+  return before - g.decisions.length;
 }
 
 /** Suma un resultado a dos filas de tabla (PJ, G/E/P, GF, GC y PTS). */

@@ -2,8 +2,9 @@
  * Piezas compartidas de la UI (Broadcast Deportivo). Las usan todos los módulos:
  * no agregar acá lógica de una pantalla; cada módulo crea sus componentes en su propia carpeta.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CALENDAR, type Game, type UrgentItem } from '../engine';
+import { NAV_SPACE } from './shell/ActionDock';
 
 /** Aplica una acción del motor sobre una copia del Game (la UI nunca muta el estado). */
 export type Act = <T>(fn: (g: Game) => T) => T | undefined;
@@ -20,9 +21,11 @@ export interface TabProps {
   goTo: (tab: Tab) => void;
   /** Lanza el flujo de decisiones uno por uno. */
   openFlow: () => void;
-  /** Abre la subpantalla de Noticias (y la marca como leída). */
-  openNews: () => void;
-  /** Noticias sin leer (para la insignia del botón Noticias en Club). */
+  /** Abre la subpantalla de Alertas (con el historial de noticias al pie). */
+  openAlerts: () => void;
+  /** Abre «Medidas de rescate» (desde la tarjeta de riesgo de Club o Finanzas → Solvencia). */
+  openRescue: () => void;
+  /** Noticias sin leer (para la fila del historial en Alertas). */
   unread: number;
 }
 
@@ -189,12 +192,30 @@ export const HEADER_H = 48;
  * pestañas), con encabezado fijo "← Volver" + título. El cuerpo es fijo (0 scroll) salvo en las vistas de lista
  * marcadas con `scroll`; `footer` deja los botones de acción fijos abajo.
  */
+/**
+ * Auditoría F6 · U6: pila de subpantallas abiertas. Escape (escritorio) cierra solo la de arriba, no todas las apiladas.
+ * `registerScreen` devuelve su ficha: `isTop()` dice si es la última abierta y `release()` la saca al desmontar.
+ */
+const screenStack: symbol[] = [];
+export function registerScreen(): { isTop: () => boolean; release: () => void } {
+  const token = Symbol('screen');
+  screenStack.push(token);
+  return {
+    isTop: () => screenStack[screenStack.length - 1] === token,
+    release: () => {
+      const i = screenStack.indexOf(token);
+      if (i >= 0) screenStack.splice(i, 1);
+    },
+  };
+}
+
 export function Screen({
   title,
   onBack,
   backLabel = 'Volver',
   children,
   footer,
+  dock,
   scroll = false,
   right,
 }: {
@@ -203,14 +224,23 @@ export function Screen({
   backLabel?: string;
   children: ReactNode;
   footer?: ReactNode;
+  /** Botón fijo (`DockButton`) en el MISMO rectángulo que el del dock (encima del lugar de las pestañas). */
+  dock?: ReactNode;
   scroll?: boolean;
   right?: ReactNode;
 }) {
+  // La ficha se registra una sola vez al montar (el orden de la pila es el orden de apertura); `onBack` va por ref.
+  const backRef = useRef(onBack);
+  backRef.current = onBack;
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onBack();
+    const me = registerScreen();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && me.isTop() && backRef.current();
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onBack]);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      me.release();
+    };
+  }, []);
   return (
     <div
       role="dialog"
@@ -236,6 +266,11 @@ export function Screen({
         {children}
       </div>
       {footer && <div className="shrink-0 border-t border-line bg-bg px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2">{footer}</div>}
+      {dock && (
+        <div data-dock className="shrink-0 border-t border-line/70 bg-bg px-3 pt-1.5" style={{ paddingBottom: `calc(${NAV_SPACE} + 6px)` }}>
+          {dock}
+        </div>
+      )}
     </div>
   );
 }
@@ -293,12 +328,12 @@ export function JumpTile({
 }
 
 /** Fila grande de salto (Mercado, Finanzas): rótulo, detalle de una línea y contador. */
-export function JumpRow({ title, sub, count, onClick, tone }: { title: string; sub?: ReactNode; count?: number; onClick: () => void; tone?: 'warn' | 'bad' }) {
+export function JumpRow({ title, sub, count, onClick, tone, compact }: { title: string; sub?: ReactNode; count?: number; onClick: () => void; tone?: 'warn' | 'bad'; compact?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="surface flex min-h-[56px] w-full min-w-0 items-center gap-2 rounded-2xl px-3.5 text-left active:bg-raised"
+      className={`surface flex w-full min-w-0 items-center gap-2 rounded-2xl px-3.5 text-left active:bg-raised ${compact ? 'min-h-[48px]' : 'min-h-[56px]'}`}
     >
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold text-ink">{title}</span>

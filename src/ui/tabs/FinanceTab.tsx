@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TIERS, annualCosts, getFfpStatus, getPricingSimulation, ledgerExpense, ledgerIncome, projectAnnual, userClub, type Game } from '../../engine';
+import { TIERS, annualCosts, getFfpStatus, getPricingSimulation, ledgerExpense, ledgerIncome, loanInterestAhead, projectAnnual, userClub, type Game } from '../../engine';
 import { JumpRow, Screen, type Act, type Say, type TabProps } from '../kit';
 import { ContractCard, LoansScreen } from '../finance/Contracts';
 import { FfpCard } from '../finance/FfpCard';
@@ -64,7 +64,7 @@ function SponsorsScreen({ game, act, say, onBack, start = null }: { game: Game; 
   const club = userClub(game);
   const t = TIERS[club.tier];
   const [sub, setSub] = useState<'flow' | 'sponsor' | 'naming' | 'loans' | null>(start);
-  const pending = game.decisions.filter((d) => d.kind === 'sponsor' || d.kind === 'naming').length;
+  const pending = game.decisions.filter((d) => d.kind === 'sponsor' || d.kind === 'naming' || d.kind === 'sponsorPoach').length;
   const namingFrom = ([6, 5, 4, 3, 2, 1] as const).find((x) => TIERS[x].namingEnabled) ?? 4;
   const loansFrom = ([6, 5, 4, 3, 2, 1] as const).find((x) => TIERS[x].bankLoans) ?? 4;
   const weekly = club.loans.reduce((s, l) => s + l.weekly, 0);
@@ -96,7 +96,7 @@ function SponsorsScreen({ game, act, say, onBack, start = null }: { game: Game; 
         </div>
       </Screen>
       {/* Subpantallas hijas como hermanas (no anidadas): ver LedgerScreen. */}
-      {sub === 'flow' && <DecisionFlow game={game} act={act} say={say} onClose={back} kinds={new Set(['sponsor', 'naming'])} label="Oferta" backLabel="Sponsors" />}
+      {sub === 'flow' && <DecisionFlow game={game} act={act} say={say} onClose={back} kinds={new Set(['sponsor', 'naming', 'sponsorPoach'])} label="Oferta" backLabel="Sponsors" />}
       {sub === 'sponsor' && (
         <Screen title="Sponsor principal" onBack={back} backLabel="Sponsors">
           <ContractCard title="Contrato" c={club.sponsor} empty="Sin sponsor principal: la oferta llega en la pretemporada." />
@@ -117,7 +117,7 @@ function SponsorsScreen({ game, act, say, onBack, start = null }: { game: Game; 
  * administración integrada) y 4 mosaicos de salto con medidor: Ingresos y egresos, Taquilla, Sponsors y
  * Control FFP (o Proyección anual donde no rige el FFP).
  */
-export function FinanceTab({ game, act, say, goTo }: TabProps) {
+export function FinanceTab({ game, act, say, goTo, openRescue }: TabProps) {
   const club = userClub(game);
   const [sub, setSub] = useState<Sub>(null);
   const [ledgerView, setLedgerView] = useState<LedgerView>('temporada');
@@ -130,7 +130,7 @@ export function FinanceTab({ game, act, say, goTo }: TabProps) {
     setLedgerView(v);
     setSub('ledger');
   };
-  const commercial = game.decisions.filter((d) => d.kind === 'sponsor' || d.kind === 'naming').length;
+  const commercial = game.decisions.filter((d) => d.kind === 'sponsor' || d.kind === 'naming' || d.kind === 'sponsorPoach').length;
   const pricingPending = game.week === 1 && !game.preseason.pricingDone ? 1 : 0;
   const totalIn = ledgerIncome(club.ledger);
   const totalOut = ledgerExpense(club.ledger);
@@ -141,7 +141,7 @@ export function FinanceTab({ game, act, say, goTo }: TabProps) {
   const loanWeekly = club.loans.reduce((s, l) => s + l.weekly, 0);
   const used = ffp.allowedLimit > 0 ? ffp.accumulatedDeficit / ffp.allowedLimit : ffp.accumulatedDeficit > 0 ? 1 : 0;
   const ffpState = FFP_STATE[ffp.status];
-  const annualMargin = showFfp ? 0 : projectAnnual(club).total - annualCosts(club);
+  const annualMargin = showFfp ? 0 : projectAnnual(club).total - annualCosts(club) - loanInterestAhead(club);
   const sponsorSub =
     commercial > 0
       ? `${commercial} oferta${commercial === 1 ? '' : 's'} por elegir`
@@ -156,6 +156,7 @@ export function FinanceTab({ game, act, say, goTo }: TabProps) {
         game={game}
         club={club}
         onMarket={() => goTo('mercado')}
+        onRescue={openRescue}
         onLoans={
           TIERS[club.tier].bankLoans
             ? () => {

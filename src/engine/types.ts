@@ -140,11 +140,23 @@ export interface Player {
   loanCover?: number;
   /** Puesto en venta por el presidente. */
   transferListed?: boolean;
+  /** Temporada en que ya se castigó poner en venta a este ídolo (el castigo se aplica una sola vez por temporada). */
+  idolListedSeason?: number;
+  /** Semanas acumuladas sin entrar en la convocatoria (sano y no cedido): le bajan la moral (`SQUAD.idle`). */
+  idleWeeks?: number;
+  /** Pidió irse por falta de minutos (se le baja la marca solo cuando vuelve a jugar y recupera la moral). */
+  idleOut?: boolean;
+  /** Sueldo de la renovación aceptada en plena temporada: rige desde la próxima (se aplica en la transición). */
+  pendingWage?: number;
   /** Disponible para cesión (marca del presidente): la cesión se confirma desde su ficha, nunca sola. */
   loanListed?: boolean;
   youth: boolean;
+  /** Partidos de la temporada en todas las competiciones (liga, copa, play-off y continental). */
   apps: number;
   goals: number;
+  /** Partidos y goles de liga de la temporada (premios e ídolos). Opcionales: una partida vieja cae a `apps`/`goals`. */
+  leagueApps?: number;
+  leagueGoals?: number;
   /** Partidos oficiales jugados en el club actual (solo se cuentan en el club del usuario). */
   careerApps: number;
   /** Goles oficiales en el club actual (solo se cuentan en el club del usuario). */
@@ -161,6 +173,26 @@ export interface Player {
   awards?: PlayerAward[];
   /** Fase 3: multiplicador del valor de mercado por un premio (vale la temporada siguiente). */
   valueBoost?: number;
+  /** Más opciones: acuerdo de reventa de una venta del club del usuario (ver `reventa.ts`). */
+  resale?: ResaleDeal;
+}
+
+/** «Vender con % de reventa»: el club `to` cobra `share` de la ganancia (hasta `cap`) si el comprador vende al jugador antes de `until`. */
+export interface ResaleDeal {
+  /** Club que cobra (el del usuario que vendió). */
+  to: string;
+  /** Fracción de la ganancia que cobra. */
+  share: number;
+  /** Lo que pagó el comprador (ya con el descuento). */
+  base: number;
+  /** Valor de mercado del jugador en la división del vendedor el día de la venta (referencia para tasar). */
+  ref: number;
+  /** División en la que se tasa. */
+  tier: Tier;
+  /** Tope de lo que se puede cobrar. */
+  cap: number;
+  /** Cierre de esa temporada: si no lo vendieron, se tasa a su valor de mercado. */
+  until: number;
 }
 
 export type AwardKind = 'Goleador de la División' | 'Mejor Jugador de la División' | 'Jugador de la Hinchada';
@@ -189,10 +221,18 @@ export interface Manager {
   exIdol?: boolean;
   /** Primer DT elegido: múltiplo del sueldo estándar de la división. Sin campo = estándar (incluido en staff). */
   wageFactor?: number;
+  /**
+   * Fase 4.5: sueldo semanal fijado al firmar (o renovar) con el club del usuario, en libras. Mientras dure el contrato no
+   * sigue a la división (sube y baja de categoría sin cambiarle el sueldo); solo se reprecia al renovar o cambiar de DT.
+   * Sin campo (partidas viejas, DT de la IA): sueldo estándar de la división × `wageFactor`.
+   */
+  contractWage?: number;
   /** Primer DT elegido: multiplicador de las caídas de confianza por partido. Sin campo = 1. */
   patience?: number;
   /** Mercado de DTs: interino a cargo mientras el presidente elige (solo el club del usuario). */
   interim?: boolean;
+  /** Robo de DT · «que se vaya a fin de temporada»: se queda hasta el cierre, resta en el banco y al cierre se va. */
+  leaving?: { suitorId: string; clause: number };
   /** Capacitación en curso: ya pagada; se completa al terminar sus semanas (se pierde si el DT se va antes). */
   course?: ManagerCourse;
 }
@@ -216,7 +256,7 @@ export interface ManagerSearch {
 /* ------------------------------------------------------------------ */
 /* Club                                                                */
 /* ------------------------------------------------------------------ */
-export type SponsorKind = 'high1' | 'fixed3' | 'objective';
+export type SponsorKind = 'high1' | 'fixed3' | 'objective' | 'step2' | 'local';
 
 export interface Contract {
   name: string;
@@ -226,6 +266,12 @@ export interface Contract {
   bonus: number;
   /** Puesto máximo para cobrar el bono (sponsor por objetivos). */
   target: number | null;
+  /** Bloque 5 · Fase 2: cláusula de descenso del sponsor que sigue al éxito (fracción que se pierde del anual si se desciende). */
+  relegationCut?: number;
+  /** Más opciones: pago único al firmar (naming con adelanto en caja). Ausente = 0. */
+  upfront?: number;
+  /** Más opciones: golpe de aprobación al firmar el naming (ausente: `ECONOMY.namingApprovalHit`). */
+  approvalHit?: number;
 }
 
 export type AiProfile = 'Agresivo' | 'Equilibrado' | 'Austero';
@@ -257,13 +303,22 @@ export interface GiantKilling {
   score: string;
 }
 
+/**
+ * Préstamo bancario de cuota fija. Cada cuota (`weekly`) se separa en capital (`principal / ECONOMY.loanWeeks`) e
+ * interés (el resto): ver `loanWeeklyCapital`. Sin campos nuevos: las partidas viejas se separan igual.
+ */
 export interface Loan {
   principal: number;
   weekly: number;
   weeksLeft: number;
+  /** Plazo total en semanas (ausente = `ECONOMY.loanWeeks`, el préstamo bancario). El de rescate dura `RESCUE.prestamo.weeks`. */
+  weeks?: number;
 }
 
-export type WorkKind = 'capacity' | 'comfort' | 'academy' | 'catering' | 'shop';
+export type WorkKind = 'capacity' | 'comfort' | 'academy' | 'catering' | 'shop' | FacilityKind;
+
+/** Bloque 5 · instalaciones del club (solo el usuario): centro de entrenamiento, área médica, museo y estacionamiento. */
+export type FacilityKind = 'training' | 'medical' | 'museum' | 'parking';
 export interface Work {
   kind: WorkKind;
   weeksLeft: number;
@@ -271,6 +326,10 @@ export interface Work {
   amount: number;
   /** Gastronomía y tienda: OpEx semanal del nivel que se suma al terminar. */
   opex?: number;
+  /** Bloque 5 · Fase 2: tamaño de la ampliación de tribunas (ausente = obra vieja de paso único). */
+  size?: ExpansionSize;
+  /** Bloque 5 · Fase 2: butacas cerradas mientras dura la obra (vuelven al terminar). */
+  closed?: number;
 }
 
 export type PitchCare = 'reducido' | 'estandar' | 'intensivo';
@@ -296,17 +355,31 @@ export interface Stadium {
   catering?: Venue;
   /** Tienda / merchandising (solo el usuario; ausente = nivel 0). */
   shop?: Venue;
+  /** Bloque 5 · instalaciones (solo el usuario; ausente = nivel 0): nivel construido y mantenimiento semanal fijado al construir. */
+  training?: Venue;
+  medical?: Venue;
+  museum?: Venue;
+  parking?: Venue;
+  /** Bloque 5 · Fase 2: butacas de la tribuna temporal (se desarma al cerrar la temporada; ausente = 0). */
+  tempSeats?: number;
 }
+
+/** Nivel de la promesa pública sobre la escalera del objetivo. */
+export type PromiseLevel = 'cumplir' | 'superar' | 'maxima';
 
 export type LedgerKey =
   | 'tv'
   | 'tvMerit'
+  /** Bloque 5 · Premios: premio por ascenso (ingreso único del cierre, fuera del FFP). */
+  | 'promoPrize'
   | 'sponsor'
   | 'merch'
   | 'naming'
   | 'seasonTickets'
   | 'gate'
   | 'hospitality'
+  /** Bloque 5 · instalaciones: ingreso semanal fijo del museo y tour del estadio. */
+  | 'museum'
   | 'cup'
   | 'prizes'
   | 'transfersIn'
@@ -317,6 +390,7 @@ export type LedgerKey =
   | 'transfersOut'
   | 'signing'
   | 'severance'
+  /** Intereses de los préstamos bancarios (gasto operativo: cuenta en el resultado y en el FFP). */
   | 'loans'
   | 'fines'
   | 'works'
@@ -324,8 +398,18 @@ export type LedgerKey =
   | 'continental'
   /** Fase 3: cláusula cobrada cuando otro club se lleva al DT. */
   | 'managerIn'
+  /** Bloque 5: colecta de la afición (rescate), ingreso operativo. */
+  | 'fanFund'
+  /** Campaña en la ciudad (gasto operativo: cuenta en el resultado y en el FFP). */
+  | 'campaign'
   /** Fase 3: gestión del DT (blindaje y contratación de un reemplazo). */
-  | 'managerOut';
+  | 'managerOut'
+  /** Contrapesos: sueldos e indemnizaciones que se lleva el descenso (gasto único, fuera del FFP: es caja propia, no deuda). */
+  | 'relegationCost'
+  /** Financiación (fuera de ingresos, egresos, resultado y FFP): capital recibido de un préstamo bancario. */
+  | 'loanIn'
+  /** Financiación (fuera de ingresos, egresos, resultado y FFP): capital devuelto en las cuotas del préstamo. */
+  | 'loanCapital';
 
 export type Ledger = Partial<Record<LedgerKey, number>>;
 
@@ -400,6 +484,42 @@ export interface Club {
   sportingRivalApart: number;
   /** Fase 3: suba permanente del consumo por espectador (palcos corporativos). */
   consumptionBoost?: number;
+  /**
+   * Bloque 4: venta extra de camisetas hasta el cierre de la temporada (tanda extra del dilema de camisetas agotadas),
+   * como fracción del merchandising. Ausente = 0; se borra al empezar la temporada siguiente.
+   */
+  merchBoost?: number;
+  /**
+   * Bloque 5 · Premios: euforia del ascenso para la temporada siguiente (abonados, camisetas, moral y descuento de sueldo
+   * que aceptan los jugadores). Se fija en el cierre en que se asciende y se borra en el cierre siguiente.
+   */
+  euphoria?: { tickets: number; merch: number; morale: number; wage: number };
+  /** Campaña en la ciudad (solo el usuario): temporada en que se lanzó y semanas que le quedan (0 = terminada; frena una segunda). */
+  campaign?: { season: number; weeksLeft: number };
+  /** Promesa pública (solo el usuario): una por temporada; se evalúa una sola vez al cierre (`kept` ausente hasta entonces). */
+  promise?: { season: number; level: PromiseLevel; kept?: boolean };
+  /**
+   * Exigencias tras el ascenso (`exigencias.ts`): división a la que subió, primera temporada que juega en ella y el
+   * puesto que le tocaba por masa salarial antes de subir la expectativa. Se fija en el cierre en que se asciende y
+   * se borra al empezar la segunda temporada en la división nueva.
+   */
+  risen?: { tier: Tier; season: number; wageRank?: number };
+  /** Cómo terminó la última temporada (la lee el sponsor de la pretemporada, `sponsorForma.ts`). Se pisa en cada cierre. */
+  lastSeason?: { position: number; expected: number; promoted: boolean; relegated: boolean; cup: string };
+  /** Contrapesos del juego tardío (`lateGame.ts`): racha de títulos de liga de N2–N1 (ausente = 0). */
+  titleHeat?: number;
+  /** Contrapesos del juego tardío: aumento del tope salarial de un rival IA contra el campeón vigente de su división (se fija al cierre; ausente = 0). */
+  rivalBoost?: number;
+  /** Bloque 5 · Premios: última vez que el club bajó de división (anti-abuso del premio de ascenso repetido). */
+  lastRelegation?: { tier: Tier; season: number };
+  /** Bloque 5 · Fase 1: medidas de rescate ya usadas esta temporada (se vacía al empezar la siguiente). */
+  rescueUsed?: RescueKind[];
+  /** Bloque 5: presión de la hinchada por la colecta (múltiplo ≥ 1 de las caídas de aprobación por derrota) hasta el cierre. */
+  fanPressure?: number;
+  /** Bloque 5: parte de las camisetas cedida por el sponsor auxiliar (0–1) hasta el cierre. */
+  merchCut?: number;
+  /** Bloque 5: rebaja temporal de sueldos en curso: porcentaje, semanas que quedan y jugadores que aceptaron. */
+  wageCut?: { pct: number; weeksLeft: number; ids: number[] };
   /** Historial FFP (últimas temporadas). */
   ffpHistory: FfpSeason[];
   /** Temporada en la que rige la restricción de mercado por FFP grave (gasto neto en traspasos <= £0). */
@@ -462,6 +582,17 @@ export interface MatchResult {
   lambdas: [number, number];
   bars: { home: Bars; away: Bars };
   attendance: number | null;
+  /** Hinchas por partido (liga): cuántos hinchas sumó o perdió la hinchada de cada club con este resultado. Ausente en partidas viejas. */
+  fanDelta?: { home: number; away: number };
+  /**
+   * Bloque 4: capacidad física del estadio en ese partido (solo partidos de local con taquilla: liga, clásico y copa).
+   * Partidas viejas: ausente (`soldOutInfo` responde «no agotado»).
+   */
+  capacity?: number;
+  /** Bloque 5 · Fase 2: taquilla del partido para el local (entradas sueltas + consumo + palcos). Ausente en partidas viejas. */
+  gate?: number;
+  /** Bloque 4: demanda sin tope de capacidad (redondeada, incluye a los abonados). Ausente en partidas viejas. */
+  demand?: number;
   /** Línea de tiempo (solo partidos del usuario): la suma de goles por lado coincide con el marcador. */
   events?: MatchEvent[];
 }
@@ -538,6 +669,12 @@ export interface Bid {
   clubId: string;
   playerId: number;
   amount: number;
+  /** Bloque 5 · Fase 3: máximo que paga el comprador (según su necesidad y su caja). Ausente en ofertas viejas. */
+  reserve?: number;
+  /** Bloque 5 · Fase 3: por qué ofrece el comprador. */
+  need?: 'titular' | 'cobertura' | 'promesa';
+  /** Bloque 5 · Fase 3: ya se contraofertó (una sola vez). */
+  countered?: boolean;
 }
 
 interface DecisionBase {
@@ -551,15 +688,18 @@ interface DecisionBase {
 
 export type Decision =
   | (DecisionBase & { kind: 'sponsor'; offers: Contract[] })
-  | (DecisionBase & { kind: 'naming'; offer: Contract })
+  /** `offer` = la oferta de siempre ('accept'); `offers` = las 3 (ids 'accept', 'accept1', 'accept2'). Ausente en decisiones viejas. */
+  | (DecisionBase & { kind: 'naming'; offer: Contract; offers?: Contract[] })
   | (DecisionBase & { kind: 'proposal'; proposal: TransferProposal })
   | (DecisionBase & { kind: 'bid'; bid: Bid })
   | (DecisionBase & { kind: 'renewal'; playerId: number; ask: number; years: number })
   | (DecisionBase & { kind: 'dilemma'; dilemmaId: string; playerId: number | null; rivalId: string | null; amounts: Record<string, number> })
-  | (DecisionBase & { kind: 'classicBonus'; rivalId: string; classic: ClassicKind; week: number; amount: number })
-  | (DecisionBase & { kind: 'poaching'; suitorId: string; clause: number; shield: number })
+  | (DecisionBase & { kind: 'classicBonus'; rivalId: string; classic: ClassicKind; week: number; amount: number; amounts?: { small: number; medium: number; big: number } })
+  | (DecisionBase & { kind: 'poaching'; suitorId: string; clause: number; shield: number; swapPlayerId?: number })
   | (DecisionBase & { kind: 'managerPick'; candidates: ManagerCandidate[]; search?: boolean })
-  | (DecisionBase & { kind: 'exitSuggestion'; playerId: number; reason: ExitReason; route: ExitRoute });
+  | (DecisionBase & { kind: 'exitSuggestion'; playerId: number; reason: ExitReason; route: ExitRoute })
+  /** Bloque 5 · Fase 2: otro sponsor quiere el lugar del actual (paga la rescisión); el actual puede igualar en parte. */
+  | (DecisionBase & { kind: 'sponsorPoach'; offer: Contract; counter: Contract | null });
 
 /** Motivo real de una sugerencia de salida del DT. */
 export type ExitReason = 'plantelLleno' | 'juvenilSinMinutos' | 'suplenteCaro';
@@ -598,8 +738,12 @@ export interface SeasonSummary {
   relegated: boolean;
   cup: string;
   net: number;
+  /** Bloque 5 · Premios: parte de `net` que fue el premio único de ascenso (ausente si no se ascendió). */
+  promoPrize?: number;
   balance: number;
   approval: number;
+  /** Siguiente paso · crónica de la temporada (2–4 oraciones en texto plano; ausente en partidas viejas). */
+  chronicle?: string;
 }
 
 export interface WeekReport {
@@ -609,6 +753,8 @@ export interface WeekReport {
   news: string[];
   income: number;
   expense: number;
+  /** Capital de préstamos devuelto en la semana (sale de la caja, fuera de ingresos y egresos). Ausente = £0. */
+  loanCapital?: number;
   /** Fechas 34–38: datos para la tabla en vivo. */
   live?: LiveMatchday | null;
   /** Partido continental del usuario en la semana. */
@@ -623,6 +769,8 @@ export interface WeekReport {
 export interface ContinentalTie {
   clubId: string;
   rival: string;
+  /** Derbi inglés: id del club rival real (ausente = rival generado). */
+  rivalClubId?: string;
   rivalOvr: number;
   home: boolean;
   neutral: boolean;
@@ -660,6 +808,19 @@ export interface ClosingMovement {
   position: number;
 }
 
+/** Bloque 5 · Premios: lo cobrado y lo que viene al ascender (veredicto del cierre). */
+export interface PromotionReport {
+  kind: 'champion' | 'second' | 'playoff';
+  /** División nueva. */
+  next: Tier;
+  /** Premio por ascenso cobrado (ya con la reducción si repite). */
+  prize: number;
+  /** Bono único del sponsor principal vigente (0 sin sponsor). */
+  sponsorBonus: number;
+  /** El club ya había bajado de esa división hace pocas temporadas: premio reducido. */
+  repeat: boolean;
+}
+
 export interface ClosingState {
   /** Paso ya aplicado (sus efectos ocurrieron una sola vez). */
   step: ClosingStep;
@@ -673,8 +834,15 @@ export interface ClosingState {
     promoted: boolean;
     relegated: boolean;
     tvMerit: number;
+    /** Bloque 5 · Premios: premio y bono del sponsor del ascenso (ausente si no se ascendió). */
+    promotion?: PromotionReport;
+    /** Movimiento de caja de las 8 semanas del receso (incluye el capital de préstamos devuelto). */
     recess: number;
     ffp: FfpVerdict | null;
+    /** Promesa pública del presidente: nivel, si se cumplió y lo que movió (aprobación y confianza del DT). Ausente sin promesa. */
+    promise?: { level: PromiseLevel; kept: boolean; approval: number; confidence: number };
+    /** Siguiente paso · cómo terminó la historia de la temporada (ausente si no hubo). */
+    story?: StoryVerdict;
   } | null;
   /** Paso 2: contratos vencidos del usuario a la espera de decisión. */
   expired: Player[];
@@ -750,6 +918,10 @@ export interface SoulState {
   classicBonus: { season: number; week: number; amount: number } | null;
   /** Robo de DT: última temporada con oferta. */
   poachingSeason: number | null;
+  /** Bloque 5 · Fase 3: se vendió al DT (robo o cláusula): el reemplazo llega con adaptación y menos confianza. */
+  dtSold?: boolean;
+  /** Bloque 5 · Fase 2: última temporada con oferta de otro sponsor (una por temporada; ausente = ninguna). */
+  sponsorPoachSeason?: number;
   /** El DT bloqueado no renueva hasta reconstruir la relación. */
   managerRenewBlocked: boolean;
   /** Promesa de aprobar al menos un pedido en la próxima ventana. */
@@ -759,6 +931,71 @@ export interface SoulState {
   formerIdolManagers: FormerIdolManager[];
   legends: Legend[];
   awardsHistory: SeasonAwards[];
+  /** Siguiente paso · historia de la temporada en curso (ausente = partida vieja o sin relato). */
+  story?: StoryState;
+  /** Siguiente paso · decisiones que recuerda el periodista (tope `SOUL.press.memoryMax`). */
+  memory?: MemoryEntry[];
+  /** Siguiente paso · última fecha de liga con columna del periodista en la temporada. */
+  press?: { season: number; last: number };
+  /** Siguiente paso · cuaderno de la temporada para la crónica: mejor racha y clásicos. */
+  seasonLog?: SeasonLog;
+  /** Siguiente paso · último clásico perdido (para la historia de revancha). */
+  lastClassicLoss?: { season: number; rivalId: string };
+}
+
+/* ------------------------------------------------------------------ */
+/* Siguiente paso: historia de la temporada, periodista y crónica      */
+/* ------------------------------------------------------------------ */
+export type StoryId = 'ascendido' | 'descendido' | 'idolo' | 'revancha' | 'cantera' | 'aniversario' | 'copa' | 'lleno' | 'objetivo';
+export type StoryStatus = 'active' | 'met' | 'missed';
+
+/** Estado persistido de la historia de la temporada. Los efectos se aplican una sola vez (`applied`). */
+export interface StoryState {
+  id: StoryId;
+  season: number;
+  /** Meta numérica: puesto máximo (relatos de tabla), partidos a jugar o ganar, 1 en la copa. */
+  target: number;
+  /** Avance: puesto actual (relatos de tabla) o contador (relatos de conteo). */
+  progress: number;
+  status: StoryStatus;
+  applied?: boolean;
+  rivalId?: string;
+  playerId?: number;
+  playerName?: string;
+  playerAge?: number;
+  /** Aniversario: años que cumple el club y año de fundación. */
+  years?: number;
+  founded?: number;
+}
+
+export type MemoryKind = 'dilema' | 'veto' | 'venta' | 'dt' | 'clasico' | 'promesa' | 'campana';
+
+export interface MemoryEntry {
+  season: number;
+  week: number;
+  kind: MemoryKind;
+  /** Cláusula en tercera persona que sigue a «que» (p. ej. «el presidente vetó el pedido de X»). */
+  text: string;
+  /** Ya la citó una columna. */
+  seen?: boolean;
+}
+
+export interface SeasonLog {
+  season: number;
+  /** Racha actual y mejor racha de victorias de liga. */
+  run: number;
+  best: number;
+  clasicos: { rival: string; result: 'G' | 'E' | 'P'; cup: boolean }[];
+}
+
+/** Resultado de la historia al cierre (Paso 1 del veredicto). */
+export interface StoryVerdict {
+  id: StoryId;
+  title: string;
+  met: boolean;
+  approval: number;
+  /** Cambio porcentual de la hinchada (0 si no se cumplió). */
+  fanbase: number;
 }
 
 export interface FfpVerdict {
@@ -844,6 +1081,112 @@ export interface Game {
   soul: SoulState;
   /** Mercado de DTs: club sin DT con el interino a cargo (ausente si hay DT). */
   managerSearch?: ManagerSearch;
+  /** Bloque 5 · Fase 3: estado del mercado de la ventana en curso (tandas, vetos, titulares vendidos). */
+  mercado?: MercadoVivoState;
+  /** Bloque 5 · Fase 2: taquilla de cada partido de local del usuario en la temporada en curso (se vacía al empezar la temporada). */
+  gateLog?: GateLine[];
+}
+
+/** Bloque 5 · Fase 3: estado del mercado vivo de una ventana (se reinicia al empezar otra). */
+export interface MercadoVivoState {
+  season: number;
+  window: 0 | 1;
+  /** Tandas del DT ya hechas (la primera es la del presupuesto) y las previstas (una por semana de ventana). */
+  tandas: number;
+  totalTandas: number;
+  /** Semana en que se ve la última tanda generada. */
+  lastVisible?: number;
+  /** Vetos de la ventana y puestos liberados una semana (no se piden hasta pasada `week`). */
+  vetoes: number;
+  freed: { pos: Pos; week: number }[];
+  /** Titulares vendidos en la ventana y puestos que el DT todavía debe reponer. */
+  startersSold: number;
+  replace: Pos[];
+  /** Traspasos entre clubes IA de N6–N5 en la ventana (para Noticias y pruebas). */
+  aiSwaps: number;
 }
 
 export type { ApprovalBandName };
+
+/* ------------------------------------------------------------------ */
+/* Bloque 5 · Fase 1: aviso previo de quiebra y rescates (contrato)    */
+/* ------------------------------------------------------------------ */
+export type SolvencyLevel = 'ok' | 'amarillo' | 'rojo';
+
+export interface SolvencyForecast {
+  /** ok: no cruza el tope en el horizonte; amarillo: lo cruza en ≤ 12 semanas; rojo: en ≤ 4 o ya en alerta. */
+  level: SolvencyLevel;
+  /** Semanas hasta cruzar el tope de deuda al ritmo actual (0 = ya está debajo); null si no lo cruza en el horizonte. */
+  weeksToCap: number | null;
+  /** Saldo mínimo proyectado en el horizonte (hasta el cierre + receso). */
+  minBalance: number;
+  /** Tope de deuda expresado como saldo (negativo, p. ej. −175000). */
+  capBalance: number;
+  /** El cruce cae dentro del receso de 8 semanas. */
+  crossesInRecess: boolean;
+  /** Semanas de la Alerta de Administración en curso (null si no hay alerta). */
+  adminWeeksLeft: number | null;
+  /** Una línea para la UI, texto plano (p. ej. "Al ritmo actual cruzás el tope en 6 semanas."). */
+  summary: string;
+}
+
+export type RescueKind = 'prestamo' | 'colecta' | 'rebaja' | 'venta' | 'sponsor';
+/** Ánimo del club para los rescates: buena racha / normal / mala racha o último. */
+export type RescueMood = 'buena' | 'normal' | 'mala';
+
+export interface RescueOption {
+  kind: RescueKind;
+  /** "Préstamo de emergencia", "Colecta de la afición", "Rebaja de sueldos", "Venta de urgencia", "Sponsor auxiliar". */
+  title: string;
+  available: boolean;
+  /** Motivo corto si no está disponible ("Desde la League Two", "Ya usada esta temporada", "Mercado cerrado"…). */
+  reason?: string;
+  /** Plata exacta que entra (o que deja de salir, en la rebaja). En 'venta', la del mejor candidato. */
+  cash: number;
+  /** Cláusulas con números, texto plano, ≤ 90 caracteres cada una. */
+  clauses: string[];
+  /** Solo 'venta': candidatos con el monto exacto que pagarían. */
+  players?: { id: number; name: string; amount: number }[];
+}
+
+export interface RescueState {
+  mood: RescueMood;
+  /** true solo con aviso amarillo/rojo o alerta de administración. */
+  open: boolean;
+  options: RescueOption[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Bloque 5 · Fase 2: cancha llena, ampliaciones y taquilla (contrato)  */
+/* ------------------------------------------------------------------ */
+export type ExpansionSize = 'chica' | 'mediana' | 'grande' | 'temporal';
+
+export interface ExpansionQuote {
+  size: ExpansionSize;
+  /** Butacas que suma al terminar. */
+  seats: number;
+  weeks: number;
+  /** Pago al iniciar (temporal: alquiler por lo que queda de la temporada). */
+  cost: number;
+  /** Butacas cerradas mientras dura la obra. */
+  closedSeats: number;
+  /** Mantenimiento semanal extra una vez terminada. */
+  upkeepWeekly: number;
+  /** Hinchas que quedaron afuera esta temporada en los partidos ya jugados. */
+  turnedAwaySeason: number;
+  /** Temporadas estimadas para recuperar el costo (null = no se recupera). */
+  paybackSeasons: number | null;
+  available: boolean;
+  reason?: string;
+}
+
+/** Un partido de local de la temporada con su taquilla. */
+export interface GateLine {
+  week: number;
+  rivalId: string;
+  comp: Comp;
+  attendance: number;
+  capacity: number;
+  turnedAway: number;
+  gate: number;
+}
