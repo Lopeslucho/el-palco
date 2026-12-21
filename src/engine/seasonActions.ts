@@ -109,13 +109,15 @@ function resolveClosing(g: Game, d: Exclude<Decision, { kind: 'proposal' }>, opt
       g.preseason.sponsorDone = true;
       return `Firmaste con ${o.name}: ${fmtExact(o.annual)} por año.`;
     }
-    case 'naming':
-      if (option === 'accept') {
-        u.naming = { ...d.offer };
-        u.approval = clamp(u.approval - ECONOMY.namingApprovalHit, 0, 100);
-        return `El estadio lleva el nombre de ${d.offer.name}.`;
-      }
-      return 'Rechazaste el naming del estadio.';
+    case 'naming': {
+      // 'accept' = la oferta de siempre; 'accept1' y 'accept2' = las ofertas extra (decisiones viejas: solo 'accept').
+      const o = option === 'accept' ? d.offer : option.startsWith('accept') ? d.offers?.[Number(option.slice(6))] : undefined;
+      if (!o) return 'Rechazaste el naming del estadio.';
+      u.naming = { ...o };
+      u.approval = clamp(u.approval - (o.approvalHit ?? ECONOMY.namingApprovalHit), 0, 100);
+      if (o.upfront) credit(u, 'naming', o.upfront);
+      return `El estadio lleva el nombre de ${o.name}.${o.upfront ? ` Cobrás ${fmtExact(o.upfront)} de adelanto.` : ''}`;
+    }
     case 'bid':
       return resolveBid(g, d, option);
     case 'renewal':

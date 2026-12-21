@@ -26,6 +26,8 @@ const KIND_LABEL: Record<SponsorKind | 'naming', string> = {
   high1: '1 año, monto alto',
   fixed3: '3 años, monto fijo',
   objective: 'Por objetivos',
+  step2: '2 años, sube si ascendés',
+  local: 'Sponsor local, con bono de hinchada',
   naming: 'Naming del estadio',
 };
 
@@ -33,6 +35,8 @@ const KIND_NOTE: Record<SponsorKind | 'naming', string> = {
   high1: 'Paga más, pero hay que renegociar al terminar la temporada.',
   fixed3: 'Monto fijo: no cambia aunque el club cambie de división.',
   objective: 'Base menor más un premio si se cumple el objetivo de posición.',
+  step2: 'Monto menor el primer año; sube si el club asciende.',
+  local: 'Monto menor más un bono anual si la hinchada está contenta.',
   naming: 'Contrato multianual aparte del sponsor principal.',
 };
 

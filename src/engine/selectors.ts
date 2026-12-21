@@ -4,7 +4,7 @@
  */
 import { newcomerDemandText } from './exigencias';
 import { counterAskFor } from './mercadoVivo';
-import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, NO_BONUSES_FACTOR, OCCUPANCY_SCENARIOS, PLAYERS, PRICE_PERCEPTION, SOLD_OUT, TIERS, type Tier } from './tiers.config';
+import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, NO_BONUSES_FACTOR, OCCUPANCY_SCENARIOS, PLAYERS, PRICE_PERCEPTION, SOLD_OUT, SOUL, TIERS, type Tier } from './tiers.config';
 import { EXPANSION_SIZES, expansionQuoteFor } from './expansion';
 import { sponsorPoachConsequence } from './sponsorPoach';
 import type { Club, Decision, Game, MatchResult, Player, RescueState, Result, SolvencyForecast, ExpansionQuote, GateLine } from './types';
@@ -28,7 +28,7 @@ import { counterTermsFor, renewalWage, starterSaleHit, valueOf, windowBudgetPend
 import { roundMoney, wRef } from './valuation';
 import { getFfpStatus } from './ffp';
 import { convergeFanbase } from './season';
-import { userClub } from './util';
+import { club as getClub, userClub } from './util';
 import { DILEMMA_BY_ID, dilemmaAmount } from './dilemmas';
 import { getIdolExitWarning } from './soul';
 import { getLoanOutStatus } from './loans';
@@ -415,13 +415,26 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
       case 'sponsor': {
         const s = d.offers[Number(o.id)];
         if (s) c.annual = s.annual;
-        c.reaction = s?.kind === 'objective' ? `Premio de ${Math.round(s.bonus)} por temporada si terminás ${s.target}° o mejor.` : '';
+        c.reaction =
+          s?.kind === 'objective'
+            ? `Premio de ${Math.round(s.bonus)} por temporada si terminás ${s.target}° o mejor.`
+            : s?.kind === 'step2'
+              ? `Sube ${Math.round(s.annual * ECONOMY.sponsorOffers.step2.raise)} el segundo año si ascendés${' (en la Premier, si terminás entre los ' + ECONOMY.sponsorOffers.step2.topN1 + ' primeros)'}.`
+              : s?.kind === 'local'
+                ? `Bono de ${Math.round(s.bonus)} por temporada si la aprobación llega a ${ECONOMY.sponsorOffers.local.minApproval} al cierre.`
+                : '';
         return c;
       }
-      case 'naming':
-        if (o.id === 'accept') c.annual = d.offer.annual;
-        c.reaction = o.id === 'accept' ? `Aprobación −${ECONOMY.namingApprovalHit}: a algunos hinchas no les gusta el nombre nuevo.` : '';
+      case 'naming': {
+        const n = o.id === 'accept' ? d.offer : o.id.startsWith('accept') ? d.offers?.[Number(o.id.slice(6))] : undefined;
+        if (n) {
+          c.annual = n.annual;
+          c.cash = n.upfront ?? 0;
+          const hit = n.approvalHit ?? ECONOMY.namingApprovalHit;
+          c.reaction = `${hit > 0 ? `Aprobación −${hit}: a algunos hinchas no les gusta el nombre nuevo.` : 'Sin golpe de aprobación.'}${n.relegationCut ? ` Si descendés, el monto baja ${Math.round(n.relegationCut * 100)} %.` : ''}`;
+        }
         return c;
+      }
       case 'proposal': {
         const pr = d.proposal;
         if (o.id === 'approve') {
@@ -482,12 +495,26 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
         return c;
       }
       case 'classicBonus':
-        c.reaction = o.id === 'promise' ? `Se paga solo si ganan. Plantel motivado.` : 'Sin premio extra.';
+        c.reaction = o.id === 'discipline' ? 'Sin premio extra.' : 'Se paga solo si ganan. Plantel motivado.';
         return c;
       case 'poaching':
         if (o.id === 'shield') c.cash = -d.shield;
         if (o.id === 'release') c.cash = d.clause;
-        c.reaction = o.id === 'block' ? 'El DT queda muy dolido y no renueva hasta recomponer la relación.' : o.id === 'shield' ? 'El DT se queda más leal, con una promesa que cumplir.' : 'Se va el DT: asume un interino y elegís el reemplazo en el mercado.';
+        if (o.id === 'later') c.cash = roundMoney(d.clause * SOUL.poaching.laterShare);
+        if (o.id === 'player') {
+          const sp = d.swapPlayerId !== undefined ? getClub(g, d.suitorId).squad.find((x) => x.id === d.swapPlayerId) : undefined;
+          if (sp) c.weeklyWages = Math.max(sp.wage, wRef(sp.ovr));
+        }
+        c.reaction =
+          o.id === 'block'
+            ? 'El DT queda muy dolido y no renueva hasta recomponer la relación.'
+            : o.id === 'shield'
+              ? 'El DT se queda más leal, con una promesa que cumplir.'
+              : o.id === 'later'
+                ? 'El DT se queda hasta el cierre con menos confianza y un leve castigo táctico; después se va.'
+                : o.id === 'player'
+                  ? 'Se va el DT: llega el jugador a cambio (su sueldo entra en la masa) y asume un interino.'
+                  : 'Se va el DT: asume un interino y elegís el reemplazo en el mercado.';
         return c;
       case 'sponsorPoach': {
         const r = sponsorPoachConsequence(g, d, o.id);
