@@ -22,7 +22,7 @@ import type { Club, Contract, FacilityKind, Ledger, LedgerKey, Loan, PitchCare, 
 import { weeklyWages } from './players';
 import { clamp, winStreak, winlessRun } from './util';
 import { roundMoney } from './valuation';
-import { managerAsk } from './lateGame';
+import { academyCostShare, academyMax, managerAsk } from './lateGame';
 
 /* ------------------------------------------------------------------ */
 /* Aprobación                                                          */
@@ -656,7 +656,7 @@ export function worksQuote(club: Club, kind: WorksQuote['kind']): WorksQuote {
     const building = club.stadium.works.filter((w) => w.kind === kind).length;
     return { kind, cost: venueLevelCost(club.tier, kind), weeks: VENUES[kind].weeks, amount: 1, available: v.level + building < VENUES[kind].levels, opex: venueLevelOpex(club.tier, kind) };
   }
-  return { kind, cost: roundMoney(rev * W.academy.cost), weeks: W.academy.weeks, amount: 1, available: club.stadium.academy < W.academy.max };
+  return { kind, cost: roundMoney(rev * academyCostShare(club)), weeks: W.academy.weeks, amount: 1, available: club.stadium.academy < academyMax(club) };
 }
 
 /* ------------------------------------------------------------------ */

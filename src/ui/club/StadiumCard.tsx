@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   APPROVAL,
-  ECONOMY,
+  academyMax,
   PITCH,
   PITCH_CARE_NAMES,
   closeVenue,
@@ -73,7 +73,7 @@ function currentValue(club: Club, kind: StadiumWork): string {
   if (kind === 'capacity') return `${fmtInt(s.capacity)} lugares`;
   if (kind === 'comfort') return `${Math.round(s.comfort * 100)} %`;
   if (kind === 'catering' || kind === 'shop') return `nivel ${venueOf(club, kind).level}/${VENUE_LEVELS}`;
-  return `nivel ${s.academy}/${ECONOMY.works.academy.max}`;
+  return `nivel ${s.academy}/${academyMax(club)}`;
 }
 
 function WorksSheet({ kind, onClose, game, act, say }: { kind: StadiumWork | null; onClose: () => void; game: Game; act: Act; say: Say }) {

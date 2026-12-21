@@ -1684,4 +1684,11 @@ export const LATE_GAME = {
   fans: { missK: 1.2, farRank: 4, expectFrom: 2 },
   manager: { perHeat: 0.06, cap: 0.3 },
   relegation: { keep: 0.5, rate: 0.6 },
+  /**
+   * Destino para la caja acumulada (3): cantera de élite. En N2–N1 la cantera sigue más allá de `ECONOMY.works.academy.max`
+   * con un nivel por cada renglón de `cost` (fracción del ingreso anual de la división, cada vez más caro) que suma `ovr`
+   * al OVR base de los juveniles (cada vez menos que los 1,5 de los niveles comunes) y el costo fijo de infraestructura
+   * de siempre por nivel (`ECONOMY.infraAcademy`).
+   */
+  academy: { fromTier: 2, cost: [0.12, 0.2, 0.3, 0.42], ovr: [0.9, 0.6, 0.4, 0.3] },
 } as const;

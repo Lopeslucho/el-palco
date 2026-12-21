@@ -8,7 +8,7 @@
  * 4. El descenso no es una alcancía: `relegationBleed` es lo que se lleva parte de la caja al bajar.
  * Solo importa tipos y constantes (los llaman `economy.ts`, `ai.ts`, `exigencias.ts` y los cierres).
  */
-import { LATE_GAME, TIERS } from './tiers.config';
+import { ECONOMY, LATE_GAME, TIERS } from './tiers.config';
 import type { Club, Game, Tier } from './types';
 
 const L = LATE_GAME;
@@ -82,4 +82,23 @@ export function applyTitleExpectation(c: Club): void {
 export function relegationBleed(balance: number, newTier: Tier): number {
   const floor = L.relegation.keep * TIERS[newTier].annualRevenue;
   return balance > floor ? (balance - floor) * L.relegation.rate : 0;
+}
+
+/* ---- Destino para la caja acumulada: cantera de élite (N2–N1) ---- */
+
+/** Nivel máximo de la cantera del club: el común, más los niveles de élite si juega en N2–N1. */
+export const academyMax = (c: Club): number => ECONOMY.works.academy.max + (c.tier <= L.academy.fromTier ? L.academy.cost.length : 0);
+
+/** Costo (fracción del ingreso anual) del próximo nivel de cantera: el común, o el de élite con rendimiento decreciente. */
+export function academyCostShare(c: Club): number {
+  const over = c.stadium.academy - ECONOMY.works.academy.max;
+  return over < 0 ? ECONOMY.works.academy.cost : (L.academy.cost[over] ?? L.academy.cost[L.academy.cost.length - 1] ?? ECONOMY.works.academy.cost);
+}
+
+/** OVR base de los juveniles que aporta la cantera de `level` niveles (1,5 por nivel común; menos por cada nivel de élite). */
+export function academyYouthOvr(level: number): number {
+  const base = ECONOMY.works.academy.max;
+  const common = Math.min(level, base) * 1.5;
+  const elite = L.academy.ovr.slice(0, Math.max(0, level - base)).reduce((s, v) => s + v, 0);
+  return common + elite;
 }

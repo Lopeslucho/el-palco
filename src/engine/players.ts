@@ -2,6 +2,7 @@ import { chance, int, normal, pick, range, weighted, type RngState } from './rng
 import { DEVELOPMENT, FACILITIES, INJURIES, MANAGER, MANAGER_MARKET, MATCH, PLAYERS, TIERS, VISUAL_POLISH, tierMid, type Tier } from './tiers.config';
 import type { Club, Game, Manager, Personality, Player, Pos, Style } from './types';
 import { reserveOvr, wRef } from './valuation';
+import { academyYouthOvr } from './lateGame';
 
 const FIRST = [
   'Alfie', 'Archie', 'Ben', 'Callum', 'Charlie', 'Connor', 'Dan', 'Dylan', 'Eddie', 'Elliot', 'Finn', 'Freddie',
@@ -305,7 +306,7 @@ export function retires(rng: RngState, p: Player): boolean {
 }
 
 export function youthPlayer(g: Game, club: Club, pos: Pos): Player {
-  const base = tierMid(club.tier) - 13 + club.stadium.academy * 1.5;
+  const base = tierMid(club.tier) - 13 + academyYouthOvr(club.stadium.academy);
   const p = makePlayer(g, {
     pos,
     ovr: base + range(g.rng, -4, 4),
