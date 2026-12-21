@@ -72,7 +72,7 @@ Al terminar la tanda en curso (exigencias + ofertas + IA que construye), unir, v
 
 - Regla: mínimo 3 opciones y hasta 5 solo donde sean realmente distintas; cada una con costo real y ninguna dominante (tests).
 - Dilemas 2–3 → 4–5; sponsor 3 → 5 ofertas; naming → 3 ofertas + rechazar; ofertas por jugadores → 4 (+ % de reventa, + cederlo a ese club); renovaciones → 5 (1/2/3 años, con rebaja, dejar libre); premio de clásico → 4 (sin / chico / medio / grande); robo de DT → 5 (+ pedir un jugador a cambio, + que se vaya a fin de temporada); elegir DT → 5 candidatos; sugerencia de salida → 4. Presupuesto de ventana y rescates quedan igual. **Pedidos del DT NO** (regla fija: aprobar / contraofertar / vetar).
-- Tarjeta de decisión: lista compacta para 4–5 opciones, sin scroll a 320×700.
+- Tarjeta de decisión: lista compacta para 4–5 opciones, sin scroll a 320×700 (hecho en `claude/op-ui`, ver `reglas-ui`).
 - Tandas: (1) dilemas + sponsor/naming/clásico/robo de DT (2 agentes de motor) + tarjeta (agente de pantallas); (2) ofertas, renovaciones, elegir DT y sugerencia de salida + sus pantallas. Vista previa al cerrar cada tanda.
 
 ## Datos útiles
