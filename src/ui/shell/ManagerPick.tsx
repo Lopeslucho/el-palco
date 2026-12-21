@@ -1,4 +1,4 @@
-import { fmtMoney, fmtWeekly, type Crest as CrestData, type InitialManagerCandidate, type InitialManagerProfile, type Manager } from '../../engine';
+import { fmtMoney, fmtWeekly, type Crest as CrestData, type InitialManagerCandidate, type InitialManagerProfile } from '../../engine';
 import { useState } from 'react';
 import { Crest } from '../Crest';
 import { SelectRow } from '../decisions/DecisionCard';
@@ -16,14 +16,6 @@ const TRADE_OFF: Partial<Record<InitialManagerProfile, string>> = {
   Equilibrado: 'Paciencia normal de la división.',
   Exigente: 'Impaciente: pierde la confianza rápido.',
 };
-
-/** Cualidad principal en lenguaje claro: el atributo más alto. */
-function mainQuality(m: Manager): string {
-  const best = Math.max(m.C, m.M, m.S);
-  if (best === m.C) return 'buen entrenador';
-  if (best === m.M) return 'maneja bien el grupo';
-  return 'buen ojo para fichar';
-}
 
 /** Impacto del sueldo contra el estándar de la división (lo que cambia en el gasto semanal). */
 function wageImpact(c: InitialManagerCandidate): { text: string; tone: string } {
@@ -109,7 +101,7 @@ function CandidateDetail({ c }: { c: InitialManagerCandidate }) {
     <div className="relative overflow-hidden rounded-2xl border border-line bg-card px-3 py-2.5 narrow:py-2">
       <span aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: `radial-gradient(90% 80% at 100% 0%, ${tint(hue, 0.13)}, transparent 65%)` }} />
       <span className={`relative block truncate text-[11px] font-bold uppercase leading-tight tracking-[0.12em] ${text}`}>
-        {c.profile} <span className="font-semibold normal-case tracking-normal text-mute">· Nivel {c.rating} · {m.style} · {mainQuality(m)}</span>
+        {c.profile} <span className="font-semibold normal-case tracking-normal text-mute">· Nivel {c.rating} · {m.style}</span>
       </span>
       <span className="relative block">
         <Attributes m={m} delay={0} className="mt-2" />
