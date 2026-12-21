@@ -9,6 +9,7 @@ import { playerValue, roundMoney, wRef } from './valuation';
 import { addDecision, addNews, applyManagerConfidence, club as getClub, fmtExact, fmtExactWeekly, userClub } from './util';
 import { noteTransferRecord, resetCareer } from './timeline';
 import { ffpTransferRoom } from './ffp';
+import { applyNewRenewal, getRenewalOptions, isNewRenewalOption } from './renewalOptions';
 import { idolExitPenalty, markLegendExit, noteProposalExpiredForPromise, noteProposalForPromise } from './soul';
 import { afterStarterSold, bidBlock, bidOptions, counterBid, freedPositions, generateMarketBids, noteBatch, mercadoRng, noteBidSale, noteVeto, planBatch } from './mercadoVivo';
 
@@ -24,6 +25,9 @@ export function demandedWage(p: Player, club: Club): number {
 
 /** Lo que pide para renovar: el sueldo justo y, si el club acaba de ascender, el aumento de los titulares (`exigencias.ts`). */
 export const renewalWage = (p: Player, club: Club): number => demandedWage(p, club) * newcomerRaise(p, club);
+
+/** El jugador no negocia: quiere irse, o no renueva y no es un mal pago al que le ofrecen un sueldo justo (`ratio` ≥ 1). */
+export const blocksRenewal = (p: Player, ratio: number): boolean => p.wantsOut || (p.noRenew && !(p.underpaid && ratio >= 1));
 
 export function acceptsWage(g: Game, p: Player, offered: number, demanded: number): boolean {
   const ratio = offered / demanded;
@@ -776,6 +780,12 @@ export function improveContract(g: Game, club: Club, player: Player): boolean {
 export function offerRenewal(g: Game, club: Club, player: Player, terms: ContractTerms): boolean {
   const demanded = renewalWage(player, club) * (terms.bonuses ? 1 : NO_BONUSES_FACTOR) * (terms.relegationCut ? 1 + PLAYERS.relegationCutRaise : 1);
   if (!acceptsWage(g, player, terms.wage, demanded)) return false;
+  applyRenewalTerms(g, player, terms);
+  return true;
+}
+
+/** Firma el contrato nuevo (el jugador ya aceptó): sueldo (desde la próxima temporada si es en plena temporada), años, bonos y cláusula. */
+export function applyRenewalTerms(g: Game, player: Player, terms: ContractTerms): void {
   player.underpaid = false;
   player.noRenew = false;
   // El contrato nuevo empieza la próxima temporada: se suma al año en curso. El sueldo nuevo también rige desde
@@ -789,7 +799,6 @@ export function offerRenewal(g: Game, club: Club, player: Player, terms: Contrac
   player.bonuses = terms.bonuses;
   player.clause = terms.clause;
   player.relegationCut = terms.relegationCut;
-  return true;
 }
 
 export function renewalTerms(g: Game, club: Club, player: Player, option: string): ContractTerms | null {
@@ -818,21 +827,13 @@ export function createRenewals(g: Game, club: Club): void {
     if (g.decisions.some((d) => d.kind === 'renewal' && d.playerId === p.id)) continue;
     const ask = Math.round(renewalWage(p, club));
     const demand = newcomerDemandText(p, club);
-    const options: DecisionOption[] = p.noRenew && !p.underpaid
-      ? [{ id: 'release', label: 'Dejar ir', consequence: 'No quiere renovar: se va libre al final de la temporada.' }]
-      : [
-          { id: 'renew', label: 'Renovar', consequence: `Pide ${fmtExactWeekly(ask)} con bonos por triunfo.${demand ? ` ${demand}` : ''}` },
-          { id: 'renewNoBonus', label: 'Renovar sin bonos', consequence: `Sueldo fijo ${fmtExactWeekly(ask * (1 + (PLAYERS.noBonusesRaise[0] + PLAYERS.noBonusesRaise[1]) / 2))}, sin bonos.` },
-          ...(TIERS[club.tier].paidTransfers
-            ? [{ id: 'renewCut', label: 'Con rebaja por descenso', consequence: `${fmtExactWeekly(ask * (1 + PLAYERS.relegationCutRaise))}; cobra ${Math.round(PLAYERS.relegationCut * 100)} % menos si descendemos.` }]
-            : []),
-          {
-            id: 'lowball',
-            label: 'Ofrecer 65 %',
-            consequence: `${fmtExactWeekly(wRef(p.ovr) * PLAYERS.lowballShare)}. Si acepta y es titular, su moral queda topeada en 45 y no vuelve a renovar.`,
-          },
-          { id: 'release', label: 'Dejar ir', consequence: 'Se va libre al final de la temporada.' },
-        ];
+    // Más opciones: 5 (1, 2 o 3 años, con rebaja y dejar libre) con las consecuencias exactas de `getRenewalOptions`.
+    const prev = getRenewalOptions(g, p.id);
+    const options: DecisionOption[] = (prev?.options ?? []).map((o) => ({
+      id: o.id,
+      label: o.label,
+      consequence: o.id === 'renew2' && demand ? `${o.consequence} ${demand}` : o.consequence,
+    }));
     addDecision(g, {
       kind: 'renewal',
       playerId: p.id,
@@ -851,6 +852,10 @@ export function resolveRenewal(g: Game, d: Extract<Decision, { kind: 'renewal' }
   const club = getClub(g, g.userId);
   const p = club.squad.find((x) => x.id === d.playerId);
   if (!p) return 'El jugador ya no está.';
+  if (isNewRenewalOption(option)) {
+    const r = applyNewRenewal(g, club, p, option);
+    return r.accepted && !g.closing ? `${r.message.replace(/\.$/, '')} desde la próxima temporada.` : r.message;
+  }
   const terms = renewalTerms(g, club, p, option);
   if (!terms) {
     idolExitPenalty(g, p, 'libre');
