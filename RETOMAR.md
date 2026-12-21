@@ -68,6 +68,13 @@ Al terminar la tanda en curso (exigencias + ofertas + IA que construye), unir, v
 - **Auditoría con fast-check** (Bloque 5 en `94b90ae`): 0 fallas en 24 carreras con presidente al azar; guardado JSON idéntico; ninguna estrategia simple domina. Script en `auditoria/fastcheck.test.ts.txt` (fast-check no está instalado).
 - **A confirmar:** `CLAUDE.md` dice "Sin Gemini" (2026-12-17), pero el 2026-12-20 el usuario pidió consultarlo; no se pudo (sin clave ni acceso a su PC).
 
+## Más opciones en las elecciones (aprobado por el usuario, 2026-12-21: "A todo lo q pueda ser elecciones", "Acepto")
+
+- Regla: mínimo 3 opciones y hasta 5 solo donde sean realmente distintas; cada una con costo real y ninguna dominante (tests).
+- Dilemas 2–3 → 4–5; sponsor 3 → 5 ofertas; naming → 3 ofertas + rechazar; ofertas por jugadores → 4 (+ % de reventa, + cederlo a ese club); renovaciones → 5 (1/2/3 años, con rebaja, dejar libre); premio de clásico → 4 (sin / chico / medio / grande); robo de DT → 5 (+ pedir un jugador a cambio, + que se vaya a fin de temporada); elegir DT → 5 candidatos; sugerencia de salida → 4. Presupuesto de ventana y rescates quedan igual. **Pedidos del DT NO** (regla fija: aprobar / contraofertar / vetar).
+- Tarjeta de decisión: lista compacta para 4–5 opciones, sin scroll a 320×700.
+- Tandas: (1) dilemas + sponsor/naming/clásico/robo de DT (2 agentes de motor) + tarjeta (agente de pantallas); (2) ofertas, renovaciones, elegir DT y sugerencia de salida + sus pantallas. Vista previa al cerrar cada tanda.
+
 ## Datos útiles
 
 - Medidas del motor: +1 de rendimiento ≈ +3,3 pp de victoria ≈ +0,10 pts por partido; la moral es la mayor diferencia típica (~1,7).
