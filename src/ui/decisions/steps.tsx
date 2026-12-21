@@ -289,7 +289,7 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
     const p = club.squad.find((x) => x.id === d.playerId);
     return {
       body: (
-        <Panel eyebrow="Termina contrato" badge={badge}>
+        <Panel eyebrow="Termina contrato" badge={badge} compact={compact}>
           {p && (
             <PlayerHead
               ovr={p.ovr}
@@ -307,7 +307,7 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
           <div className="mt-2.5 rounded-xl bg-bg/50 px-2.5 py-1.5 ring-1 ring-inset ring-line/60">
             <RenewalAsk game={game} playerId={d.playerId} wrap />
           </div>
-          <p className="mt-1 text-[11px] text-mute">«Lo duda» depende del azar. Los años se definen al firmar.</p>
+          {!compact && <p className="mt-1 text-[11px] text-mute">«Lo duda» depende del azar. Los años se definen al firmar.</p>}
         </Panel>
       ),
       choices: d.options.map((o) => ({ id: o.id, confirmLabel: o.label })),

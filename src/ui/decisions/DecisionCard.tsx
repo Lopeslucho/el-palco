@@ -271,7 +271,7 @@ function CompactContent({ o, idol, label }: { o: OptionView; idol?: boolean; lab
 }
 
 /** Detalle de una opción en el modo compacto: lo que las filas densas dejan afuera, en el mismo orden que `OptionContent`. */
-function DetailLines({ o }: { o: OptionView }) {
+export function DetailLines({ o }: { o: OptionView }) {
   const lines = [
     compactMoney(o.money).rest ? { k: 'money', cls: 'font-semibold tabular-nums text-ink', t: compactMoney(o.money).rest } : null,
     o.note && !o.why ? { k: 'note', cls: 'text-mute', t: o.note } : null,
@@ -291,11 +291,46 @@ function DetailLines({ o }: { o: OptionView }) {
   );
 }
 
+/** Una opción del modo compacto: la fila (`row`, rótulo y lo que va a su derecha) y el `detail` de la elegida. */
+export interface CompactItem {
+  id: string;
+  row: ReactNode;
+  detail: ReactNode;
+  tone?: string;
+  disabled?: boolean;
+}
+
 /**
- * Elección con 4 o 5 opciones: filas de un renglón (rótulo + dinero) y, debajo, el detalle de la elegida. Todos los
- * detalles se apilan en la misma celda y los no elegidos quedan invisibles: el alto del panel es el del detalle más
- * largo y nada se mueve al elegir. Sin elección el panel invita a tocar una fila; confirmar es solo el botón fijo.
+ * Elección con 4 o 5 opciones: filas de un renglón (rótulo + dinero o etiqueta) y, debajo, el detalle de la elegida.
+ * Todos los detalles se apilan en la misma celda y los no elegidos quedan invisibles: el alto del panel es el del
+ * detalle más largo y nada se mueve al elegir. Sin elección el panel invita a tocar una fila; confirmar es solo el
+ * botón fijo.
  */
+export function CompactList({ items, selected, onSelect }: { items: CompactItem[]; selected: string | null; onSelect: (id: string) => void }) {
+  return (
+    <div className="-mt-1 min-w-0">
+      <div role="radiogroup" className="stagger space-y-[3px]">
+        {items.map((it) => (
+          <div key={it.id}>
+            <SelectRow selected={selected === it.id} onSelect={() => onSelect(it.id)} tone={it.tone} disabled={it.disabled} compact>
+              {it.row}
+            </SelectRow>
+          </div>
+        ))}
+      </div>
+      <div data-option-detail className={`mt-1 grid min-w-0 rounded-xl bg-bg/50 px-3 py-1 ring-1 ring-inset ${selected ? 'ring-accent/40' : 'ring-line/60'}`} aria-live="polite">
+        <p className={`col-start-1 row-start-1 text-xs leading-snug text-dim ${selected ? 'invisible' : ''}`}>Tocá una opción para ver su detalle.</p>
+        {items.map((it) => (
+          <div key={it.id} className={`col-start-1 row-start-1 min-w-0 ${selected === it.id ? '' : 'invisible'}`} aria-hidden={selected !== it.id}>
+            {it.detail}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Opciones genéricas de una decisión (`optionViews`) en el modo compacto. */
 export function CompactOptions({
   views,
   selected,
@@ -313,28 +348,11 @@ export function CompactOptions({
   labelOf?: (id: string, label: string) => string;
   noMoney?: (id: string) => boolean;
 }) {
-  const shown = views.map((o) => (noMoney?.(o.id) ? { ...o, money: '' } : o));
-  return (
-    <div className="-mt-1 min-w-0">
-      <div role="radiogroup" className="stagger space-y-[3px]">
-        {shown.map((o) => (
-          <div key={o.id}>
-            <SelectRow selected={selected === o.id} onSelect={() => onSelect(o.id)} tone={tone?.[o.id]} compact>
-              <CompactContent o={o} idol={idolIds?.has(o.id)} label={labelOf?.(o.id, o.label)} />
-            </SelectRow>
-          </div>
-        ))}
-      </div>
-      <div data-option-detail className={`mt-1 grid min-w-0 rounded-xl bg-bg/50 px-3 py-1 ring-1 ring-inset ${selected ? 'ring-accent/40' : 'ring-line/60'}`} aria-live="polite">
-        <p className={`col-start-1 row-start-1 text-xs leading-snug text-dim ${selected ? 'invisible' : ''}`}>Tocá una opción para ver su detalle.</p>
-        {shown.map((o) => (
-          <div key={o.id} className={`col-start-1 row-start-1 min-w-0 ${selected === o.id ? '' : 'invisible'}`} aria-hidden={selected !== o.id}>
-            <DetailLines o={o} />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  const items = views.map((v): CompactItem => {
+    const o = noMoney?.(v.id) ? { ...v, money: '' } : v;
+    return { id: o.id, tone: tone?.[o.id], row: <CompactContent o={o} idol={idolIds?.has(o.id)} label={labelOf?.(o.id, o.label)} />, detail: <DetailLines o={o} /> };
+  });
+  return <CompactList items={items} selected={selected} onSelect={onSelect} />;
 }
 
 /** Caja seleccionable común (radio): anillo lima y fondo tenue al elegirla. */

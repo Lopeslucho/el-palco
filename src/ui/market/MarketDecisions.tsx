@@ -72,7 +72,7 @@ export function PlayerHead({ ovr, pot, name, line, tier, pos }: { ovr: number; p
 /** Cifras en un renglón de texto (modo compacto: ocupa lo que dos filas de `Figure`, sin recortar nada). */
 function FigureLine({ items }: { items: [string, string][] }) {
   return (
-    <p className="mt-1.5 text-xs leading-snug text-mute">
+    <p className="mt-1 text-xs leading-snug text-mute">
       {items.map(([label, value], i) => (
         <span key={label}>
           {i > 0 && ' · '}
