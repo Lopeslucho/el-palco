@@ -29,6 +29,14 @@ export interface InitialManagerCandidate {
 }
 
 export const INITIAL_MANAGER_PROFILES: readonly InitialManagerProfile[] = ['Austero', 'Equilibrado', 'Exigente', 'Formador', 'Veterano'];
+/** Una línea de trade-off por perfil (paciencia y sueldo), sin números: la UI la muestra tal cual. */
+export const INITIAL_MANAGER_TRADE_OFF: Record<InitialManagerProfile, string> = {
+  Austero: 'Paciente: aguanta las malas rachas.',
+  Equilibrado: 'Paciencia normal de la división.',
+  Exigente: 'Impaciente: pierde la confianza rápido.',
+  Formador: 'Paciencia normal y sueldo bajo: forma juveniles, ficha poco.',
+  Veterano: 'Muy paciente y confiado; sueldo casi estándar, sin techo.',
+};
 const STYLES: readonly Style[] = ['Posesión', 'Mixto', 'Directo'];
 
 export const managerRating = (m: Pick<Manager, 'C' | 'M' | 'S'>): number => Math.round((m.C + m.M + m.S) / 3);

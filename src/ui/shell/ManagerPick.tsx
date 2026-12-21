@@ -1,4 +1,4 @@
-import { fmtMoney, fmtWeekly, type Crest as CrestData, type InitialManagerCandidate, type InitialManagerProfile, type Manager } from '../../engine';
+import { INITIAL_MANAGER_TRADE_OFF, fmtMoney, fmtWeekly, type Crest as CrestData, type InitialManagerCandidate, type InitialManagerProfile, type Manager } from '../../engine';
 import { Crest } from '../Crest';
 import { COLORS, tint } from '../kit';
 import { useEntered } from '../finance/Bars';
@@ -7,14 +7,8 @@ import { useEntered } from '../finance/Bars';
 const HUE: Record<InitialManagerProfile, string> = { Austero: COLORS.green, Equilibrado: COLORS.blue, Exigente: COLORS.amber, Formador: COLORS.green, Veterano: COLORS.blue };
 const HUE_TEXT: Record<InitialManagerProfile, string> = { Austero: 'text-ok', Equilibrado: 'text-info', Exigente: 'text-warn', Formador: 'text-ok', Veterano: 'text-info' };
 
-/** Una línea de trade-off por perfil (paciencia y exigencia), sin números. */
-const TRADE_OFF: Record<InitialManagerProfile, string> = {
-  Austero: 'Paciente: aguanta las malas rachas.',
-  Equilibrado: 'Paciencia normal de la división.',
-  Exigente: 'Impaciente: pierde la confianza rápido.',
-  Formador: 'Joven: forma juveniles, ficha poco.',
-  Veterano: 'Muy paciente y confiado; sin techo.',
-};
+/** Una línea de trade-off por perfil (paciencia y sueldo): sale del motor. */
+const TRADE_OFF = INITIAL_MANAGER_TRADE_OFF;
 
 /** Cualidad principal en lenguaje claro: el atributo más alto. */
 function mainQuality(m: Manager): string {

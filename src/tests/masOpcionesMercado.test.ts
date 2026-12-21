@@ -27,6 +27,8 @@ import {
   getBidLoanStatus,
   getDecisionConsequences,
   getRenewalOptions,
+  INITIAL_MANAGER_PROFILES,
+  INITIAL_MANAGER_TRADE_OFF,
   initialManagerCandidatesOf,
   makePlayer,
   marketCandidates,
@@ -692,6 +694,10 @@ describe('Elegir DT: 5 candidatos', () => {
       const withEq = createCareer({ seed, tier, initialManager: eq });
       expect(JSON.stringify(withEq)).toBe(JSON.stringify(g));
     }
+  });
+
+  it('cada perfil trae su frase corta de paciencia / sueldo para la UI', () => {
+    for (const k of INITIAL_MANAGER_PROFILES) expect(INITIAL_MANAGER_TRADE_OFF[k].length).toBeGreaterThan(10);
   });
 
   it('Formador y Veterano son distintos de verdad y ninguno domina a otro', () => {
