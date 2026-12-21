@@ -227,8 +227,8 @@ export const DILEMMAS_A: readonly DilemmaDef[] = [
       opt('A', 'Respaldar al DT: multa y una fecha afuera', 0, 'wages', ['Autoridad del DT', 'Capitán sancionado'], { playerOut: 1, playerMorale: -8, confidence: 6 }, 'Refuerza la autoridad del DT, pero el capitán queda dolido y pierde una fecha.'),
       opt('B', 'Respaldar al capitán', 0, 'wages', ['Autoridad del DT dañada', 'Vestuario dividido'], { confidence: -12, squadMorale: -2, playerMorale: 4 }, 'El capitán te respalda, pero el DT pierde autoridad y el vestuario se divide.'),
       opt('C', 'Reunión de los tres para bajar el tono', 0, 'fines', ['Conflicto contenido', 'Ninguno queda conforme'], { confidence: -3, playerMorale: -3 }, 'Baja la tensión sin gastar, pero nadie queda del todo conforme.'),
-      opt('D', 'Que medie un referente', 0, 'fines', ['Plantel alineado', 'DT y capitán relegados'], { squadMorale: 2, confidence: -5, playerMorale: -4 }, 'El plantel se alinea y se evita la pelea pública, pero el DT y el capitán quedan relegados.'),
-      opt('E', 'Sacarle la cinta de capitán', 0, 'wages', ['Autoridad del DT', 'Capitán humillado', 'Puede pedir irse'], { confidence: 10, playerMorale: -14, squadMorale: -3, wantsOutChance: 0.2 }, 'El DT recupera autoridad y el plantel ve firmeza, pero el capitán queda destruido y puede irse.'),
+      opt('D', 'Que medie un referente', 0, 'fines', ['Plantel alineado', 'DT y capitán relegados'], { squadMorale: 2, confidence: -5, playerMorale: -4 }, 'El plantel se alinea y no hay pelea pública, pero el DT y el capitán quedan relegados.'),
+      opt('E', 'Sacarle la cinta de capitán', 0, 'wages', ['Autoridad del DT', 'Capitán humillado', 'Puede pedir irse'], { confidence: 10, playerMorale: -14, squadMorale: -3, wantsOutChance: 0.2 }, 'El DT recupera autoridad y hay firmeza, pero el capitán queda destruido y puede irse.'),
     ],
   },
   {
@@ -367,7 +367,7 @@ export const DILEMMAS_A: readonly DilemmaDef[] = [
       opt('A', 'Infiltrarlo', 0.002, 'infra', ['Juega la figura', 'Riesgo alto de lesión larga'], { injuryAfterMatch: [0.45, 8], approval: 2 }, 'Juega la figura y la gente se ilusiona, pero hay riesgo alto de lesión larga.'),
       opt('B', 'Que descanse', 0, 'infra', ['Llega sano al resto', 'Se pierde la semifinal'], { playerOut: 1, playerMorale: -4, confidence: 2 }, 'La figura llega sana al resto del año, pero se pierde la semifinal.'),
       opt('C', 'Que juegue unos minutos', 0.001, 'infra', ['Riesgo reducido', 'DT sin su variante'], { injuryAfterMatch: [0.2, 5], confidence: -2 }, 'Juega unos minutos y el riesgo baja, pero el DT pierde la variante completa.'),
-      opt('D', 'Tratamiento con un especialista', 0.01, 'infra', ['Figura cuidada', 'Gasto alto', 'Riesgo que queda'], { injuryAfterMatch: [0.15, 4], playerMorale: 3 }, 'Llega con más garantías y se siente cuidado, pero el tratamiento es caro y el riesgo sigue.'),
+      opt('D', 'Tratamiento con un especialista', 0.01, 'infra', ['Figura cuidada', 'Gasto alto', 'Riesgo que queda'], { injuryAfterMatch: [0.15, 4], playerMorale: 3 }, 'Llega con más garantías y se siente cuidado, pero el tratamiento es caro y hay riesgo.'),
     ],
   },
   {

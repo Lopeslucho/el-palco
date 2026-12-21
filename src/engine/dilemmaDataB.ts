@@ -63,7 +63,7 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     options: [
       opt('A', 'Vender el nombre', -0.02, 'naming', ['Ingreso comercial', 'Hinchada molesta'], { approval: -4 }, 'Ingreso comercial por el nombre, pero la hinchada se molesta.'),
       opt('B', 'Homenajear a un ídolo', 0.001, 'works', ['Hinchada orgullosa', 'Ingreso que se pierde'], { approval: 3 }, 'La hinchada se enorgullece, pero perdés el ingreso comercial.'),
-      opt('C', 'Nombre mixto: marca e ídolo', -0.01, 'naming', ['Ingreso menor', 'Homenaje a medias'], { approval: -1 }, 'Entra un ingreso por el nombre y el ídolo queda en el cartel, pero la hinchada lo siente a medias.'),
+      opt('C', 'Nombre mixto: marca e ídolo', -0.01, 'naming', ['Ingreso menor', 'Homenaje a medias'], { approval: -1 }, 'Entra ingreso por el nombre y el ídolo queda en el cartel, pero el homenaje sabe a poco.'),
       opt('D', 'Votación entre los socios', 0.003, 'works', ['Socios involucrados', 'Ingreso que se pierde'], { approval: 5, confidence: -2 }, 'Los socios se sienten parte y lo aplauden, pero la votación cuesta y el DT se distrae.'),
     ],
   },
@@ -207,7 +207,7 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
       opt('B', 'Pedirle que espere a la renovación', 0, 'wages', ['Caja intacta', 'Referente dolido', 'Puede pedir irse'], { playerMorale: -7, wantsOutChance: 0.12 }, 'No tocás el sueldo, pero el referente se enoja y puede pedir irse.'),
       opt('C', 'Premio extra por los objetivos', 0.004, 'bonuses', ['Gesto sin tocar el sueldo', 'Gasto único', 'El DT no fue consultado'], { playerMorale: 3, confidence: -2 }, 'Reconocés al referente sin tocar el sueldo, pero el DT no fue consultado.'),
       opt('D', 'Prometerle un lugar en el proyecto', 0, 'wages', ['Referente ilusionado', 'DT con menos margen'], { playerMorale: 4, confidence: -4, wantsOutChance: 0.08 }, 'Lo ilusionás sin gastar, pero el DT pierde margen y puede haber un reclamo.'),
-      opt('E', 'Renovarlo ya con más años', 0.003, 'signing', ['Referente atado', 'Masa salarial en alza', 'Precedente en el vestuario'], { wageRaise: 0.1, extendYear: true, playerMorale: 6, squadMorale: -2 }, 'El referente se queda más años, pero sube el sueldo y el vestuario lo toma como precedente.'),
+      opt('E', 'Renovarlo ya con más años', 0.003, 'signing', ['Referente atado', 'Masa salarial en alza', 'Precedente en el vestuario'], { wageRaise: 0.1, extendYear: true, playerMorale: 6, squadMorale: -2 }, 'El referente se queda más años, pero sube el sueldo y el vestuario ve un precedente.'),
     ],
   },
   {
