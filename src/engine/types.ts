@@ -211,6 +211,8 @@ export interface Manager {
   patience?: number;
   /** Mercado de DTs: interino a cargo mientras el presidente elige (solo el club del usuario). */
   interim?: boolean;
+  /** Robo de DT · «que se vaya a fin de temporada»: se queda hasta el cierre, resta en el banco y al cierre se va. */
+  leaving?: { suitorId: string; clause: number };
   /** Capacitación en curso: ya pagada; se completa al terminar sus semanas (se pierde si el DT se va antes). */
   course?: ManagerCourse;
 }
@@ -234,7 +236,7 @@ export interface ManagerSearch {
 /* ------------------------------------------------------------------ */
 /* Club                                                                */
 /* ------------------------------------------------------------------ */
-export type SponsorKind = 'high1' | 'fixed3' | 'objective';
+export type SponsorKind = 'high1' | 'fixed3' | 'objective' | 'step2' | 'local';
 
 export interface Contract {
   name: string;
@@ -246,6 +248,10 @@ export interface Contract {
   target: number | null;
   /** Bloque 5 · Fase 2: cláusula de descenso del sponsor que sigue al éxito (fracción que se pierde del anual si se desciende). */
   relegationCut?: number;
+  /** Más opciones: pago único al firmar (naming con adelanto en caja). Ausente = 0. */
+  upfront?: number;
+  /** Más opciones: golpe de aprobación al firmar el naming (ausente: `ECONOMY.namingApprovalHit`). */
+  approvalHit?: number;
 }
 
 export type AiProfile = 'Agresivo' | 'Equilibrado' | 'Austero';
@@ -656,13 +662,14 @@ interface DecisionBase {
 
 export type Decision =
   | (DecisionBase & { kind: 'sponsor'; offers: Contract[] })
-  | (DecisionBase & { kind: 'naming'; offer: Contract })
+  /** `offer` = la oferta de siempre ('accept'); `offers` = las 3 (ids 'accept', 'accept1', 'accept2'). Ausente en decisiones viejas. */
+  | (DecisionBase & { kind: 'naming'; offer: Contract; offers?: Contract[] })
   | (DecisionBase & { kind: 'proposal'; proposal: TransferProposal })
   | (DecisionBase & { kind: 'bid'; bid: Bid })
   | (DecisionBase & { kind: 'renewal'; playerId: number; ask: number; years: number })
   | (DecisionBase & { kind: 'dilemma'; dilemmaId: string; playerId: number | null; rivalId: string | null; amounts: Record<string, number> })
-  | (DecisionBase & { kind: 'classicBonus'; rivalId: string; classic: ClassicKind; week: number; amount: number })
-  | (DecisionBase & { kind: 'poaching'; suitorId: string; clause: number; shield: number })
+  | (DecisionBase & { kind: 'classicBonus'; rivalId: string; classic: ClassicKind; week: number; amount: number; amounts?: { small: number; medium: number; big: number } })
+  | (DecisionBase & { kind: 'poaching'; suitorId: string; clause: number; shield: number; swapPlayerId?: number })
   | (DecisionBase & { kind: 'managerPick'; candidates: ManagerCandidate[]; search?: boolean })
   | (DecisionBase & { kind: 'exitSuggestion'; playerId: number; reason: ExitReason; route: ExitRoute })
   /** Bloque 5 · Fase 2: otro sponsor quiere el lugar del actual (paga la rescisión); el actual puede igualar en parte. */
