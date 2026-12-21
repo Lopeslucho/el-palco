@@ -34,7 +34,7 @@ import { weeksText, weeksTone, type FlowItem } from './flow';
 /** Rótulo del encabezado de la tarjeta: contexto que el título no dice (nunca lo repite). */
 const TITLE: Partial<Record<Decision['kind'], string>> = {
   sponsor: 'Camiseta',
-  naming: 'Contrato multianual',
+  naming: 'Multianual',
   classicBonus: 'Premio de clásico',
   poaching: 'Robo de DT',
   managerPick: 'Cuerpo técnico',
@@ -264,8 +264,8 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
   if (d.kind === 'exitSuggestion')
     return {
       body: (
-        <Panel lead="El DT sugiere una salida" badge={badge}>
-          <ExitSuggestionSummary game={game} club={club} d={d} />
+        <Panel lead="El DT sugiere una salida" badge={badge} compact={compact}>
+          <ExitSuggestionSummary game={game} club={club} d={d} compact={compact} />
         </Panel>
       ),
       choices: plain(),
@@ -276,8 +276,8 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
   if (d.kind === 'bid')
     return {
       body: (
-        <Panel eyebrow="Oferta recibida" badge={badge}>
-          <BidSummary game={game} club={club} d={d} />
+        <Panel eyebrow="Oferta recibida" badge={badge} compact={compact}>
+          <BidSummary game={game} club={club} d={d} compact={compact} />
         </Panel>
       ),
       choices: plain(),

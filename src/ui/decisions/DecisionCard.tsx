@@ -243,9 +243,19 @@ export function OptionRow({
 /** Desde cuántas opciones la elección pasa al modo compacto (lista de filas de un renglón + detalle de la elegida). */
 export const COMPACT_FROM = 4;
 
+/**
+ * Dinero de una fila compacta: el primer tramo («Caja +£180.000» → «+£180.000», «£295.500 por año» → «£295.500/año»);
+ * los demás tramos («Sueldos −£1.802/sem») van al detalle, así cada monto sigue apareciendo una sola vez.
+ */
+export function compactMoney(money: string): { row: string; rest: string } {
+  const [first = '', ...rest] = money.split(' · ');
+  return { row: first.replace(/^Caja /, '').replace(/ por año$/, '/año'), rest: rest.join(' · ') };
+}
+
 /** Fila compacta (≥44 px): rótulo (hasta 2 renglones) y dinero exacto a la derecha; el detalle va en `OptionDetails`. */
 function CompactContent({ o, idol, label }: { o: OptionView; idol?: boolean; label?: string }) {
-  const inline = o.money.length <= 18;
+  const money = compactMoney(o.money).row;
+  const inline = money.length <= 18;
   return (
     <>
       <span className="flex min-w-0 items-center justify-between gap-2">
@@ -253,18 +263,9 @@ function CompactContent({ o, idol, label }: { o: OptionView; idol?: boolean; lab
           {label ?? o.label}
           {idol && <span className="ml-1.5 rounded bg-warn/15 px-1 py-0.5 align-middle text-[10px] font-bold uppercase text-warn">Ídolo</span>}
         </span>
-        {o.money && inline && <span className="shrink-0 text-right font-display text-[15px] font-bold leading-tight tabular-nums text-ink">{o.money}</span>}
+        {money && inline && <span className="shrink-0 text-right font-display text-[15px] font-bold leading-tight tabular-nums text-ink">{money}</span>}
       </span>
-      {o.money && !inline && (
-        <span className="block font-display text-sm font-bold leading-tight tabular-nums text-ink">
-          {o.money.split(' · ').map((part, i) => (
-            <span key={i}>
-              {i > 0 && ' · '}
-              <span className="whitespace-nowrap">{part}</span>
-            </span>
-          ))}
-        </span>
-      )}
+      {money && !inline && <span className="block whitespace-nowrap font-display text-sm font-bold leading-tight tabular-nums text-ink">{money}</span>}
     </>
   );
 }
@@ -272,6 +273,7 @@ function CompactContent({ o, idol, label }: { o: OptionView; idol?: boolean; lab
 /** Detalle de una opción en el modo compacto: lo que las filas densas dejan afuera, en el mismo orden que `OptionContent`. */
 function DetailLines({ o }: { o: OptionView }) {
   const lines = [
+    compactMoney(o.money).rest ? { k: 'money', cls: 'font-semibold tabular-nums text-ink', t: compactMoney(o.money).rest } : null,
     o.note && !o.why ? { k: 'note', cls: 'text-mute', t: o.note } : null,
     o.reaction ? { k: 'reaction', cls: 'text-info', t: o.reaction } : null,
     o.impact ? { k: 'impact', cls: 'font-semibold tabular-nums text-ink', t: o.impact } : null,
