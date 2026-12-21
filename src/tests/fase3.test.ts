@@ -60,14 +60,14 @@ function careerAt(seed: number, tier: Tier, week = 10): Game {
 }
 
 describe('Invariante 13 (a) — catálogo de dilemas', () => {
-  it('catálogo contextual: ids únicos, títulos cortos, 2–3 opciones con £ exacto y 2–3 etiquetas, ánimo y categoría', () => {
+  it('catálogo contextual: ids únicos, títulos cortos, 4–5 opciones con £ exacto y 2–3 etiquetas, ánimo y categoría', () => {
     expect(DILEMMAS.length).toBeGreaterThanOrEqual(40);
     expect(new Set(DILEMMAS.map((d) => d.id)).size).toBe(DILEMMAS.length);
     for (const d of DILEMMAS) {
       expect(d.title.split(/\s+/).length, d.id).toBeLessThanOrEqual(7);
-      expect(d.options.length).toBeGreaterThanOrEqual(2);
-      expect(d.options.length).toBeLessThanOrEqual(3);
-      expect(d.options.map((o) => o.id)).toEqual(['A', 'B', 'C'].slice(0, d.options.length));
+      expect(d.options.length).toBeGreaterThanOrEqual(4);
+      expect(d.options.length).toBeLessThanOrEqual(5);
+      expect(d.options.map((o) => o.id)).toEqual(['A', 'B', 'C', 'D', 'E'].slice(0, d.options.length));
       expect(d.options.some((o) => o.id === d.balanced)).toBe(true);
       expect(['exito', 'crisis', 'neutral']).toContain(d.mood);
       for (const o of d.options) expect(o.tags.length, `${d.id}/${o.id}`).toBeGreaterThanOrEqual(2);

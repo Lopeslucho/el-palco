@@ -59,9 +59,9 @@ describe('Bloque 3 — catálogo contextual', () => {
     expect(new Set(DILEMMAS.map((d) => d.category))).toEqual(new Set(['VESTUARIO', 'PRENSA', 'DIRECCIÓN TÉCNICA', 'INSTITUCIONAL']));
   });
 
-  it('un tercio o más de los dilemas son de 3 opciones y todas tienen costos o efectos distintos (sin opción gratis y obvia)', () => {
-    const three = DILEMMAS.filter((d) => d.options.length === 3);
-    expect(three.length).toBeGreaterThanOrEqual(15);
+  it('todos los dilemas son de 4 o 5 opciones y todas tienen costos o efectos distintos (sin opción gratis y obvia)', () => {
+    const many = DILEMMAS.filter((d) => d.options.length >= 4);
+    expect(many.length).toBe(DILEMMAS.length);
     for (const d of DILEMMAS) {
       const keys = d.options.map((o) => JSON.stringify([o.cost, o.effects]));
       expect(new Set(keys).size, d.id).toBe(d.options.length);
@@ -268,7 +268,7 @@ describe('Bloque 3 — impacto de cada opción', () => {
     expect(checked).toBeGreaterThan(200);
   });
 
-  it('las consecuencias de la UI siguen el catálogo con 2 o 3 opciones y la caja exacta de dilemaAmount', () => {
+  it('las consecuencias de la UI siguen el catálogo con 4 o 5 opciones y la caja exacta de dilemaAmount', () => {
     const g = midSeason(3, 4, 15);
     const u = userClub(g);
     for (const def of DILEMMAS.filter((d) => inTiers(d, 4))) {

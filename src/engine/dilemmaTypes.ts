@@ -9,8 +9,8 @@ export type DilemmaCategory = 'VESTUARIO' | 'PRENSA' | 'DIRECCIÓN TÉCNICA' | '
 /** Estado de ánimo del club en el momento: de él depende qué dilemas pueden aparecer. */
 export type DilemmaMood = 'exito' | 'crisis' | 'neutral';
 
-/** Id de una opción (2 o 3 por dilema). */
-export type DilemmaOptionId = 'A' | 'B' | 'C';
+/** Id de una opción (4 o 5 por dilema). */
+export type DilemmaOptionId = 'A' | 'B' | 'C' | 'D' | 'E';
 
 /** Jugador que protagoniza el dilema. */
 export type Needs = 'starter' | 'key' | 'captain' | 'youth' | 'veteran' | 'substitute';
@@ -95,7 +95,7 @@ export interface DilemmaDef {
   odds?: number;
   /** Opción equilibrada (la que eligen los bots headless y la que se aplica si vence). */
   balanced: DilemmaOptionId;
-  /** 2 o 3 opciones. */
+  /** 4 o 5 opciones (las existentes no cambian de id; las nuevas se suman al final). */
   options: readonly [DilemmaOptionDef, DilemmaOptionDef, ...DilemmaOptionDef[]];
 }
 
