@@ -1679,7 +1679,7 @@ export const PROMISE = {
  */
 export const LATE_GAME = {
   heat: { fromTier: 2, cap: 5, decay: 1 },
-  react: { base: 0.25, perHeat: 0.08, max: 0.5, minReserve: 0.3, fullReserve: 0.5 },
+  react: { base: 0.06, perHeat: 0.15, max: 0.55, minReserve: 0.3, fullReserve: 0.5 },
   raise: { perHeat: 0.06, cap: 0.3 },
   fans: { missK: 1.2, farRank: 4, expectFrom: 2 },
   manager: { perHeat: 0.1, cap: 0.5 },
