@@ -764,6 +764,8 @@ export const SOUL = {
     interimConfidence: 70,
     /** Más opciones · pedir un jugador a cambio: valor del jugador entre estas fracciones de la cláusula (se cobra en especie, algo menos). */
     swapValue: [0.4, 0.85] as const,
+    /** El sueldo del jugador pedido entra si cabe en el tope de sueldos o no pasa de esta fracción de la masa semanal actual. */
+    swapWageShare: 0.08,
     /** Más opciones · que se vaya a fin de temporada: confianza que pierde el DT y parte de la cláusula que se cobra al cierre. */
     laterConfidence: -12,
     laterShare: 0.6,

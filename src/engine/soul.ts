@@ -458,10 +458,13 @@ export function shieldCost(c: Club): number {
  * `swapValue[1]` de ella: en especie se cobra algo menos) cuyo sueldo entra en la masa del club y que no deja al
  * comprador sin plantel. El de más valor que cumpla; sin azar. Null si nadie encaja (la opción no se ofrece).
  */
+/** Sueldo máximo que admite el intercambio: lo que cabe en el tope de sueldos o, si no hay lugar, una fracción de la masa. */
+export const swapWageLimit = (u: Club): number => Math.max(wageRoom(u), weeklyWages(u) * SOUL.poaching.swapWageShare);
+
 export function swapCandidate(u: Club, suitor: Club, clause: number): Player | null {
   const [lo, hi] = SOUL.poaching.swapValue;
   if (u.squad.length >= PLAYERS.maxSquad) return null;
-  const room = wageRoom(u);
+  const room = swapWageLimit(u);
   return (
     suitor.squad
       .filter((p) => !p.loanFrom && !p.isIdol && canSellWithoutBreakingSquad(suitor, p))
@@ -554,7 +557,7 @@ export function resolvePoaching(g: Game, d: Extract<Decision, { kind: 'poaching'
   }
   if (option === 'player') {
     const p = d.swapPlayerId !== undefined ? suitor.squad.find((x) => x.id === d.swapPlayerId) : undefined;
-    const fits = p && u.squad.length < PLAYERS.maxSquad && canSellWithoutBreakingSquad(suitor, p) && Math.max(p.wage, wRef(p.ovr)) <= wageRoom(u);
+    const fits = p && u.squad.length < PLAYERS.maxSquad && canSellWithoutBreakingSquad(suitor, p) && Math.max(p.wage, wRef(p.ovr)) <= swapWageLimit(u);
     if (!p || !fits) {
       // El jugador ya no está o ya no entra (plantel lleno, masa salarial): se cobra la cláusula como en «dejarlo ir».
       return `${suitor.name} ya no puede entregar al jugador pedido. ${resolvePoaching(g, d, 'release')}`;
