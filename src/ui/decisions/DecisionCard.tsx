@@ -281,7 +281,7 @@ function DetailLines({ o }: { o: OptionView }) {
   return (
     <>
       {lines.map((l) => (
-        <p key={l.k} {...(l.k === 'impact' ? { 'data-impact': true } : l.k === 'why' ? { 'data-why': true } : {})} className={`text-xs leading-snug ${l.k === 'impact' ? '' : 'line-clamp-2'} ${l.cls}`}>
+        <p key={l.k} {...(l.k === 'impact' ? { 'data-impact': true } : l.k === 'why' ? { 'data-why': true } : {})} className={`text-xs leading-[1.3] ${l.k === 'impact' ? '' : 'line-clamp-2'} ${l.cls}`}>
           {l.t}
         </p>
       ))}
@@ -313,7 +313,7 @@ export function CompactOptions({
 }) {
   const shown = views.map((o) => (noMoney?.(o.id) ? { ...o, money: '' } : o));
   return (
-    <div className="min-w-0">
+    <div className="-mt-1 min-w-0">
       <div role="radiogroup" className="stagger space-y-[3px]">
         {shown.map((o) => (
           <div key={o.id}>
@@ -323,7 +323,7 @@ export function CompactOptions({
           </div>
         ))}
       </div>
-      <div data-option-detail className={`mt-1.5 grid min-w-0 rounded-xl bg-bg/50 px-3 py-1.5 ring-1 ring-inset ${selected ? 'ring-accent/40' : 'ring-line/60'}`} aria-live="polite">
+      <div data-option-detail className={`mt-1 grid min-w-0 rounded-xl bg-bg/50 px-3 py-1 ring-1 ring-inset ${selected ? 'ring-accent/40' : 'ring-line/60'}`} aria-live="polite">
         <p className={`col-start-1 row-start-1 text-xs leading-snug text-dim ${selected ? 'invisible' : ''}`}>Tocá una opción para ver su detalle.</p>
         {shown.map((o) => (
           <div key={o.id} className={`col-start-1 row-start-1 min-w-0 ${selected === o.id ? '' : 'invisible'}`} aria-hidden={selected !== o.id}>

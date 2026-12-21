@@ -70,7 +70,7 @@ export function Panel({
   children?: ReactNode;
 }) {
   return (
-    <section className={`surface relative min-w-0 overflow-hidden rounded-2xl ${compact ? 'p-3' : dense ? 'p-3.5' : 'p-4'}`}>
+    <section className={`surface relative min-w-0 overflow-hidden rounded-2xl ${compact ? 'p-3 [@media(max-height:720px)]:p-2.5' : dense ? 'p-3.5' : 'p-4'}`}>
       {/* Filete de luz arriba: la tarjeta se lee como el foco de la pantalla. */}
       <span aria-hidden className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
       {(eyebrow || lead || badge) && (
