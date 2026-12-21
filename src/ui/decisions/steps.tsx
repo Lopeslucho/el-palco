@@ -293,18 +293,19 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
           {p && (
             <PlayerHead
               ovr={p.ovr}
-              pot={p.pot}
+              pot={compact ? undefined : p.pot}
               name={p.name}
               tier={club.tier}
               pos={p.pos}
               line={
                 <>
                   <span className="tabular-nums">{p.age}</span> años · {p.personality}
+                  {compact && <span className="tabular-nums"> · pot {p.pot}</span>}
                 </>
               }
             />
           )}
-          <div className="mt-2.5 rounded-xl bg-bg/50 px-2.5 py-1.5 ring-1 ring-inset ring-line/60">
+          <div className={`${compact ? 'mt-2 py-1' : 'mt-2.5 py-1.5'} rounded-xl bg-bg/50 px-2.5 ring-1 ring-inset ring-line/60`}>
             <RenewalAsk game={game} playerId={d.playerId} wrap />
           </div>
           {!compact && <p className="mt-1 text-[11px] text-mute">«Lo duda» depende del azar. Los años se definen al firmar.</p>}

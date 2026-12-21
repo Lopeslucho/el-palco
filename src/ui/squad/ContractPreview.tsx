@@ -26,7 +26,7 @@ export function marginAfter(game: Game, playerId: number, wage: number): number 
  * Cabecera de la renovación con montos exactos: lo que cobra hoy, el margen salarial semanal de hoy y la cláusula.
  * El pedido del jugador queda como etiqueta: su sueldo exacto ya es la primera oferta de abajo.
  */
-export function RenewalAsk({ game, playerId, past = false, wrap = false }: { game: Game; playerId: number; past?: boolean; /** Segunda línea en hasta 2 renglones (flujo de Pendientes). */ wrap?: boolean }) {
+export function RenewalAsk({ game, playerId, past = false, wrap = false }: { game: Game; playerId: number; past?: boolean; /** Las dos líneas bajan de renglón en vez de cortarse (flujo de Pendientes). */ wrap?: boolean }) {
   const prev = getContractNegotiationPreview(game, playerId);
   const club = game.clubs[game.userId];
   if (!prev || !club) return null;
@@ -35,7 +35,7 @@ export function RenewalAsk({ game, playerId, past = false, wrap = false }: { gam
   const o = prev.options[0];
   return (
     <div className="min-w-0">
-      <p className="truncate text-xs tabular-nums text-mute">
+      <p className={`${wrap ? '' : 'truncate'} text-xs tabular-nums text-mute`}>
         {past ? 'Cobraba' : 'Cobra hoy'} <b className="text-ink">{fmtExactWeekly(prev.currentWage)}</b> · margen{' '}
         <b className={room < 0 ? 'text-bad' : 'text-ink'}>{fmtExactWeekly(room)}</b>
       </p>
@@ -128,8 +128,8 @@ export function RenewalOptions({
           <OfferMoney game={game} playerId={playerId} wage={o.wage} weeklyDelta={o.weeklyDelta} wrap />
           {o.id === 'renewCut' && <span className="block text-xs tabular-nums text-warn">{cutLine(o.wage)}</span>}
           <span className="block text-xs text-mute">
-            Ánimo del jugador: <span className="font-semibold text-ink">{o.mood}</span>
-            {o.response === 'Lo duda' && ' · «Lo duda» depende del azar.'}
+            Ánimo: <span className="font-semibold text-ink">{o.mood}</span>
+            {o.response === 'Lo duda' && ' · resultado al azar'}
           </span>
         </>
       ),
