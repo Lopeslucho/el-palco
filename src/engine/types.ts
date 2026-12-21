@@ -404,6 +404,8 @@ export type LedgerKey =
   | 'campaign'
   /** Fase 3: gestión del DT (blindaje y contratación de un reemplazo). */
   | 'managerOut'
+  /** Contrapesos: sueldos e indemnizaciones que se lleva el descenso (gasto único, fuera del FFP: es caja propia, no deuda). */
+  | 'relegationCost'
   /** Financiación (fuera de ingresos, egresos, resultado y FFP): capital recibido de un préstamo bancario. */
   | 'loanIn'
   /** Financiación (fuera de ingresos, egresos, resultado y FFP): capital devuelto en las cuotas del préstamo. */

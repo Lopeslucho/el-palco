@@ -10,7 +10,8 @@ const inFfp = (t: Tier): boolean => TIERS[t].ffp;
 
 /** Resultado FFP de lo jugado en la temporada: neto operativo + traspasos, sin obras (estadio, comodidad ni cantera) ni el premio único de ascenso. */
 export function ffpSeasonNet(c: Club): number {
-  return ledgerIncome(c.ledger) - (c.ledger.promoPrize ?? 0) - (ledgerExpense(c.ledger) - (c.ledger.works ?? 0));
+  // Fuera del FFP: obras, premio por ascenso y el costo único del descenso (se paga con caja propia, no con deuda).
+  return ledgerIncome(c.ledger) - (c.ledger.promoPrize ?? 0) - (ledgerExpense(c.ledger) - (c.ledger.works ?? 0) - (c.ledger.relegationCost ?? 0));
 }
 
 /** Temporadas de la ventana que cuentan: de las últimas 3, solo las jugadas en N2–N1. */

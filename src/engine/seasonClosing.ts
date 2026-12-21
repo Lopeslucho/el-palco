@@ -439,7 +439,7 @@ function closingSummary(g: Game, auto: boolean): void {
       // Contrapeso del juego tardío: sueldos e indemnizaciones se llevan parte de la caja (descender nunca conviene).
       const bleed = relegationBleed(c.balance, c.tier);
       if (bleed > 0) {
-        debit(c, 'severance', bleed);
+        debit(c, 'relegationCost', bleed);
         if (c.isUser) addNews(g, `Descenso: sueldos, indemnizaciones y gastos se llevan ${fmtExact(bleed)} de la caja.`);
       }
       const cut = applyNamingRelegationCut(c);

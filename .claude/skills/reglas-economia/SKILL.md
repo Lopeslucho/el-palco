@@ -147,3 +147,5 @@ Sin frenar la bola de nieve (ganar → más plata → ganar más): sube lo que s
   - Caja tras bajar de N1 (× ingreso de N2, desde N2/N3): **2,4–3,0 → ~1,1** (meta ≤ 1,5).
   - IA con caja < 0: sin cambios (≈ 15–16 % de los clubes-temporada, antes y después).
 - **Pendiente / límite:** el título sigue siendo mayoría relativa del usuario porque su ventaja no es solo el OVR (aprobación alta → localía, moral y forma, plantel más profundo que la IA); con los rivales ~2 de OVR por encima el usuario sigue ganando ~43 %. La profundidad de plantel (cansancio y rotación) del roadmap lo afina.
+
+- **Costo del descenso fuera del FFP (coordinador, 2026-12-21):** el contrapeso «el descenso deja de ser una alcancía» se cobra en el renglón `relegationCost` («Costos del descenso»), excluido de `ffpSeasonNet` como las obras y el premio por ascenso. Antes iba a `severance` y un club rico que bajaba de N1 podía comerse una sanción grave del FFP (−6 puntos y mercado cerrado) por gastar caja propia.

@@ -666,7 +666,7 @@ export const INCOME_KEYS: readonly LedgerKey[] = [
   'tv', 'tvMerit', 'promoPrize', 'sponsor', 'merch', 'naming', 'seasonTickets', 'gate', 'hospitality', 'museum', 'cup', 'prizes', 'transfersIn', 'continental', 'managerIn', 'fanFund',
 ];
 export const EXPENSE_KEYS: readonly LedgerKey[] = [
-  'wages', 'bonuses', 'infra', 'interest', 'transfersOut', 'signing', 'severance', 'loans', 'fines', 'works', 'course', 'managerOut', 'campaign',
+  'wages', 'bonuses', 'infra', 'interest', 'transfersOut', 'signing', 'severance', 'loans', 'fines', 'works', 'course', 'managerOut', 'campaign', 'relegationCost',
 ];
 
 export function credit(club: Club, key: LedgerKey, amount: number): void {

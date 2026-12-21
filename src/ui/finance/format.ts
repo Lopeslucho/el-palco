@@ -64,6 +64,7 @@ export const LEDGER_LABELS: Record<LedgerKey, string> = {
   transfersOut: 'Fichajes',
   signing: 'Primas de firma',
   severance: 'Rescisiones',
+  relegationCost: 'Costos del descenso',
   loans: 'Intereses del préstamo',
   fines: 'Multas',
   works: 'Obras',

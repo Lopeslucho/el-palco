@@ -12,6 +12,8 @@ import {
   academyYouthOvr,
   applyTitleExpectation,
   createCareer,
+  debit,
+  ffpSeasonNet,
   heatOf,
   lateRaise,
   managerAsk,
@@ -116,6 +118,17 @@ describe('Contrapesos · el descenso deja de ser una alcancía', () => {
     // Con 3× el ingreso de N2 queda en ≤ 1,5×.
     expect((3 * A - relegationBleed(3 * A, 2)) / A).toBeLessThanOrEqual(1.8);
     expect((2.4 * A - relegationBleed(2.4 * A, 2)) / A).toBeLessThanOrEqual(1.5);
+  });
+
+  it('el costo del descenso va a su propio renglón y no cuenta en el FFP (es caja propia, no deuda)', () => {
+    const g = createCareer({ seed: 3, tier: 2 });
+    const u = userClub(g);
+    const before = ffpSeasonNet(u);
+    const balance = u.balance;
+    debit(u, 'relegationCost', 50_000_000);
+    expect(u.balance).toBe(balance - 50_000_000);
+    expect(u.ledger.relegationCost).toBe(50_000_000);
+    expect(ffpSeasonNet(u)).toBe(before);
   });
 });
 
