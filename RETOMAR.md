@@ -15,7 +15,7 @@ Al terminar la tanda en curso (exigencias + ofertas + IA que construye), unir, v
 ## Estado al 2026-12-14
 
 
-- **`main` (juego publicado):** hasta el Bloque 3 (`91f2a90`). Candado: nada a `main` ni a Pages sin OK explícito del usuario.
+- **`main` (juego publicado):** desde el 2026-12-21 incluye el Bloque 4, el Bloque 5 y la línea "Siguiente paso" completa (6 funciones nuevas, precios más bajos, más opciones en las elecciones y contrapesos del juego tardío), unidos con el PR #1 por OK del usuario ("Pasalo"). Candado: nada a `main` ni a Pages sin OK explícito del usuario.
 - **Rama de trabajo: `claude/bloque5`**. Incluye el Bloque 4 (asistencia viva y furor, `claude/asistencia-y-furor`), que se rehace en la Fase 2.
 - **Bloque 5** (diseño aprobado en `DISENO_BLOQUE5.md`; una fase por vez y frenar al terminar cada una):
   - **Fase 1 — flujo, alertas y rescates: TERMINADA** (2026-12-14, 254/254 tests). Motor `rescue.ts` (aviso previo de quiebra y 5 rescates) + UI (botón fijo `ActionDock`, `SequenceView`, elegir + confirmar, Alertas, pantalla de rescates). Vista previa privada (se actualiza en el mismo link): https://claude.ai/artifact/Q5VT27UEpBAKz4UDFEw9JW. Falta que el usuario la pruebe.
