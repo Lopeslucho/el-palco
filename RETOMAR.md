@@ -86,6 +86,7 @@ Al terminar la tanda en curso (exigencias + ofertas + IA que construye), unir, v
   3. **Más formas de gastar arriba:** que la caja acumulada tenga destinos útiles con rendimiento decreciente.
   4. **El descenso deja de ser una alcancía:** al bajar, sueldos e indemnizaciones se llevan parte de la caja (sin que bajar convenga).
 - Metas a medir con las mismas carreras largas (8 semillas × N3/N2/N1 × 8 temporadas): campeón desde N1 ≤ 50 % de las temporadas desde la T2; caja a la T8 ≤ 3× el ingreso; tras bajar de N1, caja ≤ 1,5× el ingreso de N2; Inv10, Inv4 e Inv6 en sus bandas.
+- **HECHO en `claude/contrapesos` (2026-12-21):** los 4 contrapesos (`lateGame.ts`, `LATE_GAME`; reglas y números antes → después en `reglas-economia`, test `contrapesos`). Campeón de N1 desde la T2: 80 % → 43 %; caja a la T8: 3,3× → 2,4×; tras bajar de N1: 2,4–3,0× → ~1,1× el ingreso de N2. Suite: todo verde salvo `fase3` (Inv13 a, dt-queja-lesiones con 4 etiquetas), que ya fallaba en la base `50bdd52` (viene de «más opciones»). Falta unir con `claude/op-mercado`.
 
 ## Datos útiles
 
