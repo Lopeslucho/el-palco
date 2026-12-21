@@ -1,4 +1,4 @@
-import { fmtMoney, fmtWeekly, type Crest as CrestData, type InitialManagerCandidate, type InitialManagerProfile } from '../../engine';
+import { fmtMoney, fmtWeekly, type Crest as CrestData, type InitialManagerCandidate, type InitialManagerProfile, type Manager } from '../../engine';
 import { useState } from 'react';
 import { Crest } from '../Crest';
 import { SelectRow } from '../decisions/DecisionCard';
