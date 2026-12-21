@@ -1,6 +1,6 @@
 import { aiExpansion } from './expansion';
 import { int, range } from './rng';
-import { AI, AI_BUILD, AI_EXPECTED_WIN_RATE, AI_SQUAD, CALENDAR, ECONOMY, PLAYERS, SQUAD, TIERS, tierMid } from './tiers.config';
+import { AI, AI_BUILD, LATE_GAME, AI_EXPECTED_WIN_RATE, AI_SQUAD, CALENDAR, ECONOMY, PLAYERS, SQUAD, TIERS, tierMid } from './tiers.config';
 import type { AiProfile, Club, FacilityKind, Game, Player, Pos, VenueKind, WorkKind } from './types';
 import { credit, debit, facilitiesOpex, infraWeekly, projectAnnual, severanceCost, sponsorOffers, namingOffer, venueOf, venueProjection, venuesOpex, worksQuote, facilityOf } from './economy';
 import { facilityQuoteFor, startFacilityFor } from './facilities';
@@ -250,6 +250,8 @@ export function aiManageSquad(g: Game, club: Club, maxChanges: number = AI.maxCh
   for (const p of club.squad) {
     if (!p.loanFrom && xiIds.has(p.id) && p.wage < wRef(p.ovr) * PLAYERS.morale.underpaidRatio) p.wage = Math.round(wRef(p.ovr));
   }
+  // Contrapeso del juego tardío: el rival que reacciona al campeón también es más agresivo en el mercado (más cambios por temporada).
+  if (club.rivalBoost) maxChanges += LATE_GAME.react.extraChanges;
   const WT = aiWageTarget(club);
   const T = affordableOvr(WT);
   const R = reserveOvr(T);
