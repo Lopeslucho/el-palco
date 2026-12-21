@@ -206,7 +206,7 @@ function exitOptions(c: ExitCandidate): DecisionOption[] {
       : { id: 'loan', label: 'Buscar cesión', consequence: 'Queda disponible para cesión: la confirmás desde su ficha, con destino y sueldo a la vista.' };
   const p = c.player;
   const cut = exitCutWage(p);
-  const out: DecisionOption[] = [act, { id: 'keep', label: 'Mantener en el plantel', consequence: 'Sigue en el plantel.' }];
+  const out: DecisionOption[] = [act];
   if (cut !== null)
     out.push({
       id: 'cut',
@@ -218,6 +218,7 @@ function exitOptions(c: ExitCandidate): DecisionOption[] {
     label: 'Pedirle al DT que lo use más',
     consequence: `Confianza del DT ${EXIT_SUGGESTION.use.confidence}. El jugador gana minutos: moral +${EXIT_SUGGESTION.use.morale} y se le borra el desuso. No vende ni cede.`,
   });
+  out.push({ id: 'keep', label: 'Mantener en el plantel', consequence: 'Sigue en el plantel.' });
   return out;
 }
 
