@@ -15,7 +15,7 @@ describe('Ofertas de sponsor en Pendientes', () => {
         expect(d, `N${tier} s${seed}`).toBeTruthy();
         if (!d || d.kind !== 'sponsor') continue;
         const views = optionViews(g, d);
-        expect(views).toHaveLength(3);
+        expect(views).toHaveLength(5);
         views.forEach((v, i) => {
           const offer = d.offers[i]!;
           const shown = `${v.note} ${v.reaction}`;

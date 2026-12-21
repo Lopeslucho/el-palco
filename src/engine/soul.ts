@@ -491,6 +491,14 @@ export function maybePoaching(g: Game): Decision | null {
     .slice(0, 5);
   if (suitors.length === 0) return null;
   const suitor = suitors[int(rng, 0, suitors.length - 1)] as Club;
+  return offerPoaching(g, suitor);
+}
+
+/** Arma la decisión del robo de DT con las 5 opciones (la de «pedir un jugador» solo si alguien del comprador encaja). */
+export function offerPoaching(g: Game, suitor: Club): Decision {
+  const P = SOUL.poaching;
+  const u = userClub(g);
+  const w = g.week;
   // Compensación: parte del sueldo semanal real por las semanas de contrato que le quedan, con tope por división.
   const clause = poachingCompensation(g, suitor);
   const shield = shieldCost(u);
