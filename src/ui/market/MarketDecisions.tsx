@@ -179,7 +179,7 @@ export function ExitSuggestionSummary({ game, club, d, compact }: { game: Game; 
           </>
         }
       />
-      <div className="mt-2 flex flex-wrap gap-1">
+      <div className={`${compact ? 'mt-1.5' : 'mt-2'} flex flex-wrap gap-1`}>
         <Pill tone="warn">{exitReasonLabel(d.reason)}</Pill>
         <Pill tone={occ >= SQUAD.longFrom ? 'warn' : 'neutral'}>{`Plantel ${occ}`}</Pill>
       </div>
@@ -211,7 +211,7 @@ export function BidSummary({ game, club, d, compact }: { game: Game; club: Club;
   return (
     <div className="min-w-0">
       <PlayerHead ovr={p.ovr} name={p.name} tier={club.tier} pos={p.pos} line={buyer ? `Oferta de ${clubLabel(buyer)} (${TIERS[buyer.tier].code})` : 'Club comprador'} />
-      <div className="mt-2 flex flex-wrap gap-1">
+      <div className={`${compact ? 'mt-1.5' : 'mt-2'} flex flex-wrap gap-1`}>
         {liquidation && <Pill tone="info">Liquidación garantizada</Pill>}
         <Pill tone={starter ? 'warn' : 'neutral'}>{starter ? 'Titular' : 'Suplente'}</Pill>
         {p.isIdol && <Pill tone="warn">ÍDOLO</Pill>}
