@@ -77,6 +77,16 @@ Al terminar la tanda en curso (exigencias + ofertas + IA que construye), unir, v
 - **Tanda 2 en curso (2026-12-21):** `/home/user/w-op2-mer` (`claude/op-mercado`: ofertas 4, renovaciones 5, DT 5, salida 4) y `/home/user/w-op2-ui` (`claude/op2-ui`: 5 candidatos a DT sin scroll), con autosave. Falta después: pantalla de renovaciones de 5 opciones en el Paso 2 del cierre.
 - Tandas: (2) ofertas, renovaciones, elegir DT y sugerencia de salida + sus pantallas. Vista previa al cerrar cada tanda.
 
+## Contrapesos del juego tardío (aprobado por el usuario, 2026-12-21: "ok hacé todo"; arranca al cerrar la tanda 2 de opciones)
+
+- Problema medido (carreras largas, 2026-12-20): arrancando en N1 el bot sale campeón 7 de 8 temporadas y junta 6–7,7× el ingreso anual; el primer ascenso a N1 baja al toque pero baja rico y vuelve campeón (descenso = alcancía).
+- Sin frenar la bola de nieve (principio de `CLAUDE.md`), con 4 contrapesos:
+  1. **Rivales que reaccionan:** los clubes de la IA de la misma división gastan más y se refuerzan contra el que domina (campeón vigente, más si repite).
+  2. **Más exigencia arriba:** tras títulos, los jugadores piden más sueldo al renovar, la hinchada espera títulos (no ganar cuesta aprobación) y el DT pide más (sueldo y presupuesto).
+  3. **Más formas de gastar arriba:** que la caja acumulada tenga destinos útiles con rendimiento decreciente.
+  4. **El descenso deja de ser una alcancía:** al bajar, sueldos e indemnizaciones se llevan parte de la caja (sin que bajar convenga).
+- Metas a medir con las mismas carreras largas (8 semillas × N3/N2/N1 × 8 temporadas): campeón desde N1 ≤ 50 % de las temporadas desde la T2; caja a la T8 ≤ 3× el ingreso; tras bajar de N1, caja ≤ 1,5× el ingreso de N2; Inv10, Inv4 e Inv6 en sus bandas.
+
 ## Datos útiles
 
 - Medidas del motor: +1 de rendimiento ≈ +3,3 pp de victoria ≈ +0,10 pts por partido; la moral es la mayor diferencia típica (~1,7).
