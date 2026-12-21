@@ -29,6 +29,8 @@ export function tacticDelta(club: Club, opponent: Club | null): number {
   }
   if (m.confidence < MATCH.tactic.lowConfidence) t = Math.min(t, 0) - MATCH.tactic.lowConfidencePenalty;
   if (m.styleAdaptLeft > 0) t -= MATCH.tactic.styleChangePenalty;
+  // Robo de DT: el que ya acordó irse a fin de temporada rinde algo menos en el banco.
+  if (m.leaving) t -= MATCH.tactic.leavingPenalty;
   return clamp(t, -MATCH.tactic.max, MATCH.tactic.max);
 }
 

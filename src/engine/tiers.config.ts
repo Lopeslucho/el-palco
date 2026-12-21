@@ -169,8 +169,21 @@ export const ECONOMY = {
     high1: { mult: 1.15, years: 1 },
     fixed3: { mult: 1.0, years: 3 },
     objective: { mult: 0.8, bonus: 0.45, years: 2 },
+    /** Más opciones: 2 años escalonado (sube `raise` si ascendés; en N1, si terminás entre los `topN1` primeros). */
+    step2: { mult: 0.9, raise: 0.3, years: 2, topN1: 4 },
+    /** Más opciones: sponsor local, más chico, con bono anual si la aprobación al cierre llega a `minApproval`. */
+    local: { mult: 0.72, bonus: 0.38, years: 2, minApproval: 60 },
   },
   namingYears: 5,
+  /**
+   * Más opciones en el naming: la oferta 1 es la de siempre (`namingYears`, golpe `namingApprovalHit`).
+   * `short`: más caro por año, 3 años, golpe fuerte y, si se desciende, el monto cae `relegationCut`.
+   * `cash`: más barato por año, 5 años, sin golpe de aprobación y con un adelanto en caja al firmar (× monto anual).
+   */
+  namingOffers: {
+    short: { mult: 1.25, years: 3, approvalHit: 4, relegationCut: 0.5 },
+    cash: { mult: 0.8, years: 5, approvalHit: 0, upfront: 0.9 },
+  },
   /** Rescisión: este % del sueldo por las semanas que restan (mínimo simbólico de semanas, nunca más del 100 %). */
   severanceShare: 0.6,
   severanceMinWeeks: 4,
@@ -298,7 +311,7 @@ export const MATCH = {
   lambdaAway: [0.2, 4.2] as const,
   moral: { center: 55, div: 12, min: -3, max: 2.5 },
   form: { max: 1.5, k: 1.1, avgPts: 1.37 },
-  tactic: { max: 2, lowConfidence: 35, lowConfidencePenalty: 1, styleChangePenalty: 1, styleEdge: 0.3 },
+  tactic: { max: 2, lowConfidence: 35, lowConfidencePenalty: 1, styleChangePenalty: 1, styleEdge: 0.3, leavingPenalty: 0.5 },
   physical: { min: -2.5, cupFatigue: 1, decay: 0.5, thinSquad: 16, thinPenalty: 0.3 },
   outOfPosition: 6,
   missingPlayer: 25,
@@ -693,6 +706,9 @@ export const SOUL = {
     bonusWageShare: 0.5,
     /** Moral inmediata del plantel al prometer el premio. */
     bonusMorale: 4,
+    /** Más opciones: premio chico y grande (fracción de la masa semanal y moral inmediata). El medio es el de arriba. */
+    bonusSmall: { share: 0.25, morale: 2 },
+    bonusBig: { share: 1.0, morale: 6 },
     /** Rival deportivo: diferencia máxima de puntos al cierre y temporadas sin compartir división para enfriarse. */
     sportingPoints: 3,
     sportingCooldown: 3,
@@ -746,6 +762,13 @@ export const SOUL = {
     promiseBrokenConfidence: -15,
     /** La compensación por el DT sale de `MANAGER_MARKET.compensation` (sueldo real y semanas de contrato, con tope). */
     interimConfidence: 70,
+    /** Más opciones · pedir un jugador a cambio: valor del jugador entre estas fracciones de la cláusula (se cobra en especie, algo menos). */
+    swapValue: [0.4, 0.85] as const,
+    /** El sueldo del jugador pedido entra si cabe en el tope de sueldos o no pasa de esta fracción de la masa semanal actual. */
+    swapWageShare: 0.08,
+    /** Más opciones · que se vaya a fin de temporada: confianza que pierde el DT y parte de la cláusula que se cobra al cierre. */
+    laterConfidence: -12,
+    laterShare: 0.6,
   },
   /** Siguiente paso · historia de temporada (`story.ts`): un relato por temporada con meta propia y premio o castigo único al cierre. */
   story: {
@@ -1560,7 +1583,7 @@ export const SPONSOR_FORM = {
   cup: { Campeón: 0.08, Final: 0.05, Semifinal: 0.03 } as Readonly<Record<string, number>>,
   min: 0.8,
   max: 1.4,
-  sensitivity: { high1: 1, fixed3: 0.6, objective: 0.8 },
+  sensitivity: { high1: 1, fixed3: 0.6, objective: 0.8, step2: 0.6, local: 0.4 },
 } as const;
 
 /* ------------------------------------------------------------------ */

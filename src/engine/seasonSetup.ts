@@ -1,7 +1,7 @@
-import { createRng, int, next, range, shuffle } from './rng';
+import { createRng, hashSeed, int, next, range, shuffle } from './rng';
 import { AI, APPROVAL, CALENDAR, ECONOMY, MANAGER, TIERS, TIER_LIST, LOWEST_TIER, tierMid, type Tier } from './tiers.config';
 import { CLUBS, type AiProfile, type Club, type Contract, type Game, type Manager, type TableRow } from './types';
-import { fanCeiling, namingOffer, sponsorOffers, stdCapacity } from './economy';
+import { fanCeiling, namingExtraOffers, namingOffer, sponsorExtraOffers, sponsorOffers, stdCapacity } from './economy';
 import { applyNewcomerExpectation } from './exigencias';
 import { sponsorFormWhy } from './sponsorForma';
 import { makeManager, standardSquad, capStartKeepers, weeklyWages, youthPlayer, neededPosition } from './players';
@@ -288,17 +288,34 @@ export function contractTerms(o: Contract): string {
   if (o.kind === 'naming') return `Contrato por ${o.yearsLeft} años.`;
   if (o.kind === 'high1') return `Contrato por ${o.yearsLeft} año: se renegocia el año que viene.`;
   if (o.kind === 'fixed3') return `Contrato fijo por ${o.yearsLeft} años, pase lo que pase.`;
+  if (o.kind === 'step2')
+    return `Contrato por ${o.yearsLeft} años: el segundo año sube ${fmtExact(Math.round(o.annual * ECONOMY.sponsorOffers.step2.raise))} si ascendés (en la Premier, si terminás entre los ${ECONOMY.sponsorOffers.step2.topN1} primeros); si no, queda igual.`;
+  if (o.kind === 'local')
+    return `Sponsor del barrio por ${o.yearsLeft} años: ${fmtExact(o.bonus)} extra por temporada si la aprobación llega a ${ECONOMY.sponsorOffers.local.minApproval} al cierre.`;
   return `Contrato por ${o.yearsLeft} años, con premio por objetivo.`;
+}
+
+/** Condiciones de una oferta de naming (cláusula de descenso, adelanto y golpe de aprobación), sin repetir el monto anual. */
+export function namingTerms(o: Contract): string {
+  const hit = o.approvalHit ?? ECONOMY.namingApprovalHit;
+  const parts = [`Contrato por ${o.yearsLeft} años.`];
+  if (o.upfront) parts.push(`Adelanto de ${fmtExact(o.upfront)} en caja al firmar.`);
+  if (o.relegationCut) parts.push(`Si descendés, el monto baja ${Math.round(o.relegationCut * 100)} %.`);
+  parts.push(hit > 0 ? `Aprobación −${hit} (a algunos hinchas no les gusta el nombre nuevo).` : 'Sin golpe de aprobación: el nombre del club se mantiene.');
+  return parts.join(' ');
 }
 
 function userPreseason(g: Game, c: Club): void {
   if (!c.sponsor) {
-    const offers = sponsorOffers(g.rng, c, c.expectedRank);
+    const base = sponsorOffers(g.rng, c, c.expectedRank);
+    // Las 2 ofertas extra salen de una sub-semilla propia: las 3 de siempre y `g.rng` quedan idénticos.
+    const extra = sponsorExtraOffers(createRng(hashSeed(g.seed, g.season, c.id, 'sponsor-extra')), c, base.map((o) => o.name));
+    const offers = [...base, ...extra];
     addDecision(g, {
       kind: 'sponsor',
       offers,
       title: 'Elegí el sponsor principal',
-      body: `Hay tres propuestas para la camiseta de ${g.year}/${String(g.year + 1).slice(2)}.${sponsorFormWhy(c) ? ` Según la temporada pasada, ${sponsorFormWhy(c)}` : ''}`,
+      body: `Hay cinco propuestas para la camiseta de ${g.year}/${String(g.year + 1).slice(2)}.${sponsorFormWhy(c) ? ` Según la temporada pasada, ${sponsorFormWhy(c)}` : ''}`,
       options: offers.map((o, i) => ({
         id: String(i),
         label: o.name,
@@ -311,19 +328,25 @@ function userPreseason(g: Game, c: Club): void {
   }
   if (!c.naming && TIERS[c.tier].namingEnabled) {
     const offer = namingOffer(g.rng, c);
-    if (offer)
+    if (offer) {
+      const extra = namingExtraOffers(createRng(hashSeed(g.seed, g.season, c.id, 'naming-extra')), c, [offer.name]);
+      const offers = [offer, ...extra];
+      const ids = ['accept', 'accept1', 'accept2'];
+      const labels = ['Contrato largo', 'Contrato corto', 'Con adelanto en caja'];
       addDecision(g, {
         kind: 'naming',
         offer,
+        offers,
         title: 'Naming del estadio',
-        body: `${offer.name} quiere ponerle nombre al estadio.`,
+        body: `${offers.length > 1 ? `${offers.map((o) => o.name).join(', ')} quieren` : `${offer.name} quiere`} ponerle nombre al estadio.`,
         options: [
-          { id: 'accept', label: 'Aceptar', consequence: `${fmtExact(offer.annual)} por año. ${contractTerms(offer)} Aprobación −${ECONOMY.namingApprovalHit} (a algunos hinchas no les gusta el nombre nuevo).` },
+          ...offers.map((o, i) => ({ id: ids[i] as string, label: `${labels[i]} · ${o.name}`, consequence: `${fmtExact(o.annual)} por año. ${namingTerms(o)}` })),
           { id: 'reject', label: 'Rechazar', consequence: 'El estadio conserva su nombre. Vuelve a ofrecerse la próxima temporada.' },
         ],
         defaultOption: 'accept',
         expires: 4,
       });
+    }
   }
   c.transferBudget = Math.min(c.transferBudget, Math.max(0, c.balance));
 }

@@ -511,6 +511,71 @@ export function sponsorOffers(rng: RngState, club: Club, expectedRank: number): 
   ];
 }
 
+/**
+ * Más opciones (2026-12-21): las 2 ofertas de sponsor extra de la pretemporada del usuario. Salen de una sub-semilla
+ * propia (`rng`), así las 3 ofertas de siempre y el `g.rng` quedan idénticos. `taken`: nombres ya usados por las otras.
+ * - `step2`: 2 años, `mult` menor, pero el segundo año sube `raise` si se asciende (ver `stepRaiseEarned`).
+ * - `local`: sponsor del barrio, más chico, con un bono anual si la aprobación al cierre llega a `minApproval`.
+ */
+export function sponsorExtraOffers(rng: RngState, club: Club, taken: readonly string[]): Contract[] {
+  const base = sponsorBase(club.tier) * repFactor(club.reputation) * approvalBand(club.approval).sponsors;
+  const o = ECONOMY.sponsorOffers;
+  const used = new Set<string>(taken);
+  const nameFor = (): string => {
+    let n: string = pick(rng, SPONSOR_NAMES);
+    for (let i = 0; i < 12 && used.has(n); i++) n = pick(rng, SPONSOR_NAMES);
+    used.add(n);
+    return n;
+  };
+  const fStep = sponsorFormFactor(club, 'step2');
+  const fLocal = sponsorFormFactor(club, 'local');
+  return [
+    { name: nameFor(), kind: 'step2', annual: roundMoney(base * o.step2.mult * fStep), yearsLeft: o.step2.years, bonus: 0, target: null },
+    { name: nameFor(), kind: 'local', annual: roundMoney(base * o.local.mult * fLocal), yearsLeft: o.local.years, bonus: roundMoney(base * o.local.bonus * fLocal), target: null },
+  ];
+}
+
+/** ¿El sponsor escalonado cobra el aumento al cerrar la temporada? Ascenso o, en N1, terminar entre los primeros. */
+export const stepRaiseEarned = (tier: Tier, promoted: boolean, position: number): boolean =>
+  promoted || (tier === 1 && position <= ECONOMY.sponsorOffers.step2.topN1);
+
+/** ¿El sponsor local paga su bono? La hinchada está contenta (aprobación al cierre ≥ mínimo). */
+export const localBonusEarned = (approval: number): boolean => approval >= ECONOMY.sponsorOffers.local.minApproval;
+
+/**
+ * Más opciones: las 2 ofertas de naming extra (sub-semilla propia). Con `base` = la oferta de siempre sin tocar
+ * (`namingOffer`), mismas condiciones del club pero con su propio ruido. `taken`: nombres ya usados.
+ */
+export function namingExtraOffers(rng: RngState, club: Club, taken: readonly string[]): Contract[] {
+  const b = namingBase(club.tier);
+  if (b <= 0) return [];
+  const O = ECONOMY.namingOffers;
+  const used = new Set<string>(taken);
+  const amount = (): number => b * repFactor(club.reputation) * approvalBand(club.approval).sponsors * range(rng, 1 - ECONOMY.offerNoise, 1 + ECONOMY.offerNoise);
+  const nameFor = (): string => {
+    let n: string = pick(rng, SPONSOR_NAMES);
+    for (let i = 0; i < 12 && used.has(n); i++) n = pick(rng, SPONSOR_NAMES);
+    used.add(n);
+    return n;
+  };
+  const short = roundMoney(amount() * O.short.mult);
+  const cash = roundMoney(amount() * O.cash.mult);
+  return [
+    { name: nameFor(), kind: 'naming', annual: short, yearsLeft: O.short.years, bonus: 0, target: null, relegationCut: O.short.relegationCut, approvalHit: O.short.approvalHit },
+    { name: nameFor(), kind: 'naming', annual: cash, yearsLeft: O.cash.years, bonus: 0, target: null, approvalHit: O.cash.approvalHit, upfront: roundMoney(cash * O.cash.upfront) },
+  ];
+}
+
+/** Cierre con descenso: el naming con cláusula recorta su monto (una sola vez). Devuelve el recorte anual o 0. */
+export function applyNamingRelegationCut(c: Club): number {
+  const n = c.naming;
+  if (!n || !n.relegationCut) return 0;
+  const cut = roundMoney(n.annual * n.relegationCut);
+  n.annual -= cut;
+  delete n.relegationCut;
+  return cut;
+}
+
 export function namingOffer(rng: RngState, club: Club): Contract | null {
   const b = namingBase(club.tier);
   if (b <= 0) return null;
