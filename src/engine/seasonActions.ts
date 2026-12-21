@@ -1,6 +1,6 @@
 import { createRng, hashSeed, int } from './rng';
-import { CALENDAR, ECONOMY, LOANS, MANAGER, MANAGER_MARKET, PLAYERS, TIERS, PITCH } from './tiers.config';
-import { type Club, type Decision, type Directive, type Game, type Player, type Style, type WeekReport, type WorkKind, type PitchCare, type VenueKind, type RescueKind, type ExpansionSize } from './types';
+import { CALENDAR, ECONOMY, MANAGER, MANAGER_MARKET, PLAYERS, TIERS, PITCH } from './tiers.config';
+import { type Club, type Decision, type Directive, type Game, type Style, type WeekReport, type WorkKind, type PitchCare, type VenueKind, type RescueKind, type ExpansionSize } from './types';
 import { clampDiscount, clampPrice, credit, debit, loanWeeklyPayment, clubDebtCap, severanceCost, worksQuote, pitchCareOf, pitchOf, reseedQuote, forcedReseedCost, venueOf, isFacilityKind } from './economy';
 import { upgradeFacility } from './facilities';
 import { loansOut } from './players';
@@ -8,12 +8,12 @@ import { expansionStartedMessage, startExpansionFor } from './expansion';
 import { resolveSponsorPoach } from './sponsorPoach';
 import { canSpend, windowBudgetPending, improveContract, resolveBid, resolveBidSpecial, resolveProposal, resolveRenewal, type ProposalStatus } from './transfers';
 import { applyRescueMeasure } from './rescue';
-import { applyManagerConfidence, addNews, clamp, club as getClub, dropPlayerDecisions, fmtExact, userClub } from './util';
+import { applyManagerConfidence, addNews, clamp, dropPlayerDecisions, fmtExact, userClub } from './util';
 import { confirmInterim, getHirePreview, managerFireCost, managerSearchBlocker, signFromMarket } from './managerMarket';
-import { getLoanOutStatus, loanBlockMessage } from './loans';
+import { applyLoanOut, getLoanOutStatus, loanBlockMessage } from './loans';
 import { resolveDilemma } from './dilemmas';
 import { resolveExitSuggestion } from './pedidoDt';
-import { contradictionPenalty, idolExitPenalty, idolLoanPenalty, resolveClassicBonus, resolveManagerPick, resolvePoaching } from './soul';
+import { contradictionPenalty, idolExitPenalty, resolveClassicBonus, resolveManagerPick, resolvePoaching } from './soul';
 import { WORK_NAMES, replaceManager, advanceWeek } from './seasonWeek';
 import { decisionMemo, noteManager, remember } from './press';
 
@@ -325,22 +325,9 @@ export function loanOutCount(c: Club): number {
  * Costos: titular → confianza del DT; mayor de 22 → su moral; ídolo → la mitad del golpe a la hinchada de venderlo.
  */
 export function loanOutPlayer(g: Game, playerId: number): ActionResult {
-  const u = userClub(g);
   const { block, offer } = getLoanOutStatus(g, playerId);
   if (block || !offer) return { ok: false, message: loanBlockMessage(block ?? 'Sin interesados') };
-  const p = u.squad.find((x) => x.id === playerId) as Player;
-  u.squad.splice(u.squad.indexOf(p), 1);
-  p.loanTo = offer.destId;
-  p.loanCover = offer.share;
-  p.transferListed = false;
-  delete p.loanListed;
-  u.loanedOut = [...loansOut(u), p];
-  dropPlayerDecisions(g, p.id);
-  if (offer.starter) applyManagerConfidence(u.manager, -LOANS.starterConfidenceHit);
-  if (offer.moraleDrop) p.morale = clamp(p.morale - LOANS.adultMoraleHit, 0, 100);
-  if (offer.idol) idolLoanPenalty(g, p);
-  const dest = getClub(g, offer.destId).name;
-  return { ok: true, message: `${p.name} sale cedido a ${dest} hasta fin de temporada: cubren el ${Math.round(offer.share * 100)} % del sueldo.` };
+  return { ok: true, message: applyLoanOut(g, offer) };
 }
 
 export function improvePlayerContract(g: Game, playerId: number): ActionResult {
