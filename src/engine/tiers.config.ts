@@ -1658,3 +1658,30 @@ export const PROMISE = {
     maxima: { now: 10, kept: 6, broken: 20 },
   },
 } as const;
+
+/* ------------------------------------------------------------------ */
+/* Contrapesos del juego tardío (usuario, 2026-12-21)                  */
+/* ------------------------------------------------------------------ */
+/**
+ * La bola de nieve es deseada (ganar → más plata → ganar más): nada de esto la frena; sube lo que se espera del que
+ * domina y hay más en qué gastar. Misma fórmula para el usuario y la IA. Sin azar (nunca toca `g.rng`).
+ * - `heat`: «racha de títulos» del club (`Club.titleHeat`). Solo cuentan los títulos de liga de N2–N1 (`fromTier`):
+ *   cada título suma 1 (tope `cap`), cada temporada sin título resta `decay`; descender la borra.
+ * - `react`: los clubes IA de la división donde sigue el campeón (si no ascendió, hoy solo N1) suben su tope salarial
+ *   `base + perHeat × (racha − 1)` (tope `max`). Solo si tienen caja (`minReserve`–`fullReserve` × ingreso anual de su
+ *   división, proporcional): sin caja no se endeudan para perseguirlo.
+ * - `raise`: sueldo extra que piden los jugadores al renovar `perHeat` × racha (tope `cap`).
+ * - `fans`: la hinchada espera títulos: no ganarlo resta `missK` × racha pts de aprobación al cierre (× fracción según
+ *   cuánto se aleja: llega al total a `farRank` puestos de distancia). Con racha ≥ `expectFrom` la meta del objetivo es el título.
+ * - `manager`: el DT pide `perHeat` × racha más de sueldo al renovar (tope `cap`).
+ * - `relegation`: al bajar, de la caja que supera `keep` × ingreso anual de la división nueva se va `rate` en sueldos,
+ *   indemnizaciones y gastos del club; nunca toca la caja por debajo de ese piso ni deja al club en rojo.
+ */
+export const LATE_GAME = {
+  heat: { fromTier: 2, cap: 5, decay: 1 },
+  react: { base: 0.08, perHeat: 0.04, max: 0.28, minReserve: 0.3, fullReserve: 0.5 },
+  raise: { perHeat: 0.04, cap: 0.2 },
+  fans: { missK: 1.2, farRank: 4, expectFrom: 2 },
+  manager: { perHeat: 0.06, cap: 0.3 },
+  relegation: { keep: 0.5, rate: 0.6 },
+} as const;

@@ -3,6 +3,7 @@ import { AI, APPROVAL, CALENDAR, ECONOMY, MANAGER, TIERS, TIER_LIST, LOWEST_TIER
 import { CLUBS, type AiProfile, type Club, type Contract, type Game, type Manager, type TableRow } from './types';
 import { fanCeiling, namingExtraOffers, namingOffer, sponsorExtraOffers, sponsorOffers, stdCapacity } from './economy';
 import { applyNewcomerExpectation } from './exigencias';
+import { applyTitleExpectation } from './lateGame';
 import { sponsorFormWhy } from './sponsorForma';
 import { makeManager, standardSquad, capStartKeepers, weeklyWages, youthPlayer, neededPosition } from './players';
 import { applyRealCatalog, assignRealRivals, emptyRecords, emptySoul } from './migrate';
@@ -250,6 +251,8 @@ export function startSeason(g: Game): void {
     byWage.forEach((id, i) => (getClub(g, id).expectedRank = i + 1));
     // Exigencias tras el ascenso: el recién ascendido espera más que lo que dice su masa salarial.
     for (const id of g.divisions[t]) applyNewcomerExpectation(g, getClub(g, id));
+    // Contrapesos del juego tardío: con racha de títulos, la hinchada espera el campeonato.
+    for (const id of g.divisions[t]) applyTitleExpectation(getClub(g, id));
     g.playoffs[t] = null;
   }
   const entrants = Object.keys(g.clubs).filter((id) => g.options.userInCup || id !== g.userId);

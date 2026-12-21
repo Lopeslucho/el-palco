@@ -6,6 +6,7 @@ import { credit, debit, facilitiesOpex, infraWeekly, projectAnnual, severanceCos
 import { facilityQuoteFor, startFacilityFor } from './facilities';
 import { plannedXI, makePlayer, POSITIONS, randomAge, weeklyWages } from './players';
 import { playerValue, reserveOvr, wRef } from './valuation';
+import { lateRaise, rivalWageFactor } from './lateGame';
 
 const EXPECTED_BONUS = 1 + PLAYERS.winBonusShare * AI_EXPECTED_WIN_RATE;
 const MIN_BY_POS: Record<Pos, number> = { POR: 2, DEF: 6, MED: 6, DEL: 4 };
@@ -47,7 +48,8 @@ export const aiProfileOf = (club: Club): AiProfile => club.aiProfile ?? 'Equilib
 /** Tope salarial de la IA según el perfil de su dueño (% del dinero libre, sin tocar reservas). */
 export function aiWageTarget(club: Club): number {
   const prof = AI.profiles[aiProfileOf(club)];
-  return Math.max(sustainableWage(club, prof.wageShare, AI.aiSurplusSpend, prof.debtRepay), TIERS[club.tier].weeklyWageBill * AI.minWageBill);
+  // Contrapeso del juego tardío: contra el campeón vigente de su división, el rival con caja sube su tope (`lateGame.ts`).
+  return Math.max(sustainableWage(club, prof.wageShare, AI.aiSurplusSpend, prof.debtRepay) * rivalWageFactor(club), TIERS[club.tier].weeklyWageBill * AI.minWageBill);
 }
 
 /** Los dueños de la IA retiran el excedente por encima del tope de reservas. */
@@ -299,7 +301,7 @@ export function aiRenewOrRelease(g: Game, club: Club, p: Player): boolean {
   const T = affordableOvr(aiWageTarget(club));
   if (p.age <= 32 && p.ovr >= T - 7) {
     const [ymin, ymax] = TIERS[club.tier].contractYears;
-    p.wage = Math.round(wRef(p.ovr));
+    p.wage = Math.round(wRef(p.ovr) * lateRaise(club));
     p.years = int(g.rng, ymin, ymax);
     p.underpaid = false;
     p.noRenew = false;

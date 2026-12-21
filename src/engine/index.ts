@@ -28,6 +28,7 @@ export * from './objective';
 export * from './expansion';
 export * from './sponsorPoach';
 export * from './exigencias';
+export * from './lateGame';
 export * from './sponsorForma';
 export * from './readiness';
 export * from './mercadoVivo';

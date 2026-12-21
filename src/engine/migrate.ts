@@ -219,6 +219,8 @@ function migrateRescue(c: Club): void {
   if (rs !== undefined && !(rs && num(rs.tier) && rs.tier >= 1 && rs.tier <= 6 && num(rs.season) && (rs.wageRank === undefined || (num(rs.wageRank) && rs.wageRank >= 1 && rs.wageRank <= 20)))) delete k.risen;
   const ls = k.lastSeason;
   if (ls !== undefined && !(ls && num(ls.position) && ls.position >= 1 && ls.position <= 20 && num(ls.expected) && ls.expected >= 1 && ls.expected <= 20 && typeof ls.promoted === 'boolean' && typeof ls.relegated === 'boolean' && typeof ls.cup === 'string')) delete k.lastSeason;
+  if (k.titleHeat !== undefined && !(num(k.titleHeat) && k.titleHeat >= 0)) delete k.titleHeat;
+  if (k.rivalBoost !== undefined && !(num(k.rivalBoost) && k.rivalBoost >= 0)) delete k.rivalBoost;
   const lr = k.lastRelegation;
   if (lr !== undefined && !(lr && num(lr.tier) && lr.tier >= 1 && lr.tier <= 6 && num(lr.season))) delete k.lastRelegation;
   const w = k.wageCut;
