@@ -4,7 +4,8 @@ import { type Club, type FfpVerdict, type Game, type Player, type PromotionRepor
 import { developmentCoachOf } from './facilities';
 import { applyPromotion, noteRelegation, setEuphoria } from './promotion';
 import { clearRisen, noteRisen } from './exigencias';
-import { collectSeasonTickets, credit, debit, fanCeiling, ledgerCash, ledgerExpense, ledgerIncome, tvMerit, weeklyRecurring, pitchRecover, repriceManagerWage } from './economy';
+import { applyNamingRelegationCut, collectSeasonTickets, credit, debit, fanCeiling, ledgerCash, ledgerExpense, ledgerIncome, localBonusEarned, stepRaiseEarned, tvMerit, weeklyRecurring, pitchRecover, repriceManagerWage } from './economy';
+import { roundMoney } from './valuation';
 import { developPlayer, retires, weeklyWages, youthPlayer, neededPosition, loansOut } from './players';
 import { ffpSeasonNet, ffpVerdict } from './ffp';
 import { qualifyContinental } from './continental';
@@ -12,7 +13,7 @@ import { recordSeason } from './achievements';
 import { aiBuild, aiDividend, aiManageSquad, aiRenewOrRelease, ensureMinimumSquad } from './ai';
 import { applyManagerConfidence, addNews, clamp, fmtExact, fmtMoney, standings, userClub } from './util';
 import { syncManagerSearch } from './managerMarket';
-import { computeAwards, coolSportingRival, idolExitPenalty, idolSeasonEnd, noteRetiredIdol, organizeTribute, updateSportingRival } from './soul';
+import { computeAwards, coolSportingRival, leavingManagerExit, idolExitPenalty, idolSeasonEnd, noteRetiredIdol, organizeTribute, updateSportingRival } from './soul';
 import { expectedPoints, startSeason } from './seasonSetup';
 import { disarmTemporaryStands } from './expansion';
 import { applyRelegationClause } from './sponsorPoach';
@@ -150,6 +151,11 @@ export function beginClosing(g: Game, auto: boolean): void {
     if (m.relegated) clearRisen(c);
     if (c.isUser) promotionUser = promo;
     if (c.sponsor?.kind === 'objective' && c.sponsor.target !== null && m.position <= c.sponsor.target) credit(c, 'sponsor', c.sponsor.bonus);
+    // Más opciones: el sponsor local paga su bono si la hinchada está contenta al cierre.
+    if (c.sponsor?.kind === 'local' && c.sponsor.bonus > 0 && localBonusEarned(c.approval)) {
+      credit(c, 'sponsor', c.sponsor.bonus);
+      if (c.isUser) addNews(g, `${c.sponsor.name} paga ${fmtExact(c.sponsor.bonus)} de bono: la hinchada está contenta con el club.`);
+    }
     const cashBefore = ledgerCash(c.ledger);
     weeklyRecurring(c, CALENDAR.playoffFinal + 1, CALENDAR.recessWeeks);
     // Fase 2: la tribuna temporal se desarma al cierre; las demás obras siguen avanzando durante las 8 semanas del receso.
@@ -348,6 +354,8 @@ function closingSquad(g: Game, auto: boolean): void {
     m.age++;
     // El interino no tiene contrato que venza: sigue hasta que se elija DT en la pretemporada.
     if (m.interim) continue;
+    // Robo de DT · «que se vaya a fin de temporada»: se va ahora y el club cobra su parte de la cláusula.
+    if (c.isUser && m.leaving && leavingManagerExit(g)) continue;
     // Auditoría 5.3: un DT mayor se retira (chance creciente desde `retireFrom`, seguro desde `retireAlways`); sorteo aislado de `g.rng`.
     if (managerRetires(g, c)) {
       replaceManager(g, c, `se retiró por la edad (${m.age} años)`);
@@ -421,12 +429,22 @@ function closingSummary(g: Game, auto: boolean): void {
       c.parachute = m.relegated && m.next !== c.tier ? c.tier : null;
       c.tier = m.next;
     }
-    if (m?.relegated) applyRelegationClause(g, c.id);
+    if (m?.relegated) {
+      applyRelegationClause(g, c.id);
+      const cut = applyNamingRelegationCut(c);
+      if (cut > 0 && c.isUser) addNews(g, `${c.naming?.name ?? 'El naming'} recorta ${fmtExact(cut)} por año por el descenso (cláusula del contrato).`);
+    }
     for (const k of ['sponsor', 'naming'] as const) {
       const ct = c[k];
       if (!ct) continue;
       ct.yearsLeft--;
       if (ct.yearsLeft <= 0) c[k] = null;
+      // Más opciones: el sponsor escalonado sube el monto del segundo año si se ascendió (o, en N1, se terminó arriba).
+      else if (k === 'sponsor' && ct.kind === 'step2' && m && stepRaiseEarned(c.tier, m.promoted, m.position)) {
+        const raise = roundMoney(ct.annual * ECONOMY.sponsorOffers.step2.raise);
+        ct.annual += raise;
+        if (c.isUser) addNews(g, `${ct.name} sube su aporte ${fmtExact(raise)} por año: el club cumplió.`);
+      }
     }
     checkAdministration(g, c, true);
   }
