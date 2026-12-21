@@ -1671,7 +1671,8 @@ export const PROMISE = {
  *   `base + perHeat × (racha − 1)` (tope `max`); reaccionan los que pelean arriba (los `contenders` mejores de la temporada
  *   que termina, sin contar a los recién ascendidos: la zona baja no se encarece). Solo si tienen caja (`minReserve`–`fullReserve` × ingreso anual de su
  *   división, proporcional): sin caja no se endeudan para perseguirlo.
- * - `raise`: sueldo extra que piden los jugadores al renovar `perHeat` × racha (tope `cap`).
+ * - `raise`: sueldo extra que piden los jugadores al renovar `perHeat` × racha (tope `cap`); los titulares que aún cobran lo
+ *   de antes bajan su equilibrio de moral `moralePull` × brecha puntos (`lateMoraleDrag`).
  * - `fans`: la hinchada espera títulos: no ganarlo resta `missK` × racha pts de aprobación al cierre (× fracción según
  *   cuánto se aleja: llega al total a `farRank` puestos de distancia). Con racha ≥ `expectFrom` la meta del objetivo es el título.
  * - `manager`: el DT pide `perHeat` × racha más de sueldo al renovar (tope `cap`).
@@ -1681,7 +1682,7 @@ export const PROMISE = {
 export const LATE_GAME = {
   heat: { fromTier: 2, cap: 5, decay: 1 },
   react: { base: 0.4, perHeat: 0.1, max: 0.7, contenders: 8, extraChanges: 4, minReserve: 0.3, fullReserve: 0.5 },
-  raise: { perHeat: 0.08, cap: 0.4 },
+  raise: { perHeat: 0.08, cap: 0.4, moralePull: 6 },
   fans: { missK: 2, farRank: 4, expectFrom: 2 },
   manager: { perHeat: 0.12, cap: 0.6 },
   relegation: { keep: 0.5, rate: 0.6 },
