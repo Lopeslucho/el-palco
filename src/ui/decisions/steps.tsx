@@ -28,7 +28,7 @@ import { BudgetTierList, windowName } from '../market/WindowBudget';
 import { BID_TONE, BidSummary, EXIT_TONE, ExitSuggestionSummary, Figure, PROPOSAL_TONE, PlayerHead, ProposalSummary, proposalLabel } from '../market/MarketDecisions';
 import { RenewalAsk, RenewalOptions } from '../squad/ContractPreview';
 import { ManagerMarketScreen } from '../club/ManagerMarket';
-import { OptionRow, SelectRow, optionViews, resolveWith, withoutMoneySentences } from './DecisionCard';
+import { COMPACT_FROM, CompactOptions, OptionRow, SelectRow, optionViews, resolveWith, withoutMoneySentences } from './DecisionCard';
 import { weeksText, weeksTone, type FlowItem } from './flow';
 
 /** Rótulo del encabezado de la tarjeta: contexto que el título no dice (nunca lo repite). */
@@ -213,6 +213,7 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
   if (!d) return { body: null, confirm: next };
   const views = optionViews(game, d);
   const dense = views.length > 2;
+  const compact = views.length >= COMPACT_FROM;
   const resolve = (id: string | null) => {
     if (!id) return;
     // Auditoría 2.1: si el pedido del DT no se pudo concretar, sigue en pantalla con el aviso y el flujo no avanza.
@@ -220,7 +221,10 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
   };
   const optionRows =
     (tone: Record<string, string> | undefined, labelOf?: (id: string, label: string) => string, idolIds?: Set<string>, noMoney?: (id: string) => boolean) =>
-    (sel: string | null, pick: (id: string) => void) => (
+    (sel: string | null, pick: (id: string) => void) =>
+      compact ? (
+        <CompactOptions views={views} selected={sel} onSelect={pick} idolIds={idolIds} tone={tone} labelOf={labelOf} noMoney={noMoney} />
+      ) : (
       <Rows>
         {views.map((o) => (
           <div key={o.id}>
@@ -236,7 +240,7 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
           </div>
         ))}
       </Rows>
-    );
+      );
   const plain = (labelOf?: (id: string, label: string) => string): StepChoice[] => views.map((o) => ({ id: o.id, confirmLabel: labelOf ? labelOf(o.id, o.label) : o.label }));
 
   if (d.kind === 'proposal') {
