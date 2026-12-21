@@ -323,10 +323,10 @@ describe('Bloque 4 — tienda reactiva', () => {
 describe('Bloque 4 — dilema de camisetas agotadas', () => {
   const def = DILEMMA_BY_ID['camisetas-agotadas']!;
 
-  it('ánimo de éxito, institucional, 3 opciones con costo real y opción equilibrada suave (apto para la T1)', () => {
+  it('ánimo de éxito, institucional, 5 opciones con costo real y opción equilibrada suave (apto para la T1)', () => {
     expect(def.mood).toBe('exito');
     expect(def.category).toBe('INSTITUCIONAL');
-    expect(def.options.length).toBe(3);
+    expect(def.options.length).toBe(5);
     for (const o of def.options) {
       const e = o.effects;
       const realCost = o.cost > 0 || (e.approval ?? 0) < 0 || (e.confidence ?? 0) < 0 || (e.squadMorale ?? 0) < 0;

@@ -297,7 +297,7 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
       }, 'Más venta hasta el cierre si la racha sigue, pero pagás el stock por adelantado.'),
       opt('B', 'Edición limitada más cara', -0.005, 'merch', ['Ingreso extra hoy', 'Hinchada molesta por el precio'], { approval: -4 }, 'Ingreso extra hoy, pero los hinchas se molestan por el precio.'),
       opt('C', 'Esperar la reposición normal', 0.001, 'merch', ['Sin riesgo de stock', 'Venta que se pierde', 'Hinchas sin camiseta'], { approval: -1 }, 'Sin riesgo de stock, pero perdés ventas y hay hinchas sin camiseta.'),
-      opt('D', 'Tanda extra y edición limitada chica', 0.002, 'merch', ['Más venta con poco stock', 'Precio criticado'], { merchBoost: MERCH_SELLOUT.boost / 2, approval: -2 }, 'Vendés más con poco stock, pero algunos hinchas se quejan del precio de la edición.'),
+      opt('D', 'Edición limitada a precio justo', -0.003, 'merch', ['Ingreso extra moderado', 'DT fastidiado'], { approval: -2, confidence: -2 }, 'Entra un ingreso extra moderado a precio justo, pero el DT discute la logística.'),
       opt('E', 'Regalar camisetas en el barrio', 0.003, 'merch', ['Barrio agradecido', 'Ventas que no se recuperan'], { approval: 3 }, 'El barrio te quiere más y la camiseta se ve por todos lados, pero no recuperás lo gastado.'),
     ],
   },
