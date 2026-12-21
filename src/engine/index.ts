@@ -31,6 +31,8 @@ export * from './exigencias';
 export * from './sponsorForma';
 export * from './readiness';
 export * from './mercadoVivo';
+export * from './renewalOptions';
+export * from './reventa';
 export * from './promotion';
 export * from './facilities';
 export * from './cityCampaign';

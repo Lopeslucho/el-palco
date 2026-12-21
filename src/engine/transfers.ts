@@ -10,6 +10,8 @@ import { addDecision, addNews, applyManagerConfidence, club as getClub, fmtExact
 import { noteTransferRecord, resetCareer } from './timeline';
 import { ffpTransferRoom } from './ffp';
 import { applyNewRenewal, getRenewalOptions, isNewRenewalOption } from './renewalOptions';
+import { resaleTerms, startResale } from './reventa';
+import { applyLoanOut, getBidLoanStatus, loanBlockMessage } from './loans';
 import { idolExitPenalty, markLegendExit, noteProposalExpiredForPromise, noteProposalForPromise } from './soul';
 import { afterStarterSold, bidBlock, bidOptions, counterBid, freedPositions, generateMarketBids, noteBatch, mercadoRng, noteBidSale, noteVeto, planBatch } from './mercadoVivo';
 
@@ -666,10 +668,8 @@ export function generateLiquidationBids(g: Game, club: Club): number {
       bid: { clubId: buyer.id, playerId: p.id, amount },
       title: `Liquidación: oferta por ${p.name}`,
       body: `${buyer.name} (${TIERS[buyerTier].name}) ofrece ${fmtExact(amount)} por ${p.name} (${p.pos}, OVR ${p.ovr}), que supera el nivel de la ${TIERS[club.tier].name}.`,
-      options: [
-        { id: 'accept', label: 'Aceptar', consequence: `Caja +${fmtExact(amount)}. Masa salarial −${fmtExactWeekly(p.wage)}.` },
-        { id: 'reject', label: 'Rechazar', consequence: 'Sigue en el club. Si sigue en venta, la semana próxima llega otra oferta.' },
-      ],
+      // Más opciones: aceptar, reventa, cesión a ese club (si se puede) y rechazar; sin contraoferta (es una oferta garantizada).
+      options: bidOptions(p, amount, true, { g, buyerId: buyer.id, liquidation: true }),
       defaultOption: 'reject',
       // Se genera al avanzar la semana: queda visible toda la semana siguiente.
       expires: g.week + 1,
@@ -719,6 +719,18 @@ export function resolveBid(g: Game, d: Extract<Decision, { kind: 'bid' }>, optio
   const player = club.squad.find((p) => p.id === d.bid.playerId);
   if (!player) return 'El jugador ya no está en el club.';
   if (option === 'accept') return completeBidSale(g, player, d.bid.clubId, d.bid.amount);
+  // Más opciones: «Vender con % de reventa» (cobra menos hoy y un % de la ganancia si ese club lo revende) y «Cederlo a ese club».
+  if (option === 'resale') {
+    const t = resaleTerms(d.bid.amount);
+    const msg = completeBidSale(g, player, d.bid.clubId, t.now);
+    startResale(g, club, player, t.now);
+    return `${msg} Cobrás ${Math.round(t.share * 100)} % de la ganancia si lo revenden en ${t.seasons} temporadas (hasta ${fmtExact(t.cap)}).`;
+  }
+  if (option === 'loan') {
+    const { block, offer } = getBidLoanStatus(g, player.id, d.bid.clubId);
+    if (block || !offer) return loanBlockMessage(block ?? 'Sin interesados');
+    return applyLoanOut(g, offer);
+  }
   if (player.wantsOut || player.personality === 'Ambicioso') player.morale = Math.max(0, player.morale + PLAYERS.morale.wantsOut);
   return `Rechazaste la oferta por ${player.name}.`;
 }
@@ -747,7 +759,7 @@ export function resolveBidSpecial(g: Game, d: Extract<Decision, { kind: 'bid' }>
   }
   // Rebaja: la oferta sigue con el nuevo monto, sin otra contraoferta, y con un día más para pensarla.
   d.bid.amount = r.amount;
-  d.options = bidOptions(player, r.amount, true);
+  d.options = bidOptions(player, r.amount, true, { g, buyerId: d.bid.clubId });
   d.body = `${d.body} ${r.message}`;
   d.expires = Math.max(d.expires, g.week + 1);
   return { message: r.message, status: 'renegotiating' };

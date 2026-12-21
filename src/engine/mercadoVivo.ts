@@ -10,7 +10,7 @@
  * Todo el azar sale de sub-semillas (partida + temporada + semana + etiqueta): nunca consume `g.rng`.
  */
 import { createRng, hashSeed, chance, int, next, range, type RngState } from './rng';
-import { AI, CALENDAR, MERCADO_VIVO, PLAYERS, SQUAD, TIERS, TRANSFERS, WINDOW_BUDGET, type BudgetTier, type Tier } from './tiers.config';
+import { AI, CALENDAR, LOANS, MAS_OPCIONES, MERCADO_VIVO, PLAYERS, SQUAD, TIERS, TRANSFERS, WINDOW_BUDGET, type BudgetTier, type Tier } from './tiers.config';
 import type { Bid, Club, Decision, Game, MercadoVivoState, Player, Pos } from './types';
 import { approvalBand } from './economy';
 import { aiWageTarget } from './ai';
@@ -18,6 +18,8 @@ import { plannedXI, weeklyWages } from './players';
 import { classicKind, markLegendExit } from './soul';
 import { stdManagerLevel } from './managerMarket';
 import { ffpTransferRoom } from './ffp';
+import { resaleTerms, settleResaleOnSale } from './reventa';
+import { getBidLoanStatus, loanBlockMessage } from './loans';
 import { playerValue, roundMoney, wRef } from './valuation';
 import { addDecision, addNews, club as getClub, fmtExact, fmtExactWeekly, userClub } from './util';
 import { activeWindowBudget, canSellWithoutBreakingSquad, currentWindow, generateProposals, inWindow, returnSaleToCeiling, sellPlayer, squadSaleBlock, valueOf, windowEnd } from './transfers';
@@ -384,16 +386,38 @@ function placeBid(g: Game, club: Club, p: Player, o: BuyerOption, full: boolean)
     bid,
     title: `Oferta por ${p.name}`,
     body: `${buyer.name} (${TIERS[buyer.tier].code}) ofrece ${fmtExact(amount)} por ${p.name} (${p.pos}, OVR ${p.ovr}, valor ${fmtExact(valueOf(p, club))}): ${NEED_TEXT[o.need.kind]}.`,
-    options: bidOptions(p, amount, false),
+    options: bidOptions(p, amount, false, { g, buyerId: buyer.id }),
     defaultOption: 'reject',
     // Se genera al avanzar la semana w: se ve en w+1 y dura hasta w+2 como máximo.
     expires: Math.min(Math.max(g.week + 1, windowEnd(g.week)), g.week + 2),
   });
 }
 
-/** Opciones de una oferta: aceptar, contraofertar (una sola vez) y rechazar. */
-export function bidOptions(p: Player, amount: number, countered: boolean): Decision['options'] {
+/**
+ * Opciones de una oferta (más opciones: hasta 5): aceptar, «Vender con % de reventa», «Cederlo a ese club» (solo si la
+ * cesión es posible hoy: ventana abierta, cupo, plantel mínimo, último arquero), contraofertar (una sola vez) y rechazar.
+ * Sin `ctx` (decisiones viejas, tests de texto) quedan las 3 de siempre.
+ */
+export function bidOptions(p: Player, amount: number, countered: boolean, ctx?: { g: Game; buyerId: string; liquidation?: boolean }): Decision['options'] {
   const opts: Decision['options'] = [{ id: 'accept', label: 'Aceptar', consequence: `Caja +${fmtExact(amount)}. Masa salarial −${fmtExactWeekly(p.wage)}.` }];
+  if (ctx) {
+    const t = resaleTerms(amount);
+    const buyer = ctx.g.clubs[ctx.buyerId];
+    opts.push({
+      id: 'resale',
+      label: 'Vender con % de reventa',
+      consequence: `Caja +${fmtExact(t.now)} (−${Math.round(MAS_OPCIONES.resale.discount * 100)} %) y ${Math.round(t.share * 100)} % de la ganancia si ${buyer?.name ?? 'el comprador'} lo revende en ${t.seasons} temporadas (hasta ${fmtExact(t.cap)}). Masa salarial −${fmtExactWeekly(p.wage)}.`,
+    });
+    const { offer } = getBidLoanStatus(ctx.g, p.id, ctx.buyerId);
+    if (offer) {
+      const costs = [offer.starter ? `confianza del DT −${LOANS.starterConfidenceHit}` : '', offer.moraleDrop ? `moral −${LOANS.adultMoraleHit}` : '', offer.idol ? 'la hinchada lo siente' : ''].filter(Boolean);
+      opts.push({
+        id: 'loan',
+        label: 'Cederlo a ese club',
+        consequence: `Cedido a ${buyer?.name ?? 'ese club'} hasta fin de temporada: cubren ${Math.round(offer.share * 100)} % del sueldo (${fmtExactWeekly(offer.coverWeekly)}); vos pagás ${fmtExactWeekly(offer.userWeekly)}. Sin caja ahora${costs.length ? `; ${costs.join(', ')}` : ''}.`,
+      });
+    }
+  }
   if (!countered)
     opts.push({
       id: 'counter',
@@ -403,7 +427,9 @@ export function bidOptions(p: Player, amount: number, countered: boolean): Decis
   opts.push({
     id: 'reject',
     label: 'Rechazar',
-    consequence: p.wantsOut || p.personality === 'Ambicioso' ? 'El jugador se enoja: moral −10.' : 'Sigue en el club.',
+    consequence: ctx?.liquidation
+      ? 'Sigue en el club. Si sigue en venta, la semana próxima llega otra oferta.'
+      : p.wantsOut || p.personality === 'Ambicioso' ? 'El jugador se enoja: moral −10.' : 'Sigue en el club.',
   });
   return opts;
 }
@@ -416,10 +442,16 @@ export type BidDecision = Extract<Decision, { kind: 'bid' }>;
 
 /** Aceptar o contraofertar una oferta que hoy no se puede cerrar (tope de titulares): la decisión sigue pendiente. */
 export function bidBlock(g: Game, club: Club, d: BidDecision, option: string): string | null {
-  if (option !== 'accept' && option !== 'counter') return null;
+  if (option !== 'accept' && option !== 'counter' && option !== 'resale' && option !== 'loan') return null;
   const p = club.squad.find((x) => x.id === d.bid.playerId);
+  if (!p) return null;
+  // Más opciones: la cesión al comprador sigue las reglas de `loans.ts` (la ventana puede haberse cerrado o el cupo llenado).
+  if (option === 'loan') {
+    const { block } = getBidLoanStatus(g, p.id, d.bid.clubId);
+    return block ? loanBlockMessage(block) : null;
+  }
   // Auditoría A2: vender nunca deja al plantel con menos de `minSquad` ni sin arquero (la decisión sigue pendiente).
-  return p ? squadSaleBlock(club, p) ?? starterCapBlock(g, club, p) : null;
+  return squadSaleBlock(club, p) ?? starterCapBlock(g, club, p);
 }
 
 export interface CounterResult {
@@ -542,6 +574,8 @@ export function aiSmallTransfers(g: Game): number {
       const out = best.out;
       // Cada uno conserva su contrato (`sellPlayer` sube el sueldo al de referencia: acá no, o la masa salarial se inflaría).
       const wages: [number, number] = [best.p.wage, out.wage];
+      if (best.p.resale) settleResaleOnSale(g, best.p, fee); // «Vender con % de reventa»
+      if (out.resale) settleResaleOnSale(g, out, 0);
       sellPlayer(best.seller, best.p, buyer, fee, g.season);
       sellPlayer(buyer, out, best.seller, 0, g.season);
       best.p.wage = wages[0];

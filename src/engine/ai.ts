@@ -4,6 +4,7 @@ import { AI, AI_BUILD, AI_EXPECTED_WIN_RATE, AI_SQUAD, CALENDAR, ECONOMY, PLAYER
 import type { AiProfile, Club, FacilityKind, Game, Player, Pos, VenueKind, WorkKind } from './types';
 import { credit, debit, facilitiesOpex, infraWeekly, projectAnnual, severanceCost, sponsorOffers, namingOffer, venueOf, venueProjection, venuesOpex, worksQuote, facilityOf } from './economy';
 import { facilityQuoteFor, startFacilityFor } from './facilities';
+import { settleResaleOnSale } from './reventa';
 import { plannedXI, makePlayer, POSITIONS, randomAge, weeklyWages } from './players';
 import { playerValue, reserveOvr, wRef } from './valuation';
 
@@ -159,15 +160,17 @@ function revertSign(club: Club, p: Player): void {
 /** La IA gestiona el plantel entre temporadas: las rescisiones se calculan con el contrato completo de la temporada nueva. */
 const AI_MARKET_WEEK = 1;
 
-function dropPlayer(club: Club, p: Player): void {
+function dropPlayer(g: Game, club: Club, p: Player): void {
   const i = club.squad.indexOf(p);
   if (i < 0) return;
   club.squad.splice(i, 1);
   // Un recién descendido todavía vende en el mercado de su división anterior, y sus sobredimensionados tienen compradores.
   const market = club.parachute ?? club.tier;
   const share = club.parachute && p.ovr > TIERS[club.tier].ovrMax ? AI.relegatedSellShare : AI.sellShare;
-  if (TIERS[club.tier].paidTransfers || TIERS[market].paidTransfers) credit(club, 'transfersIn', playerValue(p, market) * share);
-  else if (p.years > 0) debit(club, 'severance', severanceCost(p, AI_MARKET_WEEK));
+  if (TIERS[club.tier].paidTransfers || TIERS[market].paidTransfers) {
+    credit(club, 'transfersIn', playerValue(p, market) * share);
+    if (p.resale) settleResaleOnSale(g, p, playerValue(p, market) * share); // «Vender con % de reventa»
+  } else if (p.years > 0) debit(club, 'severance', severanceCost(p, AI_MARKET_WEEK));
 }
 
 /**
@@ -181,7 +184,7 @@ function sellOversized(g: Game, club: Club, WT: number, T: number): void {
   for (const p of over) {
     if (weeklyWages(club) <= WT * AI.overTolerance) break;
     const starter = new Set(plannedXI(club).map((x) => x.player?.id)).has(p.id);
-    dropPlayer(club, p);
+    dropPlayer(g, club, p);
     sign(g, club, p.pos, (starter ? T : reserveOvr(T)) + range(g.rng, -1.5, 1), !starter);
   }
 }
@@ -222,7 +225,7 @@ function outsidersOf(club: Club): Player[] {
  * salarial objetivo según el perfil del dueño) y lo que necesita para cubrir cada puesto; el resto se libera o se vende.
  * El que pidió irse por falta de minutos sale primero. Los más baratos y mejores (o con proyección) se quedan.
  */
-function trimSquad(club: Club, WT: number): void {
+function trimSquad(g: Game, club: Club, WT: number): void {
   // Sin presión salarial (por debajo del piso de su tope) no hay motivo para soltar a nadie: solo sale el que pidió irse.
   const pressure = weeklyWages(club) >= WT * AI.underTolerance;
   let budget = pressure ? WT * AI_SQUAD.outsiderShare[aiProfileOf(club)] : Number.POSITIVE_INFINITY;
@@ -236,7 +239,7 @@ function trimSquad(club: Club, WT: number): void {
   for (const p of out) {
     if (keep.has(p.id)) continue;
     if (club.squad.filter((x) => x.pos === p.pos && !x.loanFrom).length <= MIN_BY_POS[p.pos]) continue; // el puesto quedaría sin cobertura
-    dropPlayer(club, p);
+    dropPlayer(g, club, p);
   }
 }
 
@@ -257,7 +260,7 @@ export function aiManageSquad(g: Game, club: Club, maxChanges: number = AI.maxCh
   // Muy por encima del tope (típico tras descender): ajuste sin límite de cambios.
   if (weeklyWages(club) > WT * AI.overspendLimit) maxChanges = PLAYERS.maxSquad;
   // Lo que sobra por plata y por necesidad se libera antes de tocar a los titulares.
-  trimSquad(club, WT);
+  trimSquad(g, club, WT);
   // Sobre el tope: vender caros y reemplazar por más baratos.
   while (weeklyWages(club) > WT * AI.overTolerance && changes < maxChanges) {
     const xiIds = new Set(plannedXI(club).map((x) => x.player?.id));
@@ -266,7 +269,7 @@ export function aiManageSquad(g: Game, club: Club, maxChanges: number = AI.maxCh
       .sort((a, b) => b.wage - wRef(xiIds.has(b.id) ? T : R) - (a.wage - wRef(xiIds.has(a.id) ? T : R)))[0];
     if (!pricey) break;
     const starter = xiIds.has(pricey.id);
-    dropPlayer(club, pricey);
+    dropPlayer(g, club, pricey);
     sign(g, club, pricey.pos, (starter ? T : R) + range(g.rng, -1.5, 1), !starter);
     changes++;
   }
@@ -284,13 +287,13 @@ export function aiManageSquad(g: Game, club: Club, maxChanges: number = AI.maxCh
     changes++;
   }
   // El titular desplazado queda de suplente: si ya no cabe en lo que permiten los sueldos, se libera.
-  trimSquad(club, WT);
+  trimSquad(g, club, WT);
   // Freno técnico: nunca se ve en un juego normal.
   while (club.squad.length > PLAYERS.maxSquad) {
     const count = (pos: Pos): number => club.squad.filter((x) => x.pos === pos && !x.loanFrom).length;
     const worst = [...club.squad].filter((p) => !p.loanFrom && count(p.pos) > MIN_BY_POS[p.pos]).sort((a, b) => a.ovr - b.ovr || b.age - a.age)[0];
     if (!worst) break;
-    dropPlayer(club, worst);
+    dropPlayer(g, club, worst);
   }
 }
 
