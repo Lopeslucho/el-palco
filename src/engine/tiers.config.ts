@@ -1668,7 +1668,8 @@ export const PROMISE = {
  * - `heat`: «racha de títulos» del club (`Club.titleHeat`). Solo cuentan los títulos de liga de N2–N1 (`fromTier`):
  *   cada título suma 1 (tope `cap`), cada temporada sin título resta `decay`; descender la borra.
  * - `react`: los clubes IA de la división donde sigue el campeón (si no ascendió, hoy solo N1) suben su tope salarial
- *   `base + perHeat × (racha − 1)` (tope `max`). Solo si tienen caja (`minReserve`–`fullReserve` × ingreso anual de su
+ *   `base + perHeat × (racha − 1)` (tope `max`); reaccionan los que pelean arriba (los `contenders` mejores de la temporada
+ *   que termina, sin contar a los recién ascendidos: la zona baja no se encarece). Solo si tienen caja (`minReserve`–`fullReserve` × ingreso anual de su
  *   división, proporcional): sin caja no se endeudan para perseguirlo.
  * - `raise`: sueldo extra que piden los jugadores al renovar `perHeat` × racha (tope `cap`).
  * - `fans`: la hinchada espera títulos: no ganarlo resta `missK` × racha pts de aprobación al cierre (× fracción según
@@ -1679,7 +1680,7 @@ export const PROMISE = {
  */
 export const LATE_GAME = {
   heat: { fromTier: 2, cap: 5, decay: 1 },
-  react: { base: 0.06, perHeat: 0.15, max: 0.55, minReserve: 0.3, fullReserve: 0.5 },
+  react: { base: 0.25, perHeat: 0.08, max: 0.5, contenders: 8, minReserve: 0.3, fullReserve: 0.5 },
   raise: { perHeat: 0.06, cap: 0.3 },
   fans: { missK: 1.2, farRank: 4, expectFrom: 2 },
   manager: { perHeat: 0.1, cap: 0.5 },

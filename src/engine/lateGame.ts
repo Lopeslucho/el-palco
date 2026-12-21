@@ -46,7 +46,8 @@ export function setRivalBoosts(g: Game, champions: readonly Club[]): void {
     if (boost <= 0) continue;
     for (const id of g.divisions[ch.tier]) {
       const c = g.clubs[id];
-      if (c && !c.isUser && c.id !== ch.id) c.rivalBoost = Math.max(c.rivalBoost ?? 0, boost);
+      const last = c?.lastSeason;
+      if (c && !c.isUser && c.id !== ch.id && last && !last.promoted && last.position <= L.react.contenders) c.rivalBoost = Math.max(c.rivalBoost ?? 0, boost);
     }
   }
 }
