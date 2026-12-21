@@ -1,7 +1,7 @@
 import { CALENDAR, PLAYERS, getContractNegotiationPreview, wageRoom, type Decision, type Game, type PlayerMood, type PlayerResponse } from '../../engine';
 import { fmtExact, fmtExactWeekly } from '../match/money';
 import { Pill, type Act, type Say } from '../kit';
-import { SelectRow, qualitative, resolveWith } from '../decisions/DecisionCard';
+import { COMPACT_FROM, CompactList, SelectRow, qualitative, resolveWith, type CompactItem } from '../decisions/DecisionCard';
 
 const RESPONSE_TONE: Record<PlayerResponse, 'good' | 'warn' | 'bad'> = { Acepta: 'good', 'Lo duda': 'warn', Rechaza: 'bad' };
 const MOOD_TONE: Record<PlayerMood, 'good' | 'neutral' | 'bad'> = { Contento: 'good', Conforme: 'neutral', Dolido: 'bad' };
@@ -26,7 +26,7 @@ export function marginAfter(game: Game, playerId: number, wage: number): number 
  * Cabecera de la renovación con montos exactos: lo que cobra hoy, el margen salarial semanal de hoy y la cláusula.
  * El pedido del jugador queda como etiqueta: su sueldo exacto ya es la primera oferta de abajo.
  */
-export function RenewalAsk({ game, playerId, past = false, wrap = false }: { game: Game; playerId: number; past?: boolean; /** Segunda línea en hasta 2 renglones (flujo de Pendientes). */ wrap?: boolean }) {
+export function RenewalAsk({ game, playerId, past = false, wrap = false, tight = false }: { game: Game; playerId: number; past?: boolean; /** Segunda línea en hasta 2 renglones (flujo de Pendientes). */ wrap?: boolean; /** Modo compacto: letra de 11 px y las dos líneas bajan de renglón en vez de cortarse. */ tight?: boolean }) {
   const prev = getContractNegotiationPreview(game, playerId);
   const club = game.clubs[game.userId];
   if (!prev || !club) return null;
@@ -34,12 +34,12 @@ export function RenewalAsk({ game, playerId, past = false, wrap = false }: { gam
   const room = wageRoom(club);
   const o = prev.options[0];
   return (
-    <div className="min-w-0">
-      <p className="truncate text-xs tabular-nums text-mute">
+    <div className={`min-w-0 ${tight ? 'text-[11px] leading-[1.25]' : 'text-xs'}`}>
+      <p className={`${tight ? '' : 'truncate'} tabular-nums text-mute`}>
         {past ? 'Cobraba' : 'Cobra hoy'} <b className="text-ink">{fmtExactWeekly(prev.currentWage)}</b> · margen{' '}
         <b className={room < 0 ? 'text-bad' : 'text-ink'}>{fmtExactWeekly(room)}</b>
       </p>
-      <p className={`${wrap ? 'line-clamp-2' : 'truncate'} text-xs tabular-nums text-mute`}>
+      <p className={`${tight ? 'line-clamp-3' : wrap ? 'line-clamp-2' : 'truncate'} tabular-nums text-mute`}>
         <b className="text-ink">{want}</b>
         {prev.starter ? ' · titular' : ''}
         {o ? ` · ${o.yearsMin === o.yearsMax ? o.yearsMin : `${o.yearsMin}–${o.yearsMax}`} años` : ''}
@@ -50,16 +50,17 @@ export function RenewalAsk({ game, playerId, past = false, wrap = false }: { gam
 }
 
 /** Línea exacta de una oferta: sueldo nuevo, diferencia con el actual y margen que queda. */
-export function OfferMoney({ game, playerId, wage, weeklyDelta }: { game: Game; playerId: number; wage: number; weeklyDelta: number }) {
+export function OfferMoney({ game, playerId, wage, weeklyDelta, wrap }: { game: Game; playerId: number; wage: number; weeklyDelta: number; /** En el detalle compacto la línea baja de renglón en vez de cortarse. */ wrap?: boolean }) {
+  const line = wrap ? 'block text-xs tabular-nums text-mute' : 'block truncate text-xs tabular-nums text-mute';
   const left = marginAfter(game, playerId, wage);
   const club = game.clubs[game.userId];
   const same = weeklyDelta === 0 && !!club?.squad.some((x) => x.id === playerId);
   if (same) {
     // Mismo sueldo que hoy: no se repiten las cifras de la cabecera.
-    return <span className="block truncate text-xs tabular-nums text-mute">→ mismo sueldo · £0 · margen sin cambios</span>;
+    return <span className={line}>→ mismo sueldo · £0 · margen sin cambios</span>;
   }
   return (
-    <span className="block truncate text-xs tabular-nums text-mute">
+    <span className={line}>
       → <b className="text-ink">{fmtExactWeekly(wage)}</b> · {delta(weeklyDelta)} · margen <span className={left < 0 ? 'text-bad' : 'text-ink'}>{fmtExact(left)}</span>
     </span>
   );
@@ -110,6 +111,42 @@ export function RenewalOptions({
   };
   const release = renewal?.options.find((o) => o.id === 'release');
   const player = game.clubs[game.userId]?.squad.find((x) => x.id === playerId);
+  // Cuatro o cinco filas (renovaciones con más años): modo compacto, la fila lleva la respuesta y el detalle va debajo.
+  if (onSelect && prev.options.length + (release ? 1 : 0) >= COMPACT_FROM) {
+    const items: CompactItem[] = prev.options.map((o) => ({
+      id: o.id,
+      disabled: !actionable.has(o.id),
+      tone: o.id === 'renew' ? 'border-ok/50' : '',
+      row: (
+        <span className="flex min-w-0 items-center justify-between gap-2">
+          <span className="line-clamp-2 min-w-0 text-sm font-semibold leading-tight text-ink">{o.label}</span>
+          <Pill tone={RESPONSE_TONE[o.response]}>{o.response}</Pill>
+        </span>
+      ),
+      detail: (
+        <>
+          <OfferMoney game={game} playerId={playerId} wage={o.wage} weeklyDelta={o.weeklyDelta} wrap />
+          {o.id === 'renewCut' && <span className="block text-xs tabular-nums text-warn">{cutLine(o.wage)}</span>}
+          <span className="block text-xs text-mute">
+            Ánimo: <span className="font-semibold text-ink">{o.mood}</span>
+            {o.response === 'Lo duda' && ' · resultado al azar'}
+          </span>
+        </>
+      ),
+    }));
+    if (release)
+      items.push({
+        id: 'release',
+        row: (
+          <span className="flex min-w-0 items-center justify-between gap-2">
+            <span className="line-clamp-2 min-w-0 text-sm font-semibold leading-tight text-ink">{release.label}</span>
+            {player && <span className="shrink-0 text-xs text-mute">libera su sueldo</span>}
+          </span>
+        ),
+        detail: <span className="block text-xs text-mute">{qualitative(release.consequence)}</span>,
+      });
+    return <CompactList items={items} selected={selected ?? null} onSelect={onSelect} />;
+  }
   return (
     <div className="space-y-1.5">
       {prev.options.map((o) => {

@@ -28,13 +28,13 @@ import { BudgetTierList, windowName } from '../market/WindowBudget';
 import { BID_TONE, BidSummary, EXIT_TONE, ExitSuggestionSummary, Figure, PROPOSAL_TONE, PlayerHead, ProposalSummary, proposalLabel } from '../market/MarketDecisions';
 import { RenewalAsk, RenewalOptions } from '../squad/ContractPreview';
 import { ManagerMarketScreen } from '../club/ManagerMarket';
-import { OptionRow, SelectRow, optionViews, resolveWith, withoutMoneySentences } from './DecisionCard';
+import { COMPACT_FROM, CompactOptions, OptionRow, SelectRow, optionViews, resolveWith, withoutMoneySentences } from './DecisionCard';
 import { weeksText, weeksTone, type FlowItem } from './flow';
 
 /** Rótulo del encabezado de la tarjeta: contexto que el título no dice (nunca lo repite). */
 const TITLE: Partial<Record<Decision['kind'], string>> = {
   sponsor: 'Camiseta',
-  naming: 'Contrato multianual',
+  naming: 'Multianual',
   classicBonus: 'Premio de clásico',
   poaching: 'Robo de DT',
   managerPick: 'Cuerpo técnico',
@@ -55,6 +55,8 @@ export function Panel({
   sub,
   badge,
   dense,
+  compact,
+  roomy,
   children,
 }: {
   eyebrow?: string;
@@ -64,14 +66,18 @@ export function Panel({
   badge?: ReactNode;
   /** Tres opciones abajo: la tarjeta se compacta (título menor, contexto en menos renglones). */
   dense?: boolean;
+  /** Cuatro o cinco opciones (modo compacto): aún más apretada. */
+  compact?: boolean;
+  /** Con `compact`: el detalle de las opciones es corto (sin línea de impacto), el contexto puede tener 3 renglones. */
+  roomy?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <section className={`surface relative min-w-0 overflow-hidden rounded-2xl ${dense ? 'p-3.5' : 'p-4'}`}>
+    <section className={`surface relative min-w-0 overflow-hidden rounded-2xl ${compact ? 'p-3 [@media(max-height:720px)]:p-2.5' : dense ? 'p-3.5' : 'p-4'}`}>
       {/* Filete de luz arriba: la tarjeta se lee como el foco de la pantalla. */}
       <span aria-hidden className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
       {(eyebrow || lead || badge) && (
-        <div className="mb-2 flex min-h-[22px] min-w-0 items-center justify-between gap-2">
+        <div className={`${compact ? 'mb-1' : 'mb-2'} flex min-h-[22px] min-w-0 items-center justify-between gap-2`}>
           {lead ? (
             <p className="line-clamp-2 min-w-0 text-balance text-sm font-semibold leading-tight text-ink">{lead}</p>
           ) : eyebrow ? (
@@ -82,8 +88,8 @@ export function Panel({
           {badge && <div className="shrink-0">{badge}</div>}
         </div>
       )}
-      {title && <h3 className={`font-display font-bold leading-[1.05] text-ink ${dense ? 'text-[22px] [@media(max-height:720px)]:text-xl' : 'text-[26px]'}`}>{title}</h3>}
-      {sub && <div className={`mt-1.5 text-sm leading-snug text-mute ${dense ? 'line-clamp-3 [@media(max-height:720px)]:line-clamp-2' : 'line-clamp-6'}`}>{sub}</div>}
+      {title && <h3 className={`font-display font-bold leading-[1.05] text-ink ${compact ? 'line-clamp-2 text-xl [@media(max-height:720px)]:text-lg' : dense ? 'text-[22px] [@media(max-height:720px)]:text-xl' : 'text-[26px]'}`}>{title}</h3>}
+      {sub && <div className={`${compact ? 'mt-1 text-[13px]' : 'mt-1.5 text-sm'} leading-snug text-mute ${compact ? (roomy ? 'line-clamp-3' : 'line-clamp-2 [@media(min-height:760px)]:line-clamp-3') : dense ? 'line-clamp-3 [@media(max-height:720px)]:line-clamp-2' : 'line-clamp-6'}`}>{sub}</div>}
       {children && <div className={title || sub ? 'mt-3' : ''}>{children}</div>}
     </section>
   );
@@ -213,6 +219,7 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
   if (!d) return { body: null, confirm: next };
   const views = optionViews(game, d);
   const dense = views.length > 2;
+  const compact = views.length >= COMPACT_FROM;
   const resolve = (id: string | null) => {
     if (!id) return;
     // Auditoría 2.1: si el pedido del DT no se pudo concretar, sigue en pantalla con el aviso y el flujo no avanza.
@@ -220,7 +227,10 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
   };
   const optionRows =
     (tone: Record<string, string> | undefined, labelOf?: (id: string, label: string) => string, idolIds?: Set<string>, noMoney?: (id: string) => boolean) =>
-    (sel: string | null, pick: (id: string) => void) => (
+    (sel: string | null, pick: (id: string) => void) =>
+      compact ? (
+        <CompactOptions views={views} selected={sel} onSelect={pick} idolIds={idolIds} tone={tone} labelOf={labelOf} noMoney={noMoney} />
+      ) : (
       <Rows>
         {views.map((o) => (
           <div key={o.id}>
@@ -236,7 +246,7 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
           </div>
         ))}
       </Rows>
-    );
+      );
   const plain = (labelOf?: (id: string, label: string) => string): StepChoice[] => views.map((o) => ({ id: o.id, confirmLabel: labelOf ? labelOf(o.id, o.label) : o.label }));
 
   if (d.kind === 'proposal') {
@@ -257,8 +267,8 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
   if (d.kind === 'exitSuggestion')
     return {
       body: (
-        <Panel lead="El DT sugiere una salida" badge={badge}>
-          <ExitSuggestionSummary game={game} club={club} d={d} />
+        <Panel lead="El DT sugiere una salida" badge={badge} compact={compact}>
+          <ExitSuggestionSummary game={game} club={club} d={d} compact={compact} />
         </Panel>
       ),
       choices: plain(),
@@ -269,8 +279,8 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
   if (d.kind === 'bid')
     return {
       body: (
-        <Panel eyebrow="Oferta recibida" badge={badge}>
-          <BidSummary game={game} club={club} d={d} />
+        <Panel eyebrow="Oferta recibida" badge={badge} compact={compact}>
+          <BidSummary game={game} club={club} d={d} compact={compact} />
         </Panel>
       ),
       choices: plain(),
@@ -282,25 +292,26 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
     const p = club.squad.find((x) => x.id === d.playerId);
     return {
       body: (
-        <Panel eyebrow="Termina contrato" badge={badge}>
+        <Panel eyebrow="Termina contrato" badge={badge} compact={compact}>
           {p && (
             <PlayerHead
               ovr={p.ovr}
-              pot={p.pot}
+              pot={compact ? undefined : p.pot}
               name={p.name}
               tier={club.tier}
               pos={p.pos}
               line={
                 <>
                   <span className="tabular-nums">{p.age}</span> años · {p.personality}
+                  {compact && <span className="tabular-nums"> · pot {p.pot}</span>}
                 </>
               }
             />
           )}
-          <div className="mt-2.5 rounded-xl bg-bg/50 px-2.5 py-1.5 ring-1 ring-inset ring-line/60">
-            <RenewalAsk game={game} playerId={d.playerId} wrap />
+          <div className={`${compact ? 'mt-1.5 py-1' : 'mt-2.5 py-1.5'} rounded-xl bg-bg/50 px-2.5 ring-1 ring-inset ring-line/60`}>
+            <RenewalAsk game={game} playerId={d.playerId} wrap tight={compact} />
           </div>
-          <p className="mt-1 text-[11px] text-mute">«Lo duda» depende del azar. Los años se definen al firmar.</p>
+          {!compact && <p className="mt-1 text-[11px] text-mute">«Lo duda» depende del azar. Los años se definen al firmar.</p>}
         </Panel>
       ),
       choices: d.options.map((o) => ({ id: o.id, confirmLabel: o.label })),
@@ -371,6 +382,8 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
         sub={d.kind === 'sponsorPoach' ? withoutMoneySentences(d.body) || d.body : d.body}
         badge={badge}
         dense={dense}
+        compact={compact}
+        roomy={d.kind !== 'dilemma'}
       />
     ),
     choices: plain(),

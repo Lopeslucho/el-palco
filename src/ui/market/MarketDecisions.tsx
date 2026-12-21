@@ -69,6 +69,22 @@ export function PlayerHead({ ovr, pot, name, line, tier, pos }: { ovr: number; p
   );
 }
 
+/** Cifras en un renglón de texto (modo compacto: ocupa lo que dos filas de `Figure`, sin recortar nada). */
+function FigureLine({ items }: { items: [string, string][] }) {
+  return (
+    <p className="mt-1 text-xs leading-snug text-mute">
+      {items.map(([label, value], i) => (
+        <span key={label}>
+          {i > 0 && ' · '}
+          <span className="whitespace-nowrap">
+            {label} <span className="font-semibold tabular-nums text-ink">{value}</span>
+          </span>
+        </span>
+      ))}
+    </p>
+  );
+}
+
 export function Warn({ tone = 'warn', children }: { tone?: 'warn' | 'info' | 'bad'; children: ReactNode }) {
   return <p className={`mt-2 line-clamp-3 rounded-xl px-2.5 py-1.5 text-xs leading-snug text-ink ${toneBox[tone]}`}>{children}</p>;
 }
@@ -145,7 +161,7 @@ export function ProposalSummary({ game, club, d }: { game: Game; club: Club; d: 
  * Sugerencia de salida del DT: jugador, motivo real del motor y tres cifras exactas. Las opciones solo marcan
  * (transferibles o disponible para cesión): nada se vende ni se cede sin pasar por Mercado o la ficha.
  */
-export function ExitSuggestionSummary({ game, club, d }: { game: Game; club: Club; d: ExitDecision }) {
+export function ExitSuggestionSummary({ game, club, d, compact }: { game: Game; club: Club; d: ExitDecision; compact?: boolean }) {
   const p = club.squad.find((x) => x.id === d.playerId);
   if (!p) return null;
   const occ = exitOccupancy(game, club);
@@ -163,22 +179,26 @@ export function ExitSuggestionSummary({ game, club, d }: { game: Game; club: Clu
           </>
         }
       />
-      <div className="mt-2 flex flex-wrap gap-1">
+      <div className={`${compact ? 'mt-1.5' : 'mt-2'} flex flex-wrap gap-1`}>
         <Pill tone="warn">{exitReasonLabel(d.reason)}</Pill>
         <Pill tone={occ >= SQUAD.longFrom ? 'warn' : 'neutral'}>{`Plantel ${occ}`}</Pill>
       </div>
-      <div className="mt-2 grid grid-cols-[1.35fr_1fr_0.85fr] gap-1.5">
-        <Figure label="Sueldo" value={fmtExactWeekly(p.wage)} />
-        <Figure label="Valor" value={fmtMoney(valueOf(p, club))} />
-        <Figure label="Plazo" value={`${p.years} ${p.years === 1 ? 'año' : 'años'}`} />
-      </div>
-      <p className="mt-2 line-clamp-3 text-xs leading-snug text-mute">{d.body}</p>
+      {compact ? (
+        <FigureLine items={[['Sueldo', fmtExactWeekly(p.wage)], ['Valor', fmtMoney(valueOf(p, club))], ['Plazo', `${p.years} ${p.years === 1 ? 'año' : 'años'}`]]} />
+      ) : (
+        <div className="mt-2 grid grid-cols-[1.35fr_1fr_0.85fr] gap-1.5">
+          <Figure label="Sueldo" value={fmtExactWeekly(p.wage)} />
+          <Figure label="Valor" value={fmtMoney(valueOf(p, club))} />
+          <Figure label="Plazo" value={`${p.years} ${p.years === 1 ? 'año' : 'años'}`} />
+        </div>
+      )}
+      <p className={`${compact ? 'mt-1 line-clamp-2' : 'mt-2 line-clamp-3'} text-xs leading-snug text-mute`}>{d.body}</p>
     </div>
   );
 }
 
 /** Oferta recibida: jugador, comprador, oferta contra valor y avisos (ídolo, Crisis/Boicot, liquidación). */
-export function BidSummary({ game, club, d }: { game: Game; club: Club; d: BidDecision }) {
+export function BidSummary({ game, club, d, compact }: { game: Game; club: Club; d: BidDecision; compact?: boolean }) {
   const p = club.squad.find((x) => x.id === d.bid.playerId);
   const buyer = game.clubs[d.bid.clubId];
   if (!p) return null;
@@ -191,7 +211,7 @@ export function BidSummary({ game, club, d }: { game: Game; club: Club; d: BidDe
   return (
     <div className="min-w-0">
       <PlayerHead ovr={p.ovr} name={p.name} tier={club.tier} pos={p.pos} line={buyer ? `Oferta de ${clubLabel(buyer)} (${TIERS[buyer.tier].code})` : 'Club comprador'} />
-      <div className="mt-2 flex flex-wrap gap-1">
+      <div className={`${compact ? 'mt-1.5' : 'mt-2'} flex flex-wrap gap-1`}>
         {liquidation && <Pill tone="info">Liquidación garantizada</Pill>}
         <Pill tone={starter ? 'warn' : 'neutral'}>{starter ? 'Titular' : 'Suplente'}</Pill>
         {p.isIdol && <Pill tone="warn">ÍDOLO</Pill>}
@@ -201,14 +221,23 @@ export function BidSummary({ game, club, d }: { game: Game; club: Club; d: BidDe
         {d.bid.countered && <Pill tone="warn">Contraoferta hecha</Pill>}
       </div>
       {/* El monto de la oferta va una sola vez, en la línea de dinero de «Aceptar» (abajo). */}
-      <div className="mt-2 grid grid-cols-2 gap-1.5">
-        <Figure label="Valor de mercado" value={fmtMoney(value)} />
-        <Figure
-          label="Oferta / valor"
-          value={`×${multiple.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-          sub={multiple >= 1.05 ? 'por encima' : multiple <= 0.95 ? 'por debajo' : 'en línea'}
+      {compact ? (
+        <FigureLine
+          items={[
+            ['Valor de mercado', fmtMoney(value)],
+            ['Oferta / valor', `×${multiple.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${multiple >= 1.05 ? 'por encima' : multiple <= 0.95 ? 'por debajo' : 'en línea'})`],
+          ]}
         />
-      </div>
+      ) : (
+        <div className="mt-2 grid grid-cols-2 gap-1.5">
+          <Figure label="Valor mercado" value={fmtMoney(value)} />
+          <Figure
+            label="Oferta / valor"
+            value={`×${multiple.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+            sub={multiple >= 1.05 ? 'por encima' : multiple <= 0.95 ? 'por debajo' : 'en línea'}
+          />
+        </div>
+      )}
       {idol ? <Warn>{idol}</Warn> : band.offers < 1 ? <Warn>Aprobación en {band.name}: las ofertas por tus jugadores llegan rebajadas.</Warn> : null}
     </div>
   );

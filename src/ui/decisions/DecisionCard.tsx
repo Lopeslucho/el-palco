@@ -240,6 +240,121 @@ export function OptionRow({
   return <SelectRow selected={selected} onSelect={onSelect} tone={tone} dense={dense}><OptionContent o={o} idol={idol} label={label} dense={dense} /></SelectRow>;
 }
 
+/** Desde cuántas opciones la elección pasa al modo compacto (lista de filas de un renglón + detalle de la elegida). */
+export const COMPACT_FROM = 4;
+
+/**
+ * Dinero de una fila compacta: el primer tramo («Caja +£180.000» → «+£180.000», «£295.500 por año» → «£295.500/año»);
+ * los demás tramos («Sueldos −£1.802/sem») van al detalle, así cada monto sigue apareciendo una sola vez.
+ */
+export function compactMoney(money: string): { row: string; rest: string } {
+  const [first = '', ...rest] = money.split(' · ');
+  return { row: first.replace(/^Caja /, '').replace(/ por año$/, '/año'), rest: rest.join(' · ') };
+}
+
+/** Fila compacta (≥44 px): rótulo (hasta 2 renglones) y dinero exacto a la derecha; el detalle va en `OptionDetails`. */
+function CompactContent({ o, idol, label }: { o: OptionView; idol?: boolean; label?: string }) {
+  const money = compactMoney(o.money).row;
+  const inline = money.length <= 18;
+  return (
+    <>
+      <span className="flex min-w-0 items-center justify-between gap-2">
+        <span className="line-clamp-2 min-w-0 text-sm font-semibold leading-tight text-ink">
+          {label ?? o.label}
+          {idol && <span className="ml-1.5 rounded bg-warn/15 px-1 py-0.5 align-middle text-[10px] font-bold uppercase text-warn">Ídolo</span>}
+        </span>
+        {money && inline && <span className="shrink-0 text-right font-display text-[15px] font-bold leading-tight tabular-nums text-ink">{money}</span>}
+      </span>
+      {money && !inline && <span className="block whitespace-nowrap font-display text-sm font-bold leading-tight tabular-nums text-ink">{money}</span>}
+    </>
+  );
+}
+
+/** Detalle de una opción en el modo compacto: lo que las filas densas dejan afuera, en el mismo orden que `OptionContent`. */
+export function DetailLines({ o }: { o: OptionView }) {
+  const lines = [
+    compactMoney(o.money).rest ? { k: 'money', cls: 'font-semibold tabular-nums text-ink', t: compactMoney(o.money).rest } : null,
+    o.note && !o.why ? { k: 'note', cls: 'text-mute', t: o.note } : null,
+    o.reaction ? { k: 'reaction', cls: 'text-info', t: o.reaction } : null,
+    o.impact ? { k: 'impact', cls: 'font-semibold tabular-nums text-ink', t: o.impact } : null,
+    o.why ? { k: 'why', cls: 'text-dim', t: o.why } : null,
+  ].filter((x): x is { k: string; cls: string; t: string } => x !== null);
+  if (lines.length === 0) return <span className="block text-xs leading-snug text-dim">Sin más consecuencias.</span>;
+  return (
+    <>
+      {lines.map((l) => (
+        <p key={l.k} {...(l.k === 'impact' ? { 'data-impact': true } : l.k === 'why' ? { 'data-why': true } : {})} className={`text-xs leading-[1.3] ${l.k === 'impact' ? '' : 'line-clamp-2'} ${l.cls}`}>
+          {l.t}
+        </p>
+      ))}
+    </>
+  );
+}
+
+/** Una opción del modo compacto: la fila (`row`, rótulo y lo que va a su derecha) y el `detail` de la elegida. */
+export interface CompactItem {
+  id: string;
+  row: ReactNode;
+  detail: ReactNode;
+  tone?: string;
+  disabled?: boolean;
+}
+
+/**
+ * Elección con 4 o 5 opciones: filas de un renglón (rótulo + dinero o etiqueta) y, debajo, el detalle de la elegida.
+ * Todos los detalles se apilan en la misma celda y los no elegidos quedan invisibles: el alto del panel es el del
+ * detalle más largo y nada se mueve al elegir. Sin elección el panel invita a tocar una fila; confirmar es solo el
+ * botón fijo.
+ */
+export function CompactList({ items, selected, onSelect }: { items: CompactItem[]; selected: string | null; onSelect: (id: string) => void }) {
+  return (
+    <div className="-mt-1 min-w-0">
+      <div role="radiogroup" className="stagger space-y-[3px]">
+        {items.map((it) => (
+          <div key={it.id}>
+            <SelectRow selected={selected === it.id} onSelect={() => onSelect(it.id)} tone={it.tone} disabled={it.disabled} compact>
+              {it.row}
+            </SelectRow>
+          </div>
+        ))}
+      </div>
+      <div data-option-detail className={`mt-1 grid min-w-0 rounded-xl bg-bg/50 px-3 py-1 ring-1 ring-inset ${selected ? 'ring-accent/40' : 'ring-line/60'}`} aria-live="polite">
+        <p className={`col-start-1 row-start-1 text-xs leading-snug text-dim ${selected ? 'invisible' : ''}`}>Tocá una opción para ver su detalle.</p>
+        {items.map((it) => (
+          <div key={it.id} className={`col-start-1 row-start-1 min-w-0 ${selected === it.id ? '' : 'invisible'}`} aria-hidden={selected !== it.id}>
+            {it.detail}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Opciones genéricas de una decisión (`optionViews`) en el modo compacto. */
+export function CompactOptions({
+  views,
+  selected,
+  onSelect,
+  idolIds,
+  tone,
+  labelOf,
+  noMoney,
+}: {
+  views: OptionView[];
+  selected: string | null;
+  onSelect: (id: string) => void;
+  idolIds?: ReadonlySet<string>;
+  tone?: Record<string, string>;
+  labelOf?: (id: string, label: string) => string;
+  noMoney?: (id: string) => boolean;
+}) {
+  const items = views.map((v): CompactItem => {
+    const o = noMoney?.(v.id) ? { ...v, money: '' } : v;
+    return { id: o.id, tone: tone?.[o.id], row: <CompactContent o={o} idol={idolIds?.has(o.id)} label={labelOf?.(o.id, o.label)} />, detail: <DetailLines o={o} /> };
+  });
+  return <CompactList items={items} selected={selected} onSelect={onSelect} />;
+}
+
 /** Caja seleccionable común (radio): anillo lima y fondo tenue al elegirla. */
 export function SelectRow({
   selected,
@@ -248,6 +363,7 @@ export function SelectRow({
   tone,
   disabled,
   dense,
+  compact,
   className = '',
 }: {
   selected: boolean;
@@ -256,6 +372,8 @@ export function SelectRow({
   tone?: string;
   disabled?: boolean;
   dense?: boolean;
+  /** Fila de 44 px del modo compacto (4–5 opciones). */
+  compact?: boolean;
   className?: string;
 }) {
   return (
@@ -265,7 +383,7 @@ export function SelectRow({
       aria-checked={selected}
       disabled={disabled}
       onClick={onSelect}
-      className={`surface block min-h-[48px] w-full min-w-0 rounded-xl px-3.5 ${dense ? 'py-1' : 'py-1.5'} text-left transition-[background-color,box-shadow] duration-150 disabled:opacity-55 ${
+      className={`surface ${compact ? 'flex min-h-[44px] flex-col justify-center px-3 py-0.5' : `block min-h-[48px] px-3.5 ${dense ? 'py-1' : 'py-1.5'}`} w-full min-w-0 rounded-xl text-left transition-[background-color,box-shadow] duration-150 disabled:opacity-55 ${
         selected ? 'bg-accent/10 ring-2 ring-inset ring-accent' : `active:bg-raised ${tone ?? ''}`
       } ${className}`}
     >
