@@ -186,8 +186,8 @@ export function ManagerMarketScreen({
             <SelectRow compact selected={picked === 'interino'} disabled={closing} onSelect={() => select('interino')}>
               <span className="flex min-w-0 items-center justify-between gap-2">
                 <span className="min-w-0">
-                  <span className="block truncate text-[15px] font-semibold leading-tight text-ink">Confirmar al interino {it.name}</span>
-                  <span className="block truncate text-[11px] leading-tight text-mute">Nivel {it.level} · sin compensación</span>
+                  <span className="block truncate text-[15px] font-semibold leading-tight text-ink">Confirmar al interino</span>
+                  <span className="block truncate text-[11px] leading-tight text-mute">{it.name} · nivel {it.level}</span>
                 </span>
                 {!it.nextSeason && (
                   <Pill tone={it.penalized ? 'bad' : it.week >= it.graceWeeks ? 'warn' : 'info'}>
@@ -212,7 +212,7 @@ export function ManagerMarketScreen({
             ) : null;
           })}
           {it && (
-            <p className={`surface col-start-1 row-start-1 rounded-2xl px-3 py-2 text-xs text-mute ${picked === 'interino' ? '' : 'invisible'}`} aria-hidden={picked !== 'interino'}>
+            <p className={`surface col-start-1 row-start-1 self-start rounded-2xl px-3 py-2 text-xs text-mute ${picked === 'interino' ? '' : 'invisible'}`} aria-hidden={picked !== 'interino'}>
               {it.name} sigue como DT con su nivel real ({it.level}): sin compensación ni indemnización.
             </p>
           )}
