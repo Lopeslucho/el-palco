@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { PLAYERS, fmtMoney, fmtWeekly, type Club, type Decision, type Game, type Player } from '../../engine';
+import { resolveWith } from '../decisions/DecisionCard';
 import { Btn, Pill, Screen, Stat, tint, type Act, type Say } from '../kit';
-import { RenewalAsk, RenewalOptions, renewalNote } from './ContractPreview';
+import { DockButton } from '../shell/ActionDock';
+import { RenewalAsk, RenewalOptions, renewalDockLabel, renewalNote } from './ContractPreview';
 import { ActionScreen, PlayerStrip, actionButtons, type ActionId } from './PlayerActions';
 import { EffDelta, MoraleDot, PlayerBadges, type RowFlags } from './PlayerRow';
 import { OvrBadge, PosChip } from './chips';
@@ -193,19 +195,37 @@ export function PlayerSheet({
       </Screen>
 
       {/* Las subpantallas van fuera de la ficha: dentro de una Screen animada quedarían corridas. */}
-      {sub === 'renew' && (
-        <Screen title="Renovar contrato" onBack={back} backLabel="Ficha" right={renewal ? <Pill tone="warn">Pendiente</Pill> : undefined}>
-          <PlayerStrip p={p} tier={club.tier} starter={flags.starter} />
-          <div className="mt-2">
-            <RenewalAsk game={game} playerId={p.id} />
-          </div>
-          <div className="mt-2">
-            <RenewalOptions game={game} playerId={p.id} renewal={renewal} act={act} say={say} onDone={back} />
-          </div>
-          {!renewal && <p className="mt-2 text-xs text-mute">{renewalNote(p.years)}</p>}
-        </Screen>
-      )}
+      {sub === 'renew' && <RenewScreen game={game} club={club} p={p} starter={flags.starter} renewal={renewal} act={act} say={say} onBack={back} />}
       {sub && sub !== 'renew' && <ActionScreen kind={sub} game={game} club={club} p={p} starter={flags.starter} act={act} say={say} onBack={back} onGone={onClose} />}
     </>
+  );
+}
+
+/** Subpantalla «Renovar contrato»: elegir una de las 5 opciones y confirmar con el botón fijo (sin decisión pendiente es informativa). */
+function RenewScreen({ game, club, p, starter, renewal, act, say, onBack }: { game: Game; club: Club; p: Player; starter: boolean; renewal: Decision | null; act: Act; say: Say; onBack: () => void }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const valid = picked !== null && (renewal?.options.some((o) => o.id === picked) ?? false) ? picked : null;
+  const confirm = () => {
+    if (!renewal || !valid) return;
+    resolveWith(act, say, renewal.id, valid);
+    onBack();
+  };
+  return (
+    <Screen
+      title="Renovar contrato"
+      onBack={onBack}
+      backLabel="Ficha"
+      right={renewal ? <Pill tone="warn">Pendiente</Pill> : undefined}
+      dock={renewal ? <DockButton disabled={!valid} onClick={confirm}>{renewalDockLabel(game, p.id, valid, renewal)}</DockButton> : undefined}
+    >
+      <PlayerStrip p={p} tier={club.tier} starter={starter} />
+      <div className="mt-2">
+        <RenewalAsk game={game} playerId={p.id} />
+      </div>
+      <div className="mt-2">
+        <RenewalOptions game={game} playerId={p.id} renewal={renewal} selected={picked} onSelect={setPicked} />
+      </div>
+      {!renewal && <p className="mt-2 text-xs text-mute">{renewalNote(p.years)}</p>}
+    </Screen>
   );
 }

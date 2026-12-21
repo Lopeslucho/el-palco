@@ -315,7 +315,7 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
         </Panel>
       ),
       choices: d.options.map((o) => ({ id: o.id, confirmLabel: o.label })),
-      rows: (sel, pick) => <RenewalOptions game={game} playerId={d.playerId} renewal={d} act={act} say={say} selected={sel} onSelect={pick} />,
+      rows: (sel, pick) => <RenewalOptions game={game} playerId={d.playerId} renewal={d} selected={sel} onSelect={pick} />,
       confirm: resolve,
     };
   }

@@ -40,16 +40,15 @@ export function isStarter(game: Game, playerId: number): boolean {
 }
 
 /**
- * Cabecera de la renovación con montos exactos: lo que cobra hoy, el margen salarial semanal de hoy y la cláusula.
- * El pedido del jugador queda como etiqueta: su sueldo exacto ya es la primera oferta de abajo.
+ * Cabecera de la renovación: lo que cobra hoy, el margen salarial semanal y lo que pide (cualitativo: el sueldo exacto
+ * de cada plazo ya está en las filas de abajo, una sola vez).
  */
 export function RenewalAsk({ game, playerId, past = false, wrap = false, tight = false }: { game: Game; playerId: number; past?: boolean; /** Segunda línea en hasta 2 renglones (flujo de Pendientes). */ wrap?: boolean; /** Modo compacto: letra de 11 px y las dos líneas bajan de renglón en vez de cortarse. */ tight?: boolean }) {
-  const prev = getContractNegotiationPreview(game, playerId);
+  const prev = getRenewalOptions(game, playerId);
   const club = game.clubs[game.userId];
   if (!prev || !club) return null;
   const want = prev.ask > prev.currentWage * 1.005 ? 'Pide una suba' : prev.ask < prev.currentWage * 0.995 ? 'Aceptaría cobrar menos' : 'Pide seguir con el mismo sueldo';
   const room = wageRoom(club);
-  const o = prev.options[0];
   return (
     <div className={`min-w-0 ${tight ? 'text-[11px] leading-[1.25]' : 'text-xs'}`}>
       <p className={`${tight ? '' : 'truncate'} tabular-nums text-mute`}>
@@ -58,173 +57,110 @@ export function RenewalAsk({ game, playerId, past = false, wrap = false, tight =
       </p>
       <p className={`${tight ? 'line-clamp-3' : wrap ? 'line-clamp-2' : 'truncate'} tabular-nums text-mute`}>
         <b className="text-ink">{want}</b>
-        {prev.starter ? ' · titular' : ''}
-        {o ? ` · ${o.yearsMin === o.yearsMax ? o.yearsMin : `${o.yearsMin}–${o.yearsMax}`} años` : ''}
-        {o?.clause != null ? ` · cláusula ${fmtExact(o.clause)}` : ''}
+        {isStarter(game, playerId) ? ' · titular' : ''}
       </p>
     </div>
   );
 }
 
-/** Línea exacta de una oferta: sueldo nuevo, diferencia con el actual y margen que queda. */
-export function OfferMoney({ game, playerId, wage, weeklyDelta, wrap }: { game: Game; playerId: number; wage: number; weeklyDelta: number; /** En el detalle compacto la línea baja de renglón en vez de cortarse. */ wrap?: boolean }) {
-  const line = wrap ? 'block text-xs tabular-nums text-mute' : 'block truncate text-xs tabular-nums text-mute';
-  const left = marginAfter(game, playerId, wage);
-  const club = game.clubs[game.userId];
-  const same = weeklyDelta === 0 && !!club?.squad.some((x) => x.id === playerId);
-  if (same) {
-    // Mismo sueldo que hoy: no se repiten las cifras de la cabecera.
-    return <span className={line}>→ mismo sueldo · £0 · margen sin cambios</span>;
-  }
+/** Lado derecho de una fila: diferencia semanal con signo y, debajo, la etiqueta de respuesta. */
+function OptionRowEnd({ o }: { o: RenewalOptionView }) {
+  if (o.id === 'release')
+    return <span className="shrink-0 text-xs text-mute">libera su sueldo</span>;
   return (
-    <span className={line}>
-      → <b className="text-ink">{fmtExactWeekly(wage)}</b> · {delta(weeklyDelta)} · margen <span className={left < 0 ? 'text-bad' : 'text-ink'}>{fmtExact(left)}</span>
+    <span className="flex shrink-0 flex-col items-end gap-0.5">
+      <span className="text-sm font-bold leading-none tabular-nums text-ink">{signedWeekly(o.weeklyDelta)}</span>
+      <Pill tone={RESPONSE_TONE[o.response]}>{o.response}</Pill>
     </span>
   );
 }
 
-/** Sueldo exacto si se activa la rebaja por descenso (solo en la oferta con esa cláusula). */
-export function cutLine(wage: number): string {
-  return `Si descendemos: ${fmtExactWeekly(Math.round(wage * (1 - PLAYERS.relegationCut)))} (−${Math.round(PLAYERS.relegationCut * 100)} %)`;
+/** Detalle del elegido: años y sueldo, margen que queda, compromiso total y efecto en la moral como etiquetas. */
+function OptionDetail({ game, playerId, o }: { game: Game; playerId: number; o: RenewalOptionView }) {
+  if (o.id === 'release') {
+    const warn = getIdolExitWarning(game, playerId);
+    return (
+      <div className="space-y-0.5">
+        <p className="line-clamp-2 text-xs leading-[1.3] text-mute">{qualitative(o.consequence)}</p>
+        {warn && <p className="line-clamp-2 text-xs font-semibold leading-[1.3] text-warn">{warn}</p>}
+      </div>
+    );
+  }
+  const club = game.clubs[game.userId];
+  const p = club?.squad.find((x) => x.id === playerId) ?? game.closing?.expired.find((x) => x.id === playerId);
+  const clause = club && p && isNewRenewalOption(o.id) ? newRenewalTerms(club, p, o.id).clause : null;
+  const left = marginAfter(game, playerId, o.wage);
+  return (
+    <div className="space-y-0.5 text-xs leading-[1.3] tabular-nums">
+      <p className="text-mute">
+        <b className="text-ink">{o.years === 1 ? '1 año' : `${o.years} años`}</b> a <b className="text-ink">{fmtExactWeekly(o.wage)}</b> · margen{' '}
+        <span className={left < 0 ? 'font-semibold text-bad' : 'font-semibold text-ink'}>{fmtExact(left)}</span>
+      </p>
+      <p className="text-mute">
+        Total del contrato <b className="text-ink">{fmtExact(o.total)}</b>
+        {clause != null ? ` · cláusula ${fmtExact(clause)}` : ''}
+      </p>
+      <p className="flex flex-wrap gap-1 pt-0.5">
+        <Pill tone={o.moraleDelta < 0 ? 'warn' : 'neutral'}>{o.moraleDelta < 0 ? 'Moral: baja' : 'Moral: sin cambios'}</Pill>
+        {o.response === 'Lo duda' && <Pill tone="warn">Resultado al azar</Pill>}
+        {o.response === 'Rechaza' && <Pill tone="bad">Se va libre</Pill>}
+      </p>
+    </div>
+  );
 }
 
 /**
- * Caja de cada opción: la misma que las demás tarjetas de decisión (OptionButton: superficie con borde de línea,
- * 12 px de radio y 14 px de margen lateral). La renovación principal lleva el filete verde de «Aprobar»/«Aceptar».
- */
-const OPTION_BOX = 'surface block min-h-[48px] w-full min-w-0 rounded-xl px-3.5 py-1.5 text-left';
-
-/**
- * Ofertas de renovación con su sueldo semanal exacto (getContractNegotiationPreview) y la respuesta del jugador como etiqueta.
- * Con una decisión de renovación pendiente, cada fila es un botón de ≥48 px que la resuelve; si no, es informativa.
+ * Las 5 opciones de renovación (`getRenewalOptions`) como lista compacta: fila con rótulo, diferencia semanal con signo
+ * y la etiqueta de respuesta; detalle del elegido debajo. Solo marca (anillo lima): confirmar es el botón fijo de
+ * quien la usa. Con una decisión pendiente, solo se pueden elegir sus opciones; sin ella (cierre, ficha) todas.
+ * Partidas viejas (opciones `renew`, `renewCut`…): lista simple con las opciones y consecuencias de la decisión.
  */
 export function RenewalOptions({
   game,
   playerId,
   renewal,
-  act,
-  say,
-  onDone,
   selected,
   onSelect,
+  blockRenew,
 }: {
   game: Game;
   playerId: number;
   renewal: Decision | null;
-  act: Act;
-  say: Say;
-  onDone?: () => void;
-  /** Flujo de Pendientes: las filas solo se marcan (anillo lima) y la confirmación va en el botón fijo. */
-  selected?: string | null;
-  onSelect?: (id: string) => void;
+  selected: string | null;
+  onSelect: (id: string) => void;
+  /** Plantel en el máximo técnico: solo se puede dejar libre. */
+  blockRenew?: boolean;
 }) {
-  const prev = getContractNegotiationPreview(game, playerId);
-  if (!prev) return null;
-  const actionable = new Set(renewal?.options.map((o) => o.id) ?? []);
-  const resolve = (option: string) => {
-    if (!renewal) return;
-    resolveWith(act, say, renewal.id, option);
-    onDone?.();
-  };
-  const release = renewal?.options.find((o) => o.id === 'release');
-  const player = game.clubs[game.userId]?.squad.find((x) => x.id === playerId);
-  // Cuatro o cinco filas (renovaciones con más años): modo compacto, la fila lleva la respuesta y el detalle va debajo.
-  if (onSelect && prev.options.length + (release ? 1 : 0) >= COMPACT_FROM) {
-    const items: CompactItem[] = prev.options.map((o) => ({
+  if (renewal && !renewal.options.some((o) => isNewRenewalOption(o.id)) && renewal.options.length > 0) {
+    const legacy: CompactItem[] = renewal.options.map((o) => ({
       id: o.id,
-      disabled: !actionable.has(o.id),
-      tone: o.id === 'renew' ? 'border-ok/50' : '',
-      row: (
-        <span className="flex min-w-0 items-center justify-between gap-2">
-          <span className="line-clamp-2 min-w-0 text-sm font-semibold leading-tight text-ink">{o.label}</span>
-          <Pill tone={RESPONSE_TONE[o.response]}>{o.response}</Pill>
-        </span>
-      ),
-      detail: (
-        <>
-          <OfferMoney game={game} playerId={playerId} wage={o.wage} weeklyDelta={o.weeklyDelta} wrap />
-          {o.id === 'renewCut' && <span className="block text-xs tabular-nums text-warn">{cutLine(o.wage)}</span>}
-          <span className="block text-xs text-mute">
-            Ánimo: <span className="font-semibold text-ink">{o.mood}</span>
-            {o.response === 'Lo duda' && ' · resultado al azar'}
-          </span>
-        </>
-      ),
+      row: <span className="line-clamp-2 min-w-0 text-sm font-semibold leading-tight text-ink">{o.label}</span>,
+      detail: <p className="line-clamp-3 text-xs leading-[1.3] text-mute">{qualitative(o.consequence)}</p>,
     }));
-    if (release)
-      items.push({
-        id: 'release',
-        row: (
-          <span className="flex min-w-0 items-center justify-between gap-2">
-            <span className="line-clamp-2 min-w-0 text-sm font-semibold leading-tight text-ink">{release.label}</span>
-            {player && <span className="shrink-0 text-xs text-mute">libera su sueldo</span>}
-          </span>
-        ),
-        detail: <span className="block text-xs text-mute">{qualitative(release.consequence)}</span>,
-      });
-    return <CompactList items={items} selected={selected ?? null} onSelect={onSelect} />;
+    return <CompactList items={legacy} selected={selected} onSelect={onSelect} />;
   }
-  return (
-    <div className="space-y-1.5">
-      {prev.options.map((o) => {
-        const can = actionable.has(o.id);
-        const body = (
-          <>
-            <span className="flex min-w-0 items-center justify-between gap-2">
-              <span className="min-w-0 truncate text-sm font-semibold text-ink">{o.label}</span>
-              <span className="flex shrink-0 gap-1">
-                <Pill tone={RESPONSE_TONE[o.response]}>{o.response}</Pill>
-                <Pill tone={MOOD_TONE[o.mood]}>{o.mood}</Pill>
-              </span>
-            </span>
-            <OfferMoney game={game} playerId={playerId} wage={o.wage} weeklyDelta={o.weeklyDelta} />
-            {o.id === 'renewCut' && <span className="block truncate text-[11px] tabular-nums text-warn">{cutLine(o.wage)}</span>}
-          </>
-        );
-        if (can && onSelect)
-          return (
-            <SelectRow key={o.id} selected={selected === o.id} onSelect={() => onSelect(o.id)} tone={o.id === 'renew' ? 'border-ok/50' : ''}>
-              {body}
-            </SelectRow>
-          );
-        return can ? (
-          <button
-            key={o.id}
-            type="button"
-            onClick={() => resolve(o.id)}
-            className={`${OPTION_BOX} active:bg-raised ${o.id === 'renew' ? 'border-ok/50' : ''}`}
-          >
-            {body}
-          </button>
-        ) : (
-          <div key={o.id} className={OPTION_BOX}>
-            {body}
-          </div>
-        );
-      })}
-      {release &&
-        (() => {
-          const inner = (
-            <>
-              <span className="flex min-w-0 items-baseline justify-between gap-2">
-                <span className="truncate text-sm font-semibold text-ink">{release.label}</span>
-                {player && <span className="shrink-0 text-xs text-mute">libera su sueldo</span>}
-              </span>
-              <span className="block truncate text-xs text-mute">{qualitative(release.consequence)}</span>
-            </>
-          );
-          return onSelect ? (
-            <SelectRow selected={selected === 'release'} onSelect={() => onSelect('release')}>
-              {inner}
-            </SelectRow>
-          ) : (
-            <button type="button" onClick={() => resolve('release')} className={`${OPTION_BOX} active:bg-raised`}>
-              {inner}
-            </button>
-          );
-        })()}
-    </div>
-  );
+  const prev = getRenewalOptions(game, playerId);
+  if (!prev) return null;
+  const allowed = renewal ? new Set(renewal.options.map((o) => o.id)) : null;
+  const items: CompactItem[] = prev.options.map((o) => ({
+    id: o.id,
+    disabled: (allowed !== null && !allowed.has(o.id)) || (!!blockRenew && o.id !== 'release'),
+    row: (
+      <span className="flex min-w-0 items-center justify-between gap-2">
+        <span className="line-clamp-2 min-w-0 text-sm font-semibold leading-tight text-ink">{o.label}</span>
+        <OptionRowEnd o={o} />
+      </span>
+    ),
+    detail: <OptionDetail game={game} playerId={playerId} o={o} />,
+  }));
+  return <CompactList items={items} selected={selected} onSelect={onSelect} />;
+}
+
+/** Rótulo del botón fijo de una renovación: «Elegí una opción» sin elección y «Confirmar · {opción}» con ella. */
+export function renewalDockLabel(game: Game, playerId: number, picked: string | null, renewal?: Decision | null): string {
+  if (!picked) return 'Elegí una opción';
+  const label = getRenewalOptions(game, playerId)?.options.find((o) => o.id === picked)?.label ?? renewal?.options.find((o) => o.id === picked)?.label ?? picked;
+  return `Confirmar · ${label}`;
 }
 
 /** Nota corta de cuándo se abre la renovación (para la ficha cuando no hay decisión pendiente). */
