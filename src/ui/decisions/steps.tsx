@@ -56,6 +56,7 @@ export function Panel({
   badge,
   dense,
   compact,
+  roomy,
   children,
 }: {
   eyebrow?: string;
@@ -67,6 +68,8 @@ export function Panel({
   dense?: boolean;
   /** Cuatro o cinco opciones (modo compacto): aún más apretada. */
   compact?: boolean;
+  /** Con `compact`: el detalle de las opciones es corto (sin línea de impacto), el contexto puede tener 3 renglones. */
+  roomy?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -86,7 +89,7 @@ export function Panel({
         </div>
       )}
       {title && <h3 className={`font-display font-bold leading-[1.05] text-ink ${compact ? 'line-clamp-2 text-xl [@media(max-height:720px)]:text-lg' : dense ? 'text-[22px] [@media(max-height:720px)]:text-xl' : 'text-[26px]'}`}>{title}</h3>}
-      {sub && <div className={`${compact ? 'mt-1 text-[13px]' : 'mt-1.5 text-sm'} leading-snug text-mute ${compact ? 'line-clamp-2 [@media(min-height:760px)]:line-clamp-3' : dense ? 'line-clamp-3 [@media(max-height:720px)]:line-clamp-2' : 'line-clamp-6'}`}>{sub}</div>}
+      {sub && <div className={`${compact ? 'mt-1 text-[13px]' : 'mt-1.5 text-sm'} leading-snug text-mute ${compact ? (roomy ? 'line-clamp-3' : 'line-clamp-2 [@media(min-height:760px)]:line-clamp-3') : dense ? 'line-clamp-3 [@media(max-height:720px)]:line-clamp-2' : 'line-clamp-6'}`}>{sub}</div>}
       {children && <div className={title || sub ? 'mt-3' : ''}>{children}</div>}
     </section>
   );
@@ -380,6 +383,7 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
         badge={badge}
         dense={dense}
         compact={compact}
+        roomy={d.kind !== 'dilemma'}
       />
     ),
     choices: plain(),
