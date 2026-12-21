@@ -92,7 +92,6 @@ function CandidateRow({ c, selected, onSelect }: { c: InitialManagerCandidate; s
           <span className={`flex items-center gap-1.5 text-[11px] font-bold uppercase leading-tight tracking-[0.1em] ${text}`}>
             <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: hue }} />
             <span className="truncate">{c.profile}</span>
-            <span className="min-w-0 shrink-0 font-semibold normal-case tracking-normal text-mute">· {c.manager.style}</span>
           </span>
         </span>
         <span className="shrink-0 text-right font-display text-[15px] font-bold leading-tight tabular-nums text-ink">{fmtWeekly(c.wage)}</span>
@@ -170,7 +169,7 @@ export function ManagerPick({
         ))}
       </div>
       {/* Todos los detalles se apilan en la misma celda: el alto es el del más largo y nada se mueve al elegir. */}
-      <div data-candidate-detail className="grid min-w-0">
+      <div data-candidate-detail className="grid min-w-0 grid-cols-[minmax(0,1fr)]">
         {candidates.map((c, i) => (
           <div key={`${c.profile}-${c.manager.name}`} className={`col-start-1 row-start-1 ${sel === i ? '' : 'invisible'}`} aria-hidden={sel !== i}>
             <CandidateDetail c={c} />

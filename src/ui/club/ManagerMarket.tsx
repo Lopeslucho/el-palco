@@ -15,7 +15,7 @@ import { Badge, TONE_TEXT, confidenceState, type Tone } from './parts';
 
 /** De dónde viene el candidato: libre (verde), con contrato en otro club (azul) o ídolo del club (ámbar). */
 function origin(c: MarketCandidateView): { label: string; hue: string; text: string } {
-  if (c.idol) return { label: 'Ídolo del club', hue: COLORS.amber, text: 'text-warn' };
+  if (c.idol) return { label: 'Ídolo', hue: COLORS.amber, text: 'text-warn' };
   if (c.clubName) return { label: c.clubName, hue: COLORS.blue, text: 'text-info' };
   return { label: 'Libre', hue: COLORS.green, text: 'text-ok' };
 }
@@ -55,7 +55,7 @@ function MarketRow({ c, selected, disabled, onSelect }: { c: MarketCandidateView
 /** Renglón de consecuencia (etiqueta / valor exacto), de 22 px. */
 function Line({ label, value, tone }: { label: string; value: string; tone?: Tone }) {
   return (
-    <div className="flex min-w-0 items-baseline justify-between gap-2 border-b border-line/70 py-[3px] text-[13px] leading-tight last:border-b-0">
+    <div className="flex min-w-0 items-baseline justify-between gap-2 border-b border-line/70 py-0.5 text-[13px] leading-tight last:border-b-0">
       <span className="min-w-0 truncate text-mute">{label}</span>
       <span className={`shrink-0 text-right font-semibold tabular-nums ${tone ? TONE_TEXT[tone] : 'text-ink'}`}>{value}</span>
     </div>
@@ -176,7 +176,7 @@ export function ManagerMarketScreen({
         {!it && (
           <div className="flex min-h-[24px] min-w-0 items-center justify-between gap-2 px-0.5 text-xs">
             <span className="min-w-0 truncate text-mute">
-              Tu DT <span className="font-semibold text-ink">{v.current.name}</span> · nivel {v.current.level}
+              Tu DT: nivel <span className="font-semibold text-ink">{v.current.level}</span>
             </span>
             <span className="shrink-0 text-mute">{renew}</span>
           </div>
@@ -202,7 +202,7 @@ export function ManagerMarketScreen({
           ))}
         </div>
         {/* Los detalles se apilan en la misma celda: el alto es el del más largo y nada se mueve al elegir. */}
-        <div data-candidate-detail className="grid min-w-0">
+        <div data-candidate-detail className="grid min-w-0 grid-cols-[minmax(0,1fr)]">
           {v.candidates.map((c) => {
             const p = getHirePreview(game, c.id);
             return p ? (
