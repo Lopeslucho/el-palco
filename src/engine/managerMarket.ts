@@ -113,6 +113,8 @@ export const poachingReleaseConsequence = (clause: number): string =>
 interface BuildOpts {
   age: readonly [number, number];
   potMargin: readonly [number, number];
+  /** Más opciones: puntos que pasan entre C / M / S después de fijar el nivel (suma 0). Sin esto, nada cambia. */
+  skew?: readonly [number, number, number];
 }
 
 /** DT con el nivel exacto pedido (estándar de la división + escalón) y atributos con algo de dispersión. */
@@ -127,7 +129,9 @@ function buildManager(rng: RngState, tier: Tier, shift: number, o: BuildOpts): M
     const v = attrs[k] as number;
     if (clampAttr(v + d) !== v) attrs[k] = v + d;
   }
-  const [C, M, S] = attrs as [number, number, number];
+  const [C0, M0, S0] = attrs as [number, number, number];
+  const sk = o.skew ?? [0, 0, 0];
+  const [C, M, S] = [clampAttr(C0 + sk[0]), clampAttr(M0 + sk[1]), clampAttr(S0 + sk[2])];
   return {
     name: personName(rng),
     age: int(rng, o.age[0], o.age[1]),
@@ -173,7 +177,7 @@ function marketRng(g: Game, tier: Tier, tag: string): RngState {
 function marketCandidate(g: Game, u: Club, profile: MarketProfile): ManagerCandidate {
   const P = MANAGER_MARKET.profiles[profile];
   const rng = marketRng(g, u.tier, profile);
-  const m = buildManager(rng, u.tier, int(rng, P.level[0], P.level[1]), { age: P.age, potMargin: P.potMargin });
+  const m = buildManager(rng, u.tier, int(rng, P.level[0], P.level[1]), { age: P.age, potMargin: P.potMargin, skew: 'skew' in P ? P.skew : undefined });
   m.wageFactor = Math.round(range(rng, P.wage[0], P.wage[1]) * 100) / 100;
   const pat = pick(rng, P.patience as readonly PatienceLabel[]);
   m.patience = MANAGER_MARKET.patience[pat].k;
@@ -215,7 +219,7 @@ function exIdolCandidate(g: Game, u: Club): ManagerCandidate | null {
 }
 
 /**
- * Candidatos del mercado de la semana (3–4, con el ex-ídolo si hay). Puro y determinístico: misma partida, temporada,
+ * Candidatos del mercado de la semana (5: los 3–4 de siempre, con el ex-ídolo si hay, más perfiles nuevos). Puro y determinístico: misma partida, temporada,
  * bloque y división → misma lista. No consume `g.rng`. Excluye al DT actual (si se lo acaba de contratar).
  */
 export function marketCandidates(g: Game): ManagerCandidate[] {
@@ -225,6 +229,8 @@ export function marketCandidates(g: Game): ManagerCandidate[] {
   const profiles = PROFILE_ORDER[ex ? n - 1 : n] ?? PROFILE_ORDER[3] ?? [];
   const out = profiles.map((p) => marketCandidate(g, u, p));
   if (ex) out.push(ex);
+  // Más opciones: hasta `totalCandidates` en total; los perfiles nuevos tienen sub-semilla propia y no mueven a los de siempre.
+  for (const p of MANAGER_MARKET.extraProfiles) if (out.length < MANAGER_MARKET.totalCandidates) out.push(marketCandidate(g, u, p));
   return out
     .filter((c) => c.manager.name !== u.manager.name)
     .sort((a, b) => managerLevel(b.manager) - managerLevel(a.manager) || a.fee - b.fee || a.id.localeCompare(b.id));

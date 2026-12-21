@@ -4,14 +4,16 @@ import { COLORS, tint } from '../kit';
 import { useEntered } from '../finance/Bars';
 
 /** Color de cada perfil (solo para estilos en línea): verde el que ahorra, azul el estándar, ámbar el caro. */
-const HUE: Record<InitialManagerProfile, string> = { Austero: COLORS.green, Equilibrado: COLORS.blue, Exigente: COLORS.amber };
-const HUE_TEXT: Record<InitialManagerProfile, string> = { Austero: 'text-ok', Equilibrado: 'text-info', Exigente: 'text-warn' };
+const HUE: Record<InitialManagerProfile, string> = { Austero: COLORS.green, Equilibrado: COLORS.blue, Exigente: COLORS.amber, Formador: COLORS.green, Veterano: COLORS.blue };
+const HUE_TEXT: Record<InitialManagerProfile, string> = { Austero: 'text-ok', Equilibrado: 'text-info', Exigente: 'text-warn', Formador: 'text-ok', Veterano: 'text-info' };
 
 /** Una línea de trade-off por perfil (paciencia y exigencia), sin números. */
 const TRADE_OFF: Record<InitialManagerProfile, string> = {
   Austero: 'Paciente: aguanta las malas rachas.',
   Equilibrado: 'Paciencia normal de la división.',
   Exigente: 'Impaciente: pierde la confianza rápido.',
+  Formador: 'Joven: forma juveniles, ficha poco.',
+  Veterano: 'Muy paciente y confiado; sin techo.',
 };
 
 /** Cualidad principal en lenguaje claro: el atributo más alto. */
