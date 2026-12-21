@@ -26,7 +26,7 @@ export function marginAfter(game: Game, playerId: number, wage: number): number 
  * Cabecera de la renovación con montos exactos: lo que cobra hoy, el margen salarial semanal de hoy y la cláusula.
  * El pedido del jugador queda como etiqueta: su sueldo exacto ya es la primera oferta de abajo.
  */
-export function RenewalAsk({ game, playerId, past = false, wrap = false }: { game: Game; playerId: number; past?: boolean; /** Las dos líneas bajan de renglón en vez de cortarse (flujo de Pendientes). */ wrap?: boolean }) {
+export function RenewalAsk({ game, playerId, past = false, wrap = false, tight = false }: { game: Game; playerId: number; past?: boolean; /** Segunda línea en hasta 2 renglones (flujo de Pendientes). */ wrap?: boolean; /** Modo compacto: letra de 11 px y las dos líneas bajan de renglón en vez de cortarse. */ tight?: boolean }) {
   const prev = getContractNegotiationPreview(game, playerId);
   const club = game.clubs[game.userId];
   if (!prev || !club) return null;
@@ -34,12 +34,12 @@ export function RenewalAsk({ game, playerId, past = false, wrap = false }: { gam
   const room = wageRoom(club);
   const o = prev.options[0];
   return (
-    <div className="min-w-0">
-      <p className={`${wrap ? '' : 'truncate'} text-xs tabular-nums text-mute`}>
+    <div className={`min-w-0 ${tight ? 'text-[11px] leading-[1.25]' : 'text-xs'}`}>
+      <p className={`${tight ? '' : 'truncate'} tabular-nums text-mute`}>
         {past ? 'Cobraba' : 'Cobra hoy'} <b className="text-ink">{fmtExactWeekly(prev.currentWage)}</b> · margen{' '}
         <b className={room < 0 ? 'text-bad' : 'text-ink'}>{fmtExactWeekly(room)}</b>
       </p>
-      <p className={`${wrap ? 'line-clamp-2' : 'truncate'} text-xs tabular-nums text-mute`}>
+      <p className={`${tight ? 'line-clamp-3' : wrap ? 'line-clamp-2' : 'truncate'} tabular-nums text-mute`}>
         <b className="text-ink">{want}</b>
         {prev.starter ? ' · titular' : ''}
         {o ? ` · ${o.yearsMin === o.yearsMax ? o.yearsMin : `${o.yearsMin}–${o.yearsMax}`} años` : ''}

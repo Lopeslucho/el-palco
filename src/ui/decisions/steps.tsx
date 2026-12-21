@@ -74,7 +74,7 @@ export function Panel({
       {/* Filete de luz arriba: la tarjeta se lee como el foco de la pantalla. */}
       <span aria-hidden className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
       {(eyebrow || lead || badge) && (
-        <div className={`${compact ? 'mb-1.5' : 'mb-2'} flex min-h-[22px] min-w-0 items-center justify-between gap-2`}>
+        <div className={`${compact ? 'mb-1' : 'mb-2'} flex min-h-[22px] min-w-0 items-center justify-between gap-2`}>
           {lead ? (
             <p className="line-clamp-2 min-w-0 text-balance text-sm font-semibold leading-tight text-ink">{lead}</p>
           ) : eyebrow ? (
@@ -305,8 +305,8 @@ export function buildStep(game: Game, item: FlowItem, act: Act, say: Say, next: 
               }
             />
           )}
-          <div className={`${compact ? 'mt-2 py-1' : 'mt-2.5 py-1.5'} rounded-xl bg-bg/50 px-2.5 ring-1 ring-inset ring-line/60`}>
-            <RenewalAsk game={game} playerId={d.playerId} wrap />
+          <div className={`${compact ? 'mt-1.5 py-1' : 'mt-2.5 py-1.5'} rounded-xl bg-bg/50 px-2.5 ring-1 ring-inset ring-line/60`}>
+            <RenewalAsk game={game} playerId={d.playerId} wrap tight={compact} />
           </div>
           {!compact && <p className="mt-1 text-[11px] text-mute">«Lo duda» depende del azar. Los años se definen al firmar.</p>}
         </Panel>

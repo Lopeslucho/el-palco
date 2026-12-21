@@ -23,7 +23,7 @@ const KIND_TAG: Record<Headline['kind'], string> = { caja: 'Alerta', resultado: 
 /** Marco de cada pantalla: el contenido va apoyado en el centro-bajo (ni pegado arriba ni con un hueco en el medio). */
 function Stage({ k, children }: { k: string; children: ReactNode }) {
   return (
-    <div data-scroll-body="fixed" className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden pb-3 tabular-nums [@media(max-height:720px)]:pb-2">
+    <div data-scroll-body="fixed" className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden pb-3 tabular-nums [@media(max-height:720px)]:pb-1.5">
       <div aria-hidden className="flex-[3]" />
       <div key={k} data-seq-card={k} className="flex min-w-0 shrink-0 animate-enter-up flex-col gap-4 [@media(max-height:720px)]:gap-3">
         {children}
