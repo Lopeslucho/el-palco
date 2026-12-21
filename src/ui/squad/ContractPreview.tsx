@@ -1,14 +1,26 @@
-import { CALENDAR, PLAYERS, getContractNegotiationPreview, wageRoom, type Decision, type Game, type PlayerMood, type PlayerResponse } from '../../engine';
+import {
+  CALENDAR,
+  getIdolExitWarning,
+  getRenewalOptions,
+  isNewRenewalOption,
+  newRenewalTerms,
+  plannedXI,
+  userClub,
+  wageRoom,
+  type Decision,
+  type Game,
+  type RenewalOptionView,
+  type RenewalResponse,
+} from '../../engine';
 import { fmtExact, fmtExactWeekly } from '../match/money';
-import { Pill, type Act, type Say } from '../kit';
-import { COMPACT_FROM, CompactList, SelectRow, qualitative, resolveWith, type CompactItem } from '../decisions/DecisionCard';
+import { Pill } from '../kit';
+import { CompactList, qualitative, type CompactItem } from '../decisions/DecisionCard';
 
-const RESPONSE_TONE: Record<PlayerResponse, 'good' | 'warn' | 'bad'> = { Acepta: 'good', 'Lo duda': 'warn', Rechaza: 'bad' };
-const MOOD_TONE: Record<PlayerMood, 'good' | 'neutral' | 'bad'> = { Contento: 'good', Conforme: 'neutral', Dolido: 'bad' };
+const RESPONSE_TONE: Record<RenewalResponse, 'good' | 'warn' | 'bad'> = { Acepta: 'good', 'Lo duda': 'warn', Rechaza: 'bad' };
 
-function delta(n: number): string {
-  if (n === 0) return '£0';
-  return `${n > 0 ? '+' : '−'}${fmtExact(Math.abs(n))}`;
+/** Diferencia semanal con signo frente a lo que cobra hoy («+£1.200/sem»; sin cambio: «Mismo sueldo»). */
+function signedWeekly(n: number): string {
+  return n === 0 ? 'Mismo sueldo' : `${n > 0 ? '+' : '−'}${fmtExactWeekly(Math.abs(n))}`;
 }
 
 /**
@@ -20,6 +32,11 @@ export function marginAfter(game: Game, playerId: number, wage: number): number 
   if (!club) return 0;
   const inSquad = club.squad.find((x) => x.id === playerId);
   return wageRoom(club) - (inSquad ? wage - inSquad.wage : wage);
+}
+
+/** ¿Es titular en el XI planificado? (los vencidos del cierre ya no están en el plantel: no.) */
+export function isStarter(game: Game, playerId: number): boolean {
+  return plannedXI(userClub(game)).some((x) => x.player?.id === playerId);
 }
 
 /**
