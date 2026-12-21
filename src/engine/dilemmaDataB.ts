@@ -441,7 +441,7 @@ export const DILEMMAS_B: readonly DilemmaDef[] = [
     options: [
       opt('A', 'Reforzar el cuerpo médico', 0.008, 'infra', ['Menos desgaste acumulado', 'DT respaldado', 'Gasto extra'], { confidence: 6, fatigue: -0.5 }, 'Menos desgaste y el DT respaldado, pero es un gasto extra.'),
       opt('B', 'Bajar la carga y rotar más', 0, 'infra', ['Plantel más descansado', 'Titulares con menos minutos'], { fatigue: -0.5, confidence: -3, squadMorale: -1 }, 'El plantel descansa, pero el DT pierde variantes y los titulares juegan menos.'),
-      opt('C', 'Pedirle al DT que se arregle', 0, 'infra', ['Caja intacta', 'Titulares contentos', 'DT molesto', 'Más desgaste'], { confidence: -8, fatigue: 0.5, squadMorale: 1 }, 'No gastás y los titulares siguen jugando, pero el DT se molesta y el desgaste sigue.'),
+      opt('C', 'Pedirle al DT que se arregle', 0, 'infra', ['Titulares contentos', 'DT molesto', 'Más desgaste'], { confidence: -8, fatigue: 0.5, squadMorale: 1 }, 'No gastás y los titulares siguen jugando, pero el DT se molesta y el desgaste sigue.'),
       opt('D', 'Sumar un fisioterapeuta de apoyo', 0.003, 'infra', ['Menos desgaste', 'DT agradecido', 'Mejora modesta'], { fatigue: -0.25, confidence: 2 }, 'Alivia algo el desgaste y el DT lo agradece, pero la mejora es modesta y cuesta.'),
     ],
   },
