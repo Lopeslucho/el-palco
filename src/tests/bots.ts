@@ -223,7 +223,8 @@ function renewChoice(g: Game, d: Extract<Decision, { kind: 'renewal' }>): string
     const ask = x.wage * 1.05;
     if (sum + ask > budget) continue;
     sum += ask;
-    if (x.id === p.id) return d.options.some((o) => o.id === 'renewCut') ? 'renewCut' : 'renew';
+    // Las opciones de la tarjeta son las nuevas (1/2/3 años, rebaja); el bot sigue eligiendo lo de siempre: renewCut en N4–N1, renew en N6–N5.
+    if (x.id === p.id) return TIERS[c.tier].paidTransfers ? 'renewCut' : 'renew';
   }
   return 'release';
 }

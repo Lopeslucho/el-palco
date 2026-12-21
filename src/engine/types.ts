@@ -173,6 +173,26 @@ export interface Player {
   awards?: PlayerAward[];
   /** Fase 3: multiplicador del valor de mercado por un premio (vale la temporada siguiente). */
   valueBoost?: number;
+  /** Más opciones: acuerdo de reventa de una venta del club del usuario (ver `reventa.ts`). */
+  resale?: ResaleDeal;
+}
+
+/** «Vender con % de reventa»: el club `to` cobra `share` de la ganancia (hasta `cap`) si el comprador vende al jugador antes de `until`. */
+export interface ResaleDeal {
+  /** Club que cobra (el del usuario que vendió). */
+  to: string;
+  /** Fracción de la ganancia que cobra. */
+  share: number;
+  /** Lo que pagó el comprador (ya con el descuento). */
+  base: number;
+  /** Valor de mercado del jugador en la división del vendedor el día de la venta (referencia para tasar). */
+  ref: number;
+  /** División en la que se tasa. */
+  tier: Tier;
+  /** Tope de lo que se puede cobrar. */
+  cap: number;
+  /** Cierre de esa temporada: si no lo vendieron, se tasa a su valor de mercado. */
+  until: number;
 }
 
 export type AwardKind = 'Goleador de la División' | 'Mejor Jugador de la División' | 'Jugador de la Hinchada';

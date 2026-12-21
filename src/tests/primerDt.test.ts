@@ -29,8 +29,8 @@ describe('Primer DT: candidatos iniciales', () => {
     for (const o of OPTS) {
       const a = getInitialManagerCandidates(o);
       expect(getInitialManagerCandidates(o)).toEqual(a);
-      expect(a.map((c) => c.profile)).toEqual(['Austero', 'Equilibrado', 'Exigente']);
-      const [aus, eq, ex] = a;
+      expect(a.map((c) => c.profile)).toEqual(['Austero', 'Equilibrado', 'Exigente', 'Formador', 'Veterano']);
+      const [aus, eq, ex] = a; // (más opciones: además vienen Formador y Veterano)
       expect(aus!.rating).toBeLessThan(eq!.rating);
       expect(eq!.rating).toBeLessThan(ex!.rating);
       expect(aus!.wage).toBeLessThan(eq!.wage);

@@ -93,16 +93,17 @@ describe('Mercado de DTs — candidatos visibles y determinísticos', () => {
   it('3–4 candidatos con nivel, C/M/S, estilo, sueldo, paciencia y compensación visibles', () => {
     let withClub = 0;
     let free = 0;
-    let four = 0;
+    let five = 0;
     for (const tier of TIER_LIST) {
       for (const seed of [1, 2]) {
         const g = createCareer({ seed: 40 + seed, tier });
         for (const week of [1, 5, 13, 27, 41]) {
           g.week = week;
           const v = getManagerMarket(g);
+          // Más opciones: los 3–4 de siempre más perfiles nuevos hasta 5 en total.
           expect(v.candidates.length).toBeGreaterThanOrEqual(MANAGER_MARKET.candidates[0]);
-          expect(v.candidates.length).toBeLessThanOrEqual(MANAGER_MARKET.candidates[1]);
-          if (v.candidates.length === 4) four++;
+          expect(v.candidates.length).toBeLessThanOrEqual(MANAGER_MARKET.totalCandidates);
+          if (v.candidates.length === 5) five++;
           expect(new Set(v.candidates.map((c) => c.manager.name)).size).toBe(v.candidates.length);
           for (const c of v.candidates) {
             const m = c.manager;
@@ -129,17 +130,17 @@ describe('Mercado de DTs — candidatos visibles y determinísticos', () => {
         }
       }
     }
-    log(`Mercado DT: ${withClub} con club y ${free} libres; ${four} listas de 4`);
+    log(`Mercado DT: ${withClub} con club y ${free} libres; ${five} listas de 5`);
     expect(withClub).toBeGreaterThan(0);
     expect(free).toBeGreaterThan(0);
-    expect(four).toBeGreaterThan(0);
+    expect(five).toBeGreaterThan(0);
   });
 
   it('despedir con un ex-ídolo disponible: ocupa uno de los lugares, gratis y con aplausos', () => {
     const g = careerAt(33, 4, 12);
     g.soul.formerIdolManagers.push({ playerId: 7, name: 'Ron Whitlock', age: 40, personality: 'Leal', season: g.season - 1 });
     const v = getManagerMarket(g);
-    expect(v.candidates.length).toBeLessThanOrEqual(4);
+    expect(v.candidates.length).toBeLessThanOrEqual(MANAGER_MARKET.totalCandidates);
     const ex = v.candidates.find((c) => c.idol);
     expect(ex?.manager.name).toBe('Ron Whitlock');
     expect(ex?.fee).toBe(0);

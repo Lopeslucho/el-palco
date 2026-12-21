@@ -4,7 +4,7 @@
  */
 import { newcomerDemandText } from './exigencias';
 import { counterAskFor } from './mercadoVivo';
-import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, MANAGER, NO_BONUSES_FACTOR, OCCUPANCY_SCENARIOS, PLAYERS, PRICE_PERCEPTION, SOLD_OUT, SOUL, TIERS, type Tier } from './tiers.config';
+import { APPROVAL, ATTENDANCE_LIVE, CALENDAR, ECONOMY, EXIT_SUGGESTION, LOANS, MANAGER, NO_BONUSES_FACTOR, OCCUPANCY_SCENARIOS, PLAYERS, PRICE_PERCEPTION, SOLD_OUT, SOUL, TIERS, type Tier } from './tiers.config';
 import { EXPANSION_SIZES, expansionQuoteFor } from './expansion';
 import { sponsorPoachConsequence } from './sponsorPoach';
 import type { Club, Decision, Game, MatchResult, Player, RescueState, Result, SolvencyForecast, ExpansionQuote, GateLine } from './types';
@@ -28,11 +28,13 @@ import { counterTermsFor, renewalWage, starterSaleHit, valueOf, windowBudgetPend
 import { roundMoney, wRef } from './valuation';
 import { getFfpStatus } from './ffp';
 import { convergeFanbase } from './season';
-import { club as getClub, userClub } from './util';
+import { club as getClub, fmtExact, userClub } from './util';
 import { DILEMMA_BY_ID, dilemmaAmount } from './dilemmas';
 import { getIdolExitWarning } from './soul';
-import { getLoanOutStatus } from './loans';
-import { exitNeeded } from './pedidoDt';
+import { getBidLoanStatus, getLoanOutStatus } from './loans';
+import { exitCutWage, exitNeeded } from './pedidoDt';
+import { getRenewalOptions } from './renewalOptions';
+import { resaleTerms } from './reventa';
 import { computeRescueOptions, computeSolvencyForecast } from './rescue';
 
 /* ------------------------------------------------------------------ */
@@ -464,6 +466,18 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
           c.cash = counterAskFor(d.bid.amount);
           c.weeklyWages = -(p?.wage ?? 0);
           c.reaction = 'El comprador acepta, rebaja o se retira.';
+        } else if (o.id === 'resale') {
+          // Más opciones: cobra menos hoy y un % de la ganancia si lo revenden.
+          const t = resaleTerms(d.bid.amount);
+          c.cash = t.now;
+          c.weeklyWages = -(p?.wage ?? 0);
+          const hit = p ? starterSaleHit(g, p) : 0;
+          c.reaction = hit > 0 ? `Se va un titular: al DT no le gusta (confianza −${hit}). Reventa: hasta ${fmtExact(t.cap)} más.` : `Reventa: hasta ${fmtExact(t.cap)} más si lo venden en ${t.seasons} temporadas.`;
+        } else if (o.id === 'loan') {
+          // Más opciones: sin caja; el comprador cubre parte del sueldo (la masa baja lo que cubre).
+          const { offer } = getBidLoanStatus(g, d.bid.playerId, d.bid.clubId);
+          c.weeklyWages = offer ? -Math.round(offer.coverWeekly) : 0;
+          c.reaction = offer ? `Vuelve al cierre de temporada. ${offer.starter ? `Al DT no le gusta (confianza −${LOANS.starterConfidenceHit}). ` : ''}Sin caja ahora.` : 'Hoy no se puede ceder.';
         } else {
           c.reaction = p && (p.wantsOut || p.personality === 'Ambicioso') ? 'El jugador se enoja: baja su moral.' : 'Sin drama.';
         }
@@ -473,7 +487,12 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
         const prev = getContractNegotiationPreview(g, d.playerId);
         const opt = prev?.options.find((x) => x.id === o.id);
         const p = findPlayer(g, d.playerId);
-        if (opt) {
+        // Más opciones: las 4 de contrato nuevas (1, 2, 3 años y con rebaja) salen de `getRenewalOptions`.
+        const fresh = getRenewalOptions(g, d.playerId)?.options.find((x) => x.id === o.id);
+        if (fresh && fresh.id !== 'release') {
+          c.weeklyWages = fresh.weeklyDelta;
+          c.reaction = `${fresh.response}.${fresh.moraleDelta !== 0 ? ` Moral ${fresh.moraleDelta}.` : ''}`;
+        } else if (opt) {
           c.weeklyWages = opt.weeklyDelta;
           c.reaction = `${opt.response}. ${opt.mood}.${opt.note ? ' ' + opt.note : ''}`;
         } else if (o.id === 'release') {
@@ -530,6 +549,13 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
           const dest = offer ? g.clubs[offer.destId] : undefined;
           c.reaction = dest && offer ? `Interesado esta ventana: ${dest.displayName ?? dest.name} (cubre el ${Math.round(offer.share * 100)} % del sueldo).` : 'Hoy no aparece un interesado.';
         } else if (o.id === 'list') c.reaction = TIERS[u.tier].paidTransfers ? 'Pasa a ser candidato preferido de las ofertas.' : '';
+        else if (o.id === 'cut') {
+          // Más opciones: «Bajarle el sueldo».
+          const sp = u.squad.find((x) => x.id === d.playerId);
+          const cut = sp ? exitCutWage(sp) : null;
+          c.weeklyWages = sp && cut !== null ? cut - sp.wage : 0;
+          c.reaction = sp?.personality === 'Ambicioso' ? `Lo toma muy mal: moral ${EXIT_SUGGESTION.cut.ambitiousMorale} y pide irse.` : `Lo toma mal: moral ${EXIT_SUGGESTION.cut.morale}.`;
+        } else if (o.id === 'use') c.reaction = `Confianza del DT ${EXIT_SUGGESTION.use.confidence}; el jugador gana minutos y moral +${EXIT_SUGGESTION.use.morale}.`;
         return c;
       }
       case 'managerPick': {

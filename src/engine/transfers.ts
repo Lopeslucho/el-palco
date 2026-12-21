@@ -9,6 +9,9 @@ import { playerValue, roundMoney, wRef } from './valuation';
 import { addDecision, addNews, applyManagerConfidence, club as getClub, fmtExact, fmtExactWeekly, userClub } from './util';
 import { noteTransferRecord, resetCareer } from './timeline';
 import { ffpTransferRoom } from './ffp';
+import { applyNewRenewal, getRenewalOptions, isNewRenewalOption } from './renewalOptions';
+import { resaleTerms, startResale } from './reventa';
+import { applyLoanOut, getBidLoanStatus, loanBlockMessage } from './loans';
 import { idolExitPenalty, markLegendExit, noteProposalExpiredForPromise, noteProposalForPromise } from './soul';
 import { afterStarterSold, bidBlock, bidOptions, counterBid, freedPositions, generateMarketBids, noteBatch, mercadoRng, noteBidSale, noteVeto, planBatch } from './mercadoVivo';
 
@@ -24,6 +27,9 @@ export function demandedWage(p: Player, club: Club): number {
 
 /** Lo que pide para renovar: el sueldo justo y, si el club acaba de ascender, el aumento de los titulares (`exigencias.ts`). */
 export const renewalWage = (p: Player, club: Club): number => demandedWage(p, club) * newcomerRaise(p, club);
+
+/** El jugador no negocia: quiere irse, o no renueva y no es un mal pago al que le ofrecen un sueldo justo (`ratio` ≥ 1). */
+export const blocksRenewal = (p: Player, ratio: number): boolean => p.wantsOut || (p.noRenew && !(p.underpaid && ratio >= 1));
 
 export function acceptsWage(g: Game, p: Player, offered: number, demanded: number): boolean {
   const ratio = offered / demanded;
@@ -662,10 +668,8 @@ export function generateLiquidationBids(g: Game, club: Club): number {
       bid: { clubId: buyer.id, playerId: p.id, amount },
       title: `Liquidación: oferta por ${p.name}`,
       body: `${buyer.name} (${TIERS[buyerTier].name}) ofrece ${fmtExact(amount)} por ${p.name} (${p.pos}, OVR ${p.ovr}), que supera el nivel de la ${TIERS[club.tier].name}.`,
-      options: [
-        { id: 'accept', label: 'Aceptar', consequence: `Caja +${fmtExact(amount)}. Masa salarial −${fmtExactWeekly(p.wage)}.` },
-        { id: 'reject', label: 'Rechazar', consequence: 'Sigue en el club. Si sigue en venta, la semana próxima llega otra oferta.' },
-      ],
+      // Más opciones: aceptar, reventa, cesión a ese club (si se puede) y rechazar; sin contraoferta (es una oferta garantizada).
+      options: bidOptions(p, amount, true, { g, buyerId: buyer.id, liquidation: true }),
       defaultOption: 'reject',
       // Se genera al avanzar la semana: queda visible toda la semana siguiente.
       expires: g.week + 1,
@@ -715,6 +719,18 @@ export function resolveBid(g: Game, d: Extract<Decision, { kind: 'bid' }>, optio
   const player = club.squad.find((p) => p.id === d.bid.playerId);
   if (!player) return 'El jugador ya no está en el club.';
   if (option === 'accept') return completeBidSale(g, player, d.bid.clubId, d.bid.amount);
+  // Más opciones: «Vender con % de reventa» (cobra menos hoy y un % de la ganancia si ese club lo revende) y «Cederlo a ese club».
+  if (option === 'resale') {
+    const t = resaleTerms(d.bid.amount);
+    const msg = completeBidSale(g, player, d.bid.clubId, t.now);
+    startResale(g, club, player, t.now);
+    return `${msg} Cobrás ${Math.round(t.share * 100)} % de la ganancia si lo revenden en ${t.seasons} temporadas (hasta ${fmtExact(t.cap)}).`;
+  }
+  if (option === 'loan') {
+    const { block, offer } = getBidLoanStatus(g, player.id, d.bid.clubId);
+    if (block || !offer) return loanBlockMessage(block ?? 'Sin interesados');
+    return applyLoanOut(g, offer);
+  }
   if (player.wantsOut || player.personality === 'Ambicioso') player.morale = Math.max(0, player.morale + PLAYERS.morale.wantsOut);
   return `Rechazaste la oferta por ${player.name}.`;
 }
@@ -743,7 +759,7 @@ export function resolveBidSpecial(g: Game, d: Extract<Decision, { kind: 'bid' }>
   }
   // Rebaja: la oferta sigue con el nuevo monto, sin otra contraoferta, y con un día más para pensarla.
   d.bid.amount = r.amount;
-  d.options = bidOptions(player, r.amount, true);
+  d.options = bidOptions(player, r.amount, true, { g, buyerId: d.bid.clubId });
   d.body = `${d.body} ${r.message}`;
   d.expires = Math.max(d.expires, g.week + 1);
   return { message: r.message, status: 'renegotiating' };
@@ -776,6 +792,12 @@ export function improveContract(g: Game, club: Club, player: Player): boolean {
 export function offerRenewal(g: Game, club: Club, player: Player, terms: ContractTerms): boolean {
   const demanded = renewalWage(player, club) * (terms.bonuses ? 1 : NO_BONUSES_FACTOR) * (terms.relegationCut ? 1 + PLAYERS.relegationCutRaise : 1);
   if (!acceptsWage(g, player, terms.wage, demanded)) return false;
+  applyRenewalTerms(g, player, terms);
+  return true;
+}
+
+/** Firma el contrato nuevo (el jugador ya aceptó): sueldo (desde la próxima temporada si es en plena temporada), años, bonos y cláusula. */
+export function applyRenewalTerms(g: Game, player: Player, terms: ContractTerms): void {
   player.underpaid = false;
   player.noRenew = false;
   // El contrato nuevo empieza la próxima temporada: se suma al año en curso. El sueldo nuevo también rige desde
@@ -789,7 +811,6 @@ export function offerRenewal(g: Game, club: Club, player: Player, terms: Contrac
   player.bonuses = terms.bonuses;
   player.clause = terms.clause;
   player.relegationCut = terms.relegationCut;
-  return true;
 }
 
 export function renewalTerms(g: Game, club: Club, player: Player, option: string): ContractTerms | null {
@@ -818,21 +839,13 @@ export function createRenewals(g: Game, club: Club): void {
     if (g.decisions.some((d) => d.kind === 'renewal' && d.playerId === p.id)) continue;
     const ask = Math.round(renewalWage(p, club));
     const demand = newcomerDemandText(p, club);
-    const options: DecisionOption[] = p.noRenew && !p.underpaid
-      ? [{ id: 'release', label: 'Dejar ir', consequence: 'No quiere renovar: se va libre al final de la temporada.' }]
-      : [
-          { id: 'renew', label: 'Renovar', consequence: `Pide ${fmtExactWeekly(ask)} con bonos por triunfo.${demand ? ` ${demand}` : ''}` },
-          { id: 'renewNoBonus', label: 'Renovar sin bonos', consequence: `Sueldo fijo ${fmtExactWeekly(ask * (1 + (PLAYERS.noBonusesRaise[0] + PLAYERS.noBonusesRaise[1]) / 2))}, sin bonos.` },
-          ...(TIERS[club.tier].paidTransfers
-            ? [{ id: 'renewCut', label: 'Con rebaja por descenso', consequence: `${fmtExactWeekly(ask * (1 + PLAYERS.relegationCutRaise))}; cobra ${Math.round(PLAYERS.relegationCut * 100)} % menos si descendemos.` }]
-            : []),
-          {
-            id: 'lowball',
-            label: 'Ofrecer 65 %',
-            consequence: `${fmtExactWeekly(wRef(p.ovr) * PLAYERS.lowballShare)}. Si acepta y es titular, su moral queda topeada en 45 y no vuelve a renovar.`,
-          },
-          { id: 'release', label: 'Dejar ir', consequence: 'Se va libre al final de la temporada.' },
-        ];
+    // Más opciones: 5 (1, 2 o 3 años, con rebaja y dejar libre) con las consecuencias exactas de `getRenewalOptions`.
+    const prev = getRenewalOptions(g, p.id);
+    const options: DecisionOption[] = (prev?.options ?? []).map((o) => ({
+      id: o.id,
+      label: o.label,
+      consequence: o.id === 'renew2' && demand ? `${o.consequence} ${demand}` : o.consequence,
+    }));
     addDecision(g, {
       kind: 'renewal',
       playerId: p.id,
@@ -851,6 +864,10 @@ export function resolveRenewal(g: Game, d: Extract<Decision, { kind: 'renewal' }
   const club = getClub(g, g.userId);
   const p = club.squad.find((x) => x.id === d.playerId);
   if (!p) return 'El jugador ya no está.';
+  if (isNewRenewalOption(option)) {
+    const r = applyNewRenewal(g, club, p, option);
+    return r.accepted && !g.closing ? `${r.message.replace(/\.$/, '')} desde la próxima temporada.` : r.message;
+  }
   const terms = renewalTerms(g, club, p, option);
   if (!terms) {
     idolExitPenalty(g, p, 'libre');

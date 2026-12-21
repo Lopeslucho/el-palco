@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CALENDAR,
+  MANAGER_MARKET,
   DILEMMAS,
   PLAYERS,
   SOUL,
@@ -371,7 +372,7 @@ describe('Invariante 13 (e) — robo de DT', () => {
     expect(kinds.filter((k) => k === 'interino')).toHaveLength(1);
     expect(kinds.filter((k) => k === 'exIdolo')).toHaveLength(1);
     expect(kinds.filter((k) => k !== 'interino').length).toBeGreaterThanOrEqual(3);
-    expect(kinds.filter((k) => k !== 'interino').length).toBeLessThanOrEqual(4);
+    expect(kinds.filter((k) => k !== 'interino').length).toBeLessThanOrEqual(MANAGER_MARKET.totalCandidates);
     u.approval = 50;
     resolveManagerPick(g, pick, pick.candidates.find((c) => c.kind === 'exIdolo')?.id as string);
     expect(u.manager.name).toBe('Ben Hollis');

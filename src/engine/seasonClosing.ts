@@ -10,6 +10,7 @@ import { developPlayer, retires, weeklyWages, youthPlayer, neededPosition, loans
 import { ffpSeasonNet, ffpVerdict } from './ffp';
 import { qualifyContinental } from './continental';
 import { recordSeason } from './achievements';
+import { settleExpiredResales } from './reventa';
 import { aiBuild, aiDividend, aiManageSquad, aiRenewOrRelease, ensureMinimumSquad } from './ai';
 import { applyManagerConfidence, addNews, clamp, fmtExact, fmtMoney, standings, userClub } from './util';
 import { syncManagerSearch } from './managerMarket';
@@ -450,6 +451,7 @@ function closingSummary(g: Game, auto: boolean): void {
   }
   for (const t of TIER_LIST) g.divisions[t] = Object.values(g.clubs).filter((c) => c.tier === t).map((c) => c.id);
   coolSportingRival(g);
+  settleExpiredResales(g); // «Vender con % de reventa»: tasa los acuerdos que cumplieron su plazo
   for (const c of Object.values(g.clubs)) {
     if (c.isUser) continue;
     aiBuild(g, c); // con el excedente que hoy se retira (mismas reglas y costos que el usuario)

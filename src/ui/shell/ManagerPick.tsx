@@ -1,4 +1,4 @@
-import { fmtMoney, fmtWeekly, type Crest as CrestData, type InitialManagerCandidate, type InitialManagerProfile, type Manager } from '../../engine';
+import { INITIAL_MANAGER_TRADE_OFF, fmtMoney, fmtWeekly, type Crest as CrestData, type InitialManagerCandidate, type InitialManagerProfile, type Manager } from '../../engine';
 import { useState } from 'react';
 import { Crest } from '../Crest';
 import { SelectRow } from '../decisions/DecisionCard';
@@ -7,15 +7,11 @@ import { COLORS, tint } from '../kit';
 import { useEntered } from '../finance/Bars';
 
 /** Color de cada perfil (solo para estilos en línea): verde el que ahorra, azul el estándar, ámbar el caro. */
-const HUE: Partial<Record<InitialManagerProfile, string>> = { Austero: COLORS.green, Equilibrado: COLORS.blue, Exigente: COLORS.amber };
-const HUE_TEXT: Partial<Record<InitialManagerProfile, string>> = { Austero: 'text-ok', Equilibrado: 'text-info', Exigente: 'text-warn' };
+const HUE: Partial<Record<InitialManagerProfile, string>> = { Austero: COLORS.green, Equilibrado: COLORS.blue, Exigente: COLORS.amber, Formador: COLORS.green, Veterano: COLORS.blue };
+const HUE_TEXT: Partial<Record<InitialManagerProfile, string>> = { Austero: 'text-ok', Equilibrado: 'text-info', Exigente: 'text-warn', Formador: 'text-ok', Veterano: 'text-info' };
 
-/** Una línea de trade-off por perfil (paciencia y exigencia), sin números. */
-const TRADE_OFF: Partial<Record<InitialManagerProfile, string>> = {
-  Austero: 'Paciente: aguanta las malas rachas.',
-  Equilibrado: 'Paciencia normal de la división.',
-  Exigente: 'Impaciente: pierde la confianza rápido.',
-};
+/** Una línea de trade-off por perfil (paciencia y sueldo): sale del motor. */
+const TRADE_OFF = INITIAL_MANAGER_TRADE_OFF;
 
 /** Impacto del sueldo contra el estándar de la división (lo que cambia en el gasto semanal). */
 function wageImpact(c: InitialManagerCandidate): { text: string; tone: string } {

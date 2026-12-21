@@ -486,9 +486,12 @@ export const MANAGER = {
    * `confidence`: confianza inicial; `patience`: multiplicador de las caídas de confianza por partido.
    */
   initial: {
-    Austero: { step: -7, wage: 0.6, confidence: 65, patience: 0.75 },
-    Equilibrado: { step: 0, wage: 1, confidence: 60, patience: 1 },
-    Exigente: { step: 7, wage: 1.8, confidence: 55, patience: 1.35 },
+    Austero: { step: -7, wage: 0.6, confidence: 65, patience: 0.75, age: [48, 64], potMargin: [4, 14], skew: [0, 0, 0] },
+    Equilibrado: { step: 0, wage: 1, confidence: 60, patience: 1, age: [36, 50], potMargin: [10, 28], skew: [0, 0, 0] },
+    Exigente: { step: 7, wage: 1.8, confidence: 55, patience: 1.35, age: [36, 50], potMargin: [10, 28], skew: [0, 0, 0] },
+    /** Más opciones: «Formador» (joven, con techo alto: coaching fuerte y poco ojo para fichar) y «Veterano» (confianza alta, muy paciente y sin techo). `skew`: puntos que se mueven entre C / M / S (suma 0). */
+    Formador: { step: -3, wage: 0.85, confidence: 60, patience: 1, age: [33, 41], potMargin: [18, 32], skew: [8, 0, -8] },
+    Veterano: { step: -4, wage: 0.9, confidence: 75, patience: 0.6, age: [58, 70], potMargin: [0, 3], skew: [-4, 8, -4] },
   },
 };
 
@@ -1042,6 +1045,30 @@ export const EXIT_SUGGESTION = {
   minKeepers: 2,
   /** Confianza del DT si el presidente bloquea un descarte necesario (plantel largo, desde `fullSquadFrom` contando pedidos). */
   keepConfidence: -2,
+  /** Más opciones: «Bajarle el sueldo» (fracción que se recorta y moral que pierde; el Ambicioso pierde más y pide irse) y «Pedirle al DT que lo use más» (confianza del DT que cuesta y moral que gana). */
+  cut: { share: 0.2, morale: -12, ambitiousMorale: -18 },
+  use: { confidence: -4, morale: 8 },
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Más opciones en las elecciones (tanda 2: ofertas, renovaciones)     */
+/* ------------------------------------------------------------------ */
+export const MAS_OPCIONES = {
+  /**
+   * Oferta por un jugador, «Vender con % de reventa»: se cobra `1 − discount` del monto ahora y `profitShare` de la
+   * ganancia (precio de la reventa − lo que pagó el comprador) si ese club lo vende dentro de `seasons` temporadas,
+   * con tope de `capShare` × el monto de la oferta. Si no lo vende, al vencer se tasa a su valor de mercado de entonces
+   * (en la división del vendedor de aquel día): la plata llega igual. Va al renglón `transfersIn` (cuenta en el FFP).
+   */
+  resale: { discount: 0.15, profitShare: 0.3, capShare: 0.4, seasons: 3 },
+  /**
+   * Renovación a 1, 2 o 3 años: múltiplo del sueldo que pide por año de contrato (1 año más caro; 3 años más barato).
+   * «Renovar con rebaja»: ofrece `wage` × lo que pide, por `years` años; moral que pierde si acepta o si rechaza.
+   */
+  renewal: {
+    yearsWage: { 1: 1.08, 2: 1.0, 3: 0.94 } as Record<1 | 2 | 3, number>,
+    discount: { wage: 0.85, years: 2, moraleAccepted: -10, moraleRejected: -8 },
+  },
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -1059,6 +1086,9 @@ export const MANAGER_MARKET = {
   refreshWeeks: 2,
   /** Candidatos visibles en total (el ex-ídolo, si hay, ocupa uno de los lugares). */
   candidates: [3, 4] as const,
+  /** Más opciones: candidatos visibles en total (los de siempre más perfiles nuevos con sub-semilla propia, `extraProfiles`). */
+  totalCandidates: 5,
+  extraProfiles: ['formador', 'ojeador'] as const,
   /**
    * Perfiles del mercado. `level`: escalón respecto del nivel estándar; `wage`: múltiplo del sueldo estándar;
    * `years`: años de contrato con su club (0 = libre, sin compensación); `patience`: perfiles de paciencia posibles.
@@ -1068,6 +1098,9 @@ export const MANAGER_MARKET = {
     enAscenso: { level: [0, 4], wage: [1.0, 1.3], age: [36, 46], potMargin: [8, 18], years: [1, 2], patience: ['Normal', 'Impaciente'] },
     joven: { level: [-3, 1], wage: [0.8, 1.05], age: [34, 42], potMargin: [12, 25], years: [0, 0], patience: ['Normal', 'Impaciente'] },
     veterano: { level: [-4, -1], wage: [0.7, 0.95], age: [52, 66], potMargin: [2, 8], years: [0, 0], patience: ['Paciente', 'Normal'] },
+    /** Más opciones. `skew`: puntos que pasan entre C / M / S sin cambiar el nivel (coaching fuerte y poco ojo; o ojo fuerte y poco grupo). */
+    formador: { level: [-2, 2], wage: [0.85, 1.1], age: [34, 42], potMargin: [16, 28], years: [0, 0], patience: ['Paciente', 'Normal'], skew: [8, 0, -8] },
+    ojeador: { level: [-1, 3], wage: [0.95, 1.25], age: [40, 54], potMargin: [4, 12], years: [1, 2], patience: ['Normal', 'Impaciente'], skew: [-4, -4, 8] },
   },
   /** Paciencia: multiplicador de las caídas de confianza y confianza con la que asume. */
   patience: {

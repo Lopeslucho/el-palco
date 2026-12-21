@@ -138,7 +138,7 @@ describe('Pedido del DT: sugerencia de salidas', () => {
     expect(d.reason).toBe('plantelLleno');
     expect(d.playerId).toBe(weakest.id);
     expect(d.route).toBe('transfer');
-    expect(d.options.map((o) => o.id)).toEqual(['list', 'keep']);
+    expect(d.options.map((o) => o.id)).toEqual(['list', 'cut', 'use', 'keep']);
     expect(d.expires).toBe(CALENDAR.windows[0][1]);
     // Con la sugerencia pendiente, y después de resolverla, no llega otra en la misma ventana.
     expect(suggestExit(g)).toBeNull();
@@ -179,7 +179,7 @@ describe('Pedido del DT: sugerencia de salidas', () => {
     expect(c?.route).toBe('loan');
     expect(c?.player.id).toBe(kid.id);
     const d = suggestExit(g) as ExitDecision;
-    expect(d.options.map((o) => o.id)).toEqual(['loan', 'keep']);
+    expect(d.options.map((o) => o.id)).toEqual(['loan', 'cut', 'use', 'keep']);
   });
 
   it('suplente caro fuera del XI: sugiere ponerlo en transferibles', () => {

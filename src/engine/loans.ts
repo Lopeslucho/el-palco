@@ -5,10 +5,10 @@
  */
 import { bestXI, loansOut } from './players';
 import { createRng, hashSeed, next, range } from './rng';
-import { idolWantsToStay } from './soul';
+import { idolLoanPenalty, idolWantsToStay } from './soul';
 import { CALENDAR, LOANS, LOWEST_TIER, PLAYERS, TIERS, type Tier } from './tiers.config';
 import type { Club, Game, Player } from './types';
-import { userClub } from './util';
+import { applyManagerConfidence, clamp, club as getClub, dropPlayerDecisions, userClub } from './util';
 import { wRef } from './valuation';
 
 /** Perfil del jugador para el club que lo recibe. */
@@ -131,4 +131,59 @@ export function loanBlockMessage(b: LoanBlock): string {
   if (b === 'Último arquero') return 'Es tu único arquero: no se puede ceder.';
   if (b === 'Sin interesados') return 'Sin interesados en esta ventana.';
   return `Cupo lleno: ya tenés ${PLAYERS.maxLoansOut} jugadores cedidos.`;
+}
+
+/**
+ * Más opciones · «Cederlo a ese club» (oferta por un jugador): la cesión al club que ofertó, con las mismas reglas
+ * (ventana abierta, cupo, plantel mínimo, último arquero). El comprador ya lo quiere, así que no hay tirada de interés:
+ * cubre la mitad del rango de su perfil. Puro y determinístico.
+ */
+export function getBidLoanStatus(g: Game, playerId: number, buyerId: string): { block: LoanBlock | null; offer: LoanOffer | null } {
+  const u = userClub(g);
+  const p = ownPlayer(g, playerId);
+  if (!p) return { block: 'Ya cedido', offer: null };
+  if (loanWindow(g.week) < 0) return { block: 'Mercado cerrado', offer: null };
+  if (loansOut(u).length >= PLAYERS.maxLoansOut) return { block: `Cupo ${PLAYERS.maxLoansOut}/${PLAYERS.maxLoansOut}`, offer: null };
+  if (u.squad.length <= PLAYERS.minSquad) return { block: 'Plantel mínimo', offer: null };
+  if (p.pos === 'POR' && !u.squad.some((x) => x.id !== playerId && x.pos === 'POR' && !x.loanFrom)) return { block: 'Último arquero', offer: null };
+  const buyer = g.clubs[buyerId];
+  if (!buyer || buyer.isUser) return { block: 'Sin interesados', offer: null };
+  const { profile } = loanProfile(p);
+  const [lo, hi] = LOANS.cover[profile];
+  const share = Math.round(((lo + hi) / 2) * 100) / 100;
+  const coverWeekly = p.wage * share;
+  return {
+    block: null,
+    offer: {
+      playerId,
+      destId: buyer.id,
+      destTier: buyer.tier,
+      profile,
+      share,
+      coverWeekly,
+      userWeekly: p.wage - coverWeekly,
+      starter: usualStarters(u).has(p.id),
+      moraleDrop: p.age > PLAYERS.loanOutMaxAge,
+      idol: idolWantsToStay(p),
+      contractEnds: p.years <= 1,
+    },
+  };
+}
+
+/** Ejecuta la cesión de una oferta (de `getLoanOfferPreview` o de `getBidLoanStatus`): costos de confianza, moral e ídolo. Devuelve el mensaje. */
+export function applyLoanOut(g: Game, offer: LoanOffer): string {
+  const u = userClub(g);
+  const p = u.squad.find((x) => x.id === offer.playerId) as Player;
+  u.squad.splice(u.squad.indexOf(p), 1);
+  p.loanTo = offer.destId;
+  p.loanCover = offer.share;
+  p.transferListed = false;
+  delete p.loanListed;
+  u.loanedOut = [...loansOut(u), p];
+  dropPlayerDecisions(g, p.id);
+  if (offer.starter) applyManagerConfidence(u.manager, -LOANS.starterConfidenceHit);
+  if (offer.moraleDrop) p.morale = clamp(p.morale - LOANS.adultMoraleHit, 0, 100);
+  if (offer.idol) idolLoanPenalty(g, p);
+  const dest = getClub(g, offer.destId).name;
+  return `${p.name} sale cedido a ${dest} hasta fin de temporada: cubren el ${Math.round(offer.share * 100)} % del sueldo.`;
 }
