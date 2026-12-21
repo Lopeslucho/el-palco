@@ -1679,10 +1679,10 @@ export const PROMISE = {
  */
 export const LATE_GAME = {
   heat: { fromTier: 2, cap: 5, decay: 1 },
-  react: { base: 0.08, perHeat: 0.04, max: 0.28, minReserve: 0.3, fullReserve: 0.5 },
-  raise: { perHeat: 0.04, cap: 0.2 },
+  react: { base: 0.18, perHeat: 0.07, max: 0.45, minReserve: 0.3, fullReserve: 0.5 },
+  raise: { perHeat: 0.06, cap: 0.3 },
   fans: { missK: 1.2, farRank: 4, expectFrom: 2 },
-  manager: { perHeat: 0.06, cap: 0.3 },
+  manager: { perHeat: 0.1, cap: 0.5 },
   relegation: { keep: 0.5, rate: 0.6 },
   /**
    * Destino para la caja acumulada (3): cantera de élite. En N2–N1 la cantera sigue más allá de `ECONOMY.works.academy.max`
