@@ -646,6 +646,19 @@ export const SOUL = {
     hardCap: 10,
     /** Semanas mínimas entre dos dilemas (antifatiga). */
     gap: 3,
+    /**
+     * Ritmo propio del club chico (N6–N5): más dilemas y más juntos, para que no haya semanas y semanas sin nada que
+     * decidir. `maxSpacing` es la separación máxima buscada: hasta ahí el dilema cede la semana si ya hay otra decisión
+     * sobre la mesa; llegado ahí aparece igual. N4–N1 usan los valores de arriba, sin cambios.
+     */
+    smallClub: {
+      tiers: [5, 6] as readonly number[],
+      perSeason: [9, 11] as const,
+      firstSeasonPerSeason: [9, 11] as const,
+      hardCap: 13,
+      gap: 2,
+      maxSpacing: 5,
+    },
     /** Ventana del calendario en la que pueden aparecer. */
     firstWeek: 2,
     lastWeek: 42,

@@ -184,7 +184,7 @@ function migrateDilemmas(g: Game): void {
   s.dilemmaLog = log.filter((l) => l && Number.isFinite(l.season) && Number.isFinite(l.week) && typeof l.id === 'string');
   if (!s.dilemmaSeen || typeof s.dilemmaSeen !== 'object') s.dilemmaSeen = {};
   for (const l of s.dilemmaLog) if ((s.dilemmaSeen[l.id] ?? -Infinity) < l.season) s.dilemmaSeen[l.id] = l.season;
-  s.dilemmaTarget = Number.isFinite(s.dilemmaTarget) ? Math.min(SOUL.dilemmas.hardCap, Math.max(0, Math.round(s.dilemmaTarget))) : 0;
+  s.dilemmaTarget = Number.isFinite(s.dilemmaTarget) ? Math.min(SOUL.dilemmas.smallClub.hardCap, Math.max(0, Math.round(s.dilemmaTarget))) : 0;
   g.decisions = g.decisions.filter((d) => d.kind !== 'dilemma' || DILEMMA_BY_ID[d.dilemmaId] !== undefined);
   for (const d of g.decisions) {
     if (d.kind !== 'dilemma') continue;

@@ -13,7 +13,7 @@ export type DilemmaMood = 'exito' | 'crisis' | 'neutral';
 export type DilemmaOptionId = 'A' | 'B' | 'C' | 'D' | 'E';
 
 /** Jugador que protagoniza el dilema. */
-export type Needs = 'starter' | 'key' | 'captain' | 'youth' | 'veteran' | 'substitute';
+export type Needs = 'starter' | 'key' | 'captain' | 'youth' | 'veteran' | 'substitute' | 'keeper';
 
 export interface DilemmaEffects {
   approval?: number;
