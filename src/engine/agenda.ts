@@ -626,7 +626,7 @@ export function doAgenda(g: Game, id: AgendaId): ActionResult {
   s.season = g.season;
   s.week = g.week;
   s.offer = view.options.map((x) => x.id);
-  if (o.cost > 0) debit(c.u, id === 'entradas' ? 'campaign' : 'infra', o.cost);
+  if (o.cost > 0) debit(c.u, 'agenda', o.cost);
   const text = a.run(c, moment, s);
   s.used[id] = weekIndex(g.season, g.week);
   s.done = { season: g.season, week: g.week, id, text };

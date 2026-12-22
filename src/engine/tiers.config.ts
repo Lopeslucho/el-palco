@@ -1675,7 +1675,41 @@ export const FAN_MATCH = { step: 0.004, floor: 0.85, cap: 1.1 } as const;
  * la hinchada al techo `pull` de la distancia (nunca lo supera). Una por temporada, entre `fromWeek` y `toWeek`; no
  * disponible con la hinchada en `maxFill` o más del techo.
  */
-export const CITY_CAMPAIGN = { costShare: { 1: 0.03, 2: 0.034, 3: 0.038, 4: 0.042, 5: 0.05, 6: 0.047 } as Record<Tier, number>, weeks: 8, pull: 0.02, fromWeek: 1, toWeek: 36, maxFill: 0.95 } as const;
+export const CITY_CAMPAIGN = {
+  /** «Sumar hinchas» (`barrios`). */
+  costShare: { 1: 0.03, 2: 0.034, 3: 0.038, 4: 0.042, 5: 0.05, 6: 0.047 } as Record<Tier, number>,
+  weeks: 8,
+  pull: 0.02,
+  fromWeek: 1,
+  toWeek: 36,
+  maxFill: 0.95,
+  /**
+   * «Llenar la cancha»: durante `weeks` semanas viene de entrada suelta un `pull` extra de la hinchada. Se cobra solo
+   * si hay lugar; el costo se calibra para que con la ocupación típica y 4–5 partidos de local se recupere en la temporada.
+   */
+  cancha: { costShare: { 1: 0.0085, 2: 0.01, 3: 0.012, 4: 0.015, 5: 0.017, 6: 0.016 } as Record<Tier, number>, pull: 0.15 },
+  /**
+   * «Vender la marca»: camisetas +`merch` × fuerza hasta el cierre y la próxima tanda de ofertas de sponsor +`sponsor` ×
+   * fuerza. La fuerza (0–1) la dan el momento deportivo (`mood`: puesto o ascenso reciente, racha) y la cancha llena.
+   */
+  marca: {
+    costShare: { 1: 0.0175, 2: 0.016, 3: 0.0135, 4: 0.011, 5: 0.0105, 6: 0.012 } as Record<Tier, number>,
+    merch: 0.25,
+    sponsor: 0.08,
+    /** [puesto máximo, momento]: el primero que alcanza. Más abajo, 0. */
+    mood: [[3, 1], [6, 0.8], [10, 0.5], [14, 0.25]] as ReadonlyArray<readonly [number, number]>,
+    promotedMood: 0.8,
+    newMood: 0.25,
+    streak: 3,
+    streakMood: 0.25,
+    minPlayed: 5,
+    moodWeight: 0.7,
+    fillWeight: 0.4,
+    /** Ocupación desde la que la cancha llena empieza a sumar, y cuánto más hace falta para el máximo. */
+    fillFrom: 0.6,
+    fillSpan: 0.35,
+  },
+} as const;
 
 /**
  * Promesa pública (solo el usuario). `weeks`: pretemporada en que se puede prometer (después de vender los abonos).

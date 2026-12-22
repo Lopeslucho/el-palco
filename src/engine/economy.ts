@@ -4,6 +4,7 @@ import {
   APPROVAL_BANDS,
   ATTENDANCE_LIVE,
   CALENDAR,
+  CITY_CAMPAIGN,
   ECONOMY,
   FACILITIES,
   FAN_MATCH,
@@ -196,7 +197,18 @@ export function leagueDemand(club: Club, live = 1): number {
   // Bloque 4: curva continua de aprobación y furor de la tribuna (racha y recta final; 1 = sin contexto).
   const base = club.fanbase * elasticity(p) * approvalAttendance(club.approval) * live * parkingFactor(club);
   const standardHolders = (club.seasonTickets * seasonTicketConversion(p * (1 - ECONOMY.defaultDiscount))) / seasonTicketConversion(p * (1 - d));
-  return Math.max(0, base + seasonTicketLoyalty(club.approval) * (club.seasonTickets - standardHolders));
+  return Math.max(0, base + seasonTicketLoyalty(club.approval) * (club.seasonTickets - standardHolders)) + campaignDemand(club, live);
+}
+
+/**
+ * Campaña «Llenar la cancha» en marcha: gente extra de entrada suelta, como fracción de la hinchada (sin pasar el techo:
+ * un club recién descendido no recibe de más), con el mismo precio, aprobación, furor y accesos que el resto.
+ */
+export function campaignDemand(club: Club, live = 1): number {
+  const k = club.campaign;
+  if (!k || k.kind !== 'cancha' || k.weeksLeft <= 0) return 0;
+  const fans = Math.min(club.fanbase, clubFanCeiling(club));
+  return CITY_CAMPAIGN.cancha.pull * fans * elasticity(club.pricing.p) * approvalAttendance(club.approval) * live * parkingFactor(club);
 }
 
 export interface Attendance {
@@ -235,7 +247,7 @@ export function leagueAttendance(club: Club, live = 1): Attendance {
  */
 export function classicAttendance(club: Club, cup = false, live = 1): Attendance {
   const cap = club.stadium.capacity;
-  const demand = club.fanbase * elasticity(club.pricing.p) * Math.max(1, approvalAttendance(club.approval)) * SOUL.classic.demand * Math.max(1, live) * parkingFactor(club);
+  const demand = club.fanbase * elasticity(club.pricing.p) * Math.max(1, approvalAttendance(club.approval)) * SOUL.classic.demand * Math.max(1, live) * parkingFactor(club) + campaignDemand(club);
   const holders = cup ? 0 : Math.min(club.seasonTickets, cap);
   const walkups = Math.max(0, Math.min(demand - holders, cap - holders));
   return { attendance: Math.round(holders + walkups), holdersPresent: Math.round(holders), walkups: Math.round(walkups), demand: Math.round(Math.max(demand, holders)) };
@@ -246,7 +258,7 @@ export function cupAttendance(club: Club): Attendance {
   const band = approvalBand(club.approval);
   let cap = club.stadium.capacity;
   if (band.attendanceCap !== null) cap = Math.min(cap, club.fanbase * band.attendanceCap);
-  const demand = club.fanbase * elasticity(club.pricing.p) * approvalAttendance(club.approval) * parkingFactor(club);
+  const demand = club.fanbase * elasticity(club.pricing.p) * approvalAttendance(club.approval) * parkingFactor(club) + campaignDemand(club);
   const a = Math.round(Math.min(cap, demand));
   return { attendance: a, holdersPresent: 0, walkups: a, demand: Math.round(demand) };
 }
@@ -302,7 +314,8 @@ export function merchAnnual(club: Club, moment = 0): number {
     shopFactor(club, moment) *
     (1 + (club.merchBoost ?? 0)) *
     (1 + (club.euphoria?.merch ?? 0)) *
-    (1 - (club.merchCut ?? 0))
+    (1 - (club.merchCut ?? 0)) *
+    (1 + (club.campaign?.merch ?? 0))
   );
 }
 
@@ -494,7 +507,7 @@ export const SPONSOR_NAMES = [
 ] as const;
 
 export function sponsorOffers(rng: RngState, club: Club, expectedRank: number): Contract[] {
-  const base = sponsorBase(club.tier) * repFactor(club.reputation) * approvalBand(club.approval).sponsors;
+  const base = sponsorBase(club.tier) * repFactor(club.reputation) * approvalBand(club.approval).sponsors * (1 + (club.brandPull ?? 0));
   const o = ECONOMY.sponsorOffers;
   const names = [pick(rng, SPONSOR_NAMES), pick(rng, SPONSOR_NAMES), pick(rng, SPONSOR_NAMES)];
   const target = Math.max(1, Math.min(18, Math.round(expectedRank)));
@@ -519,7 +532,7 @@ export function sponsorOffers(rng: RngState, club: Club, expectedRank: number): 
  * - `local`: sponsor del barrio, más chico, con un bono anual si la aprobación al cierre llega a `minApproval`.
  */
 export function sponsorExtraOffers(rng: RngState, club: Club, taken: readonly string[]): Contract[] {
-  const base = sponsorBase(club.tier) * repFactor(club.reputation) * approvalBand(club.approval).sponsors;
+  const base = sponsorBase(club.tier) * repFactor(club.reputation) * approvalBand(club.approval).sponsors * (1 + (club.brandPull ?? 0));
   const o = ECONOMY.sponsorOffers;
   const used = new Set<string>(taken);
   const nameFor = (): string => {
@@ -666,7 +679,7 @@ export const INCOME_KEYS: readonly LedgerKey[] = [
   'tv', 'tvMerit', 'promoPrize', 'sponsor', 'merch', 'naming', 'seasonTickets', 'gate', 'hospitality', 'museum', 'cup', 'prizes', 'transfersIn', 'continental', 'managerIn', 'fanFund',
 ];
 export const EXPENSE_KEYS: readonly LedgerKey[] = [
-  'wages', 'bonuses', 'infra', 'interest', 'transfersOut', 'signing', 'severance', 'loans', 'fines', 'works', 'course', 'managerOut', 'campaign', 'relegationCost',
+  'wages', 'bonuses', 'infra', 'interest', 'transfersOut', 'signing', 'severance', 'loans', 'fines', 'works', 'course', 'managerOut', 'campaign', 'agenda', 'relegationCost',
 ];
 
 export function credit(club: Club, key: LedgerKey, amount: number): void {
@@ -832,7 +845,8 @@ export interface AnnualBreakdown {
 /** Ingreso anual esperado de un club con su estado actual (mérito TV medio). */
 export function projectAnnual(club: Club, sponsorAnnual?: number, namingAnnual?: number): AnnualBreakdown {
   const holders = seasonTicketHolders(club);
-  const probe: Club = { ...club, seasonTickets: holders };
+  // La campaña «Llenar la cancha» dura 8 semanas: no se proyecta a todo el año.
+  const probe: Club = { ...club, seasonTickets: holders, campaign: undefined };
   const inc = matchIncome(probe, leagueAttendance(probe));
   const tv = tvAnnual(club.tier);
   const sponsor = sponsorAnnual ?? club.sponsor?.annual ?? sponsorBase(club.tier);

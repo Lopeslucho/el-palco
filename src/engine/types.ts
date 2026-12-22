@@ -402,6 +402,7 @@ export type LedgerKey =
   | 'fanFund'
   /** Campaña en la ciudad (gasto operativo: cuenta en el resultado y en el FFP). */
   | 'campaign'
+  | 'agenda'
   /** Fase 3: gestión del DT (blindaje y contratación de un reemplazo). */
   | 'managerOut'
   /** Contrapesos: sueldos e indemnizaciones que se lleva el descenso (gasto único, fuera del FFP: es caja propia, no deuda). */
