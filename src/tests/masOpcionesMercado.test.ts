@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CALENDAR,
   EXIT_SUGGESTION,
+  LOAD,
   LOANS,
   MAS_OPCIONES,
   MANAGER_MARKET,
@@ -143,16 +144,25 @@ function placeBid(g: Game, u: Club, p: Player, amount: number, countered = false
 /* ------------------------------------------------------------------ */
 describe('g.rng y partidas jugadas: idénticos a antes (Invariante 6)', () => {
   it('el bot competente llega a la semana 36 con el mismo `g.rng`, caja y plantel que antes de las opciones nuevas', () => {
-    for (const [key, gold] of Object.entries(GOLD_RUN)) {
-      const [tier, seed] = key.split('-').map(Number) as [Tier, number];
-      const g = createCareer({ seed, tier });
-      let n = 0;
-      while (g.week < 36 && !g.closing && !g.gameOver && n++ < 60) botWeek(g, BOTS.competent);
-      const u = userClub(g);
-      expect(g.week, key).toBe(36);
-      expect(g.rng.s, key).toBe(gold.rng);
-      expect(Math.round(u.balance), key).toBe(gold.balance);
-      expect(u.squad.map((p) => `${p.id}:${p.wage}:${p.years}`).join(',').length, key).toBe(gold.squad);
+    // El golden es anterior al cansancio por jugador, que cambia cómo sale cada partido: se mide con el cansancio
+    // apagado (nadie acumula), y así sigue probando que las opciones nuevas del mercado no corren `g.rng` ni la partida.
+    const load = LOAD as { matchGain: number };
+    const gain = load.matchGain;
+    load.matchGain = 0;
+    try {
+      for (const [key, gold] of Object.entries(GOLD_RUN)) {
+        const [tier, seed] = key.split('-').map(Number) as [Tier, number];
+        const g = createCareer({ seed, tier });
+        let n = 0;
+        while (g.week < 36 && !g.closing && !g.gameOver && n++ < 60) botWeek(g, BOTS.competent);
+        const u = userClub(g);
+        expect(g.week, key).toBe(36);
+        expect(g.rng.s, key).toBe(gold.rng);
+        expect(Math.round(u.balance), key).toBe(gold.balance);
+        expect(u.squad.map((p) => `${p.id}:${p.wage}:${p.years}`).join(',').length, key).toBe(gold.squad);
+      }
+    } finally {
+      load.matchGain = gain;
     }
   });
 
@@ -172,9 +182,23 @@ describe('g.rng y partidas jugadas: idénticos a antes (Invariante 6)', () => {
     const r1 = JSON.stringify(g.rng);
     applyNewRenewal(g, u, q, 'renew3');
     applyNewRenewal(g, u, q, 'renewDiscount');
+    applyNewRenewal(g, u, q, 'renew1');
+    applyNewRenewal(g, u, q, 'renew2');
     getRenewalOptions(g, q.id);
     expect(JSON.stringify(g.rng)).toBe(r1);
+    // Cesión al club que oferta.
+    const r = benchPlayer(g, u, 'MED');
+    const loan = placeBid(g, u, r, 300_000);
+    expect(ids(loan)).toContain('loan');
+    resolveDecision(g, loan.id, 'loan');
+    expect(u.squad.some((x) => x.id === r.id)).toBe(false);
+    expect(JSON.stringify(g.rng)).toBe(r1);
+    // Candidatos nuevos a DT: en el mercado y en la elección inicial.
+    marketCandidates(g);
+    initialManagerCandidatesOf(g);
+    expect(JSON.stringify(g.rng)).toBe(r1);
   });
+  // Las opciones nuevas de la sugerencia de salida (bajar el sueldo, usarlo más) tienen su comprobación más abajo.
 });
 
 /* ------------------------------------------------------------------ */
@@ -808,7 +832,9 @@ describe('Sugerencia de salida del DT: 4 opciones', () => {
     weakest.idleWeeks = 9;
     const conf = u.manager.confidence;
     const squad = u.squad.length;
+    const rng = JSON.stringify(g.rng);
     resolveDecision(g, d.id, 'use');
+    expect(JSON.stringify(g.rng)).toBe(rng);
     expect(u.manager.confidence).toBeLessThan(conf);
     expect(Math.round(conf - u.manager.confidence)).toBeGreaterThanOrEqual(1);
     expect(weakest.morale).toBe(60 + EXIT_SUGGESTION.use.morale);

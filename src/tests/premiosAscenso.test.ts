@@ -139,7 +139,9 @@ describe('Premio por ascenso', () => {
 
   it('el veredicto del usuario trae el premio y el bono del sponsor; "lo que viene" sale del mismo código', () => {
     let found = false;
-    for (let seed = 1; seed <= 25 && !found; seed++) {
+    // Semillas en las que el bot competente asciende desde N6 (se corta en la primera).
+    for (const seed of [91, 94, 106, 133, 141]) {
+      if (found) break;
       const g = createCareer({ seed, tier: 6 });
       playToVerdict(g, BOTS.competent);
       const v = g.closing?.verdict;

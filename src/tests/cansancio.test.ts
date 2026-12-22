@@ -127,7 +127,7 @@ describe('Cansancio — todos los clubes por igual', () => {
     for (const club of [userClub(g), someClub(g)]) {
       const xi = bestXI(club);
       aftermath(g, club, xi, 0, 0, 'Liga', null);
-      for (const x of xi) if (x.player) expect(x.player.load).toBeCloseTo(loadGain(x.player), 1);
+      for (const x of xi) if (x.player) expect(x.player.load).toBe(Math.round(loadGain(x.player) * 10) / 10);
     }
   });
 
