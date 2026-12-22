@@ -7,7 +7,7 @@ import { bestXI, usualXI, xiOvr, type XISlot } from './players';
 import type { ActionResult } from './seasonActions';
 import { CALENDAR, LOAD, SQUAD } from './tiers.config';
 import type { Club, CupLineup, Decision, Game, Player, Pos, Rotation } from './types';
-import { addDecision, applyManagerConfidence, clamp, club as getClub, fmtDecimal, userClub } from './util';
+import { addDecision, applyManagerConfidence, clamp, club as getClub, userClub } from './util';
 
 export const CUP_ROUNDS = ['Primera ronda', 'Segunda ronda', 'Tercera ronda', 'Octavos de final', 'Cuartos de final', 'Semifinal', 'Final'];
 
@@ -90,7 +90,7 @@ export function offerCupLineup(g: Game): Decision | null {
     options: [
       { id: 'titulares', label: 'Titulares', consequence: 'El mejor equipo, aunque estén cansados · Llegan peor a la liga y se lesionan más' },
       { id: 'mixto', label: 'Equipo mixto', consequence: 'El DT rota según tu pedido · Cansancio repartido' },
-      { id: 'suplentes', label: 'Suplentes y juveniles', consequence: `Descansan los titulares · Moral +${LOAD.cup.benchMorale} a quienes jueguen · Si quedan afuera, aprobación −${LOAD.cup.exitApproval}` },
+      { id: 'suplentes', label: 'Suplentes y juveniles', consequence: 'Descansan los titulares y se animan los que juegan · Si quedan afuera, la gente se enoja' },
     ],
     defaultOption: 'mixto',
     expires: g.week,
@@ -143,8 +143,10 @@ export interface RotationInfo {
   nextChange: { season: number; week: number } | null;
   /** Por qué no se puede cambiar. */
   reason: string | null;
-  /** Los más cansados del plantel (solo los que tienen algo de cansancio). */
+  /** Los más cansados del plantel (solo los que tienen algo de cansancio; hasta `LOAD.rotation.tiredShown`). */
   tired: TiredPlayer[];
+  /** Cuántos del plantel ya rinden menos por cansancio (sin tope de lista ni lesionados). */
+  tiredCount: number;
 }
 
 const rotationOf = (c: Club): Rotation => c.rotation ?? LOAD.rotation.default;
@@ -173,6 +175,7 @@ export function getRotationInfo(g: Game): RotationInfo {
   const nameOf = (id: number | undefined): Player | undefined => u.squad.find((p) => p.id === id);
   return {
     current,
+    tiredCount: u.squad.filter((p) => p.injury === 0 && loadPenalty(p) > 0).length,
     options: ROTATIONS.map((id) => {
       const xi = bestXI(u, { rotation: id });
       const ids = new Set(xi.map((x) => x.player?.id));
@@ -205,8 +208,8 @@ export function setRotation(g: Game, rotation: Rotation): ActionResult {
   if (rotation === rotationOf(u)) return { ok: false, message: 'El DT ya trabaja así.' };
   const info = getRotationInfo(g);
   if (info.reason) return { ok: false, message: info.reason };
-  const cost = -applyManagerConfidence(u.manager, -LOAD.rotation.confidenceCost);
+  applyManagerConfidence(u.manager, -LOAD.rotation.confidenceCost);
   u.rotation = rotation;
   u.rotationChange = { season: g.season, week: g.week };
-  return { ok: true, message: `Pedido al DT: «${ROTATION_LABEL[rotation]}» (confianza −${fmtDecimal(cost, 1)}).` };
+  return { ok: true, message: `El DT acepta: «${ROTATION_LABEL[rotation]}», aunque no le gusta que te metas.` };
 }

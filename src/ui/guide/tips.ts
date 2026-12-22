@@ -8,7 +8,7 @@ import { AGENDA, ECONOMY, MANAGER, SOUL, TRANSFERS, WINDOW_BUDGET, type Decision
 import type { FlowItem } from '../decisions/flow';
 import type { Headline } from '../sequence/headlines';
 
-export type TipId = 'pricing' | 'sponsor' | 'sponsorPoach' | 'budget' | 'proposal' | 'bid' | 'dilemma' | 'rescue' | 'closing' | 'agenda';
+export type TipId = 'pricing' | 'sponsor' | 'sponsorPoach' | 'budget' | 'proposal' | 'bid' | 'dilemma' | 'rescue' | 'closing' | 'agenda' | 'cupLineup';
 
 export interface Tip {
   id: TipId;
@@ -88,6 +88,14 @@ export const TIPS: Record<TipId, Tip> = {
       'Los rescates (uno por temporada) salvan la caja pero siempre salen caros.',
     ],
   },
+  cupLineup: {
+    id: 'cupLineup',
+    title: 'Cansancio y rotación',
+    lines: [
+      'Jugar seguido cansa: el jugador rinde menos y se lesiona más, sobre todo los veteranos.',
+      'En semana de copa elegís quién juega. En Plantel le pedís al DT cuánto cuidar las piernas.',
+    ],
+  },
   // No entra por la cola: lo muestra la subpantalla «Agenda de la semana» la primera vez.
   agenda: {
     id: 'agenda',
@@ -126,6 +134,8 @@ export function tipIdForItem(game: Game, item: FlowItem): TipId | null {
       return 'bid';
     case 'dilemma':
       return 'dilemma';
+    case 'cupLineup':
+      return 'cupLineup';
     default:
       return null;
   }

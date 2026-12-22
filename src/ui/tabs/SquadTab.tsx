@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PLAYERS, fmtDecimal, fmtMoney, isOversized, teamOvr, userClub, valueOf, weeklyWages, type Decision, type Player, type Pos } from '../../engine';
+import { PLAYERS, fmtDecimal, fmtMoney, getRotationInfo, isOversized, teamOvr, userClub, valueOf, weeklyWages, type Decision, type Player, type Pos } from '../../engine';
 import { Empty, JumpRow, type TabProps } from '../kit';
 import { LoanedOutCard } from '../squad/LoanedOutCard';
 import { PlayerLine, type RowFlags } from '../squad/PlayerRow';
@@ -8,6 +8,7 @@ import { POS_LABEL, POS_ORDER, clubMatches, contagionRisk, effectiveMap, moraleQ
 import { METAL_TEXT, OVR_LEVEL_LABEL, PosDot, ovrLevel } from '../squad/chips';
 import { DecisionFlow } from '../decisions/DecisionFlow';
 import { ReadinessScreen } from '../squad/ReadinessScreen';
+import { RotationScreen, rotationSummary } from '../squad/RotationScreen';
 
 type RenewalDecision = Extract<Decision, { kind: 'renewal' }>;
 type Filter = 'all' | Pos | 'alerts';
@@ -50,6 +51,7 @@ export function SquadTab({ game, act, say }: TabProps) {
   const [filter, setFilter] = useState<Filter>('all');
   const [flow, setFlow] = useState(false);
   const [readiness, setReadiness] = useState(false);
+  const [rotation, setRotation] = useState(false);
   const [sort, setSort] = useState<Sort>({ key: 'pos', asc: true });
   const tapSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, asc: !s.asc } : { key, asc: FIRST_ASC[key] }));
 
@@ -99,8 +101,9 @@ export function SquadTab({ game, act, say }: TabProps) {
             <div className={`font-display text-[22px] font-bold leading-none tabular-nums ${wages > club.wageBudget ? 'text-bad' : 'text-ink'}`}>{fmtMoney(wages)}</div>
           </div>
         </div>
-        <div className="mb-2">
+        <div className="mb-2 space-y-2">
           <JumpRow title="Estado del equipo" sub="Nivel del plantel, moral, forma y qué mejorar" onClick={() => setReadiness(true)} />
+          <JumpRow title="Descanso y rotación" sub={rotationSummary(getRotationInfo(game))} onClick={() => setRotation(true)} />
         </div>
         {(n < PLAYERS.minSquad || !gk) && (
           <p className={`mb-2 rounded-xl px-3 py-2 text-xs font-semibold text-bad ${toneBox.bad}`}>
@@ -182,6 +185,7 @@ export function SquadTab({ game, act, say }: TabProps) {
         />
       )}
       {readiness && <ReadinessScreen game={game} onBack={() => setReadiness(false)} />}
+      {rotation && <RotationScreen game={game} act={act} say={say} onBack={() => setRotation(false)} />}
       {flow && <DecisionFlow game={game} act={act} say={say} onClose={() => setFlow(false)} kinds={new Set(['renewal'])} label="Renovación" backLabel="Plantel" />}
     </>
   );

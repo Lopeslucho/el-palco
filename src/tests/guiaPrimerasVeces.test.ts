@@ -26,7 +26,7 @@ const fakeStorage = () => {
 
 describe('consejos: contenido', () => {
   it('cada consejo tiene título y 2–3 líneas, y no pasa de 220 caracteres en total', () => {
-    expect(Object.keys(TIPS).sort()).toEqual(['agenda', 'bid', 'budget', 'closing', 'dilemma', 'pricing', 'proposal', 'rescue', 'sponsor', 'sponsorPoach']);
+    expect(Object.keys(TIPS).sort()).toEqual(['agenda', 'bid', 'budget', 'closing', 'cupLineup', 'dilemma', 'pricing', 'proposal', 'rescue', 'sponsor', 'sponsorPoach']);
     for (const t of Object.values(TIPS)) {
       expect(t.title.length, t.id).toBeGreaterThan(0);
       expect(t.lines.length, t.id).toBeGreaterThanOrEqual(2);

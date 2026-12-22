@@ -1,4 +1,4 @@
-import { fmtMoney, type Player, type Tier } from '../../engine';
+import { fmtMoney, loadPenalty, type Player, type Tier } from '../../engine';
 import { Pill } from '../kit';
 import { OvrBadge, PosChip } from './chips';
 import { moraleQual, signedDelta, toneBg, toneText } from './helpers';
@@ -14,12 +14,16 @@ export interface RowFlags {
   appsPct: number | null;
 }
 
+/** ¿El cansancio ya le resta en la cancha? (lo decide el motor; lesionado no cuenta: está parado). */
+const isTired = (p: Player): boolean => p.injury === 0 && loadPenalty(p) > 0;
+
 /** Insignias de estado de un jugador (titular aparte). */
 export function PlayerBadges({ p, flags }: { p: Player; flags: RowFlags }) {
   return (
     <>
       {p.isIdol && <Pill tone="warn">ÍDOLO</Pill>}
       {p.injury > 0 && <Pill tone="bad">Lesión {p.injury} sem</Pill>}
+      {isTired(p) && <Pill tone="warn">Cansado</Pill>}
       {p.loanFrom && <Pill tone="info">Cedido{flags.loanFromName ? ` de ${flags.loanFromName}` : ''}</Pill>}
       {p.transferListed && <Pill tone="warn">En venta</Pill>}
       {p.loanListed && !p.loanFrom && <Pill tone="info">Para ceder</Pill>}
@@ -55,7 +59,7 @@ export function EffDelta({ ovr, eff, className = '' }: { ovr: number; eff: numbe
 }
 
 /** "Scott Ashby" → "S. Ashby": la lista entra a 320 px; el nombre completo va en la ficha. */
-function shortName(name: string): string {
+export function shortName(name: string): string {
   const parts = name.trim().split(/\s+/);
   return parts.length < 2 ? name : `${parts[0]!.charAt(0)}. ${parts.slice(1).join(' ')}`;
 }
@@ -64,12 +68,13 @@ const STATUS = {
   idol: { cls: 'bg-warn/15 text-warn', label: 'Ídolo', path: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z' },
   injury: { cls: 'bg-bad/15 text-bad', label: 'Lesionado', path: 'M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z' },
   loan: { cls: 'bg-info/15 text-info', label: 'Cedido', path: 'M5 9h11l-3-3.5M19 15H8l3 3.5' },
+  tired: { cls: 'bg-warn/15 text-warn', label: 'Cansado', path: 'M4 8h13v8H4zM20 10.5v3M7.5 11v2' },
 } as const;
 
 /** Ícono de estado de 16 px (la lista entra a 320 px): ídolo, lesión o cedido. El texto va en la ficha. */
 function StatusIcon({ kind }: { kind: keyof typeof STATUS }) {
   const s = STATUS[kind];
-  const stroke = kind === 'loan';
+  const stroke = kind === 'loan' || kind === 'tired';
   return (
     <span className={`flex h-4 w-4 shrink-0 items-center justify-center self-center rounded ${s.cls}`} title={s.label}>
       <svg width="11" height="11" viewBox="0 0 24 24" aria-hidden fill={stroke ? 'none' : 'currentColor'} stroke={stroke ? 'currentColor' : 'none'} strokeWidth={stroke ? 2.6 : 0} strokeLinecap="round" strokeLinejoin="round">
@@ -90,7 +95,7 @@ export function PlayerLine({ p, flags, tier, onOpen }: { p: Player; flags: RowFl
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`Ficha de ${p.name}${flags.starter ? ', titular' : ''}${p.isIdol ? ', ídolo' : ''}${p.injury > 0 ? ', lesionado' : ''}${p.loanFrom ? ', cedido' : ''}`}
+      aria-label={`Ficha de ${p.name}${flags.starter ? ', titular' : ''}${p.isIdol ? ', ídolo' : ''}${p.injury > 0 ? ', lesionado' : ''}${isTired(p) ? ', cansado' : ''}${p.loanFrom ? ', cedido' : ''}`}
       className="flex min-h-[52px] w-full min-w-0 items-center gap-2 px-2 text-left active:bg-raised"
     >
       <PosChip pos={p.pos} starter={flags.starter} />
@@ -101,6 +106,12 @@ export function PlayerLine({ p, flags, tier, onOpen }: { p: Player; flags: RowFl
         </span>
         {p.isIdol && <StatusIcon kind="idol" />}
         {p.loanFrom && <StatusIcon kind="loan" />}
+        {/* A 320 px manda el nombre: ahí el cansancio se ve en el ▼ del OVR y en la ficha. */}
+        {isTired(p) && (
+          <span className="self-center max-[359px]:hidden">
+            <StatusIcon kind="tired" />
+          </span>
+        )}
         {p.injury > 0 && (
           <span className="flex h-4 shrink-0 items-center gap-0.5 self-center rounded bg-bad/15 px-0.5 text-[11px] font-bold tabular-nums leading-none text-bad" title={`Lesionado: ${p.injury} sem`}>
             <svg width="9" height="9" viewBox="0 0 24 24" aria-hidden fill="currentColor">
