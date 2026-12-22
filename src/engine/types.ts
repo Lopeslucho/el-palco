@@ -495,7 +495,9 @@ export interface Club {
    */
   euphoria?: { tickets: number; merch: number; morale: number; wage: number };
   /** Campaña en la ciudad (solo el usuario): temporada en que se lanzó y semanas que le quedan (0 = terminada; frena una segunda). */
-  campaign?: { season: number; weeksLeft: number };
+  campaign?: { season: number; weeksLeft: number; kind?: CampaignKind; merch?: number };
+  /** Campaña «Vender la marca»: mejora (fracción) de las próximas ofertas de sponsor; se borra al generarlas. */
+  brandPull?: number;
   /** Promesa pública (solo el usuario): una por temporada; se evalúa una sola vez al cierre (`kept` ausente hasta entonces). */
   promise?: { season: number; level: PromiseLevel; kept?: boolean };
   /**
@@ -941,6 +943,8 @@ export interface SoulState {
   seasonLog?: SeasonLog;
   /** Siguiente paso · último clásico perdido (para la historia de revancha). */
   lastClassicLoss?: { season: number; rivalId: string };
+  /** Agenda semanal del presidente (`agenda.ts`; ausente = todavía no se usó). */
+  agenda?: AgendaState;
 }
 
 /* ------------------------------------------------------------------ */
@@ -968,7 +972,7 @@ export interface StoryState {
   founded?: number;
 }
 
-export type MemoryKind = 'dilema' | 'veto' | 'venta' | 'dt' | 'clasico' | 'promesa' | 'campana';
+export type MemoryKind = 'dilema' | 'veto' | 'venta' | 'dt' | 'clasico' | 'promesa' | 'campana' | 'agenda';
 
 export interface MemoryEntry {
   season: number;
@@ -1189,4 +1193,48 @@ export interface GateLine {
   capacity: number;
   turnedAway: number;
   gate: number;
+}
+
+/* ------------------------------------------------------------------ */
+/* Las 4 mejoras · campaña por tipos y agenda semanal del presidente    */
+/* ------------------------------------------------------------------ */
+/** Tipo de campaña en la ciudad (ausente en partidas viejas = `barrios`). */
+export type CampaignKind = 'barrios' | 'cancha' | 'marca';
+
+export type AgendaId =
+  | 'entreno'
+  | 'capitan'
+  | 'dt'
+  | 'nota'
+  | 'bajar'
+  | 'sponsor'
+  | 'escuela'
+  | 'juveniles'
+  | 'gastos'
+  | 'entradas'
+  | 'descontento'
+  | 'informe';
+
+/** Apuesta de la agenda que se resuelve al jugarse el partido de liga de la semana en que se hizo. */
+export interface AgendaBet {
+  id: 'nota' | 'informe';
+  season: number;
+  week: number;
+}
+
+export interface AgendaState {
+  /** Temporada y semana a la que corresponde `offer`. */
+  season: number;
+  week: number;
+  /** Las acciones ofrecidas esta semana (se fijan al empezar la semana). */
+  offer: AgendaId[];
+  /** Lo hecho: semana y resultado en una línea. */
+  done?: { season: number; week: number; id: AgendaId; text: string };
+  /** Última vez (temporada × 52 + semana) que se hizo cada acción: no vuelve por `AGENDA.cooldown` semanas. */
+  used: Partial<Record<AgendaId, number>>;
+  pending?: AgendaBet;
+  /** Última apuesta resuelta. */
+  last?: { season: number; week: number; id: AgendaId; text: string };
+  /** Temporada en que «Ver a los juveniles» ya subió el potencial de un pibe (una vez por temporada). */
+  youthSeason?: number;
 }
