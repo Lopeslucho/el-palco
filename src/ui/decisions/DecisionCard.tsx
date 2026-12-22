@@ -62,13 +62,14 @@ function signed(n: number, fmt: (x: number) => string): string {
  */
 const CARD_TITLE: Partial<Record<Decision['kind'], string>> = {
   classicBonus: 'Premio de clásico',
+  cupLineup: 'Alineación',
   poaching: 'Robo de DT',
   managerPick: 'Nuevo DT',
   sponsorPoach: 'Sponsor de camiseta',
 };
 
 /** Tipos de decisión que se resuelven con tarjeta propia en la Bandeja. */
-export const CARD_KINDS: ReadonlySet<Decision['kind']> = new Set(['sponsor', 'dilemma', 'classicBonus', 'poaching', 'managerPick']);
+export const CARD_KINDS: ReadonlySet<Decision['kind']> = new Set(['sponsor', 'dilemma', 'classicBonus', 'poaching', 'managerPick', 'cupLineup']);
 
 /** Lo que muestra cada opción de una decisión: dinero exacto una sola vez (con signo) y señales cualitativas. */
 export interface OptionView {

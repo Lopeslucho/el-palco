@@ -3,7 +3,7 @@
  * La respuesta del mercado se decide una sola vez por ventana: la semilla sale de la partida, la temporada,
  * la ventana y el jugador, así que mirar la ficha varias veces nunca la cambia. No consume `g.rng`.
  */
-import { bestXI, loansOut } from './players';
+import { usualXI, loansOut } from './players';
 import { createRng, hashSeed, next, range } from './rng';
 import { idolLoanPenalty, idolWantsToStay } from './soul';
 import { CALENDAR, LOANS, LOWEST_TIER, PLAYERS, TIERS, type Tier } from './tiers.config';
@@ -46,7 +46,7 @@ export function loanWindow(week: number): number {
 /** Titulares habituales: el mejor XI sin contar lesiones. */
 export function usualStarters(c: Club): Set<number> {
   const healthy = { ...c, squad: c.squad.map((p) => ({ ...p, injury: 0 })) };
-  return new Set(bestXI(healthy).flatMap((s) => (s.player ? [s.player.id] : [])));
+  return new Set(usualXI(healthy).flatMap((s) => (s.player ? [s.player.id] : [])));
 }
 
 /** Perfil y si hay interés posible (false = nadie lo pide, sin tirar el dado). */

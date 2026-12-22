@@ -20,12 +20,14 @@ import {
   addNews,
   int,
   lambdas,
+  loadRetention,
   penaltyShootout,
   pick,
   pitchWear,
   playContinentalRound,
   poisson,
   range,
+  recoverLoad,
   rivalSide,
   seasonTrophies,
   sideFactors,
@@ -174,7 +176,11 @@ function playAll(g: Game): Played {
   const aliveBefore: string[][] = [];
   const derbiesByRound: number[] = [];
   const reports: WeekReport[] = [];
+  let last = 0;
   CONTINENTAL.weeks.forEach((wk) => {
+    // Entre ronda y ronda pasan semanas: el cansancio se descarga como en la temporada (si no, se apila).
+    for (let w = last; last > 0 && w < wk; w++) for (const c of Object.values(g.clubs)) for (const p of c.squad) recoverLoad(p, loadRetention(c));
+    last = wk;
     g.week = wk;
     aliveBefore.push([...cup.alive]);
     const n0 = cup.ties.length;

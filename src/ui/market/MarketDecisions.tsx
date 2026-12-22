@@ -8,7 +8,7 @@ import {
   TIERS,
   TRANSFERS,
   approvalBand,
-  bestXI,
+  usualXI,
   exitOccupancy,
   exitReasonLabel,
   fmtMoney,
@@ -113,7 +113,7 @@ export function proposalLabel(d: ProposalDecision, id: string, label: string): s
 export function ProposalSummary({ game, club, d }: { game: Game; club: Club; d: ProposalDecision }) {
   const pr = d.proposal;
   const p = pr.player;
-  const slots = bestXI(club).filter((x) => x.pos === p.pos);
+  const slots = usualXI(club).filter((x) => x.pos === p.pos);
   const weakest = slots.length > 0 ? Math.min(...slots.map((x) => x.eff)) : null;
   const block = approvalBlock(game, club, d);
   // Nombre corto del club de origen: la línea comparte renglón con edad y personalidad.
@@ -206,7 +206,7 @@ export function BidSummary({ game, club, d, compact }: { game: Game; club: Club;
   const band = approvalBand(club.approval);
   const value = valueOf(p, club);
   const multiple = value > 0 ? d.bid.amount / value : 0;
-  const starter = bestXI(club).some((x) => x.player?.id === p.id);
+  const starter = usualXI(club).some((x) => x.player?.id === p.id);
   const idol = getIdolExitWarning(game, p.id);
   return (
     <div className="min-w-0">

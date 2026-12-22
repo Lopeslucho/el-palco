@@ -431,6 +431,8 @@ describe('Robo de DT: 5 opciones', () => {
   it('que se vaya a fin de temporada: se queda con menos confianza y castigo táctico; al cierre se va y cobrás el 60 %', () => {
     const { g, d } = poachGame(3, 4);
     const u = userClub(g);
+    // DT bien afirmado: lo que se prueba es la salida pactada al cierre, no una renuncia por malos resultados.
+    u.manager.confidence = 85;
     const conf = u.manager.confidence;
     const name = u.manager.name;
     resolvePoaching(g, d, 'later');

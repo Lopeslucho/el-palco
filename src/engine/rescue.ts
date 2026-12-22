@@ -24,7 +24,7 @@ import {
   wageCutWeekly,
   weeklyCommercial,
 } from './economy';
-import { bestXI, weeklyWages } from './players';
+import { usualXI, weeklyWages } from './players';
 import { dilemmaMood } from './dilemmas';
 import { inWindow, sellPlayer, valueOf } from './transfers';
 import { idolExitPenalty, markLegendExit } from './soul';
@@ -188,7 +188,7 @@ function cutPlan(u: Club, mood: RescueMood) {
   const acceptors = squad.filter((p) => accepting.includes(p.personality));
   const refusers = squad.filter((p) => !accepting.includes(p.personality));
   const savings = Math.round(acceptors.reduce((s, p) => s + p.wage * pct, 0) * RESCUE.rebaja.weeks);
-  const xi = bestXI(u).flatMap((s) => (s.player ? [s.player] : []));
+  const xi = usualXI(u).flatMap((s) => (s.player ? [s.player] : []));
   const xiShare = xi.length ? xi.filter((p) => accepting.includes(p.personality) && !p.loanFrom).length / xi.length : 0;
   return { pct, acceptors, refusers, squadSize: squad.length, savings, moraleHit: RESCUE.rebaja.morale[mood], xiShare };
 }

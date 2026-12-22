@@ -146,6 +146,8 @@ export interface Player {
   idleWeeks?: number;
   /** Pidió irse por falta de minutos (se le baja la marca solo cuando vuelve a jugar y recupera la moral). */
   idleOut?: boolean;
+  /** Cansancio (0–100, ausente = 0): sube al jugar, baja cada semana (`LOAD`). */
+  load?: number;
   /** Sueldo de la renovación aceptada en plena temporada: rige desde la próxima (se aplica en la transición). */
   pendingWage?: number;
   /** Disponible para cesión (marca del presidente): la cesión se confirma desde su ficha, nunca sola. */
@@ -523,6 +525,10 @@ export interface Club {
   merchCut?: number;
   /** Bloque 5: rebaja temporal de sueldos en curso: porcentaje, semanas que quedan y jugadores que aceptaron. */
   wageCut?: { pct: number; weeksLeft: number; ids: number[] };
+  /** Cansancio: pedido al DT sobre la rotación (solo el usuario; ausente = equilibrado). */
+  rotation?: Rotation;
+  /** Cansancio: última vez que se cambió el pedido (para la espera entre cambios). */
+  rotationChange?: { season: number; week: number };
   /** Historial FFP (últimas temporadas). */
   ffpHistory: FfpSeason[];
   /** Temporada en la que rige la restricción de mercado por FFP grave (gasto neto en traspasos <= £0). */
@@ -698,6 +704,7 @@ export type Decision =
   | (DecisionBase & { kind: 'renewal'; playerId: number; ask: number; years: number })
   | (DecisionBase & { kind: 'dilemma'; dilemmaId: string; playerId: number | null; rivalId: string | null; amounts: Record<string, number> })
   | (DecisionBase & { kind: 'classicBonus'; rivalId: string; classic: ClassicKind; week: number; amount: number; amounts?: { small: number; medium: number; big: number } })
+  | (DecisionBase & { kind: 'cupLineup'; week: number; round: string })
   | (DecisionBase & { kind: 'poaching'; suitorId: string; clause: number; shield: number; swapPlayerId?: number })
   | (DecisionBase & { kind: 'managerPick'; candidates: ManagerCandidate[]; search?: boolean })
   | (DecisionBase & { kind: 'exitSuggestion'; playerId: number; reason: ExitReason; route: ExitRoute })
@@ -710,6 +717,16 @@ export type ExitReason = 'plantelLleno' | 'juvenilSinMinutos' | 'suplenteCaro';
 export type ExitRoute = 'transfer' | 'loan';
 
 export type ClassicKind = 'historico' | 'deportivo';
+
+/** Cansancio: cuánto cuida el DT del usuario a los titulares al elegir el once. */
+export type Rotation = 'titulares' | 'equilibrado' | 'cuidar';
+/** Alineación en una ronda de Copa Nacional. */
+export type CupLineup = 'titulares' | 'mixto' | 'suplentes';
+export interface CupPlan {
+  season: number;
+  week: number;
+  choice: CupLineup;
+}
 
 /** Candidato a DT: del mercado (libre o con club), el interino o un ex-ídolo del club. */
 export interface ManagerCandidate {
@@ -1086,6 +1103,8 @@ export interface Game {
   soul: SoulState;
   /** Mercado de DTs: club sin DT con el interino a cargo (ausente si hay DT). */
   managerSearch?: ManagerSearch;
+  /** Cansancio: alineación elegida para la ronda de Copa Nacional de esa semana (solo el usuario). */
+  cupPlan?: CupPlan;
   /** Bloque 5 · Fase 3: estado del mercado de la ventana en curso (tandas, vetos, titulares vendidos). */
   mercado?: MercadoVivoState;
   /** Bloque 5 · Fase 2: taquilla de cada partido de local del usuario en la temporada en curso (se vacía al empezar la temporada). */

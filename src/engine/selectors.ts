@@ -510,6 +510,10 @@ export function getDecisionConsequences(g: Game, decisionId: number): { title: s
       case 'classicBonus':
         c.reaction = o.id === 'discipline' ? 'Sin premio extra.' : 'Se paga solo si ganan. Plantel motivado.';
         return c;
+      case 'cupLineup':
+        // La consecuencia del motor ya trae los números; acá va solo la reacción humana.
+        c.reaction = o.id === 'titulares' ? 'La hinchada pide ir a ganarla.' : o.id === 'suplentes' ? 'El banco se ilusiona.' : 'Sin sorpresas.';
+        return c;
       case 'poaching':
         if (o.id === 'shield') c.cash = -d.shield;
         if (o.id === 'release') c.cash = d.clause;

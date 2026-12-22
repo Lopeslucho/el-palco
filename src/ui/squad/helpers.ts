@@ -13,6 +13,7 @@ import {
   canSpend,
   severanceCost,
   effectiveOvr,
+  usualXI,
   fmtMoney,
   isOversized,
   liquidationRange,
@@ -93,7 +94,7 @@ export function confidenceQual(c: number): Qual {
 
 /** Titulares con moral por debajo del umbral de contagio. */
 export function lowMoraleStarters(club: Club): number {
-  return bestXI(club).filter((x) => x.player && x.player.morale < PLAYERS.morale.contagionThreshold).length;
+  return usualXI(club).filter((x) => x.player && x.player.morale < PLAYERS.morale.contagionThreshold).length;
 }
 
 export function contagionRisk(club: Club): boolean {

@@ -43,3 +43,6 @@ export * from './pressTexts';
 export * from './story';
 export * from './press';
 export * from './agenda';
+// Cansancio y rotación.
+export * from './load';
+export * from './rotation';

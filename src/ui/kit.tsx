@@ -40,7 +40,7 @@ export function tabForUrgent(g: Game, item: UrgentItem): Tab {
     const d = g.decisions.find((x) => x.id === item.decisionId);
     if (d?.kind === 'proposal' || d?.kind === 'bid' || d?.kind === 'exitSuggestion') return 'mercado';
     if (d?.kind === 'renewal') return 'plantel';
-    if (d && (d.kind === 'dilemma' || d.kind === 'classicBonus' || d.kind === 'poaching' || d.kind === 'managerPick')) return 'club';
+    if (d && (d.kind === 'dilemma' || d.kind === 'classicBonus' || d.kind === 'cupLineup' || d.kind === 'poaching' || d.kind === 'managerPick')) return 'club';
     return 'finanzas';
   }
   if (item.kind === 'squad') return 'plantel';

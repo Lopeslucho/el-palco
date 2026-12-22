@@ -3,7 +3,9 @@ import { INJURIES, MATCH } from './tiers.config';
 import type { Bars, Club, Comp, Game, MatchResult, Player, Result, SideFactors, Style } from './types';
 import { approvalBand, medicalWeeks, pitchHomeFactor, pitchRiskFactor, trainingInjuryFactor } from './economy';
 import { addNews } from './util';
-import { bestXI, xiMorale, xiOvr, type XISlot } from './players';
+import { xiMorale, xiOvr, type XISlot } from './players';
+import { matchXI } from './rotation';
+import { addMatchLoad, loadInjuryFactor, rotationInjuryFactor } from './load';
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
@@ -129,8 +131,8 @@ export interface PlayedMatch {
 }
 
 export function simulateMatch(g: Game, home: Club, away: Club, ctx: MatchContext): PlayedMatch {
-  const homeXI = bestXI(home);
-  const awayXI = bestXI(away);
+  const homeXI = matchXI(g, home, ctx.comp);
+  const awayXI = matchXI(g, away, ctx.comp);
   const fh = sideFactors(home, homeXI, { home: true, neutral: ctx.neutral, opponent: away });
   const fa = sideFactors(away, awayXI, { home: false, neutral: ctx.neutral, opponent: home });
   const bh = toBars(fh);
@@ -179,13 +181,13 @@ export function injuryAgeFactor(age: number): number {
 
 /**
  * Probabilidad de lesión de un titular en un partido (todos los clubes por igual): base × edad × carga (fatiga del
- * club) × césped del estadio (`venue`; cancha neutral = 1) × entrenamiento (coaching del DT).
+ * club) × césped del estadio (`venue`; cancha neutral = 1) × entrenamiento (coaching del DT) × cansancio del jugador × pedido de rotación.
  */
 export function injuryChance(club: Club, p: Player, venue: Club | null): number {
   const load = 1 + INJURIES.fatigueK * club.fatigue;
   const pitch = venue ? pitchRiskFactor(venue) : 1;
   const training = 1 - (INJURIES.trainingK * (club.manager.C - 50)) / 49;
-  return INJURIES.base * injuryAgeFactor(p.age) * load * pitch * training * trainingInjuryFactor(club);
+  return INJURIES.base * injuryAgeFactor(p.age) * load * pitch * training * trainingInjuryFactor(club) * loadInjuryFactor(p) * rotationInjuryFactor(club);
 }
 
 /**
@@ -218,7 +220,10 @@ export function aftermath(g: Game, club: Club, xi: XISlot[], gf: number, ga: num
     // g.rng, así agregar o calibrar lesiones nunca corre la secuencia de partidos, mercado ni creación de carrera.
     // `apps` (ya sumado) distingue dos partidos de la misma semana (semifinal y final de copa).
     const r = createRng(hashSeed(g.seed, 'lesion', g.season, g.week, club.id, p.id, p.apps));
-    if (next(r) >= injuryChance(club, p, venue)) continue;
+    // El riesgo es con el cansancio con el que entró; el de este partido se suma después.
+    const risk = injuryChance(club, p, venue);
+    addMatchLoad(p);
+    if (next(r) >= risk) continue;
     const weeks = medicalWeeks(club, weighted(r, INJURIES.weeks), r);
     // +1: la semana en curso se descuenta al cerrarla, así se pierde exactamente `weeks` semanas.
     p.injury = Math.max(p.injury, weeks + 1);

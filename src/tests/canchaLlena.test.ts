@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ATTENDANCE_LIVE,
   CALENDAR,
+  CUP_ROUNDS,
   ECONOMY,
   expectedPoints,
   EXPANSION,
@@ -166,7 +167,11 @@ describe('Fase 2 — taquilla por partido', () => {
       const l1 = userClub(g).ledger;
       const homeMatches = (g.lastReport?.matches ?? []).filter((m) => m.home === g.userId && m.attendance !== null);
       // La taquilla guardada de los partidos de local de la semana (liga y copa) es exactamente lo que entró a caja.
-      expect(homeMatches.reduce((s, m) => s + (m.gate ?? 0), 0)).toBeCloseTo((l1.gate ?? 0) + (l1.cup ?? 0) + (l1.hospitality ?? 0) - before, 6);
+      // El rubro de copa también cobra el premio de cada ronda ganada (de local o de visitante): se descuenta.
+      const prizes = (g.lastReport?.matches ?? [])
+        .filter((m) => m.comp === 'Copa' && m.winner === g.userId)
+        .reduce((s, m) => s + ECONOMY.cupPrizes[CUP_ROUNDS.indexOf(m.round)]!, 0);
+      expect(homeMatches.reduce((s, m) => s + (m.gate ?? 0), 0)).toBeCloseTo((l1.gate ?? 0) + (l1.cup ?? 0) + (l1.hospitality ?? 0) - before - prizes, 6);
       for (const m of homeMatches) {
         expect(m.gate, 'gate definido en cada partido de local').toBeDefined();
         homes.push({ week: wk, gate: m.gate!, att: m.attendance!, cap: m.capacity! });

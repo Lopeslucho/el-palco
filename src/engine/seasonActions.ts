@@ -14,6 +14,7 @@ import { applyLoanOut, getLoanOutStatus, loanBlockMessage } from './loans';
 import { resolveDilemma } from './dilemmas';
 import { resolveExitSuggestion } from './pedidoDt';
 import { contradictionPenalty, idolExitPenalty, resolveClassicBonus, resolveManagerPick, resolvePoaching } from './soul';
+import { resolveCupLineup } from './rotation';
 import { WORK_NAMES, replaceManager, advanceWeek } from './seasonWeek';
 import { decisionMemo, noteManager, remember } from './press';
 
@@ -126,6 +127,8 @@ function resolveClosing(g: Game, d: Exclude<Decision, { kind: 'proposal' }>, opt
       return resolveDilemma(g, d, option);
     case 'classicBonus':
       return resolveClassicBonus(g, d, option);
+    case 'cupLineup':
+      return resolveCupLineup(g, d, option);
     case 'poaching':
       return resolvePoaching(g, d, option);
     case 'managerPick':

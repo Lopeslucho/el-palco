@@ -23,6 +23,7 @@ const CATEGORY: Record<Decision['kind'], string> = {
   renewal: 'Renovación',
   dilemma: 'Dilema',
   classicBonus: 'Clásico',
+  cupLineup: 'Copa',
   poaching: 'DT',
   managerPick: 'Nuevo DT',
   exitSuggestion: 'Salida sugerida',

@@ -25,6 +25,7 @@ import {
   trainingInjuryFactor,
 } from './economy';
 import { developmentCoach } from './managerMarket';
+import { loadRetention } from './load';
 import { roundMoney } from './valuation';
 import { fmtDecimal, userClub } from './util';
 
@@ -73,7 +74,10 @@ export function facilityEffectText(club: Club, kind: FacilityKind, level: number
     const base = developmentCoach(club.manager);
     const f = (c: number): number => DEVELOPMENT.coachBase + Math.min(c, FACILITIES.training.coachCap) / DEVELOPMENT.coachDiv;
     const growth = (f(base + trainingCoachBonus(club, level)) / f(base) - 1) * 100;
-    return `evolución +${fmtDecimal(growth, 1)} % · lesiones −${fmtDecimal((1 - trainingInjuryFactor(club, level)) * 100, 0)} %`;
+    // Recuperación: cuánto más cansancio se descarga por semana que sin la instalación (misma cuenta que el motor).
+    const kept = (l: number): number => loadRetention({ ...club, stadium: { ...club.stadium, training: { level: l, opex: 0 } } });
+    const rest = ((1 - kept(level)) / (1 - kept(0)) - 1) * 100;
+    return `evolución +${fmtDecimal(growth, 1)} % · lesiones −${fmtDecimal((1 - trainingInjuryFactor(club, level)) * 100, 0)} % · recupera +${fmtDecimal(rest, 0)} %`;
   }
   if (kind === 'medical') {
     const cut = (1 - medicalDurationFactor(club, level)) * 100;

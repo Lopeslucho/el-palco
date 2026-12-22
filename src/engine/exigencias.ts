@@ -7,7 +7,7 @@
  *    números exactos en `newcomerDemandText`.
  * Todo con constantes de `EXIGENCIAS`; sin azar (nunca toca `g.rng`). Igual para la IA y el usuario.
  */
-import { bestXI, plannedXI } from './players';
+import { plannedXI, usualXI } from './players';
 import { EXIGENCIAS, LATE_GAME, PLAYERS, TIERS, tierMid, type Tier } from './tiers.config';
 import type { Club, Game, Player } from './types';
 import { clamp, fmtDecimal, fmtExactWeekly } from './util';
@@ -91,7 +91,7 @@ export const newcomerMoralePull = (p: Player, c: Club): number => E.wages.morale
  */
 export function newcomerMoraleDrag(g: Game, c: Club): void {
   if (!c.risen || !isNewcomerSeason(g, c)) return;
-  for (const x of bestXI(c)) {
+  for (const x of usualXI(c)) {
     const p = x.player;
     if (!p || p.loanFrom || p.underpaid) continue;
     const pull = newcomerMoralePull(p, c);
@@ -144,7 +144,7 @@ export function newcomerDemandText(p: Player, c: Club): string | null {
 export function lateMoraleDrag(c: Club): void {
   if (heatOf(c) <= 0) return;
   const raise = lateRaise(c);
-  for (const x of bestXI(c)) {
+  for (const x of usualXI(c)) {
     const p = x.player;
     if (!p || p.loanFrom || p.underpaid) continue;
     const gap = clamp(1 - (p.pendingWage ?? p.wage) / (wRef(p.ovr) * raise), 0, 1);
