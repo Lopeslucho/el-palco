@@ -367,7 +367,7 @@ export function migrateGame(raw: Game): Game {
 /* Siguiente paso: historia, periodista y crónica (campos opcionales)  */
 /* ------------------------------------------------------------------ */
 const STORY_IDS: readonly string[] = ['ascendido', 'descendido', 'idolo', 'revancha', 'cantera', 'aniversario', 'copa', 'lleno', 'objetivo'];
-const MEMORY_KINDS: readonly string[] = ['dilema', 'veto', 'venta', 'clasico', 'dt', 'promesa', 'campana'];
+const MEMORY_KINDS: readonly string[] = ['dilema', 'veto', 'venta', 'clasico', 'dt', 'promesa', 'campana', 'agenda'];
 const fin = (n: unknown): boolean => typeof n === 'number' && Number.isFinite(n);
 
 /**

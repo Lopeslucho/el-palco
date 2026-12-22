@@ -42,3 +42,4 @@ export * from './textgen';
 export * from './pressTexts';
 export * from './story';
 export * from './press';
+export * from './agenda';
