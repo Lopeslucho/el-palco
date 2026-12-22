@@ -50,7 +50,7 @@ const TERM: Record<CampaignKind, string> = {
   marca: 'entre camisetas hasta el cierre y un año de sponsor',
 };
 
-const mood = (strength: number): string => (strength >= 0.66 ? 'fuerte' : strength >= 0.33 ? 'a medias' : 'flojo');
+const mood = (strength: number): string => (strength >= 0.66 ? 'fuerte' : strength >= 0.33 ? 'regular' : 'flojo');
 
 /** El dato de hoy que explica la estimación. */
 export function campaignFact(q: CityCampaignQuote): string {
@@ -59,8 +59,7 @@ export function campaignFact(q: CityCampaignQuote): string {
     return q.emptySeats > 0
       ? `${fmtInt(q.emptySeats)} lugares vacíos por partido y ${q.homeMatches} ${q.homeMatches === 1 ? 'partido' : 'partidos'} de liga en casa.`
       : 'La cancha ya se llena: no hay lugares vacíos.';
-  const fill = q.emptySeats > 0 ? `${fmtInt(q.emptySeats)} lugares vacíos` : 'cancha llena';
-  return `Momento del club ${mood(q.merchPct / CITY_CAMPAIGN.marca.merch)} (${fill}): camisetas +${fmtDec(q.merchPct * 100, 0)} % y próximo sponsor +${fmtDec(q.sponsorPct * 100)} %.`;
+  return `Momento para la marca: ${mood(q.merchPct / CITY_CAMPAIGN.marca.merch)} (pesan el puesto, la racha y la cancha llena). Hoy suma camisetas +${fmtDec(q.merchPct * 100, 0)} % y próximo sponsor +${fmtDec(q.sponsorPct * 100)} %.`;
 }
 
 function Row({ q, reason }: { q: CityCampaignQuote; reason: string | null }) {
@@ -119,15 +118,27 @@ export function CampaignBody({
   );
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <p className="text-sm leading-snug text-mute">Una sola campaña por temporada, de {CITY_CAMPAIGN.weeks} semanas: la que elijas es la única.</p>
+      <p className="text-sm leading-snug text-mute">Duran {CITY_CAMPAIGN.weeks} semanas y hay una sola por temporada: si lanzás una, no hay otra.</p>
       {shared && (
         <p data-campaign-reason className="text-sm font-semibold leading-snug text-warn">
           {shared}
         </p>
       )}
-      <div className="mt-1">
-        <CompactList items={items} selected={selected} onSelect={(id) => onSelect(id as CampaignKind)} />
-      </div>
+      {quotes.some((q) => q.available) ? (
+        <div className="mt-1">
+          <CompactList items={items} selected={selected} onSelect={(id) => onSelect(id as CampaignKind)} />
+        </div>
+      ) : (
+        // Nada para elegir: las tres apagadas, con su motivo (o lo que hacen, si el motivo es el mismo).
+        <ul className="space-y-1.5">
+          {quotes.map((q) => (
+            <li key={q.kind} data-campaign-off={q.kind} className="surface flex min-h-[44px] min-w-0 flex-col justify-center rounded-xl px-3 py-1.5 opacity-60">
+              <Row q={q} reason={shared ? null : q.reason} />
+              {shared && <span className="block text-xs leading-snug text-mute">{q.effect}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
       <p className="text-xs leading-snug text-dim">Cuenta como gasto operativo y entra en el FFP.</p>
     </div>
   );

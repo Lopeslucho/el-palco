@@ -27,19 +27,22 @@ function Row({ o }: { o: AgendaOption }) {
   );
 }
 
+/** Enumeración dentro de una frase: «moral del plantel y confianza del DT». */
+const inline = (items: readonly string[]): string => items.map((x) => x.charAt(0).toLocaleLowerCase('es') + x.slice(1)).join(' y ');
+
 function Detail({ o }: { o: AgendaOption }) {
   return (
     <div className="space-y-1 py-1 text-xs leading-snug">
       <p className="text-ink">{o.hint}</p>
       <p className="text-mute">
-        Podés ganar: <span className="font-semibold text-ok">{o.effects.join(' y ')}</span>
+        Podés ganar: <span className="font-semibold text-ok">{inline(o.effects)}</span>
       </p>
       <p className="text-mute">
         Arriesgás: <span className="font-semibold text-warn">{o.risk}</span>
       </p>
       {o.costs.length > 0 && (
         <p className="text-mute">
-          {o.cost > 0 ? 'Además cuesta' : 'Cuesta'}: <span className="font-semibold text-ink">{o.costs.join(' y ')}</span>
+          {o.cost > 0 ? 'Además cuesta' : 'Cuesta'}: <span className="font-semibold text-ink">{inline(o.costs)}</span>
         </p>
       )}
       {o.bet && <p className="text-info">Es una apuesta: se define con el partido de esta semana.</p>}
