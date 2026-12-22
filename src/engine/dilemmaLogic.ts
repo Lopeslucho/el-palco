@@ -204,6 +204,21 @@ function weeklyHazard(g: Game, need: number, gap: number): number {
   return clamp(1 / Math.max(1, spacing - gap + 1), S.weeklyChance, 1);
 }
 
+/**
+ * Club chico: reparte los que faltan de forma pareja. Cede la semana si ya hay algo que decidir y la chance crece con
+ * las semanas desde el último dilema (segura al llegar a la separación que corresponde); pasada `maxSpacing`, aparece.
+ */
+function smallClubDue(g: Game, rng: RngState, need: number, gap: number, maxSpacing: number, lastWeek: number | undefined): boolean {
+  const S = SOUL.dilemmas;
+  const since = g.week - (lastWeek ?? (isFirstSeason(g) ? S.firstSeasonWeek : S.firstWeek) - 1);
+  if (since >= maxSpacing) return true;
+  if (g.decisions.length > 0) return false;
+  let left = 0;
+  for (let w = g.week; w <= S.lastWeek; w++) if (dilemmaWeek(g, w)) left++;
+  const interval = Math.max(gap, left / need);
+  return chance(rng, clamp((since - gap + 1) / (interval - gap + 1), S.weeklyChance, 1));
+}
+
 /** Objetivo de la temporada, sorteado con una sub-semilla aislada (nunca consume `g.rng`). */
 function seasonTarget(g: Game): number {
   const pace = dilemmaPace(userClub(g).tier);
@@ -304,11 +319,9 @@ export function maybeDilemma(g: Game): Decision | null {
   if (urgent.length > 0) pool = urgent;
   else if (need <= 0) return null;
   else if (!forced) {
-    // Club chico: cede la semana si ya hay algo que decidir y, pasada la separación máxima, aparece sin sorteo.
-    const small = pace.maxSpacing !== undefined;
-    const since = w - (last?.week ?? (isFirstSeason(g) ? S.firstSeasonWeek : S.firstWeek) - 1);
-    const due = small && since >= pace.maxSpacing!;
-    if (!due && ((small && g.decisions.length > 0) || !chance(rng, weeklyHazard(g, need, pace.gap)))) return null;
+    if (pace.maxSpacing === undefined) {
+      if (!chance(rng, weeklyHazard(g, need, pace.gap))) return null;
+    } else if (!smallClubDue(g, rng, need, pace.gap, pace.maxSpacing, last?.week)) return null;
   }
   if (pool.length === 0 && forced) pool = dilemmaCandidates(g, true);
   if (pool.length === 0) return null;
