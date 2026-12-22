@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CALENDAR,
   CITY_CAMPAIGN,
+  ECONOMY,
   TIERS,
   TIER_LIST,
   advanceWeek,
@@ -193,7 +194,9 @@ describe('Campaña por tipos · la cotización coincide con lo jugado', () => {
               for (const q of ok) expect(q.paybackSeasons!).toBeGreaterThan(0.6);
               if (ok.length > 0) {
                 paying++;
-                const top = ok.sort((a, b) => a.paybackSeasons! - b.paybackSeasons! || b.extraIncomePerSeason / b.cost - a.extraIncomePerSeason / a.cost)[0]!;
+                // El mejor: el que más devuelve por libra puesta (en «barrios» el ingreso se repite y se desgasta: ×4).
+                const value = (q: (typeof ok)[number]): number => (q.extraIncomePerSeason / q.cost) * (q.kind === 'barrios' ? 1 / ECONOMY.fanConvergence : 1);
+                const top = ok.sort((a, b) => value(b) - value(a))[0]!;
                 best[top.kind] = (best[top.kind] ?? 0) + 1;
               }
             }

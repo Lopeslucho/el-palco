@@ -5,6 +5,7 @@ import { fanCeiling, namingExtraOffers, namingOffer, sponsorExtraOffers, sponsor
 import { applyNewcomerExpectation } from './exigencias';
 import { applyTitleExpectation } from './lateGame';
 import { sponsorFormWhy } from './sponsorForma';
+import { agendaOffer } from './agenda';
 import { makeManager, standardSquad, capStartKeepers, weeklyWages, youthPlayer, neededPosition } from './players';
 import { applyRealCatalog, assignRealRivals, emptyRecords, emptySoul } from './migrate';
 import { startContinental } from './continental';
@@ -286,6 +287,7 @@ export function startSeason(g: Game): void {
   startContinental(g);
   // Siguiente paso: la historia de la temporada del club del usuario (sub-semilla, no mueve `g.rng`).
   startStory(g);
+  agendaOffer(g); // Agenda del presidente: las acciones de la semana 1
 }
 
 /** Duración y condición de un contrato de sponsor o de naming, sin repetir el monto anual (va aparte). */

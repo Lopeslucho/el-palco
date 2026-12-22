@@ -199,7 +199,7 @@ export const AGENDA_ACTIONS: readonly ActionDef[] = [
     risk: 'Distraer al equipo o molestar al DT.',
     costs: ['Confianza del DT'],
     moment: (c) => (c.streak >= A.entreno.streak || c.confidence < A.entreno.shakyBelow ? 'mal' : c.winless >= A.entreno.winless ? 'bien' : 'neutro'),
-    hint: (c) => `Anima a un equipo golpeado; ganando o con el DT flojo, molesta. Hoy: ${runFact(c)}, DT ${Math.round(c.confidence)}.`,
+    hint: (c) => `Anima si van mal; ganando o con el DT flojo, molesta. Hoy: ${runFact(c)}, DT ${Math.round(c.confidence)}.`,
     run: (c, m) => {
       const E = A.entreno;
       addConfidence(c.u, -E.confidenceCost);
@@ -289,8 +289,8 @@ export const AGENDA_ACTIONS: readonly ActionDef[] = [
     moment: (c) =>
       c.streak >= A.bajar.streak || (c.rival && c.rival.gap >= A.gapOvr) ? 'mal' : c.winless >= A.bajar.winless || (c.rival && c.rival.gap <= -A.gapOvr) ? 'bien' : 'neutro',
     hint: (c) => {
-      const fact = c.winless >= 2 || c.streak >= 2 ? runFact(c) : c.rival ? `rival ${rivalClass(c.rival.gap)}` : 'sin partido de liga';
-      return `Saca presión ante un rival difícil o en mala racha; si no, desinfla. Hoy: ${fact}.`;
+      const fact = c.winless >= 2 || c.streak >= 2 ? runFact(c) : c.rival ? `rival ${rivalClass(c.rival.gap)}` : 'sin liga';
+      return `Alivia ante un rival difícil o si van mal; si no, desinfla. Hoy: ${fact}.`;
     },
     run: (c, m) => {
       const B = A.bajar;
@@ -322,7 +322,7 @@ export const AGENDA_ACTIONS: readonly ActionDef[] = [
       return (c.position !== null && c.position <= S.goodPosition) || c.streak >= S.streak ? 'bien' : 'neutro';
     },
     hint: (c) =>
-      `Paga un extra si el equipo anda arriba; en mala época te lo reprochan. Hoy: ${c.position === null ? (c.winless >= 2 || c.streak >= 2 ? runFact(c) : 'sin tabla') : fmtOrdinal(c.position)}.`,
+      `Paga un extra si andan arriba; en mala época te lo reprochan. Hoy: ${c.position === null ? (c.winless >= 2 || c.streak >= 2 ? runFact(c) : 'sin tabla') : fmtOrdinal(c.position)}.`,
     run: (c, m) => {
       const S = A.sponsor;
       const rev = TIERS[c.u.tier].annualRevenue;
@@ -346,8 +346,8 @@ export const AGENDA_ACTIONS: readonly ActionDef[] = [
     cost: A.escuela.cost,
     moment: (c) => (c.winless >= A.escuela.winless || c.u.approval < A.escuela.lowApproval ? 'mal' : fanFill(c.u) < 1 ? 'bien' : 'neutro'),
     hint: (c) => {
-      const bad = c.winless >= 2 ? `${c.winless} sin ganar` : `aprobación ${Math.round(c.u.approval)}`;
-      return `Suma gente si falta llegar al techo; en malos momentos parece circo. ${pct(fanFill(c.u))}, ${bad}.`;
+      const fact = c.winless >= 2 ? `${c.winless} sin ganar` : c.u.approval < A.escuela.lowApproval ? `aprobación ${Math.round(c.u.approval)}` : `${pct(fanFill(c.u))} del techo`;
+      return `Suma hinchas si falta para el techo; en malos momentos parece circo. Hoy: ${fact}.`;
     },
     run: (c, m) => {
       const E = A.escuela;
