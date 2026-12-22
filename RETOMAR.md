@@ -38,6 +38,7 @@ Base común: solo sumar; constantes en `tiers.config.ts`; campos nuevos opcional
 3. **N6–N5 más activas (dilemas).** 14 plantillas nuevas de club chico (N6–N5, 4 opciones), ritmo propio en N6–N5 (9–11 por temporada, separación 2 semanas, tope 13) y primera temporada suave como hoy. Metas: en la primera temporada de N6, racha vacía máxima ≤ 6 fechas y ≤ 55 % de fechas sin nada (hoy 14 y 71 %), sin que los dilemas cambien el resultado económico anual en más de ±1 % del ingreso.
 4. **Campaña en la ciudad con 3 tipos (`cityCampaign.ts`).** «Sumar hinchas» (la actual; sirve lejos del techo), «Llenar la cancha» (más demanda de entrada suelta 8 semanas; sirve con lugares vacíos) y «Vender la marca» (camisetas y próxima oferta de sponsor; sirve con el estadio lleno y buen momento). Una por temporada. Metas: en ≥ 80 % de las temporadas hay un tipo que se paga en ≤ 3 temporadas; ninguno en menos de 1; ninguno es el mejor en más del 60 % de los casos; el tipo equivocado no se paga.
 
+- **EN PAUSA (usuario, 2026-12-22 01:06 de Argentina): se retoma a las 4:31 de Argentina (07:31 UTC), con un aviso programado.** Trabajo guardado en `claude/m4-cansancio` y `claude/m4-agenda`; en cada rama, `PROGRESO-M4.md` dice qué está hecho, qué falta y qué se probó (borrarlo al unir). N6–N5 y pantallas todavía sin empezar.
 - **Reparto:** A `claude/m4-cansancio` (2), B `claude/m4-agenda` (1 y 4), después C `claude/m4-n6` (3) y pantallas `claude/m4-ui`. El coordinador revisa, une, mide con datos reales y publica la vista previa.
 
 ## Decisiones del usuario vigentes
