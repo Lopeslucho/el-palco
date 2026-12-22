@@ -5,7 +5,8 @@ import { NextMatch } from '../club/NextMatch';
 import { ManagerScreen, managerSummary } from '../club/ManagerCard';
 import { WorksScreen, facilityLevelsOf, stadiumLevel, worksSummary } from '../club/StadiumCard';
 import { StadiumVisual } from '../StadiumVisual';
-import { flowItems } from '../decisions/flow';
+import { thirdTile } from '../club/agendaView';
+import { AgendaScreen } from '../club/Agenda';
 import { RiskCard } from '../club/RiskCard';
 import { topAlert } from '../shell/alerts';
 import { Crest } from '../Crest';
@@ -15,16 +16,15 @@ import { ObjectiveLine, ObjectiveScreen } from '../guide/Objective';
 
 /**
  * Pestaña Club (centro de mando, 0 scroll): escenario del estadio de noche con el nombre del club, próximo partido
- * como cartel de transmisión y grilla 2×2 de saltos (DT, Estadio y obras, Pendientes, Alertas). El escenario
+ * como cartel de transmisión y grilla 2×2 de saltos (DT, Estadio y obras, Pendientes o Agenda, Alertas). El escenario
  * absorbe el alto que sobra, así la pantalla queda llena en cualquier celular sin desplazarse.
  */
 export function ClubTab({ game, act, say, openFlow, openAlerts, openRescue }: TabProps) {
   const club = userClub(game);
-  const [screen, setScreen] = useState<'dt' | 'works' | 'objective' | null>(null);
+  const [screen, setScreen] = useState<'dt' | 'works' | 'objective' | 'agenda' | null>(null);
   const dt = managerSummary(game);
   const works = worksSummary(club);
-  const pending = flowItems(game);
-  const urgent = pending.filter((p) => p.weeksLeft !== null && p.weeksLeft <= 1).length;
+  const third = thirdTile(game);
   const forecast = getSolvencyForecast(game);
   const alert = topAlert(game);
   return (
@@ -76,13 +76,14 @@ export function ClubTab({ game, act, say, openFlow, openAlerts, openRescue }: Ta
         </div>
         <div>
           <JumpTile
-            title="Pendientes"
-            value={pending.length > 0 ? `${pending.length} por resolver` : 'Al día'}
-            sub={pending.length > 0 ? (urgent > 0 ? `${urgent} vence${urgent === 1 ? '' : 'n'} esta semana` : 'Resolver uno por uno') : 'Nada que decidir'}
-            tone={pending.length > 0 ? (urgent > 0 ? 'bad' : 'warn') : 'good'}
-            badge={pending.length}
-            onClick={openFlow}
-            disabled={pending.length === 0}
+            title={third.title}
+            // Lo hecho en la agenda se lee entero: baja el cuerpo y pasa a dos renglones en vez de cortarse.
+            value={third.title === 'Agenda' ? <span className="block whitespace-normal text-[17px] leading-[1.1]">{third.value}</span> : third.value}
+            sub={third.sub}
+            tone={third.tone}
+            badge={third.badge}
+            onClick={() => (third.opens === 'agenda' ? setScreen('agenda') : openFlow())}
+            disabled={third.opens === null}
           />
         </div>
         <div>
@@ -95,6 +96,7 @@ export function ClubTab({ game, act, say, openFlow, openAlerts, openRescue }: Ta
           />
         </div>
       </div>
+      {screen === 'agenda' && <AgendaScreen game={game} act={act} say={say} onBack={() => setScreen(null)} />}
       {screen === 'dt' && <ManagerScreen game={game} act={act} say={say} onBack={() => setScreen(null)} />}
       {screen === 'objective' && <ObjectiveScreen game={game} act={act} say={say} onBack={() => setScreen(null)} />}
       {screen === 'works' && <WorksScreen game={game} act={act} say={say} onBack={() => setScreen(null)} />}

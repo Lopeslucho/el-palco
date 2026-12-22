@@ -1,68 +1,146 @@
 /**
- * Estadio y obras → Comercial → Campaña en la ciudad (Siguiente paso): una subpantalla con lo que dice
- * `getCityCampaignQuote` (costo exacto, hinchas que suma, ingreso extra estimado por temporada y recupero) y el botón fijo
- * que confirma con `startCityCampaign` vía `act`. Con la campaña en marcha muestra las semanas que quedan; si no se puede
- * lanzar, el motivo. Solo lee el selector: ningún número se calcula acá.
+ * Estadio y obras → Comercial → Campaña en la ciudad: los 3 tipos de `getCityCampaignQuotes` en lista compacta (rótulo y
+ * costo; en el detalle qué hace, ingreso extra estimado con su plazo, en cuánto se paga y el dato de hoy que lo explica),
+ * se elige uno y confirma solo el botón fijo (`startCityCampaign` vía `act`). Los no disponibles van apagados con su
+ * motivo. Con la campaña en marcha o ya usada muestra su estado. Solo lee el selector: ningún número de balance se
+ * calcula acá.
  */
-import { CITY_CAMPAIGN, getCityCampaignQuote, startCityCampaign, userClub, type CityCampaignQuote, type Game } from '../../engine';
+import { useState } from 'react';
+import { CITY_CAMPAIGN, getCityCampaignQuotes, startCityCampaign, userClub, type CampaignKind, type CityCampaignQuote, type Game } from '../../engine';
 import { Screen, type Act, type Say } from '../kit';
+import { CompactList, type CompactItem } from '../decisions/DecisionCard';
 import { Panel } from '../decisions/steps';
-import { Figure } from '../market/MarketDecisions';
 import { DockButton } from '../shell/ActionDock';
 import { fmtExact } from '../match/money';
 import { fmtDec, fmtInt } from './parts';
 
 const weeksWord = (n: number): string => `${n} ${n === 1 ? 'semana' : 'semanas'}`;
 
-/** Recupero en una frase corta: «≈ 1,7 temp.» o «no se paga». */
-export const campaignPayback = (p: number | null): string => (p === null ? 'no se paga' : `≈ ${fmtDec(p)} temp.`);
+export interface CampaignState {
+  kind: CampaignKind;
+  weeksLeft: number;
+}
 
-/** Semanas que quedan de la campaña en marcha de esta temporada (0 si no hay). */
-export function campaignWeeksLeft(game: Game): number {
+/** La campaña de esta temporada (en marcha o ya terminada); null si todavía no se hizo ninguna. */
+export function campaignState(game: Game): CampaignState | null {
   const k = userClub(game).campaign;
-  return k && k.season === game.season ? Math.max(0, k.weeksLeft) : 0;
+  return k && k.season === game.season ? { kind: k.kind ?? 'barrios', weeksLeft: Math.max(0, k.weeksLeft) } : null;
 }
 
-/** Subtítulo de la fila de salto de Comercial. */
-export function campaignRowSub(game: Game, q: CityCampaignQuote = getCityCampaignQuote(game)): string {
-  const left = campaignWeeksLeft(game);
-  if (left > 0) return `En marcha · faltan ${weeksWord(left)}`;
-  return q.available ? `${fmtExact(q.cost)} · +${fmtInt(q.extraFans)} hinchas` : (q.reason ?? 'No disponible ahora');
+/** Subtítulo de la fila de salto de Comercial: en marcha, ya hecha o disponible. */
+export function campaignRowSub(game: Game, quotes: readonly CityCampaignQuote[] = getCityCampaignQuotes(game)): string {
+  const state = campaignState(game);
+  if (state) return state.weeksLeft > 0 ? `En marcha · faltan ${weeksWord(state.weeksLeft)}` : 'Ya hecha esta temporada';
+  return quotes.some((q) => q.available) ? 'Disponible · una por temporada' : 'No disponible ahora';
 }
 
-/** Tarjeta de la campaña (presentacional: recibe la cotización del selector y las semanas que quedan). */
-export function CampaignCard({ quote: q, weeksLeft }: { quote: CityCampaignQuote; weeksLeft: number }) {
+/** En cuánto se paga, en una frase. */
+export function campaignPayback(q: CityCampaignQuote): string {
+  const p = q.paybackSeasons;
+  if (p === null) return 'No se paga';
+  if (q.kind === 'cancha') return 'Se paga dentro de la campaña';
+  if (q.kind === 'marca' && p === 1) return 'Se paga esta temporada';
+  return `Se paga en ≈ ${fmtDec(p)} temporadas`;
+}
+
+/** Plazo del ingreso extra estimado. */
+const TERM: Record<CampaignKind, string> = {
+  barrios: 'por temporada',
+  cancha: `en las ${CITY_CAMPAIGN.weeks} semanas`,
+  marca: 'entre camisetas hasta el cierre y un año de sponsor',
+};
+
+const mood = (strength: number): string => (strength >= 0.66 ? 'fuerte' : strength >= 0.33 ? 'a medias' : 'flojo');
+
+/** El dato de hoy que explica la estimación. */
+export function campaignFact(q: CityCampaignQuote): string {
+  if (q.kind === 'barrios') return `Hinchada al ${fmtDec(q.fill * 100, 0)} % de su techo: suma ≈ ${fmtInt(q.extraFans)} hinchas.`;
+  if (q.kind === 'cancha')
+    return q.emptySeats > 0
+      ? `${fmtInt(q.emptySeats)} lugares vacíos por partido y ${q.homeMatches} ${q.homeMatches === 1 ? 'partido' : 'partidos'} de liga en casa.`
+      : 'La cancha ya se llena: no hay lugares vacíos.';
+  const fill = q.emptySeats > 0 ? `${fmtInt(q.emptySeats)} lugares vacíos` : 'cancha llena';
+  return `Momento del club ${mood(q.merchPct / CITY_CAMPAIGN.marca.merch)} (${fill}): camisetas +${fmtDec(q.merchPct * 100, 0)} % y próximo sponsor +${fmtDec(q.sponsorPct * 100)} %.`;
+}
+
+function Row({ q, reason }: { q: CityCampaignQuote; reason: string | null }) {
   return (
-    <Panel eyebrow="Una por temporada" title="Campaña en la ciudad" sub={`Durante ${weeksWord(q.weeks)} el club sale a la calle y acerca a la gente: la hinchada se acerca a su techo, sin pasarlo.`}>
-      <div data-campaign-figures className="grid grid-cols-2 gap-1.5">
-        <Figure label="Costo" value={fmtExact(q.cost)} sub="una sola vez" />
-        <Figure label="Hinchas que suma" value={`+${fmtInt(q.extraFans)}`} sub={`de ${fmtInt(q.ceiling)} de techo`} />
-        <Figure label="Ingreso extra" value={`+${fmtExact(q.extraIncomePerSeason)}`} sub="por temporada" />
-        <Figure label="Recupero" value={campaignPayback(q.paybackSeasons)} sub={q.paybackSeasons === null ? 'no rinde con esta hinchada' : 'con el desgaste anual'} />
-      </div>
-      {weeksLeft > 0 ? (
-        <p data-campaign-active className="mt-3 text-sm font-semibold text-info">
-          En marcha: faltan {weeksWord(weeksLeft)}.
+    <>
+      <span className="flex min-w-0 items-center justify-between gap-2">
+        <span className="min-w-0 text-sm font-semibold leading-tight text-ink">{q.label}</span>
+        <span className="shrink-0 font-display text-[15px] font-bold leading-tight tabular-nums text-ink">{fmtExact(-q.cost)}</span>
+      </span>
+      {reason && <span className="block text-xs leading-snug text-warn">{reason}</span>}
+    </>
+  );
+}
+
+function Detail({ q }: { q: CityCampaignQuote }) {
+  return (
+    <div className="space-y-1 py-1 text-xs leading-snug">
+      <p className="text-ink">{q.effect}</p>
+      <p className="text-mute">
+        Ingreso extra estimado: <span className="whitespace-nowrap font-semibold tabular-nums text-ink">+{fmtExact(q.extraIncomePerSeason)}</span> {TERM[q.kind]}.
+      </p>
+      <p className={`text-sm font-semibold ${q.paybackSeasons === null ? 'text-warn' : 'text-ok'}`}>{campaignPayback(q)}</p>
+      <p className="text-mute">{campaignFact(q)}</p>
+    </div>
+  );
+}
+
+/** Cuerpo de la campaña (presentacional: recibe las cotizaciones, la campaña de la temporada y la fila marcada). */
+export function CampaignBody({
+  quotes,
+  state,
+  selected,
+  onSelect,
+}: {
+  quotes: readonly CityCampaignQuote[];
+  state: CampaignState | null;
+  selected: CampaignKind | null;
+  onSelect: (k: CampaignKind) => void;
+}) {
+  if (state) {
+    const q = quotes.find((x) => x.kind === state.kind);
+    const running = state.weeksLeft > 0;
+    return (
+      <Panel eyebrow={running ? 'En marcha' : 'Ya hecha esta temporada'} title={q?.label} sub={q?.effect}>
+        <p data-campaign-state className={`text-sm font-semibold leading-snug ${running ? 'text-info' : 'text-mute'}`}>
+          {running ? `Faltan ${weeksWord(state.weeksLeft)}.` : 'Terminó. La próxima, la temporada que viene.'}
         </p>
-      ) : !q.available ? (
-        <p data-campaign-reason className="mt-3 text-sm font-semibold leading-snug text-warn">
-          {q.reason ?? 'No disponible ahora'}
-        </p>
-      ) : (
-        <p className="mt-3 text-xs leading-snug text-mute">
-          Disponible entre la semana {CITY_CAMPAIGN.fromWeek} y la {CITY_CAMPAIGN.toWeek}. Cuenta como gasto operativo y entra en el FFP.
+      </Panel>
+    );
+  }
+  // Si las tres se apagan por lo mismo, el motivo se dice una sola vez.
+  const first = quotes[0]?.reason ?? null;
+  const shared = first !== null && quotes.every((q) => q.reason === first) ? first : null;
+  const items = quotes.map(
+    (q): CompactItem => ({ id: q.kind, disabled: !q.available, row: <Row q={q} reason={shared ? null : q.reason} />, detail: <Detail q={q} /> }),
+  );
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <p className="text-sm leading-snug text-mute">Una sola campaña por temporada, de {CITY_CAMPAIGN.weeks} semanas: la que elijas es la única.</p>
+      {shared && (
+        <p data-campaign-reason className="text-sm font-semibold leading-snug text-warn">
+          {shared}
         </p>
       )}
-    </Panel>
+      <div className="mt-1">
+        <CompactList items={items} selected={selected} onSelect={(id) => onSelect(id as CampaignKind)} />
+      </div>
+      <p className="text-xs leading-snug text-dim">Cuenta como gasto operativo y entra en el FFP.</p>
+    </div>
   );
 }
 
 export function CampaignScreen({ game, act, say, onBack }: { game: Game; act: Act; say: Say; onBack: () => void }) {
-  const q = getCityCampaignQuote(game);
-  const left = campaignWeeksLeft(game);
+  const quotes = getCityCampaignQuotes(game);
+  const state = campaignState(game);
+  const [picked, setPicked] = useState<CampaignKind | null>(null);
+  const opt = quotes.find((q) => q.kind === picked && q.available) ?? null;
   const confirm = () => {
-    if (!q.available) return;
-    const r = act((g) => startCityCampaign(g));
+    if (!opt) return;
+    const r = act((g) => startCityCampaign(g, opt.kind));
     say(r?.message);
     if (r?.ok) onBack();
   };
@@ -72,12 +150,14 @@ export function CampaignScreen({ game, act, say, onBack }: { game: Game; act: Ac
       backLabel="Comercial"
       onBack={onBack}
       dock={
-        <DockButton disabled={!q.available} onClick={confirm}>
-          {left > 0 ? `En marcha · faltan ${weeksWord(left)}` : q.available ? 'Lanzar campaña' : 'No disponible'}
-        </DockButton>
+        !state && quotes.some((q) => q.available) ? (
+          <DockButton disabled={!opt} onClick={confirm}>
+            {opt ? `Confirmar · ${opt.label}` : 'Elegí una opción'}
+          </DockButton>
+        ) : undefined
       }
     >
-      <CampaignCard quote={q} weeksLeft={left} />
+      <CampaignBody quotes={quotes} state={state} selected={picked} onSelect={setPicked} />
     </Screen>
   );
 }

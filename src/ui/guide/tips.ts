@@ -4,11 +4,11 @@
  * opciones. Este archivo es lógica pura (sin React ni `localStorage`): qué consejo corresponde a cada ítem y el
  * estado de lo ya visto, que `storage.ts` guarda por carrera. Los números salen de las constantes del motor.
  */
-import { ECONOMY, MANAGER, SOUL, TRANSFERS, WINDOW_BUDGET, type Decision, type Game } from '../../engine';
+import { AGENDA, ECONOMY, MANAGER, SOUL, TRANSFERS, WINDOW_BUDGET, type Decision, type Game } from '../../engine';
 import type { FlowItem } from '../decisions/flow';
 import type { Headline } from '../sequence/headlines';
 
-export type TipId = 'pricing' | 'sponsor' | 'sponsorPoach' | 'budget' | 'proposal' | 'bid' | 'dilemma' | 'rescue' | 'closing';
+export type TipId = 'pricing' | 'sponsor' | 'sponsorPoach' | 'budget' | 'proposal' | 'bid' | 'dilemma' | 'rescue' | 'closing' | 'agenda';
 
 export interface Tip {
   id: TipId;
@@ -86,6 +86,15 @@ export const TIPS: Record<TipId, Tip> = {
       'Tu caja proyectada baja del tope de deuda.',
       `Si lo cruzás hay ${ECONOMY.adminAlertWeeks} semanas de Administración y, si seguís abajo, Game Over.`,
       'Los rescates (uno por temporada) salvan la caja pero siempre salen caros.',
+    ],
+  },
+  // No entra por la cola: lo muestra la subpantalla «Agenda de la semana» la primera vez.
+  agenda: {
+    id: 'agenda',
+    title: 'Agenda de la semana',
+    lines: [
+      `Cada semana hay ${AGENDA.perWeek} jugadas: hacés una o ninguna, y no frena el avance.`,
+      'Cada una cuesta algo y rinde según el momento: la pista trae el dato de hoy.',
     ],
   },
   closing: {
