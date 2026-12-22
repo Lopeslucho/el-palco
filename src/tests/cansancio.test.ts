@@ -12,6 +12,7 @@ import {
   CALENDAR,
   createCareer,
   effectiveOvr,
+  facilityEffectText,
   getDecisionConsequences,
   getRotationInfo,
   getUrgentDecisions,
@@ -102,6 +103,19 @@ describe('Cansancio — reglas', () => {
     const trained: Club = { ...c, stadium: { ...c.stadium, training: { level: 10, opex: 0 } } };
     expect(loadRetention(trained)).toBeLessThan(loadRetention(c));
     expect(LOAD.trainingRecovery).toHaveLength(11);
+  });
+
+  it('la ficha del centro de entrenamiento dice que ayuda a recuperarse', () => {
+    expect(facilityEffectText(c, 'training', 1)).toMatch(/recupera \+3 %/);
+    expect(facilityEffectText(c, 'training', 10)).toMatch(/recupera \+19 %/);
+  });
+
+  it('el pedido de rotación mueve el riesgo de lesión: cuidar lo baja; la IA queda en el de siempre', () => {
+    const careful: Club = { ...c, rotation: 'cuidar' };
+    expect(injuryChance(careful, p, c)).toBeCloseTo(injuryChance(c, p, c) * LOAD.rotation.options.cuidar.injury, 12);
+    expect(injuryChance({ ...c, rotation: 'titulares' }, p, c)).toBeCloseTo(injuryChance(c, p, c), 12);
+    expect(LOAD.rotation.options[LOAD.rotation.default].injury).toBe(1);
+    expect(Object.values(g.clubs).every((x) => x.rotation === undefined)).toBe(true);
   });
 
   it('sube el riesgo de lesión', () => {
