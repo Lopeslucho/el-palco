@@ -1222,8 +1222,8 @@ export const LOAD = {
   rotation: {
     options: {
       titulares: { restFrom: 100, restK: 0, restCap: 0 },
-      equilibrado: { restFrom: 24, restK: 0.25, restCap: 5 },
-      cuidar: { restFrom: 12, restK: 0.3, restCap: 9 },
+      equilibrado: { restFrom: 20, restK: 0.3, restCap: 6 },
+      cuidar: { restFrom: 10, restK: 0.45, restCap: 10 },
     },
     default: 'equilibrado',
     /** Confianza del DT que cuesta cambiar el pedido (la paciencia del DT la escala). */
