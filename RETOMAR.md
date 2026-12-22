@@ -47,7 +47,8 @@ Base común: solo sumar; constantes en `tiers.config.ts`; campos nuevos opcional
   - *Cansancio:* jugadores con 5+ partidos 12,2 → ~16 (en el piso de la meta 16–20); lesiones 5,0 → 5,6 por plantel.
 - **Corregido en la revisión del coordinador:** «Siempre los mejores» convenía siempre (+2 a +3 puntos): ahora +0,2 a +1,3 con 4 lesiones más. Club se desbordaba a 320×700 con aviso de quiebra. Frase rota en la opción «Suplentes» de la copa. Sueldo cortado en préstamos de N1.
 - **Pruebas que dependían de una sola semilla** (`instalaciones`, `canchaLlena`, `premiosAscenso`): ahora no. Construir todo cuesta lo mismo que antes a igual división (−437 mil contra −464 mil, 40 semillas).
-- **Sin decidir / a vigilar:** quiebras en N6 en la primera temporada 6,0 → 8,1 % (960 semillas, medido antes de la calibración final de la rotación; al límite del ruido).
+- **N6, primera temporada (600 y 517 semillas, bot competente), publicado → ahora:** fin de partida 8,3 → 5,0 %, ascensos 7,0 → 6,4 %, puntos 52,4 → 52,4. No se volvió más difícil.
+- **Próximo paso:** el usuario prueba la vista previa y decide si pasa a `main`. Sin medir de nuevo con todo unido: el juego tardío en N1 (campeón 43 % desde la T2 en la versión publicada).
 - Medición de pantallas: `auditoria/pantallas/README.md`. Las ramas `claude/m4-*` ya están unidas.
 
 ## Decisiones del usuario vigentes
