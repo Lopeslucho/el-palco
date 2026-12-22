@@ -80,8 +80,11 @@ const seasonGate = (club: Club): number => {
 
 /** Ingreso anual extra de tener `extra` hinchas más: 19 partidos de liga de local (con el tope del estadio) más camisetas. */
 function extraIncome(club: Club, extra: number): number {
-  const more: Club = { ...club, fanbase: club.fanbase + extra };
-  return (seasonGate(more) - seasonGate(club)) * CALENDAR.homeGames + merchAnnual(more) - merchAnnual(club);
+  // Las ampliaciones en obra ya cuentan: esas butacas van a estar cuando los hinchas nuevos lleguen.
+  const pending = club.stadium.works.reduce((s, w) => s + (w.kind === 'capacity' ? w.amount + (w.closed ?? 0) : 0), 0);
+  const base: Club = { ...club, stadium: { ...club.stadium, capacity: club.stadium.capacity + pending } };
+  const more: Club = { ...base, fanbase: club.fanbase + extra };
+  return (seasonGate(more) - seasonGate(base)) * CALENDAR.homeGames + merchAnnual(more) - merchAnnual(base);
 }
 
 /**
