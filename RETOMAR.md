@@ -10,8 +10,8 @@ Archivo único de traspaso entre sesiones. Se lee primero y se actualiza (corto)
 
 ## Estado al 2026-12-21
 
-- **`main` (juego publicado, `16694a9`):** Bloques 4 y 5, las 6 funciones nuevas, precios más bajos, más opciones en las elecciones y contrapesos del juego tardío (PR #1, OK del usuario: "Pasalo"). Candado: nada a `main` ni a Pages sin OK explícito.
-- **En `claude/siguiente-paso`, sin publicar:** revisión de las elecciones con datos reales (abajo). Vista previa: https://claude.ai/artifact/Q5VT27UEpBAKz4UDFEw9JW.
+- **`main` (juego publicado):** Bloques 4 y 5, las 6 funciones nuevas, precios más bajos, más opciones en las elecciones y contrapesos del juego tardío (PR #1, OK del usuario: "Pasalo"). Candado: nada a `main` ni a Pages sin OK explícito.
+- **También en `main` desde el 2026-12-22** (OK del usuario: "Publicala"): la revisión de las elecciones con datos reales (abajo). Vista previa: https://claude.ai/artifact/Q5VT27UEpBAKz4UDFEw9JW.
 
 ## Revisión del 2026-12-21 (lo publicado, medido con datos reales del motor)
 
@@ -24,7 +24,7 @@ Archivo único de traspaso entre sesiones. Se lee primero y se actualiza (corto)
 
 ## Las 4 mejoras (aprobadas por el usuario, 2026-12-22: "Construir las 4")
 
-Base común: solo sumar; constantes en `tiers.config.ts`; campos nuevos opcionales; azar nuevo con `soulRng` / `createRng(hashSeed(...))`, nunca `g.rng`; los números que ve el jugador salen de selectores. Nada a `main` sin OK (las correcciones del 2026-12-21 tampoco están publicadas).
+Base común: solo sumar; constantes en `tiers.config.ts`; campos nuevos opcionales; azar nuevo con `soulRng` / `createRng(hashSeed(...))`, nunca `g.rng`; los números que ve el jugador salen de selectores. Nada de esto va a `main` sin OK.
 
 1. **Agenda semanal del presidente (`agenda.ts`, `AGENDA`, solo el usuario).** Cada semana de temporada regular (Sem 1–42), 3 acciones de un catálogo de ~12, elegidas con sub-semilla y con más peso a las que vienen al caso; se hace **una o ninguna**. Es opcional: nunca bloquea ni cuenta como pendiente.
    - Cada acción tiene un costo (caja, confianza del DT, moral o aprobación) y depende del momento: bien elegida ayuda, mal elegida resta (p. ej. hablar con el capitán sirve en mala racha y molesta en buena; una nota optimista es una apuesta al próximo partido y se resuelve al jugarlo). El jugador tiene que poder deducirlo de una pista en el texto.
@@ -38,6 +38,10 @@ Base común: solo sumar; constantes en `tiers.config.ts`; campos nuevos opcional
 3. **N6–N5 más activas (dilemas).** 14 plantillas nuevas de club chico (N6–N5, 4 opciones), ritmo propio en N6–N5 (9–11 por temporada, separación 2 semanas, tope 13) y primera temporada suave como hoy. Metas: en la primera temporada de N6, racha vacía máxima ≤ 6 fechas y ≤ 55 % de fechas sin nada (hoy 14 y 71 %), sin que los dilemas cambien el resultado económico anual en más de ±1 % del ingreso.
 4. **Campaña en la ciudad con 3 tipos (`cityCampaign.ts`).** «Sumar hinchas» (la actual; sirve lejos del techo), «Llenar la cancha» (más demanda de entrada suelta 8 semanas; sirve con lugares vacíos) y «Vender la marca» (camisetas y próxima oferta de sponsor; sirve con el estadio lleno y buen momento). Una por temporada. Metas: en ≥ 80 % de las temporadas hay un tipo que se paga en ≤ 3 temporadas; ninguno en menos de 1; ninguno es el mejor en más del 60 % de los casos; el tipo equivocado no se paga.
 
+- **EN PAUSA (usuario, 2026-12-22 01:06 de Argentina): se retoma a las 4:31 de Argentina (07:31 UTC), con un aviso programado.** Trabajo guardado en `claude/m4-cansancio` y `claude/m4-agenda`; en cada rama, `PROGRESO-M4.md` dice qué está hecho, qué falta y qué se probó (borrarlo al unir). N6–N5 y pantallas todavía sin empezar.
+- **Al retomar (criterio del coordinador):**
+  - *Cansancio (`f33e41d`, sin terminar):* no seguir moviendo `LOAD` hasta que pasen semillas sueltas: eso ajusta al azar, no al juego. Elegir `LOAD` por las metas y después mirar cada test que falla por lo que quiere probar. Golden de `masOpcionesMercado`: se puede regenerar (cambió la mecánica de todos los partidos) solo si se prueba aparte que las opciones nuevas siguen sin consumir `g.rng`. `premiosAscenso` y `canchaLlena`: buscar una semilla donde se dé la situación, sin aflojar lo que comprueban. `continentalCampeon`: simular la recuperación entre rondas. **Inv1 de `economy` (9 de 10):** comparar antes y después con ≥ 30 semillas; si empeora de verdad, corregir el motor; si es ruido, avisar al usuario antes de tocar el test. Falta medir las 3 rotaciones y las 3 opciones de copa.
+  - *Agenda y campaña (`4ddbf97`):* motor terminado, falta la suite completa y el build. Revisar «Llenar la cancha»: devuelve ~1,2× su costo en 8 semanas; si siempre que está disponible gana, le falta un costo real.
 - **Reparto:** A `claude/m4-cansancio` (2), B `claude/m4-agenda` (1 y 4), después C `claude/m4-n6` (3) y pantallas `claude/m4-ui`. El coordinador revisa, une, mide con datos reales y publica la vista previa.
 
 ## Decisiones del usuario vigentes
