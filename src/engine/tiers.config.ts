@@ -1214,7 +1214,7 @@ export const LOAD = {
   /** Lo que baja esa parte cada nivel del centro de entrenamiento (nivel 0 a 10). */
   trainingRecovery: [0, 0.012, 0.024, 0.036, 0.048, 0.06, 0.066, 0.072, 0.077, 0.082, 0.085],
   /** Riesgo de lesión: hasta `k` más (con cansancio `max`) a partir de `from`. */
-  injury: { from: 20, k: 1.0 },
+  injury: { from: 20, k: 1.2 },
   /**
    * Pedido al DT: desde qué cansancio empieza a preferir un suplente (`restFrom`), cuántos puntos de OVR le «descuenta»
    * al titular por cada punto de más (`restK`) y el máximo (`restCap`). Solo pesa al ELEGIR el once, no en el rendimiento.
@@ -1222,7 +1222,7 @@ export const LOAD = {
   rotation: {
     options: {
       titulares: { restFrom: 100, restK: 0, restCap: 0 },
-      equilibrado: { restFrom: 20, restK: 0.3, restCap: 6 },
+      equilibrado: { restFrom: 22, restK: 0.3, restCap: 6 },
       cuidar: { restFrom: 10, restK: 0.45, restCap: 10 },
     },
     default: 'equilibrado',
