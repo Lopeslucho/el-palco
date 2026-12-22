@@ -5,6 +5,7 @@ import { lateMoraleDrag, newcomerMoraleDrag } from './exigencias';
 import { type Club, type Decision, type Game, type MatchResult, type WeekReport, type WorkKind } from './types';
 import { credit, classicAttendance, cupAttendance, debit, clubDebtCap, leagueAttendance, ledgerExpense, ledgerIncome, matchIncome, weeklyRecurring, pitchRecover, pitchWear, liveDemandFactor, positionDemand, venueOf, facilityOf, isFacilityKind, applyFanMatch } from './economy';
 import { cityCampaignWeek } from './cityCampaign';
+import { agendaMatch, agendaOffer } from './agenda';
 import { shopMoment, stretchStatuses } from './furor';
 import { aftermath, simulateMatch } from './match';
 import { bestXI, makeManager } from './players';
@@ -465,6 +466,7 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
   // Siguiente paso: avance de la historia de la temporada y columna del periodista (solo texto; sin efectos en el juego).
   storyWeek(g, report);
   pressWeek(g, report);
+  agendaMatch(g, report); // Agenda del presidente: apuestas de la semana
   // Capacitación diferida e interino del usuario (antes de resolver lo que vence: la búsqueda vence al tope).
   managerWeekEnd(g);
   if (w === CALENDAR.renewalFrom) createRenewals(g, u);
@@ -490,6 +492,7 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
       maybeDilemma(g);
       maybePoaching(g);
       maybeSponsorPoach(g);
+      agendaOffer(g); // Agenda del presidente: las 3 acciones de la semana que empieza
       // Pedido del DT: como máximo una sugerencia de salida por ventana, después de fijar el presupuesto.
       if (inWindow(g.week) && !windowBudgetPending(g)) suggestExit(g);
     }

@@ -57,6 +57,7 @@ export const LEDGER_LABELS: Record<LedgerKey, string> = {
   managerIn: 'Cláusula del DT',
   fanFund: 'Colecta de la afición',
   campaign: 'Campaña en la ciudad',
+  agenda: 'Agenda del presidente',
   wages: 'Salarios',
   bonuses: 'Primas triunfo',
   infra: 'Infra y staff',

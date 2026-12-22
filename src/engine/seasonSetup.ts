@@ -5,12 +5,13 @@ import { fanCeiling, namingExtraOffers, namingOffer, sponsorExtraOffers, sponsor
 import { applyNewcomerExpectation } from './exigencias';
 import { applyTitleExpectation } from './lateGame';
 import { sponsorFormWhy } from './sponsorForma';
+import { agendaOffer } from './agenda';
 import { makeManager, standardSquad, capStartKeepers, weeklyWages, youthPlayer, neededPosition } from './players';
 import { applyRealCatalog, assignRealRivals, emptyRecords, emptySoul } from './migrate';
 import { startContinental } from './continental';
 import { aiPreseason } from './ai';
 import { startStory } from './story';
-import { addDecision, addNews, clamp, club as getClub, fmtExact } from './util';
+import { addDecision, addNews, clamp, club as getClub, fmtExact, fmtDecimal } from './util';
 import type { InitialManagerCandidate } from './initialManager';
 
 /* ------------------------------------------------------------------ */
@@ -265,6 +266,8 @@ export function startSeason(g: Game): void {
     c.fatigue = 0;
     // La tanda extra de camisetas (dilema) vale solo hasta el cierre de la temporada en que se compró.
     delete c.merchBoost;
+    // Campaña «Vender la marca»: el empuje de camisetas también vale hasta el cierre.
+    if (c.campaign) delete c.campaign.merch;
     // Bloque 5: los rescates (y sus cláusulas) valen una temporada.
     delete c.rescueUsed;
     delete c.fanPressure;
@@ -284,6 +287,7 @@ export function startSeason(g: Game): void {
   startContinental(g);
   // Siguiente paso: la historia de la temporada del club del usuario (sub-semilla, no mueve `g.rng`).
   startStory(g);
+  agendaOffer(g); // Agenda del presidente: las acciones de la semana 1
 }
 
 /** Duración y condición de un contrato de sponsor o de naming, sin repetir el monto anual (va aparte). */
@@ -320,7 +324,7 @@ function userPreseason(g: Game, c: Club): void {
       kind: 'sponsor',
       offers,
       title: 'Elegí el sponsor principal',
-      body: `Hay cinco propuestas para la camiseta de ${g.year}/${String(g.year + 1).slice(2)}.${sponsorFormWhy(c) ? ` Según la temporada pasada, ${sponsorFormWhy(c)}` : ''}`,
+      body: `Hay cinco propuestas para la camiseta de ${g.year}/${String(g.year + 1).slice(2)}.${sponsorFormWhy(c) ? ` Según la temporada pasada, ${sponsorFormWhy(c)}` : ''}${c.brandPull ? ` Tu campaña de marca las mejora un ${fmtDecimal(c.brandPull * 100, 0)} %.` : ''}`,
       options: offers.map((o, i) => ({
         id: String(i),
         label: o.name,
@@ -330,6 +334,7 @@ function userPreseason(g: Game, c: Club): void {
       defaultOption: '1',
       expires: 1,
     });
+    delete c.brandPull; // La mejora de la campaña de marca vale para esta tanda de ofertas y se gasta
   }
   if (!c.naming && TIERS[c.tier].namingEnabled) {
     const offer = namingOffer(g.rng, c);

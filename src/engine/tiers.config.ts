@@ -1675,7 +1675,43 @@ export const FAN_MATCH = { step: 0.004, floor: 0.85, cap: 1.1 } as const;
  * la hinchada al techo `pull` de la distancia (nunca lo supera). Una por temporada, entre `fromWeek` y `toWeek`; no
  * disponible con la hinchada en `maxFill` o más del techo.
  */
-export const CITY_CAMPAIGN = { costShare: { 1: 0.03, 2: 0.034, 3: 0.038, 4: 0.042, 5: 0.05, 6: 0.047 } as Record<Tier, number>, weeks: 8, pull: 0.02, fromWeek: 1, toWeek: 36, maxFill: 0.95 } as const;
+export const CITY_CAMPAIGN = {
+  /** «Sumar hinchas» (`barrios`). */
+  costShare: { 1: 0.03, 2: 0.034, 3: 0.038, 4: 0.042, 5: 0.05, 6: 0.047 } as Record<Tier, number>,
+  weeks: 8,
+  pull: 0.02,
+  fromWeek: 1,
+  toWeek: 36,
+  maxFill: 0.95,
+  /** Cómo varía la demanda entre fechas (para cotizar «Sumar hinchas» como pasa de verdad). Promedio ≈ 1. */
+  demandSwing: [0.6, 0.8, 0.95, 1.15, 1.45],
+  /**
+   * «Llenar la cancha»: durante `weeks` semanas viene de entrada suelta un `pull` extra de la hinchada. Se cobra solo
+   * si hay lugar; el costo se calibra para que con la ocupación típica y 4–5 partidos de local se recupere en la temporada.
+   */
+  cancha: { costShare: { 1: 0.0085, 2: 0.0095, 3: 0.012, 4: 0.0148, 5: 0.017, 6: 0.0155 } as Record<Tier, number>, pull: 0.15 },
+  /**
+   * «Vender la marca»: camisetas +`merch` × fuerza hasta el cierre y la próxima tanda de ofertas de sponsor +`sponsor` ×
+   * fuerza. La fuerza (0–1) la dan el momento deportivo (`mood`: puesto o ascenso reciente, racha) y la cancha llena.
+   */
+  marca: {
+    costShare: { 1: 0.0175, 2: 0.0145, 3: 0.0128, 4: 0.0105, 5: 0.0085, 6: 0.0118 } as Record<Tier, number>,
+    merch: 0.25,
+    sponsor: 0.08,
+    /** [puesto máximo, momento]: el primero que alcanza. Más abajo, 0. */
+    mood: [[3, 1], [6, 0.8], [10, 0.5], [14, 0.25]] as ReadonlyArray<readonly [number, number]>,
+    promotedMood: 0.8,
+    newMood: 0.25,
+    streak: 3,
+    streakMood: 0.25,
+    minPlayed: 5,
+    moodWeight: 0.7,
+    fillWeight: 0.4,
+    /** Ocupación desde la que la cancha llena empieza a sumar, y cuánto más hace falta para el máximo. */
+    fillFrom: 0.6,
+    fillSpan: 0.35,
+  },
+} as const;
 
 /**
  * Promesa pública (solo el usuario). `weeks`: pretemporada en que se puede prometer (después de vender los abonos).
@@ -1726,4 +1762,36 @@ export const LATE_GAME = {
    * de siempre por nivel (`ECONOMY.infraAcademy`).
    */
   academy: { fromTier: 2, cost: [0.12, 0.2, 0.3, 0.42], ovr: [0.9, 0.6, 0.4, 0.3] },
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Las 4 mejoras · agenda semanal del presidente (solo el usuario)     */
+/* ------------------------------------------------------------------ */
+/**
+ * Agenda semanal (`agenda.ts`): `perWeek` opciones por semana de la 1 a la `lastWeek`, una o ninguna. Una acción hecha
+ * no vuelve por `cooldown` semanas. Las que vienen al caso (para bien o para mal) pesan `relevantWeight`. Montos en
+ * parte del ingreso anual de la división; efectos chicos a propósito.
+ */
+export const AGENDA = {
+  perWeek: 3,
+  lastWeek: 42,
+  cooldown: 4,
+  relevantWeight: 3,
+  /** Recuerdos de la agenda que guarda el periodista (los más viejos se descartan para no tapar el resto). */
+  memoryKeep: 3,
+  /** Diferencia de OVR (con localía `homeEdge`) desde la que un rival es accesible o difícil. */
+  homeEdge: 2,
+  gapOvr: 2.5,
+  entreno: { confidenceCost: 1, winless: 2, streak: 2, shakyBelow: 45, good: 3, bad: -3, shakyHit: -3 },
+  capitan: { confidenceCost: 1, lowBelow: 59, highFrom: 68, good: 3, bad: -3 },
+  dt: { cost: 0.0002, lowBelow: 55, highFrom: 75, good: 6, neutral: 2, bad: -3 },
+  nota: { win: { approval: 1.5, morale: 3 }, draw: { approval: -0.5, morale: 0 }, loss: { approval: -2, morale: -3 } },
+  bajar: { approvalCost: 0.5, winless: 3, streak: 2, morale: 4, confidence: 4, badMorale: -3 },
+  sponsor: { cost: 0.0008, good: 0.0016, neutral: 0.0008, goodPosition: 6, badPosition: 15, streak: 2, winless: 3, badApproval: -1 },
+  escuela: { cost: 0.0003, moraleCost: 1, winless: 3, lowApproval: 35, approval: 0.5, fans: 0.002, badApproval: -1 },
+  juveniles: { confidenceCost: 1, maxAge: 21, winless: 3, youthMorale: 8, potGap: 6, badApproval: -1 },
+  gastos: { confidenceCost: 2, moraleCost: 1, tightBelow: 0.1, richFrom: 0.4, saveTight: 0.0015, save: 0.0006, saveRich: 0.0003, badMorale: -2 },
+  entradas: { cost: 0.0008, emptyBelow: 0.7, fullFrom: 0.95, fans: 0.002, neutralFans: 0.001, approval: 0.5, badApproval: -1.5 },
+  descontento: { confidenceCost: 1, lowBelow: 48, fineFrom: 58, good: 18, neutral: 6, bad: -1 },
+  informe: { cost: 0.0004, badGap: 3.5, morale: 3, neutralMorale: 1, confidence: 2, badConfidence: -4 },
 } as const;

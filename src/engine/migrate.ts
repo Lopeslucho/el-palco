@@ -3,6 +3,7 @@
  */
 import { TIER_LIST } from './tiers.config';
 import type { Club, ClubRecords, Game, Player, SeasonRecord, SoulState, Trophy } from './types';
+import { isAgendaId } from './agenda';
 import { CALENDAR, CITY_CAMPAIGN, EXPANSION, PROMISE, FACILITIES, MERCH_SELLOUT, PITCH, SOUL, VENUES } from './tiers.config';
 import { TIERS } from './tiers.config';
 import { REAL_CLUBS, REAL_RIVALS } from './clubs.catalog';
@@ -302,6 +303,15 @@ export function migrateGame(raw: Game): Game {
     // Campaña en la ciudad y promesa pública (solo el usuario; opcionales): un valor inválido se descarta.
     const cp = k.campaign as Partial<NonNullable<Club['campaign']>> | undefined;
     if (cp !== undefined && !(cp !== null && typeof cp === 'object' && Number.isInteger(cp.season) && Number.isInteger(cp.weeksLeft) && (cp.weeksLeft ?? -1) >= 0 && (cp.weeksLeft ?? 99) <= CITY_CAMPAIGN.weeks)) delete k.campaign;
+    // Campaña por tipos: tipo y empuje de marca opcionales (ausentes = «barrios», sin empuje).
+    if (k.campaign) {
+      const { kind, merch } = k.campaign as { kind?: unknown; merch?: unknown };
+      if (kind !== undefined && kind !== 'barrios' && kind !== 'cancha' && kind !== 'marca') delete k.campaign.kind;
+      if (merch !== undefined && !(typeof merch === 'number' && Number.isFinite(merch) && merch > 0)) delete k.campaign.merch;
+      else if (merch !== undefined) k.campaign.merch = Math.min(merch as number, CITY_CAMPAIGN.marca.merch);
+    }
+    if (k.brandPull !== undefined && !(typeof k.brandPull === 'number' && Number.isFinite(k.brandPull) && k.brandPull > 0)) delete k.brandPull;
+    else if (k.brandPull !== undefined) k.brandPull = Math.min(k.brandPull, CITY_CAMPAIGN.marca.sponsor);
     const pr = k.promise as Partial<NonNullable<Club['promise']>> | undefined;
     if (pr !== undefined && !(pr !== null && typeof pr === 'object' && Number.isInteger(pr.season) && typeof pr.level === 'string' && pr.level in PROMISE.levels && (pr.kept === undefined || typeof pr.kept === 'boolean'))) delete k.promise;
   }
@@ -367,7 +377,7 @@ export function migrateGame(raw: Game): Game {
 /* Siguiente paso: historia, periodista y crónica (campos opcionales)  */
 /* ------------------------------------------------------------------ */
 const STORY_IDS: readonly string[] = ['ascendido', 'descendido', 'idolo', 'revancha', 'cantera', 'aniversario', 'copa', 'lleno', 'objetivo'];
-const MEMORY_KINDS: readonly string[] = ['dilema', 'veto', 'venta', 'clasico', 'dt', 'promesa', 'campana'];
+const MEMORY_KINDS: readonly string[] = ['dilema', 'veto', 'venta', 'clasico', 'dt', 'promesa', 'campana', 'agenda'];
 const fin = (n: unknown): boolean => typeof n === 'number' && Number.isFinite(n);
 
 /**
@@ -391,4 +401,21 @@ function migrateStoryPress(g: Game): void {
   for (const h of g.history) if (h.chronicle !== undefined && typeof h.chronicle !== 'string') delete h.chronicle;
   const verdict = g.closing?.verdict;
   if (verdict?.story && typeof verdict.story.title !== 'string') delete verdict.story;
+  migrateAgenda(g);
+}
+
+/** Agenda semanal (opcional): un estado con forma rota se descarta entero; acciones desconocidas se ignoran. */
+function migrateAgenda(g: Game): void {
+  const a = g.soul.agenda;
+  if (a === undefined) return;
+  if (!(a && typeof a === 'object' && fin(a.season) && fin(a.week) && Array.isArray(a.offer) && a.used && typeof a.used === 'object')) {
+    delete g.soul.agenda;
+    return;
+  }
+  a.offer = a.offer.filter(isAgendaId);
+  for (const [id, v] of Object.entries(a.used)) if (!isAgendaId(id) || !fin(v)) delete (a.used as Record<string, unknown>)[id];
+  if (a.done && !(fin(a.done.season) && fin(a.done.week) && isAgendaId(a.done.id) && typeof a.done.text === 'string')) delete a.done;
+  if (a.pending && !(fin(a.pending.season) && fin(a.pending.week) && (a.pending.id === 'nota' || a.pending.id === 'informe'))) delete a.pending;
+  if (a.last && !(fin(a.last.season) && fin(a.last.week) && isAgendaId(a.last.id) && typeof a.last.text === 'string')) delete a.last;
+  if (a.youthSeason !== undefined && !fin(a.youthSeason)) delete a.youthSeason;
 }
