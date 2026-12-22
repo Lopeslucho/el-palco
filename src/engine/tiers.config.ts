@@ -1687,13 +1687,13 @@ export const CITY_CAMPAIGN = {
    * «Llenar la cancha»: durante `weeks` semanas viene de entrada suelta un `pull` extra de la hinchada. Se cobra solo
    * si hay lugar; el costo se calibra para que con la ocupación típica y 4–5 partidos de local se recupere en la temporada.
    */
-  cancha: { costShare: { 1: 0.0085, 2: 0.01, 3: 0.012, 4: 0.015, 5: 0.017, 6: 0.016 } as Record<Tier, number>, pull: 0.15 },
+  cancha: { costShare: { 1: 0.0085, 2: 0.0095, 3: 0.012, 4: 0.0148, 5: 0.017, 6: 0.0155 } as Record<Tier, number>, pull: 0.15 },
   /**
    * «Vender la marca»: camisetas +`merch` × fuerza hasta el cierre y la próxima tanda de ofertas de sponsor +`sponsor` ×
    * fuerza. La fuerza (0–1) la dan el momento deportivo (`mood`: puesto o ascenso reciente, racha) y la cancha llena.
    */
   marca: {
-    costShare: { 1: 0.0175, 2: 0.016, 3: 0.0135, 4: 0.011, 5: 0.0105, 6: 0.012 } as Record<Tier, number>,
+    costShare: { 1: 0.0175, 2: 0.0145, 3: 0.0128, 4: 0.0105, 5: 0.009, 6: 0.0118 } as Record<Tier, number>,
     merch: 0.25,
     sponsor: 0.08,
     /** [puesto máximo, momento]: el primero que alcanza. Más abajo, 0. */
