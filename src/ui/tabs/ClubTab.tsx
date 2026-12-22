@@ -17,7 +17,8 @@ import { ObjectiveLine, ObjectiveScreen } from '../guide/Objective';
 /**
  * Pestaña Club (centro de mando, 0 scroll): escenario del estadio de noche con el nombre del club, próximo partido
  * como cartel de transmisión y grilla 2×2 de saltos (DT, Estadio y obras, Pendientes o Agenda, Alertas). El escenario
- * absorbe el alto que sobra, así la pantalla queda llena en cualquier celular sin desplazarse.
+ * absorbe el alto que sobra, así la pantalla queda llena en cualquier celular sin desplazarse. Con riesgo de caja, en
+ * pantallas bajas (≤ 720 px) el escenario le deja su lugar al aviso.
  */
 export function ClubTab({ game, act, say, openFlow, openAlerts, openRescue }: TabProps) {
   const club = userClub(game);
@@ -29,7 +30,7 @@ export function ClubTab({ game, act, say, openFlow, openAlerts, openRescue }: Ta
   const alert = topAlert(game);
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 tabular-nums">
-      <section aria-label={`${club.name}, estadio`} className="surface relative min-h-[96px] max-h-[240px] flex-1 animate-enter overflow-hidden rounded-2xl">
+      <section aria-label={`${club.name}, estadio`} className={`surface relative min-h-[96px] max-h-[240px] flex-1 animate-enter overflow-hidden rounded-2xl ${forecast.level !== 'ok' ? '[@media(max-height:720px)]:hidden' : ''}`}>
         <StadiumVisual level={stadiumLevel(club)} primary={club.primary} facilities={facilityLevelsOf(club)} fit="slice" framed={false} pad={28} className="absolute inset-0 h-full" />
         {/* Viñeta: oscurece los bordes y deja el césped iluminado en el centro. */}
         <div

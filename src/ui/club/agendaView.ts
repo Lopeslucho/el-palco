@@ -45,9 +45,14 @@ export function thirdTile(game: Game): ThirdTile {
     };
   }
   const agenda = getAgenda(game);
-  // Hecha la jugada, lo hecho ocupa dos renglones: el subtítulo queda solo si falta saber cómo sale la apuesta.
-  if (agenda.done) return { title: 'Agenda', value: AGENDA_DONE[agenda.done.id], sub: agenda.done.pending ? 'Se define al jugar' : '', badge: 0, opens: 'agenda' };
-  if (agenda.available)
-    return { title: 'Agenda', value: `Elegí 1 de ${agenda.options.filter((o) => o.available).length}`, sub: 'Es opcional', badge: 0, opens: 'agenda' };
+  // Lo hecho suele ocupar dos renglones: el subtítulo va si falta saber cómo sale la apuesta o si entra en uno solo.
+  if (agenda.done) {
+    const value = AGENDA_DONE[agenda.done.id];
+    return { title: 'Agenda', value, sub: agenda.done.pending ? 'Se define al jugar' : value.length <= 18 ? 'Hecho esta semana' : '', badge: 0, opens: 'agenda' };
+  }
+  if (agenda.available) {
+    const n = agenda.options.filter((o) => o.available).length;
+    return { title: 'Agenda', value: n === 1 ? '1 jugada' : `Elegí 1 de ${n}`, sub: 'Es opcional', badge: 0, opens: 'agenda' };
+  }
   return { title: 'Pendientes', value: 'Al día', sub: 'Nada que decidir', tone: 'good', badge: 0, opens: null };
 }
