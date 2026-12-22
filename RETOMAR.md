@@ -22,9 +22,23 @@ Archivo único de traspaso entre sesiones. Se lee primero y se actualiza (corto)
 - **Campaña en la ciudad:** no está disponible al empezar en ninguna división (la hinchada arranca en su techo). Se habilita en ~55 % de las temporadas, pero solo en 22 de 89 se paga alguna vez: con el estadio lleno, más hinchas no dejan más plata.
 - **Plantel:** `bestXI` elige siempre a los mismos 11 y el cansancio es del club, no del jugador: los suplentes solo sirven ante lesiones.
 
-## Próximo paso (propuesto al usuario, falta su OK)
+## Las 4 mejoras (aprobadas por el usuario, 2026-12-22: "Construir las 4")
 
-Ver la propuesta en el chat del 2026-12-21: (1) agenda semanal del presidente, (2) cansancio por jugador y rotación, (3) primera temporada en N6 con más actividad, (4) arreglar la campaña en la ciudad.
+Base común: solo sumar; constantes en `tiers.config.ts`; campos nuevos opcionales; azar nuevo con `soulRng` / `createRng(hashSeed(...))`, nunca `g.rng`; los números que ve el jugador salen de selectores. Nada a `main` sin OK (las correcciones del 2026-12-21 tampoco están publicadas).
+
+1. **Agenda semanal del presidente (`agenda.ts`, `AGENDA`, solo el usuario).** Cada semana de temporada regular (Sem 1–42), 3 acciones de un catálogo de ~12, elegidas con sub-semilla y con más peso a las que vienen al caso; se hace **una o ninguna**. Es opcional: nunca bloquea ni cuenta como pendiente.
+   - Cada acción tiene un costo (caja, confianza del DT, moral o aprobación) y depende del momento: bien elegida ayuda, mal elegida resta (p. ej. hablar con el capitán sirve en mala racha y molesta en buena; una nota optimista es una apuesta al próximo partido y se resuelve al jugarlo). El jugador tiene que poder deducirlo de una pista en el texto.
+   - La misma acción no vuelve por 4 semanas. Efectos chicos.
+   - Metas: eligiendo siempre la mejor, ≤ +3 puntos de liga, ≤ +1,5 % del ingreso y ≤ +6 de aprobación por temporada frente a no usarla; eligiendo al azar, ~0; ninguna acción es la mejor en más del 25 % de las semanas en que aparece alguna. Los bots de los tests no la usan (invariantes intactos).
+   - UI: ocupa la casilla «Pendientes» de Club cuando no hay nada pendiente.
+2. **Cansancio por jugador y rotación (`LOAD`, todos los clubes por igual).** `Player.load?` 0–100: sube al jugar (más con la edad), baja cada semana (mejor con centro de entrenamiento). Hasta un umbral no pasa nada; por encima resta hasta ~4 de OVR efectivo y sube el riesgo de lesión. Al entrar en `effectiveOvr`, el DT rota solo. Planificación (`plannedXI`, mercado, IA) y estatus de titular ignoran el cansancio.
+   - Pedido al DT: «Siempre los mejores / Equilibrado / Cuidar a los titulares»; cambiarlo cuesta confianza.
+   - Copa Nacional: decisión antes de cada ronda en la que el club sigue vivo (titulares / mixto / suplentes y juveniles), con costo real en cada una; por defecto, mixto.
+   - Metas: con un partido por semana, un titular ≤ 29 años casi no lo nota; en semanas de copa y en 32+ sí. Jugadores con 5+ partidos por club y temporada: subir a 16–20. Realismo e invariantes en sus bandas, sin tocar los tests.
+3. **N6–N5 más activas (dilemas).** 14 plantillas nuevas de club chico (N6–N5, 4 opciones), ritmo propio en N6–N5 (9–11 por temporada, separación 2 semanas, tope 13) y primera temporada suave como hoy. Metas: en la primera temporada de N6, racha vacía máxima ≤ 6 fechas y ≤ 55 % de fechas sin nada (hoy 14 y 71 %), sin que los dilemas cambien el resultado económico anual en más de ±1 % del ingreso.
+4. **Campaña en la ciudad con 3 tipos (`cityCampaign.ts`).** «Sumar hinchas» (la actual; sirve lejos del techo), «Llenar la cancha» (más demanda de entrada suelta 8 semanas; sirve con lugares vacíos) y «Vender la marca» (camisetas y próxima oferta de sponsor; sirve con el estadio lleno y buen momento). Una por temporada. Metas: en ≥ 80 % de las temporadas hay un tipo que se paga en ≤ 3 temporadas; ninguno en menos de 1; ninguno es el mejor en más del 60 % de los casos; el tipo equivocado no se paga.
+
+- **Reparto:** A `claude/m4-cansancio` (2), B `claude/m4-agenda` (1 y 4), después C `claude/m4-n6` (3) y pantallas `claude/m4-ui`. El coordinador revisa, une, mide con datos reales y publica la vista previa.
 
 ## Decisiones del usuario vigentes
 
