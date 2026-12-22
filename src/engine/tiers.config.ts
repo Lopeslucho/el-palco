@@ -1198,7 +1198,7 @@ export const LOAD = {
   full: 80,
   maxPenalty: 4,
   /** Cansancio que suma un partido jugado, antes de la edad y el puesto. */
-  matchGain: 29,
+  matchGain: 30,
   /** [edad máxima del tramo, factor]: cuanto más grande, más cansa cada partido. */
   ageGain: [
     [23, 0.9],
@@ -1210,7 +1210,7 @@ export const LOAD = {
   /** El arquero se cansa mucho menos. */
   keeperGain: 0.35,
   /** Parte del cansancio que queda tras una semana. */
-  retention: 0.55,
+  retention: 0.54,
   /** Lo que baja esa parte cada nivel del centro de entrenamiento (nivel 0 a 10). */
   trainingRecovery: [0, 0.012, 0.024, 0.036, 0.048, 0.06, 0.066, 0.072, 0.077, 0.082, 0.085],
   /** Riesgo de lesión: hasta `k` más (con cansancio `max`) a partir de `from`. */
