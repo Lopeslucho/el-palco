@@ -126,7 +126,7 @@ export const DILEMMAS_C: readonly DilemmaDef[] = [
     mood: 'neutral',
     band: 'N6–N5',
     tiers: [5, 6],
-    title: 'El bar del club se queda sin encargado',
+    title: 'El bar se queda sin encargado',
     text: 'Quien atendía el bar de los sábados no puede seguir. Una cervecería de la zona ofrece quedarse con el negocio.',
     balanced: 'A',
     options: [

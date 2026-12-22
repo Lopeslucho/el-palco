@@ -67,7 +67,8 @@ const ids = (d: Decision): string[] => d.options.map((o) => o.id);
 // Partida con el bot competente hasta la semana 36 (pasa por ofertas y renovaciones): estado de `g.rng`, caja y plantel.
 const GOLD_RUN: Record<string, { rng: number; balance: number; squad: number }> = {
   '3-3': { rng: 765256830, balance: 3698640, squad: 216 },
-  '5-8': { rng: 3144732339, balance: 148847, squad: 208 },
+  // 5-8 (N5): la caja cambió con el ritmo de dilemas del club chico (9 en vez de 8 hasta la Sem 36); `g.rng` y plantel no.
+  '5-8': { rng: 3144732339, balance: 154847, squad: 208 },
   '4-21': { rng: 130090381, balance: 189063, squad: 224 },
 };
 // Candidatos del mercado de DTs que salían antes (id + nombre) en las semanas 1, 5 y 13.
