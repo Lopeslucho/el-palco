@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addMatchLoad,
+  afterCupMatch,
   aftermath,
   benchXI,
   bestXI,
@@ -16,6 +17,8 @@ import {
   getUrgentDecisions,
   injuryChance,
   LOAD,
+  MATCH,
+  POSITIONS,
   loadGain,
   loadPenalty,
   loadRetention,
@@ -219,13 +222,36 @@ describe('Cansancio — Copa Nacional', () => {
     const g = cupWeek(14);
     const u = userClub(g);
     const usual = ids(usualXI(u));
-    const bench = ids(benchXI(u));
-    expect(bench.filter((x) => usual.includes(x)).length).toBeLessThan(5);
+    // En cada puesto, todos los que no son habituales juegan antes que un habitual.
+    for (const pos of POSITIONS) {
+      const spare = u.squad.filter((q) => q.pos === pos && q.injury <= 0 && !usual.includes(q.id));
+      const playing = benchXI(u).filter((x) => x.pos === pos && x.player && !usual.includes(x.player.id));
+      expect(playing.length).toBeGreaterThanOrEqual(Math.min(spare.length, MATCH.formation[pos]));
+    }
     for (const q of u.squad) if (usual.includes(q.id)) q.load = 100;
     expect(ids(bestXI(u, { rotation: 'usual' }))).toEqual(usual);
   });
 
-  it('cada opción cambia quién juega la copa; con suplentes hay moral para ellos y enojo si quedan afuera', () => {
+  it('con suplentes: moral para los que juegan y enojo de la hinchada solo si quedan afuera', () => {
+    const g = cupWeek(14);
+    const u = userClub(g);
+    resolveDecision(g, g.decisions.find((x) => x.kind === 'cupLineup')!.id, 'suplentes');
+    const xi = benchXI(u);
+    const usual = ids(usualXI(u));
+    for (const q of u.squad) q.morale = 50;
+    u.approval = 60;
+    afterCupMatch(g, xi, true);
+    expect(u.approval).toBe(60);
+    for (const x of xi) expect(x.player!.morale).toBe(usual.includes(x.player!.id) ? 50 : 50 + LOAD.cup.benchMorale);
+    afterCupMatch(g, xi, false);
+    expect(u.approval).toBe(60 - LOAD.cup.exitApproval);
+    // Con otra alineación no pasa nada.
+    g.cupPlan = { season: g.season, week: g.week, choice: 'mixto' };
+    afterCupMatch(g, xi, false);
+    expect(u.approval).toBe(60 - LOAD.cup.exitApproval);
+  });
+
+  it('cada opción cambia quién juega la copa', () => {
     const base = cupWeek(14);
     const usual = ids(usualXI(userClub(base)));
     const play = (option: string): { g: Game; starters: number } => {
@@ -240,12 +266,6 @@ describe('Cansancio — Copa Nacional', () => {
     const first = play('titulares');
     const bench = play('suplentes');
     expect(first.starters).toBeGreaterThan(bench.starters);
-    const won = bench.g.cup.alive.includes(bench.g.userId);
-    if (!won) {
-      const same = clone(base);
-      same.cupPlan = { season: 1, week: same.week, choice: 'mixto' };
-      expect(userClub(bench.g).approval).toBeLessThan(100);
-    }
   });
 });
 
