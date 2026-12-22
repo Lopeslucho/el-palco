@@ -7,7 +7,7 @@ import { APPROVAL_BANDS, MANAGER, MANAGER_MARKET, MATCH, PLAYERS, READINESS, typ
 import type { Club, Game, Manager, Player, Style } from './types';
 import { approvalBand, pitchAfterEffect, pitchHomeFactor, pitchOf } from './economy';
 import { formDelta, homeDelta, lambdas, moraleDelta, physicalDelta, tacticDelta } from './match';
-import { bestXI, usualXI, xiMorale, xiOvr } from './players';
+import { bestXI, teamOvr, xiMorale, xiOvr } from './players';
 import { clamp, fmtDecimal, userClub } from './util';
 import { DILEMMA_BY_ID, dilemmaAmount, dilemmaRiskAmount } from './dilemmas';
 
@@ -100,8 +100,8 @@ function factorRanges(): Record<FactorKey, [number, number]> {
 }
 
 export function getSquadLevel(g: Game, club: Club = userClub(g)): SquadLevel {
-  const all = Object.values(g.clubs).map((c) => ({ tier: c.tier, ovr: xiOvr(usualXI(c)), id: c.id }));
-  const mine = xiOvr(usualXI(club));
+  const all = Object.values(g.clubs).map((c) => ({ tier: c.tier, ovr: teamOvr(c), id: c.id }));
+  const mine = teamOvr(club);
   const same = all.filter((x) => x.tier === club.tier);
   return {
     ovr: mine,
