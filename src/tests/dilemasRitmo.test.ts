@@ -1,10 +1,10 @@
 /**
- * Bloque 3 — dilemas contextuales: ritmo real en carrera (6–9 por temporada, 3 semanas entre dos, silencio en las
- * semanas cargadas, sin repetir dentro del año). Separado de `dilemasContextuales.test.ts` para que las carreras
+ * Bloque 3 — dilemas contextuales: ritmo real en carrera (N4–N1: 6–9 por temporada y 3 semanas entre dos; club chico
+ * N6–N5: 9–11 y 2 semanas, según `dilemmaPace`; silencio en las semanas cargadas, sin repetir dentro del año). Separado de `dilemasContextuales.test.ts` para que las carreras
  * completas corran en paralelo con el resto de la suite.
  */
 import { describe, expect, it } from 'vitest';
-import { SOUL, createCareer, dilemmaCandidates, isSilentWeek, maybeDilemma, type Game, type Tier } from '../engine';
+import { SOUL, createCareer, dilemmaCandidates, dilemmaPace, isSilentWeek, maybeDilemma, type Game, type Tier } from '../engine';
 import { BOTS, botWeek, newBotCareer } from './bots';
 
 /** Partida a mitad de liga, sin decisiones pendientes ni dilemas registrados. */
@@ -21,7 +21,7 @@ function midSeason(seed: number, tier: Tier, week = 20): Game {
 interface Career {
   tier: Tier;
   seed: number;
-  seasons: { season: number; entries: { week: number; id: string }[] }[];
+  seasons: { season: number; tier: Tier; entries: { week: number; id: string }[] }[];
 }
 let cache: Career[] | null = null;
 function careers(): Career[] {
@@ -31,11 +31,10 @@ function careers(): Career[] {
     for (const seed of [1, 2, 3]) {
       const g = newBotCareer({ seed, tier });
       while (!g.gameOver && g.history.length < 4) botWeek(g, BOTS.competent);
-      const done = [...new Set(g.history.map((h) => h.season))];
       cache.push({
         tier,
         seed,
-        seasons: done.map((season) => ({ season, entries: g.soul.dilemmaLog.filter((l) => l.season === season).map(({ week, id }) => ({ week, id })) })),
+        seasons: g.history.map(({ season, tier: t }) => ({ season, tier: t, entries: g.soul.dilemmaLog.filter((l) => l.season === season).map(({ week, id }) => ({ week, id })) })),
       });
     }
   }
@@ -43,47 +42,54 @@ function careers(): Career[] {
 }
 
 describe('Bloque 3 — ritmo en carrera completa', () => {
-  it('promedio de 6–9 dilemas por temporada desde la T2 (nunca menos de 6 ni más de 10) y 6–8 en la T1 (desde la Sem 6), con la misma densidad semanal', () => {
-    const per: number[] = [];
-    const first: number[] = [];
-    const firstGaps: number[] = [];
-    const laterGaps: number[] = [];
+  it('cada temporada entra en el ritmo de su división (N4–N1 6–9, N6–N5 9–11) y la primera no se comprime', () => {
+    const groups = (): { per: number[]; first: number[]; firstGaps: number[]; laterGaps: number[] } => ({ per: [], first: [], firstGaps: [], laterGaps: [] });
+    const big = groups();
+    const small = groups();
     for (const c of careers()) {
       for (const [i, s] of c.seasons.entries()) {
         const n = s.entries.length;
         const t1 = i === 0;
-        const [lo, hi] = t1 ? SOUL.dilemmas.firstSeasonPerSeason : [SOUL.dilemmas.perSeason[0], SOUL.dilemmas.hardCap];
-        expect(n, `N${c.tier} seed ${c.seed} T${i + 1}`).toBeGreaterThanOrEqual(lo);
-        expect(n, `N${c.tier} seed ${c.seed} T${i + 1}`).toBeLessThanOrEqual(hi);
-        (t1 ? first : per).push(n);
-        const gaps = t1 ? firstGaps : laterGaps;
+        const pace = dilemmaPace(s.tier);
+        const out = pace.maxSpacing === undefined ? big : small;
+        // Los de contexto pueden pasar el objetivo hasta el tope duro (en la T1 del club grande nunca pasó de su rango).
+        const lo = (t1 ? pace.firstSeasonPerSeason : pace.perSeason)[0];
+        const hi = t1 && out === big ? pace.firstSeasonPerSeason[1] : pace.hardCap;
+        expect(n, `N${s.tier} seed ${c.seed} T${i + 1}`).toBeGreaterThanOrEqual(lo);
+        expect(n, `N${s.tier} seed ${c.seed} T${i + 1}`).toBeLessThanOrEqual(hi);
+        (t1 ? out.first : out.per).push(n);
+        const gaps = t1 ? out.firstGaps : out.laterGaps;
         for (let k = 1; k < n; k++) gaps.push(s.entries[k]!.week - s.entries[k - 1]!.week);
       }
     }
     const avg = (a: number[]): number => a.reduce((x, y) => x + y, 0) / a.length;
-    const mean = avg(per);
-    console.log(`(B3) dilemas por temporada: T2+ media ${mean.toFixed(2)} sobre ${per.length} temporadas (min ${Math.min(...per)}, max ${Math.max(...per)}); T1 media ${avg(first).toFixed(2)} (min ${Math.min(...first)}, max ${Math.max(...first)}); semanas entre dos: T1 ${avg(firstGaps).toFixed(2)}, T2+ ${avg(laterGaps).toFixed(2)}`);
-    expect(per.length).toBeGreaterThanOrEqual(18);
-    expect(mean).toBeGreaterThanOrEqual(6);
-    expect(mean).toBeLessThanOrEqual(10);
-    expect(avg(first)).toBeGreaterThanOrEqual(SOUL.dilemmas.firstSeasonPerSeason[0]);
-    expect(avg(first)).toBeLessThanOrEqual(SOUL.dilemmas.firstSeasonPerSeason[1]);
-    // T1 (Sem 6–42) no se comprime: la separación media no baja de la del resto de las temporadas.
-    expect(avg(firstGaps)).toBeGreaterThanOrEqual(avg(laterGaps) - 0.25);
+    for (const [name, r, tier, minSeasons] of [['N4–N1', big, 4, 18], ['N6–N5', small, 6, 6]] as const) {
+      const pace = dilemmaPace(tier);
+      const mean = avg(r.per);
+      console.log(`(B3 ${name}) dilemas por temporada: T2+ media ${mean.toFixed(2)} sobre ${r.per.length} temporadas (min ${Math.min(...r.per)}, max ${Math.max(...r.per)}); T1 media ${avg(r.first).toFixed(2)} (min ${Math.min(...r.first)}, max ${Math.max(...r.first)}); semanas entre dos: T1 ${avg(r.firstGaps).toFixed(2)}, T2+ ${avg(r.laterGaps).toFixed(2)}`);
+      expect(r.per.length, name).toBeGreaterThanOrEqual(minSeasons);
+      expect(mean, name).toBeGreaterThanOrEqual(pace.perSeason[0]);
+      expect(mean, name).toBeLessThanOrEqual(pace.perSeason[1] + (name === 'N4–N1' ? 1 : 0));
+      expect(avg(r.first), name).toBeGreaterThanOrEqual(pace.firstSeasonPerSeason[0]);
+      expect(avg(r.first), name).toBeLessThanOrEqual(pace.firstSeasonPerSeason[1]);
+      // T1 (Sem 6–42) no se comprime: la separación media no baja de la del resto de las temporadas (el club chico
+      // tiene el mismo objetivo en 4 semanas menos, así que se tolera esa diferencia).
+      expect(avg(r.firstGaps), name).toBeGreaterThanOrEqual(avg(r.laterGaps) - (name === 'N4–N1' ? 0.25 : 0.5));
+    }
   });
 
-  it('3 semanas de intervalo mínimo, silencio en semanas cargadas y cero repeticiones dentro de la temporada', () => {
+  it('intervalo mínimo de la división, silencio en semanas cargadas y cero repeticiones dentro de la temporada', () => {
     for (const c of careers()) {
       for (const s of c.seasons) {
         const ws = s.entries.map((e) => e.week);
-        for (let i = 1; i < ws.length; i++) expect(ws[i]! - ws[i - 1]!, `N${c.tier} seed ${c.seed} T${s.season}`).toBeGreaterThanOrEqual(SOUL.dilemmas.gap);
+        for (let i = 1; i < ws.length; i++) expect(ws[i]! - ws[i - 1]!, `N${s.tier} seed ${c.seed} T${s.season}`).toBeGreaterThanOrEqual(dilemmaPace(s.tier).gap);
         for (const e of s.entries) {
           expect(isSilentWeek(e.week), `semana ${e.week} es silencio (${e.id})`).toBe(false);
           expect(e.week).toBeGreaterThanOrEqual(SOUL.dilemmas.firstWeek);
           expect(e.week).toBeLessThanOrEqual(SOUL.dilemmas.lastWeek);
           expect(s.season === 1 ? e.week >= SOUL.dilemmas.firstSeasonWeek : true).toBe(true);
         }
-        expect(new Set(s.entries.map((e) => e.id)).size, `N${c.tier} seed ${c.seed} T${s.season} repetido`).toBe(s.entries.length);
+        expect(new Set(s.entries.map((e) => e.id)).size, `N${s.tier} seed ${c.seed} T${s.season} repetido`).toBe(s.entries.length);
       }
     }
   });
