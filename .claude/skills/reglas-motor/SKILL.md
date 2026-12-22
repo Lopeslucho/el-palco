@@ -98,7 +98,7 @@ Las reglas generales (arquitectura, principios, verificación) están en `CLAUDE
 
 ## Reglas del Bloque 2 (lesiones y estadio)
 
-- **Lesiones (`INJURIES`):** simétricas para todos los clubes. Por jugador del XI y partido: `base × edad × (1 + 0,2 × fatiga) × riesgo del césped del local × entrenamiento (C del DT)`. Edad: ≤23 ×0,85, 31–33 ×1,4, 34+ ×1,75. En cancha neutral el césped no cuenta. Duración ponderada: ~75 % leves (1–3 sem), ~20 % medias (4–6), ~5 % graves (8–16). Meta: 4–7 por plantel en 38 fechas (medido 5,3).
+- **Lesiones (`INJURIES`):** simétricas para todos los clubes. Por jugador del XI y partido: `base × edad × (1 + 0,2 × fatiga) × riesgo del césped del local × entrenamiento (C del DT) × cansancio × pedido de rotación`. Edad: ≤23 ×0,85, 31–33 ×1,4, 34+ ×1,75. En cancha neutral el césped no cuenta. Duración ponderada: ~75 % leves (1–3 sem), ~20 % medias (4–6), ~5 % graves (8–16). Meta: 4–7 por plantel en 38 fechas (medido 5,3).
   - **Azar propio:** cada tirada usa `createRng(hashSeed(seed, 'lesion', temporada, semana, club, jugador, partidos))`. Nunca consume `g.rng`: agregar o cambiar lesiones no mueve partidos, mercado ni creación de carrera.
   - El lesionado no entra al XI ni al banco. DT, IA y selectores planifican con `plannedXI` (bajas de hasta 7 semanas cuentan como disponibles); los partidos usan `bestXI`. El receso cura 8 semanas.
   - **Arquero de emergencia:** si no hay ningún ARQ sano, `bestXI` usa un juvenil sintético (id −1, OVR mínimo de la división − 6, sueldo 0) que no entra al plantel. Un partido o una simulación nunca se traban.
@@ -115,6 +115,16 @@ Las reglas generales (arquitectura, principios, verificación) están en `CLAUDE
   - Tienda: +40 % de camisetas por nivel (sigue a hinchada, división, figuras y, desde el Bloque 4, al momento deportivo). Recupero 3–3,4 temporadas de N4 para arriba; en N6–N5 no se paga.
 - **UI:** Estadio y obras en grilla 2×2 sin scroll (Estadio → Tribunas/Césped; Comercial → Comodidad y palcos/Gastronomía/Tienda), con costo, OpEx, neto y recupero exactos antes de confirmar. Lesionados con semanas en Plantel (lista, ficha y Alertas) y en Noticias; alerta "Sin arquero sano".
 - **Partidas viejas:** `migrateGame` valida y recorta césped, cuidado y niveles; los campos faltantes quedan en el valor base.
+
+## Cansancio por jugador y rotación (mejora M4; `load.ts`, `rotation.ts`, constantes `LOAD`)
+
+- **Cansancio (`Player.load?`, 0–100; todos los clubes por igual, sin azar):** jugar suma `31 × edad × puesto` (≤23 ×0,9, ≤29 ×1, ≤31 ×1,1, ≤33 ×1,3, 34+ ×1,5; arquero ×0,35) y cada semana queda el 55 % (menos con centro de entrenamiento, hasta −8,5 puntos en nivel 10). Lesionado y receso: a cero.
+- **Efecto:** hasta 35 nada; de 35 a 80 resta hasta 4 de OVR en `effectiveOvr`; desde 25 multiplica el riesgo de lesión (hasta ×3,2 en 100). El riesgo usa la carga con la que entró.
+- **Quién es titular:** `bestXI` = once que juega (cansancio y rotación); `usualXI` = titular habitual (moral, sueldos, ídolos, avisos); `plannedXI` (fichajes e IA) ignora el cansancio. No mezclarlos.
+- **Pedido al DT (`setRotation`, solo usuario; la IA queda en «equilibrado»):** cuesta 4 de confianza × paciencia y espera 6 semanas. «Siempre los mejores» rinde algo más (+0,2/0,35 de OVR medio) y se lesiona ~20 % más; «Cuidar a los titulares» rinde algo menos (−0,2) y ×0,85 de lesiones (~18 % menos en total). Ninguna puede quedar gratis ni ser siempre la mejor.
+- **Copa Nacional (`cupLineup`, 3 opciones, por defecto mixto, vence esa semana):** titulares ≈ +1 OVR en la copa y −1 en la liga siguiente; suplentes y juveniles ≈ −2 y +0,5, moral +5 a quienes juegan y aprobación −3 si quedan afuera. La liga se juega antes que la copa en la semana.
+- **Metas (medidas, 16 semillas × 2 temporadas):** jugadores con 5+ partidos 16–20 por plantel (17,1; antes 12,2) · lesiones 4–7 (5,5; antes 5,0) · OVR perdido por el once en liga ≤ 0,3 (0,02; sin rotación, 1,1 a los 32+).
+- **Medir de nuevo:** `auditoria/m4-cansancio/medir.ts` (metas, rotaciones, copa, Invariante 1). El golden de `masOpcionesMercado` se compara con el cansancio apagado (`matchGain` 0) y reproduce los números de antes.
 
 ## Bloque 5 · Fase 4: rendimiento visible (`readiness.ts`, constantes `READINESS`)
 
