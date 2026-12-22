@@ -58,7 +58,6 @@ Las reglas generales (arquitectura, principios, verificación) están en `CLAUDE
 
 - Los 50 dilemas pasaron a 41 de 4 opciones y 9 de 5 (las ids A–C y sus efectos no cambiaron; solo se sumaron D/E, así que las partidas guardadas siguen igual). 5 solo con 5 caminos distintos. Cada opción nueva tiene costo real (caja o efecto que empeora), `why` con "pero" y ninguna domina a otra (test `dilemasSentido`, eje por eje: caja, sobrecosto, moral, aprobación, confianza, desgaste, césped, reputación, lesiones, sueldo). Heredados sin tocar: `bandera-dt` C > B y `dt-queja-lesiones` B > C (lista `legacy` del test). Todo sigue con `soulRng`: `g.rng` intacto en las 209 opciones.
 
-<<<<<<< HEAD
 ## Las 4 mejoras · agenda semanal del presidente (2026-12-22, `agenda.ts`, `agenda.test.ts`, constantes `AGENDA`)
 
 - **Solo el usuario:** Sem 1–42, 3 acciones de 12, se hace una o ninguna. Opcional: no es pendiente, no frena el avance y los bots no la usan. Azar con sub-semilla (`hashSeed(..., 'agenda')`), nunca `g.rng`.
@@ -69,10 +68,9 @@ Las reglas generales (arquitectura, principios, verificación) están en `CLAUDE
 - **Caja:** renglón `agenda` («Agenda del presidente»); «Revisar los gastos» descuenta del renglón `infra` (nunca lo deja negativo).
 - **Selectores:** `getAgenda(g)` → `{ available, reason, options[], done, last }`; cada opción: `{ id, label ≤ 32, hint ≤ 90, cost, costs[], effects[], risk, bet, available, reason }`. Acción `doAgenda(g, id): ActionResult`.
 - **Medido** (N6/N4/N2, 125 temporadas pareadas contra no usarla): eligiendo siempre lo mejor (por el valor esperado de cada opción sobre un clon) +1,4 ± 1,0 puntos, +1,2 ± 1,5 % de ingreso y +2,4 ± 0,9 de aprobación; al azar +0,2 ± 1,1 puntos, −0,3 % y −2,3 de aprobación (confianza del DT −8,5). Ninguna acción fue la mejor en más del 11 % de las semanas (en el 37 % convenía no hacer nada). Si se cambia un número de `AGENDA`, volver a medir.
-=======
+
 ## Club chico más activo (dilemas, rama `claude/m4-n6`, 2026-12-22)
 
 - **14 plantillas solo N6–N5** en `dilemmaDataC.ts` (4 opciones; fútbol semiprofesional: utilero, helada, minibús, rifa, radio, arquero de noche, luces, bar, DT con otro empleo, cámara, nueve a entrenar, grupo de hinchas, cena, diario). Nuevo protagonista `keeper`. Las 50 anteriores no cambian.
 - **Ritmo propio (`SOUL.dilemmas.smallClub`, `dilemmaPace(tier)`):** 9–11 por temporada (también la primera, que sigue suave y desde la Sem 6), 2 semanas entre dos, tope 13. Reparto parejo (`smallClubDue`): la chance sube con las semanas desde el último, cede la semana si ya hay otra decisión y a las 5 semanas aparece igual. N4–N1 idéntico a antes (secuencia fijada en `dilemasClubChico`).
 - **Medido (1.ª temporada, 100 semillas por división, bot competente, N6 / N5):** racha máxima de fechas sin elección: mediana 6/6 → 3/3, p90 10/9 → 4/4, máximo 11/11 → 4/5 (meta ≤ 6, cumplida). Fechas sin nada 72,5/72,0 % → 63,6/62,8 % (**meta ≤ 55 %, no cumplida**: con 12–13 dilemas por temporada da ~57 %). Dilemas 7,1 → 10,1. Caja directa de los dilemas −1,92/−1,31 % → −1,99/−1,94 % del ingreso (cambio −0,07/−0,63 pts). Aprobación, moral y confianza en la Sem 42: diferencias pareadas < 2 errores estándar (−0,8/−0,7; +0,2/−0,1; −0,8/+0,1).
->>>>>>> claude/m4-n6
