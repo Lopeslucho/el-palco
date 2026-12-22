@@ -9,8 +9,9 @@ import { roundMoney } from './valuation';
 import { type DilemmaCategory, type DilemmaMood, type Needs, type DilemmaOptionDef, type DilemmaDef, type DilemmaContext } from './dilemmaTypes';
 import { DILEMMAS_A } from './dilemmaDataA';
 import { DILEMMAS_B } from './dilemmaDataB';
+import { DILEMMAS_C } from './dilemmaDataC';
 
-export const DILEMMAS: readonly DilemmaDef[] = [...DILEMMAS_A, ...DILEMMAS_B];
+export const DILEMMAS: readonly DilemmaDef[] = [...DILEMMAS_A, ...DILEMMAS_B, ...DILEMMAS_C];
 
 export const DILEMMA_BY_ID: Readonly<Record<string, DilemmaDef>> = Object.fromEntries(DILEMMAS.map((d) => [d.id, d]));
 
@@ -46,6 +47,8 @@ function protagonist(rng: RngState, c: Club, needs: Needs | undefined): Player |
       const vs = xi.filter((p) => p.age >= 32).sort((a, b) => b.seasonsAtClub - a.seasonsAtClub);
       return vs[0] ?? null;
     }
+    case 'keeper':
+      return xi.find((p) => p.pos === 'POR') ?? null;
     case 'substitute': {
       // El mejor del banco (fuera del XI), sano y propio: el que más justifica reclamar minutos.
       const inXi = new Set(xi.map((p) => p.id));
@@ -162,13 +165,29 @@ function dilemmaWeek(g: Game, week: number): boolean {
   return week >= (isFirstSeason(g) ? S.firstSeasonWeek : S.firstWeek) && week <= S.lastWeek && !isSilentWeek(week);
 }
 
+/** Ritmo de dilemas de una división. */
+export interface DilemmaPace {
+  perSeason: readonly [number, number];
+  firstSeasonPerSeason: readonly [number, number];
+  hardCap: number;
+  /** Semanas mínimas entre dos dilemas. */
+  gap: number;
+  /** Solo club chico: separación máxima buscada (ver `SOUL.dilemmas.smallClub`). */
+  maxSpacing?: number;
+}
+
+export function dilemmaPace(tier: Tier): DilemmaPace {
+  const S = SOUL.dilemmas;
+  return S.smallClub.tiers.includes(tier) ? S.smallClub : S;
+}
+
 /** Máximo de dilemas que todavía entran desde `from` respetando el intervalo mínimo (llenado temprano, óptimo). */
-function slotsFrom(g: Game, from: number): number {
+function slotsFrom(g: Game, from: number, gap: number): number {
   let n = 0;
   for (let w = from; w <= SOUL.dilemmas.lastWeek; w++) {
     if (!dilemmaWeek(g, w)) continue;
     n++;
-    w += SOUL.dilemmas.gap - 1;
+    w += gap - 1;
   }
   return n;
 }
@@ -177,18 +196,33 @@ function slotsFrom(g: Game, from: number): number {
  * Chance de que hoy nazca un dilema: la mínima (`weeklyChance`) o la que reparte los que faltan en las semanas que
  * quedan (intervalo medio = semanas útiles / faltantes), así se esparcen por el año en vez de apretarse al final.
  */
-function weeklyHazard(g: Game, need: number): number {
+function weeklyHazard(g: Game, need: number, gap: number): number {
   const S = SOUL.dilemmas;
   let left = 0;
   for (let w = g.week; w <= S.lastWeek; w++) if (dilemmaWeek(g, w)) left++;
   const spacing = left / Math.max(1, need);
-  return clamp(1 / Math.max(1, spacing - S.gap + 1), S.weeklyChance, 1);
+  return clamp(1 / Math.max(1, spacing - gap + 1), S.weeklyChance, 1);
+}
+
+/**
+ * Club chico: reparte los que faltan de forma pareja. Cede la semana si ya hay algo que decidir y la chance crece con
+ * las semanas desde el último dilema (segura al llegar a la separación que corresponde); pasada `maxSpacing`, aparece.
+ */
+function smallClubDue(g: Game, rng: RngState, need: number, gap: number, maxSpacing: number, lastWeek: number | undefined): boolean {
+  const S = SOUL.dilemmas;
+  const since = g.week - (lastWeek ?? (isFirstSeason(g) ? S.firstSeasonWeek : S.firstWeek) - 1);
+  if (since >= maxSpacing) return true;
+  if (g.decisions.length > 0) return false;
+  let left = 0;
+  for (let w = g.week; w <= S.lastWeek; w++) if (dilemmaWeek(g, w)) left++;
+  // Intervalo medio = semanas útiles / faltantes (la parte decimal se sortea).
+  return chance(rng, clamp(since - Math.max(gap, left / need) + 1, 0, 1));
 }
 
 /** Objetivo de la temporada, sorteado con una sub-semilla aislada (nunca consume `g.rng`). */
 function seasonTarget(g: Game): number {
-  const S = SOUL.dilemmas;
-  const [lo, hi] = isFirstSeason(g) ? S.firstSeasonPerSeason : S.perSeason;
+  const pace = dilemmaPace(userClub(g).tier);
+  const [lo, hi] = isFirstSeason(g) ? pace.firstSeasonPerSeason : pace.perSeason;
   return int(soulRng(g, 'dilemma-target'), lo, hi);
 }
 
@@ -260,7 +294,6 @@ export function dilemmaCandidates(g: Game, ignoreWhen = false): DilemmaCandidate
  * Se llama al final de la semana, así el dilema queda en la bandeja para la semana siguiente.
  */
 export function maybeDilemma(g: Game): Decision | null {
-  const S = SOUL.dilemmas;
   if (g.soul.dilemmaTargetSeason !== g.season) {
     g.soul.dilemmaTarget = seasonTarget(g);
     g.soul.dilemmaTargetSeason = g.season;
@@ -268,14 +301,15 @@ export function maybeDilemma(g: Game): Decision | null {
   const w = g.week;
   if (!dilemmaWeek(g, w)) return null;
   if (g.decisions.some((d) => d.kind === 'dilemma')) return null;
+  const pace = dilemmaPace(userClub(g).tier);
   const done = dilemmasThisSeason(g);
-  if (done >= S.hardCap) return null;
+  if (done >= pace.hardCap) return null;
   const need = g.soul.dilemmaTarget - done;
   const last = g.soul.dilemmaLog.filter((l) => l.season === g.season).at(-1);
-  if (last && w - last.week < S.gap) return null;
+  if (last && w - last.week < pace.gap) return null;
   const rng = soulRng(g, 'dilemma-pick');
   // Obligatorio cuando, salteando esta semana, ya no entran los que faltan con el intervalo mínimo.
-  const forced = need > 0 && slotsFrom(g, w + 1) < need;
+  const forced = need > 0 && slotsFrom(g, w + 1, pace.gap) < need;
   let pool = dilemmaCandidates(g);
   // Los de contexto estricto (ultimátum, césped, lesiones, semifinal) tienen prioridad cuando aparece su contexto,
   // también pasado el objetivo (nunca más del tope duro).
@@ -283,7 +317,11 @@ export function maybeDilemma(g: Game): Decision | null {
   const urgent = pool.filter((c) => c.def.strict && chance(ctxRng, c.def.odds ?? 1));
   if (urgent.length > 0) pool = urgent;
   else if (need <= 0) return null;
-  else if (!forced && !chance(rng, weeklyHazard(g, need))) return null;
+  else if (!forced) {
+    if (pace.maxSpacing === undefined) {
+      if (!chance(rng, weeklyHazard(g, need, pace.gap))) return null;
+    } else if (!smallClubDue(g, rng, need, pace.gap, pace.maxSpacing, last?.week)) return null;
+  }
   if (pool.length === 0 && forced) pool = dilemmaCandidates(g, true);
   if (pool.length === 0) return null;
   const { def, player } = weighted(

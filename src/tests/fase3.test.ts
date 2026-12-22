@@ -46,6 +46,7 @@ import {
   type Decision,
   type Game,
   type Tier,
+  dilemmaPace,
 } from '../engine';
 import { BOTS, botWeek, newBotCareer } from './bots';
 
@@ -86,7 +87,7 @@ describe('Invariante 13 (a) — catálogo de dilemas', () => {
 });
 
 describe('Invariante 13 (b) — ritmo y enfriamiento en carrera', () => {
-  it('6–9 dilemas por temporada (T1: 6–8 desde la Sem 6; tope 10), separados 3+ semanas, sin repetir un id dentro de la temporada', () => {
+  it('según la división (N4–N1: 6–9, T1 6–8, tope 10, 3+ semanas; N6–N5: 9–11, tope 13, 2+ semanas), sin repetir un id en la temporada', () => {
     for (const seed of [1, 2, 3]) {
       const g = newBotCareer({ seed });
       while (!g.gameOver && g.history.length < 8) botWeek(g, BOTS.competent);
@@ -95,9 +96,10 @@ describe('Invariante 13 (b) — ritmo y enfriamiento en carrera', () => {
       for (const s of seasons) {
         const log = g.soul.dilemmaLog.filter((l) => l.season === s);
         counts.push(log.length);
-        expect(log.length, `seed ${seed} T${s}`).toBeGreaterThanOrEqual(s === 1 ? SOUL.dilemmas.firstSeasonPerSeason[0] : SOUL.dilemmas.perSeason[0]);
-        expect(log.length, `seed ${seed} T${s}`).toBeLessThanOrEqual(SOUL.dilemmas.hardCap);
-        for (let i = 1; i < log.length; i++) expect((log[i] as { week: number }).week - (log[i - 1] as { week: number }).week).toBeGreaterThanOrEqual(SOUL.dilemmas.gap);
+        const pace = dilemmaPace(g.history.find((h) => h.season === s)!.tier);
+        expect(log.length, `seed ${seed} T${s}`).toBeGreaterThanOrEqual(s === 1 ? pace.firstSeasonPerSeason[0] : pace.perSeason[0]);
+        expect(log.length, `seed ${seed} T${s}`).toBeLessThanOrEqual(pace.hardCap);
+        for (let i = 1; i < log.length; i++) expect((log[i] as { week: number }).week - (log[i - 1] as { week: number }).week).toBeGreaterThanOrEqual(pace.gap);
         expect(new Set(log.map((l) => l.id)).size, `seed ${seed} T${s} repetido`).toBe(log.length);
       }
       const last: Record<string, number> = {};
