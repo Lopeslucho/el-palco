@@ -1,9 +1,11 @@
 // Mide la casilla de Club, la agenda semanal y la campaña por tipos con los estados de `estados-agenda.ts`:
-// `node auditoria/pantallas/medir-agenda.cjs estados.json 320 700 salida [puerto]` (con `vite preview` corriendo).
+// `node auditoria/pantallas/medir-agenda.cjs estados.json 320 700 salida [puerto] [tanda k/n]` (con `vite preview` corriendo).
 // Toca cada opción y cuenta: desborde, controles < 44 px y textos cortados (elipsis o `line-clamp`), con fuentes reales.
 const { chromium } = require('playwright');
 const fs = require('fs');
-const states = JSON.parse(fs.readFileSync(process.argv[2]));
+// Último argumento opcional `k/n`: mide solo esa tanda (cada corrida queda en menos de un minuto).
+const [part, parts] = (process.argv[7] ?? '1/1').split('/').map(Number);
+const states = JSON.parse(fs.readFileSync(process.argv[2])).filter((_, i) => i % parts === part - 1);
 const W = +process.argv[3], H = +process.argv[4], dir = process.argv[5], port = process.argv[6] ?? 4191;
 fs.mkdirSync(dir, { recursive: true });
 
@@ -120,7 +122,7 @@ const probe = () => {
   };
   await Promise.all([work(), work(), work(), work()]);
   await browser.close();
-  fs.writeFileSync(`${dir}/res.json`, JSON.stringify(res.map((r) => ({ ...r, small: [...r.small], cut: [...r.cut] })), null, 1));
+  fs.writeFileSync(`${dir}/res-${part}.json`, JSON.stringify(res.map((r) => ({ ...r, small: [...r.small], cut: [...r.cut] })), null, 1));
   const n = (f) => res.filter(f).length;
   console.log(`${W}x${H}: ${res.length} estados · fuentes reales ${n((r) => r.font)} · desborde vertical ${n((r) => r.of > 1)} · horizontal ${n((r) => r.h > 1)} · controles <44 ${n((r) => r.small.size)} · texto cortado ${n((r) => r.cut.size)} · errores ${n((r) => r.errs.length)}`);
   for (const r of res.filter((r) => r.of > 1 || r.h > 1 || r.small.size || r.cut.size || r.errs.length))
