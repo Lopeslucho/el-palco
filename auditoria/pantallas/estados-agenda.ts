@@ -2,7 +2,7 @@
  * Estados reales (partidas de N6, N4 y N1 con el bot competente) para medir la agenda semanal y la campaña por tipos:
  * `node_modules/.bin/jiti auditoria/pantallas/estados-agenda.ts /tmp/estados-agenda.json` → `medir-agenda.cjs`.
  */
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import {
   advanceWeek, createCareer, doAgenda, getAgenda, getCityCampaignQuotes, resolveDecision, startCityCampaign, userClub, winStreak, winlessRun,
   type Game,
@@ -10,7 +10,10 @@ import {
 import { botWeek, competent } from '../../src/tests/bots.ts';
 import { flowItems } from '../../src/ui/decisions/flow.ts';
 
-const clone = (g: Game): Game => JSON.parse(JSON.stringify(g));
+const clone = (g: Game): Game => structuredClone(g);
+// Argumentos: salida, primera semilla y última (para partir la corrida en tandas de menos de un minuto).
+const [from, to] = [Number(process.argv[3] ?? 1), Number(process.argv[4] ?? 2)];
+const t0 = Date.now();
 /** Resuelve lo pendiente como el bot, sin avanzar la semana. */
 function settle(g: Game): boolean {
   const c = clone(g);
@@ -22,16 +25,18 @@ function settle(g: Game): boolean {
 }
 
 type State = { id: string; view: 'agenda' | 'campaign'; score: number; game: Game; meta: string };
+// Las tandas se acumulan en el mismo archivo.
 const best = new Map<string, State>();
+if (existsSync(process.argv[2]!)) for (const x of JSON.parse(readFileSync(process.argv[2]!, 'utf8')) as State[]) best.set(x.id, x);
 const keep = (key: string, view: State['view'], score: number, game: Game, meta = ''): void => {
   const old = best.get(key);
   if (!old || score > old.score) best.set(key, { id: key, view, score, game: clone(game), meta });
 };
 
 for (const tier of [6, 4, 1] as const)
-  for (let seed = 1; seed <= 4; seed++) {
+  for (let seed = from; seed <= to; seed++) {
     const g = createCareer({ seed: 70 + seed * 13 + tier, tier });
-    for (let w = 0; w < 160 && !g.gameOver; w++) {
+    for (let w = 0; w < 100 && !g.gameOver && Date.now() - t0 < 50_000; w++) {
       const s = clone(g);
       if (!s.closing && s.week <= 42 && settle(s)) {
         const u = userClub(s);
@@ -46,6 +51,8 @@ for (const tier of [6, 4, 1] as const)
               continue;
             }
             keep(`accion:${o.id}`, 'agenda', (o.label + o.hint + o.risk).length, s, `N${tier} sem ${s.week}`);
+            // La jugada solo se prueba de vez en cuando: clonar 120 clubes es lo que más tarda.
+            if (best.has(`hecha:${o.id}`) && (!o.bet || best.has(`ultima:${o.id}`)) && w % 9 !== 0) continue;
             const after = clone(s);
             if (!doAgenda(after, o.id).ok) continue;
             keep(`hecha:${o.id}`, 'agenda', getAgenda(after).done!.text.length, after, `N${tier} sem ${after.week}`);
@@ -65,6 +72,7 @@ for (const tier of [6, 4, 1] as const)
             const pattern = q.map((x) => (x.available ? (x.paybackSeasons === null ? 'n' : 's') : '-')).join('');
             keep(`campana:N${tier}:${pattern}:${q[1]!.emptySeats > 0 ? 'vacios' : 'llena'}`, 'campaign', q.map((x) => x.reason ?? '').join('').length, s, `sem ${s.week}`);
             for (const x of open) {
+              if (best.has(`enmarcha:${x.kind}`)) continue;
               const c = clone(s);
               if (startCityCampaign(c, x.kind).ok) {
                 keep(`enmarcha:${x.kind}`, 'campaign', 1, c, `N${tier}`);
@@ -77,6 +85,15 @@ for (const tier of [6, 4, 1] as const)
       }
       botWeek(g, competent);
     }
+  }
+
+// Sin caja: las acciones con costo quedan apagadas (único estado tocado a mano: se le vacía la caja a una partida real).
+for (const base of [...best.values()].filter((x) => x.id.startsWith('oferta:')))
+  {
+    const g = clone(base.game);
+    userClub(g).balance = -1e9;
+    const off = getAgenda(g).options.filter((o) => !o.available);
+    if (off.length > 0) keep(`bloqueada:${base.id.split(':')[1]}`, 'agenda', off.length, g, base.id);
   }
 
 const out = [...best.values()];
