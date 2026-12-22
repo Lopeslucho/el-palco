@@ -166,6 +166,7 @@ export function beginClosing(g: Game, auto: boolean): void {
     // Receso: el césped se recupera y los lesionados siguen curándose esas 8 semanas.
     pitchRecover(c, CALENDAR.recessWeeks);
     for (const p of c.squad) p.injury = Math.max(0, p.injury - CALENDAR.recessWeeks);
+    for (const p of [...c.squad, ...loansOut(c)]) delete p.load;
     if (c.isUser) {
       tvMeritUser = merit;
       // Movimiento de caja del receso: cuotas completas de los préstamos incluidas (capital e intereses).

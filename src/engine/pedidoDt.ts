@@ -8,7 +8,7 @@
  *   (lista de transferibles o disponible para cesión), le bajan el sueldo o piden que juegue más: nunca venden ni ceden solas. Es determinística y no consume `g.rng`.
  */
 import { getLoanOutStatus } from './loans';
-import { bestXI } from './players';
+import { usualXI } from './players';
 import { EXIT_SUGGESTION, SQUAD, TIERS } from './tiers.config';
 import { currentWindow, setTransferListed, windowEnd } from './transfers';
 import type { Club, Decision, DecisionOption, ExitReason, ExitRoute, Game, Player, ProposalKind, TransferProposal } from './types';
@@ -114,7 +114,7 @@ export function exitNeeded(g: Game, club: Club = userClub(g)): boolean {
 /** Titulares habituales: el mejor XI sin contar lesiones. */
 function usualStarters(c: Club): Set<number> {
   const healthy = { ...c, squad: c.squad.map((p) => ({ ...p, injury: 0 })) };
-  return new Set(bestXI(healthy).flatMap((s) => (s.player ? [s.player.id] : [])));
+  return new Set(usualXI(healthy).flatMap((s) => (s.player ? [s.player.id] : [])));
 }
 
 const hasProspect = (p: Player): boolean => p.age <= EXIT_SUGGESTION.youthMaxAge && p.pot - p.ovr >= EXIT_SUGGESTION.youthPotGap;

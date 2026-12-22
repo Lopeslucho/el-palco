@@ -1,6 +1,7 @@
 import { chance, int, normal, pick, range, weighted, type RngState } from './rng';
-import { DEVELOPMENT, FACILITIES, INJURIES, MANAGER, MANAGER_MARKET, MATCH, PLAYERS, TIERS, VISUAL_POLISH, tierMid, type Tier } from './tiers.config';
-import type { Club, Game, Manager, Personality, Player, Pos, Style } from './types';
+import { DEVELOPMENT, FACILITIES, INJURIES, LOAD, MANAGER, MANAGER_MARKET, MATCH, PLAYERS, TIERS, VISUAL_POLISH, tierMid, type Tier } from './tiers.config';
+import type { Club, Game, Manager, Personality, Player, Pos, Rotation, Style } from './types';
+import { loadPenalty, restConcern } from './load';
 import { reserveOvr, wRef } from './valuation';
 import { academyYouthOvr } from './lateGame';
 
@@ -157,8 +158,18 @@ export interface XISlot {
   eff: number;
 }
 
-export function effectiveOvr(p: Player): number {
-  return p.ovr + (p.adaptLeft > 0 ? p.adaptDelta : 0);
+export interface XIOptions {
+  /** Planificación y estatus: el cansancio no existe (ni para elegir ni para rendir). */
+  ignoreLoad?: boolean;
+  /** Cuánto cuida el DT a los cansados al elegir (`'usual'` = juegan los habituales aunque estén cansados). */
+  rotation?: Rotation | 'usual';
+  /** Jugadores que van al final de la fila (equipo de suplentes de la Copa): puntos que se suman al ordenar. */
+  bias?: (p: Player) => number;
+}
+
+/** OVR que rinde hoy: el propio, la adaptación y el cansancio (salvo `ignoreLoad`). */
+export function effectiveOvr(p: Player, opts: XIOptions = {}): number {
+  return p.ovr + (p.adaptLeft > 0 ? p.adaptDelta : 0) - (opts.ignoreLoad ? 0 : loadPenalty(p));
 }
 
 /**
@@ -200,18 +211,29 @@ export function emergencyKeeper(club: Club): Player {
   };
 }
 
-export function bestXI(club: Club): XISlot[] {
+/**
+ * El once que sale a jugar: los sanos, por lo que rinden hoy (con cansancio) y con el cuidado que pide el club
+ * (`club.rotation`; la IA no lo cambia). `eff` es siempre el rendimiento real, nunca el orden de preferencia.
+ */
+export function bestXI(club: Club, opts: XIOptions = {}): XISlot[] {
+  const rotation = opts.rotation ?? club.rotation ?? LOAD.rotation.default;
+  const rank = (p: Player): number => {
+    let v = effectiveOvr(p, opts);
+    // 'usual' = mandan los habituales: se deshace el castigo del cansancio solo para ordenar.
+    if (!opts.ignoreLoad) v = rotation === 'usual' ? v + loadPenalty(p) : v - restConcern(p, rotation);
+    return v + (opts.bias?.(p) ?? 0);
+  };
   const avail = club.squad.filter((p) => p.injury <= 0);
   const used = new Set<number>();
   const out: XISlot[] = [];
   for (const pos of POSITIONS) {
     const k = MATCH.formation[pos];
-    const cands = avail.filter((p) => p.pos === pos).sort((a, b) => effectiveOvr(b) - effectiveOvr(a));
+    const cands = avail.filter((p) => p.pos === pos).sort((a, b) => rank(b) - rank(a));
     for (let i = 0; i < k; i++) {
       const c = cands[i];
       if (c) {
         used.add(c.id);
-        out.push({ player: c, pos, eff: effectiveOvr(c) });
+        out.push({ player: c, pos, eff: effectiveOvr(c, opts) });
       } else if (pos === 'POR') {
         const e = emergencyKeeper(club);
         out.push({ player: e, pos, eff: e.ovr });
@@ -220,26 +242,32 @@ export function bestXI(club: Club): XISlot[] {
   }
   for (const slot of out) {
     if (slot.player) continue;
-    const f = avail.filter((p) => !used.has(p.id)).sort((a, b) => effectiveOvr(b) - effectiveOvr(a))[0];
+    const f = avail.filter((p) => !used.has(p.id)).sort((a, b) => rank(b) - rank(a))[0];
     if (f) {
       used.add(f.id);
       slot.player = f;
-      slot.eff = effectiveOvr(f) - MATCH.outOfPosition;
+      slot.eff = effectiveOvr(f, opts) - MATCH.outOfPosition;
     } else slot.eff = MATCH.missingPlayer;
   }
   return out;
 }
 
 /**
+ * Los titulares habituales de hoy: el mejor once sano sin mirar el cansancio. Es lo que vale para moral, sueldos,
+ * ídolos y avisos (que descanse una fecha no lo saca de titular).
+ */
+export const usualXI = (club: Club): XISlot[] => bestXI(club, { ignoreLoad: true });
+
+/**
  * XI de planificación: el mejor once contando como disponibles a los lesionados que vuelven pronto
- * (`INJURIES.planningHorizon`). Lo usan el DT y la IA para fichar, vender y pagar: una baja corta no es un hueco
+ * (`INJURIES.planningHorizon`) y sin cansancio. Lo usan el DT y la IA para fichar, vender y pagar: una baja corta no es un hueco
  * del plantel. Los partidos usan `bestXI` (solo sanos).
  */
 export function plannedXI(club: Club): XISlot[] {
   const squad = club.squad.map((p) => (p.injury > 0 && p.injury <= INJURIES.planningHorizon ? { ...p, injury: 0 } : p));
   const byId = new Map(club.squad.map((p) => [p.id, p]));
   // Devuelve los jugadores reales (no las copias) para que los ids y referencias sigan siendo los del plantel.
-  return bestXI({ ...club, squad }).map((x) => ({ ...x, player: x.player ? (byId.get(x.player.id) ?? x.player) : null }));
+  return usualXI({ ...club, squad }).map((x) => ({ ...x, player: x.player ? (byId.get(x.player.id) ?? x.player) : null }));
 }
 
 export function xiOvr(xi: XISlot[]): number {

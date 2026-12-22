@@ -2,7 +2,7 @@ import { chance, int, pick, weighted, type RngState } from './rng';
 import { CALENDAR, ECONOMY, MERCH_SELLOUT, SOUL, TIERS, type Tier } from './tiers.config';
 import type { Club, Decision, Game, LedgerKey, Player } from './types';
 import { INCOME_KEYS, credit, debit, pitchAfterEffect, pitchOf } from './economy';
-import { bestXI } from './players';
+import { usualXI } from './players';
 import { applyManagerConfidence, addDecision, clamp, club as getClub, fmtExact, fmtExactWeekly, fmtOrdinal, positionOf, standings, userClub, winStreak, winlessRun } from './util';
 import { soulRng } from './soulRng';
 import { roundMoney } from './valuation';
@@ -25,7 +25,7 @@ export function inTiers(d: DilemmaDef, tier: Tier): boolean {
 /** Protagonista del dilema, determinístico con la sub-semilla. */
 function protagonist(rng: RngState, c: Club, needs: Needs | undefined): Player | null {
   if (!needs) return null;
-  const xi = bestXI(c)
+  const xi = usualXI(c)
     .map((x) => x.player)
     .filter((p): p is Player => p !== null && p.id >= 0 && !p.loanFrom && p.injury <= 0); // id < 0: juvenil de emergencia (no es del plantel)
   const own = c.squad.filter((p) => !p.loanFrom && p.injury <= 0);

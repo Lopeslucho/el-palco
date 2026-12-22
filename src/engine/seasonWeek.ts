@@ -7,7 +7,9 @@ import { credit, classicAttendance, cupAttendance, debit, clubDebtCap, leagueAtt
 import { cityCampaignWeek } from './cityCampaign';
 import { shopMoment, stretchStatuses } from './furor';
 import { aftermath, simulateMatch } from './match';
-import { bestXI, makeManager } from './players';
+import { bestXI, makeManager, usualXI } from './players';
+import { loadRetention, recoverLoad } from './load';
+import { afterCupMatch, CUP_ROUNDS, offerCupLineup } from './rotation';
 import { playContinentalRound } from './continental';
 import { ensureMinimumSquad } from './ai';
 import { mercadoWeek } from './mercadoVivo';
@@ -144,6 +146,7 @@ function knockout(g: Game, h: Club, a: Club, comp: 'Copa' | 'Playoff', round: st
   }
   const before = h.isUser || a.isUser ? injurySnapshot(homeXI, awayXI) : null;
   const venue = neutral ? null : h;
+  if (comp === 'Copa' && (h.isUser || a.isUser)) afterCupMatch(g, h.isUser ? homeXI : awayXI, result.winner === g.userId);
   const homeScorers = aftermath(g, h, homeXI, result.hg, result.ag, comp, venue);
   const awayScorers = aftermath(g, a, awayXI, result.ag, result.hg, comp, venue);
   if (venue) pitchWear(venue);
@@ -157,8 +160,6 @@ function knockout(g: Game, h: Club, a: Club, comp: 'Copa' | 'Playoff', round: st
   }
   return result;
 }
-
-const CUP_ROUNDS = ['Primera ronda', 'Segunda ronda', 'Tercera ronda', 'Octavos de final', 'Cuartos de final', 'Semifinal', 'Final'];
 
 function playCupRound(g: Game, report: WeekReport): void {
   const cup = g.cup;
@@ -230,7 +231,8 @@ function playPlayoffs(g: Game, report: WeekReport, final: boolean): void {
 /* Semana                                                              */
 /* ------------------------------------------------------------------ */
 function weeklyPlayers(g: Game, c: Club): void {
-  const xi = bestXI(c);
+  // Titulares habituales (sin cansancio): descansar una fecha no saca a nadie de titular.
+  const xi = usualXI(c);
   const xiIds = new Set(xi.map((x) => x.player?.id));
   const M = PLAYERS.morale;
   const last = c.form.slice(-5);
@@ -240,6 +242,8 @@ function weeklyPlayers(g: Game, c: Club): void {
   const damp = formAdj < 0 ? idolMoraleDamping(c) : 1;
   // Convocatoria: el XI más los mejores suplentes sanos hasta `SQUAD.matchday`. Los de afuera acumulan semanas sin entrar.
   const called = new Set<number>(xiIds as Set<number>);
+  // Los que el DT pondría hoy (rotación) también están en la convocatoria.
+  for (const x of bestXI(c)) if (x.player) called.add(x.player.id);
   for (const p of [...c.squad].filter((x) => !xiIds.has(x.id) && !x.loanFrom && x.injury <= 0).sort((a, b) => b.ovr - a.ovr || a.id - b.id)) {
     if (called.size >= SQUAD.matchday) break;
     called.add(p.id);
@@ -284,6 +288,12 @@ function weeklyPlayers(g: Game, c: Club): void {
     if (c.isUser) addNews(g, `Contagio en el vestuario: ${low} titulares con la moral por el piso arrastran al resto.`);
   }
   c.fatigue = Math.max(0, c.fatigue - 0.5);
+  // Cansancio por jugador: se descarga cada semana; la lesión lo recupera del todo.
+  const retention = loadRetention(c);
+  for (const p of c.squad) {
+    if (p.injury > 0) delete p.load;
+    else recoverLoad(p, retention);
+  }
 }
 
 export function progressWorks(g: Game, c: Club): void {
@@ -429,7 +439,7 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
     report.blocked = mustDecide;
     return report;
   }
-  autoResolve(g, (d) => d.expires <= g.week && (d.kind === 'sponsor' || d.kind === 'classicBonus'));
+  autoResolve(g, (d) => d.expires <= g.week && (d.kind === 'sponsor' || d.kind === 'classicBonus' || d.kind === 'cupLineup'));
   const w = g.week;
 
   if (w === 1) {
@@ -487,6 +497,7 @@ export function advanceWeek(g: Game, opts: AdvanceOptions = {}): WeekReport {
     // Capa de alma (solo el club del usuario): lo que llega a la bandeja para la semana que empieza.
     if (!g.gameOver) {
       offerClassicBonus(g);
+      offerCupLineup(g);
       maybeDilemma(g);
       maybePoaching(g);
       maybeSponsorPoach(g);

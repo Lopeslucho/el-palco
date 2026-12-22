@@ -1184,6 +1184,66 @@ export const INJURIES = {
   planningHorizon: 7,
 } as const;
 
+/* ------------------------------------------------------------------ */
+/* Cansancio por jugador y rotación (todos los clubes por igual)       */
+/* ------------------------------------------------------------------ */
+/**
+ * Cada jugador acumula cansancio (0–100) al jugar y lo descarga cada semana. Hasta `free` no pasa nada; de ahí a `full`
+ * resta OVR efectivo hasta `maxPenalty`. Con un partido por semana un jugador de hasta 29 años se estabiliza apenas por
+ * encima de `free`; dos partidos en la semana o 32+ años ya se notan.
+ */
+export const LOAD = {
+  max: 100,
+  free: 35,
+  full: 80,
+  maxPenalty: 4,
+  /** Cansancio que suma un partido jugado, antes de la edad y el puesto. */
+  matchGain: 30,
+  /** [edad máxima del tramo, factor]: cuanto más grande, más cansa cada partido. */
+  ageGain: [
+    [23, 0.9],
+    [29, 1],
+    [31, 1.1],
+    [33, 1.3],
+    [99, 1.5],
+  ] as ReadonlyArray<readonly [number, number]>,
+  /** El arquero se cansa mucho menos. */
+  keeperGain: 0.35,
+  /** Parte del cansancio que queda tras una semana. */
+  retention: 0.55,
+  /** Lo que baja esa parte cada nivel del centro de entrenamiento (nivel 0 a 10). */
+  trainingRecovery: [0, 0.012, 0.024, 0.036, 0.048, 0.06, 0.066, 0.072, 0.077, 0.082, 0.085],
+  /** Riesgo de lesión: hasta `k` más (con cansancio `max`) a partir de `from`. */
+  injury: { from: 20, k: 1.2 },
+  /**
+   * Pedido al DT: desde qué cansancio empieza a preferir un suplente (`restFrom`), cuántos puntos de OVR le «descuenta»
+   * al titular por cada punto de más (`restK`) y el máximo (`restCap`). Solo pesa al ELEGIR el once, no en el rendimiento.
+   */
+  rotation: {
+    options: {
+      titulares: { restFrom: 100, restK: 0, restCap: 0 },
+      equilibrado: { restFrom: 24, restK: 0.25, restCap: 5 },
+      cuidar: { restFrom: 12, restK: 0.3, restCap: 9 },
+    },
+    default: 'equilibrado',
+    /** Confianza del DT que cuesta cambiar el pedido (la paciencia del DT la escala). */
+    confidenceCost: 4,
+    /** Semanas entre un cambio y el siguiente. */
+    cooldownWeeks: 6,
+    /** Jugadores cansados que muestra el selector. */
+    tiredShown: 5,
+  },
+  /** Alineación en la Copa Nacional. */
+  cup: {
+    /** Cuánto pesa (en OVR) ser juvenil al armar el equipo de suplentes. */
+    youthBias: 4,
+    /** Moral de cada jugador del equipo de suplentes y juveniles. */
+    benchMorale: 5,
+    /** Aprobación que se pierde si el equipo de suplentes queda eliminado. */
+    exitApproval: 6,
+  },
+} as const;
+
 /**
  * Césped (0–1, todos los clubes): se gasta en cada partido de local y se recupera cada semana según el cuidado.
  * El cuidado estándar ya está dentro de infraestructura y staff (la IA siempre lo usa): con él, la cancha arranca en
