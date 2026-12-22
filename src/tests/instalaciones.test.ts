@@ -338,18 +338,29 @@ describe('Instalaciones · calibración y recupero', () => {
   });
 
   it('jugando una temporada con todo construido a la vez, la caja no queda por encima de la de no construir', () => {
-    const play = (build: boolean): number => {
-      const g = createCareer({ seed: 51, tier: 4 });
+    const play = (seed: number, build: boolean): { cash: number; tier: Tier } => {
+      const g = createCareer({ seed, tier: 4 });
       const u = rich(g);
       u.balance = 5e6;
       if (build) for (const k of FACILITY_KINDS) upgradeFacility(g, k);
       const s0 = g.season;
       let guard = 0;
       while (g.season === s0 && guard++ < 70) advanceWeek(g, { auto: true });
-      return u.balance;
+      return { cash: u.balance, tier: u.tier };
     };
-    expect(play(true)).toBeLessThan(play(false));
-  });
+    // Se comparan solo las semillas que terminan en la misma división: el centro de entrenamiento cambia los partidos y
+    // un ascenso de más o de menos mueve la caja mucho más que las instalaciones.
+    const diffs: number[] = [];
+    for (let seed = 40; seed < 48; seed++) {
+      const on = play(seed, true);
+      const off = play(seed, false);
+      if (on.tier === off.tier) diffs.push(on.cash - off.cash);
+    }
+    expect(diffs.length).toBeGreaterThanOrEqual(5);
+    diffs.sort((a, b) => a - b);
+    expect(diffs[Math.floor(diffs.length / 2)]!).toBeLessThan(0);
+    expect(diffs.reduce((s, x) => s + x, 0) / diffs.length).toBeLessThan(0);
+  }, 60_000);
 });
 
 describe('Instalaciones · g.rng intacto y partidas viejas', () => {

@@ -189,8 +189,10 @@ describe('Fase 2 — taquilla por partido', () => {
   });
 
   it('la lista se vacía al empezar la temporada siguiente', () => {
-    const g = createCareer({ seed: 8, tier: 6 });
+    // En N4 ningún puesto termina la partida (en N6 un descenso sí, y la lista quedaría con la última temporada).
+    const g = createCareer({ seed: 8, tier: 4 });
     readSeason(g, BOTS.fair);
+    expect(g.season).toBe(2);
     expect(getGateLines(g)).toEqual([]);
   });
 });

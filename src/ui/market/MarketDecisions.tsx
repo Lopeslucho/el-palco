@@ -143,13 +143,12 @@ export function ProposalSummary({ game, club, d }: { game: Game; club: Club; d: 
       <div className="mt-2 grid grid-cols-3 gap-1.5">
         {getProposalCostBreakdown(pr).map((f) => (
           <div key={f.label} className={`min-w-0 ${f.wide ? 'col-span-2' : ''}`}>
-            <Figure label={f.label} value={f.weekly ? fmtExactWeekly(f.amount) : fmtExact(f.amount)} sub={f.sub || undefined} />
+            <Figure label={f.label} value={fmtExact(f.amount)} sub={f.weekly ? 'por semana' : f.sub || undefined} />
           </div>
         ))}
         <Figure
-          label="Plazo"
+          label={pr.kind === 'loan' ? 'Hasta el' : 'Plazo'}
           value={pr.kind === 'loan' ? 'Cierre' : `${pr.years} ${pr.years === 1 ? 'año' : 'años'}`}
-          sub={pr.kind === 'loan' ? 'de temporada' : undefined}
         />
       </div>
       {block && <Warn>{block}</Warn>}
