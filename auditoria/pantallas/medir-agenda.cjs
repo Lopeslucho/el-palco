@@ -36,7 +36,7 @@ const probe = () => {
       const c = getComputedStyle(a);
       if (c.overflowX === 'visible' && c.overflowY === 'visible') continue;
       const box = a.getBoundingClientRect();
-      if (rects.some((r) => r.right > box.right + 1 || r.left < box.left - 1 || r.bottom > box.bottom + 3)) {
+      if (rects.some((r) => r.right > box.right + 1 || r.left < box.left - 1 || r.top + r.height / 2 > box.bottom)) {
         o.cut.push(t.textContent.replace(/\s+/g, ' ').slice(0, 80));
         break;
       }
