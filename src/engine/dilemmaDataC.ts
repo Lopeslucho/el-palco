@@ -17,7 +17,7 @@ export const DILEMMAS_C: readonly DilemmaDef[] = [
       opt('A', 'Contratar a alguien para el puesto', 0.006, 'infra', ['Vestuario en orden', 'Gasto nuevo'], { squadMorale: 2 }, 'El plantel no nota el cambio, pero aparece un gasto que antes no existía.'),
       opt('B', 'Que se turnen los jugadores', 0, 'infra', ['Caja intacta', 'Plantel fastidiado'], { squadMorale: -3, confidence: -2 }, 'No gastás nada, pero el plantel lava a desgano y el DT refunfuña.'),
       opt('C', 'Homenajearlo y buscar voluntarios', 0.002, 'infra', ['Tribuna emocionada', 'Relevo improvisado'], { approval: 3, squadMorale: -1 }, 'La gente lo agradece desde la tribuna, pero el relevo voluntario llega a medias.'),
-      opt('D', 'Pedirle que siga a cambio de un viático', 0.003, 'infra', ['Sigue el de siempre', 'Arreglo provisorio'], { squadMorale: 1, confidence: -2 }, 'El vestuario sigue cómodo, pero el DT quería una solución de fondo.'),
+      opt('D', 'Pedirle que siga a cambio de un viático', 0.003, 'infra', ['Sigue el de siempre', 'Arreglo provisorio'], { squadMorale: 1, confidence: -1 }, 'El vestuario sigue cómodo, pero el DT quería una solución de fondo.'),
     ],
   },
   {
@@ -100,7 +100,7 @@ export const DILEMMAS_C: readonly DilemmaDef[] = [
     options: [
       opt('A', 'Pagarle las noches previas al partido', 0.006, 'wages', ['Arquero descansado', 'Celos en el vestuario'], { playerMorale: 6, squadMorale: -1 }, 'Llega entero al partido, pero otros preguntan por qué a él sí.'),
       opt('B', 'Que ataje como venga', 0, 'wages', ['Sin gasto', 'Riesgo de lesión'], { playerMorale: -3, injuryRisk: [0.2, 2] }, 'No gastás, pero ataja sin dormir, se frustra y puede lesionarse.'),
-      opt('C', 'Buscarle un puesto de día en un comercio', 0.002, 'sponsor', ['Vuelve a dormir', 'Sale antes de entrenar'], { playerMorale: 4, confidence: -3 }, 'Vuelve a dormir de noche, pero sale antes de entrenar y el DT se fastidia.'),
+      opt('C', 'Buscarle un puesto de día en un comercio', 0.002, 'sponsor', ['Vuelve a dormir', 'Sale antes de entrenar'], { playerMorale: 4, confidence: -2 }, 'Vuelve a dormir de noche, pero sale antes de entrenar y el DT se fastidia.'),
       opt('D', 'Darle una fecha libre para recuperarse', 0, 'wages', ['Arquero entero después', 'Una fecha sin él'], { playerOut: 1, playerMorale: -2, confidence: 2 }, 'El DT prefiere un arquero entero, pero perdés al titular una fecha.'),
     ],
   },
@@ -148,7 +148,7 @@ export const DILEMMAS_C: readonly DilemmaDef[] = [
     options: [
       opt('A', 'Aceptar el horario nuevo', 0.002, 'infra', ['DT cómodo', 'Plantel desvelado'], { confidence: 5, squadMorale: -3 }, 'El DT trabaja tranquilo, pero el plantel vuelve tarde a casa y protesta.'),
       opt('B', 'Pagarle para que deje el otro empleo', 0.015, 'wages', ['DT a tiempo completo', 'Gasto importante'], { confidence: 8, fatigue: -0.25 }, 'El DT se dedica de lleno, pero es una plata que pesa mucho a esta altura.'),
-      opt('C', 'Que el ayudante dirija algunos días', 0.003, 'wages', ['Horario intacto', 'DT desplazado'], { confidence: -4, squadMorale: 1 }, 'El plantel mantiene su rutina, pero el DT siente que le sacan el equipo.'),
+      opt('C', 'Que el ayudante dirija algunos días', 0.003, 'wages', ['Horario intacto', 'DT desplazado'], { confidence: -2, squadMorale: 1 }, 'El plantel mantiene su rutina, pero el DT siente que le sacan el equipo.'),
       opt('D', 'Exigirle el horario de siempre', 0, 'wages', ['Sin cambios', 'Relación tensa'], { approval: 1, confidence: -6 }, 'La gente ve firmeza y no se gasta, pero el DT queda molesto con vos.'),
     ],
   },
