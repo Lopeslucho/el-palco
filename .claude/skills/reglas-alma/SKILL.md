@@ -57,3 +57,14 @@ Las reglas generales (arquitectura, principios, verificación) están en `CLAUDE
 ## Más opciones en los dilemas (rama `claude/op-dilemas`, 2026-12-21)
 
 - Los 50 dilemas pasaron a 41 de 4 opciones y 9 de 5 (las ids A–C y sus efectos no cambiaron; solo se sumaron D/E, así que las partidas guardadas siguen igual). 5 solo con 5 caminos distintos. Cada opción nueva tiene costo real (caja o efecto que empeora), `why` con "pero" y ninguna domina a otra (test `dilemasSentido`, eje por eje: caja, sobrecosto, moral, aprobación, confianza, desgaste, césped, reputación, lesiones, sueldo). Heredados sin tocar: `bandera-dt` C > B y `dt-queja-lesiones` B > C (lista `legacy` del test). Todo sigue con `soulRng`: `g.rng` intacto en las 209 opciones.
+
+## Las 4 mejoras · agenda semanal del presidente (2026-12-22, `agenda.ts`, `agenda.test.ts`, constantes `AGENDA`)
+
+- **Solo el usuario:** Sem 1–42, 3 acciones de 12, se hace una o ninguna. Opcional: no es pendiente, no frena el avance y los bots no la usan. Azar con sub-semilla (`hashSeed(..., 'agenda')`), nunca `g.rng`.
+- **Momento:** cada acción cae `bien`, `mal` o `neutro` según racha, puesto, confianza del DT, moral, aprobación, rival, ocupación y caja; la pista trae el dato de hoy. Las que no son neutras pesan ×3 en el sorteo (para bien o para mal). La oferta se fija al empezar la semana (`agendaOffer`, en `advanceWeek` y `startSeason`).
+- **No repetir:** la acción hecha no vuelve en las 4 semanas siguientes.
+- **Apuestas** (`nota`, `informe`): se resuelven en `agendaMatch` con el partido de liga de esa semana, con una noticia. `nota`: gana +1,5 aprobación y +3 moral; empata −0,5; pierde −2 y −3.
+- **Memoria del periodista:** `kind: 'agenda'`, se guardan solo los últimos 3 para no tapar dilemas y vetos.
+- **Caja:** renglón `agenda` («Agenda del presidente»); «Revisar los gastos» descuenta del renglón `infra` (nunca lo deja negativo).
+- **Selectores:** `getAgenda(g)` → `{ available, reason, options[], done, last }`; cada opción: `{ id, label ≤ 32, hint ≤ 90, cost, costs[], effects[], risk, bet, available, reason }`. Acción `doAgenda(g, id): ActionResult`.
+- **Medido** (N6/N4/N2, 125 temporadas pareadas contra no usarla): eligiendo siempre lo mejor (por el valor esperado de cada opción sobre un clon) +1,4 ± 1,0 puntos, +1,2 ± 1,5 % de ingreso y +2,4 ± 0,9 de aprobación; al azar +0,2 ± 1,1 puntos, −0,3 % y −2,3 de aprobación (confianza del DT −8,5). Ninguna acción fue la mejor en más del 11 % de las semanas (en el 37 % convenía no hacer nada). Si se cambia un número de `AGENDA`, volver a medir.
