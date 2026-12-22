@@ -10,8 +10,8 @@ Archivo único de traspaso entre sesiones. Se lee primero y se actualiza (corto)
 
 ## Estado al 2026-12-21
 
-- **`main` (juego publicado, `16694a9`):** Bloques 4 y 5, las 6 funciones nuevas, precios más bajos, más opciones en las elecciones y contrapesos del juego tardío (PR #1, OK del usuario: "Pasalo"). Candado: nada a `main` ni a Pages sin OK explícito.
-- **En `claude/siguiente-paso`, sin publicar:** revisión de las elecciones con datos reales (abajo). Vista previa: https://claude.ai/artifact/Q5VT27UEpBAKz4UDFEw9JW.
+- **`main` (juego publicado):** Bloques 4 y 5, las 6 funciones nuevas, precios más bajos, más opciones en las elecciones y contrapesos del juego tardío (PR #1, OK del usuario: "Pasalo"). Candado: nada a `main` ni a Pages sin OK explícito.
+- **También en `main` desde el 2026-12-22** (OK del usuario: "Publicala"): la revisión de las elecciones con datos reales (abajo). Vista previa: https://claude.ai/artifact/Q5VT27UEpBAKz4UDFEw9JW.
 
 ## Revisión del 2026-12-21 (lo publicado, medido con datos reales del motor)
 
@@ -24,7 +24,7 @@ Archivo único de traspaso entre sesiones. Se lee primero y se actualiza (corto)
 
 ## Las 4 mejoras (aprobadas por el usuario, 2026-12-22: "Construir las 4")
 
-Base común: solo sumar; constantes en `tiers.config.ts`; campos nuevos opcionales; azar nuevo con `soulRng` / `createRng(hashSeed(...))`, nunca `g.rng`; los números que ve el jugador salen de selectores. Nada a `main` sin OK (las correcciones del 2026-12-21 tampoco están publicadas).
+Base común: solo sumar; constantes en `tiers.config.ts`; campos nuevos opcionales; azar nuevo con `soulRng` / `createRng(hashSeed(...))`, nunca `g.rng`; los números que ve el jugador salen de selectores. Nada de esto va a `main` sin OK.
 
 1. **Agenda semanal del presidente (`agenda.ts`, `AGENDA`, solo el usuario).** Cada semana de temporada regular (Sem 1–42), 3 acciones de un catálogo de ~12, elegidas con sub-semilla y con más peso a las que vienen al caso; se hace **una o ninguna**. Es opcional: nunca bloquea ni cuenta como pendiente.
    - Cada acción tiene un costo (caja, confianza del DT, moral o aprobación) y depende del momento: bien elegida ayuda, mal elegida resta (p. ej. hablar con el capitán sirve en mala racha y molesta en buena; una nota optimista es una apuesta al próximo partido y se resuelve al jugarlo). El jugador tiene que poder deducirlo de una pista en el texto.
