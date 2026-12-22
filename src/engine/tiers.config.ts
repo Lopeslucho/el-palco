@@ -1695,7 +1695,7 @@ export const CITY_CAMPAIGN = {
    * fuerza. La fuerza (0–1) la dan el momento deportivo (`mood`: puesto o ascenso reciente, racha) y la cancha llena.
    */
   marca: {
-    costShare: { 1: 0.0175, 2: 0.0145, 3: 0.0128, 4: 0.0105, 5: 0.009, 6: 0.0118 } as Record<Tier, number>,
+    costShare: { 1: 0.0175, 2: 0.0145, 3: 0.0128, 4: 0.0105, 5: 0.0085, 6: 0.0118 } as Record<Tier, number>,
     merch: 0.25,
     sponsor: 0.08,
     /** [puesto máximo, momento]: el primero que alcanza. Más abajo, 0. */
