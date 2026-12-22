@@ -1683,6 +1683,8 @@ export const CITY_CAMPAIGN = {
   fromWeek: 1,
   toWeek: 36,
   maxFill: 0.95,
+  /** Cómo varía la demanda entre fechas (para cotizar «Sumar hinchas» como pasa de verdad). Promedio ≈ 1. */
+  demandSwing: [0.6, 0.8, 0.95, 1.15, 1.45],
   /**
    * «Llenar la cancha»: durante `weeks` semanas viene de entrada suelta un `pull` extra de la hinchada. Se cobra solo
    * si hay lugar; el costo se calibra para que con la ocupación típica y 4–5 partidos de local se recupere en la temporada.

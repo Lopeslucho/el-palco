@@ -6,7 +6,7 @@
  * - `marca` («Vender la marca»): camisetas hasta el cierre y mejor próxima tanda de sponsor. Sirve en buen momento.
  * Nada consume `g.rng`. Las constantes viven en `CITY_CAMPAIGN` (`tiers.config.ts`); la UI lee solo las cotizaciones.
  */
-import { ATTENDANCE_LIVE, CALENDAR, CITY_CAMPAIGN, ECONOMY, TIERS } from './tiers.config';
+import { CALENDAR, CITY_CAMPAIGN, ECONOMY, TIERS } from './tiers.config';
 import { approvalBand, clubFanCeiling, debit, leagueAttendance, leagueDemand, matchIncome, merchAnnual, repFactor, sponsorBase } from './economy';
 import { canSpend } from './transfers';
 import { addNews, fmtExact, positionOf, userClub, winStreak } from './util';
@@ -70,13 +70,12 @@ const gateAt = (club: Club, live = 1): number => {
 };
 
 /**
- * Taquilla y consumo de un partido promediando lo que mueve la tabla (de peleando arriba a último): con la cancha llena
- * hoy, los hinchas nuevos igual pagan en las fechas flojas.
+ * Taquilla y consumo de un partido promediando cómo varía la demanda fecha a fecha (tabla, rachas, recta final y
+ * clásicos): con la cancha llena hoy, los hinchas nuevos igual pagan en las fechas flojas.
  */
 const seasonGate = (club: Club): number => {
-  const P = ATTENDANCE_LIVE.position;
-  const live = [0, 0.25, 0.5, 0.75, 1].map((t) => P.first + (P.last - P.first) * t);
-  return live.reduce((s, f) => s + gateAt(club, f), 0) / live.length;
+  const swing = CITY_CAMPAIGN.demandSwing;
+  return swing.reduce((s, f) => s + gateAt(club, f), 0) / swing.length;
 };
 
 /** Ingreso anual extra de tener `extra` hinchas más: 19 partidos de liga de local (con el tope del estadio) más camisetas. */
