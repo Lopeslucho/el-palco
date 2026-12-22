@@ -1198,7 +1198,7 @@ export const LOAD = {
   full: 80,
   maxPenalty: 4,
   /** Cansancio que suma un partido jugado, antes de la edad y el puesto. */
-  matchGain: 30,
+  matchGain: 29,
   /** [edad máxima del tramo, factor]: cuanto más grande, más cansa cada partido. */
   ageGain: [
     [23, 0.9],
