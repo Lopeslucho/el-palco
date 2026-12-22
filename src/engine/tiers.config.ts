@@ -1210,11 +1210,11 @@ export const LOAD = {
   /** El arquero se cansa mucho menos. */
   keeperGain: 0.35,
   /** Parte del cansancio que queda tras una semana. */
-  retention: 0.54,
+  retention: 0.55,
   /** Lo que baja esa parte cada nivel del centro de entrenamiento (nivel 0 a 10). */
   trainingRecovery: [0, 0.012, 0.024, 0.036, 0.048, 0.06, 0.066, 0.072, 0.077, 0.082, 0.085],
   /** Riesgo de lesión: hasta `k` más (con cansancio `max`) a partir de `from`. */
-  injury: { from: 20, k: 1.2 },
+  injury: { from: 20, k: 1.0 },
   /**
    * Pedido al DT: desde qué cansancio empieza a preferir un suplente (`restFrom`), cuántos puntos de OVR le «descuenta»
    * al titular por cada punto de más (`restK`) y el máximo (`restCap`). Solo pesa al ELEGIR el once, no en el rendimiento.
