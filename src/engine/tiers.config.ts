@@ -1195,10 +1195,10 @@ export const INJURIES = {
 export const LOAD = {
   max: 100,
   free: 35,
-  full: 80,
+  full: 85,
   maxPenalty: 4,
   /** Cansancio que suma un partido jugado, antes de la edad y el puesto. */
-  matchGain: 30,
+  matchGain: 31,
   /** [edad máxima del tramo, factor]: cuanto más grande, más cansa cada partido. */
   ageGain: [
     [23, 0.9],
@@ -1222,7 +1222,7 @@ export const LOAD = {
   rotation: {
     options: {
       titulares: { restFrom: 100, restK: 0, restCap: 0 },
-      equilibrado: { restFrom: 22, restK: 0.3, restCap: 6 },
+      equilibrado: { restFrom: 20, restK: 0.3, restCap: 6 },
       cuidar: { restFrom: 10, restK: 0.45, restCap: 10 },
     },
     default: 'equilibrado',
