@@ -5,7 +5,7 @@ import { approvalBand, medicalWeeks, pitchHomeFactor, pitchRiskFactor, trainingI
 import { addNews } from './util';
 import { xiMorale, xiOvr, type XISlot } from './players';
 import { matchXI } from './rotation';
-import { addMatchLoad, loadInjuryFactor } from './load';
+import { addMatchLoad, loadInjuryFactor, rotationInjuryFactor } from './load';
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
@@ -181,13 +181,13 @@ export function injuryAgeFactor(age: number): number {
 
 /**
  * Probabilidad de lesión de un titular en un partido (todos los clubes por igual): base × edad × carga (fatiga del
- * club) × césped del estadio (`venue`; cancha neutral = 1) × entrenamiento (coaching del DT) × cansancio del jugador.
+ * club) × césped del estadio (`venue`; cancha neutral = 1) × entrenamiento (coaching del DT) × cansancio del jugador × pedido de rotación.
  */
 export function injuryChance(club: Club, p: Player, venue: Club | null): number {
   const load = 1 + INJURIES.fatigueK * club.fatigue;
   const pitch = venue ? pitchRiskFactor(venue) : 1;
   const training = 1 - (INJURIES.trainingK * (club.manager.C - 50)) / 49;
-  return INJURIES.base * injuryAgeFactor(p.age) * load * pitch * training * trainingInjuryFactor(club) * loadInjuryFactor(p);
+  return INJURIES.base * injuryAgeFactor(p.age) * load * pitch * training * trainingInjuryFactor(club) * loadInjuryFactor(p) * rotationInjuryFactor(club);
 }
 
 /**

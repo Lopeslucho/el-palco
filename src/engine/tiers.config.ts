@@ -1198,7 +1198,7 @@ export const LOAD = {
   full: 80,
   maxPenalty: 4,
   /** Cansancio que suma un partido jugado, antes de la edad y el puesto. */
-  matchGain: 30,
+  matchGain: 31,
   /** [edad máxima del tramo, factor]: cuanto más grande, más cansa cada partido. */
   ageGain: [
     [23, 0.9],
@@ -1214,16 +1214,18 @@ export const LOAD = {
   /** Lo que baja esa parte cada nivel del centro de entrenamiento (nivel 0 a 10). */
   trainingRecovery: [0, 0.012, 0.024, 0.036, 0.048, 0.06, 0.066, 0.072, 0.077, 0.082, 0.085],
   /** Riesgo de lesión: hasta `k` más (con cansancio `max`) a partir de `from`. */
-  injury: { from: 20, k: 1.2 },
+  injury: { from: 25, k: 2.2 },
   /**
    * Pedido al DT: desde qué cansancio empieza a preferir un suplente (`restFrom`), cuántos puntos de OVR le «descuenta»
-   * al titular por cada punto de más (`restK`) y el máximo (`restCap`). Solo pesa al ELEGIR el once, no en el rendimiento.
+   * al titular por cada punto de más (`restK`) y el máximo (`restCap`). Eso solo pesa al ELEGIR el once, no en el
+   * rendimiento. `injury` multiplica el riesgo de lesión de todo el que juega (cuidar incluye prácticas más livianas).
+   * El canje: «titulares» rinde un poco más y se lesiona bastante más; «cuidar», al revés. La IA usa `default`.
    */
   rotation: {
     options: {
-      titulares: { restFrom: 100, restK: 0, restCap: 0 },
-      equilibrado: { restFrom: 20, restK: 0.3, restCap: 6 },
-      cuidar: { restFrom: 10, restK: 0.45, restCap: 10 },
+      titulares: { restFrom: 100, restK: 0, restCap: 0, injury: 1 },
+      equilibrado: { restFrom: 20, restK: 0.3, restCap: 6, injury: 1 },
+      cuidar: { restFrom: 20, restK: 0.4, restCap: 8, injury: 0.85 },
     },
     default: 'equilibrado',
     /** Confianza del DT que cuesta cambiar el pedido (la paciencia del DT la escala). */
@@ -1240,7 +1242,7 @@ export const LOAD = {
     /** Moral de cada jugador del equipo de suplentes y juveniles. */
     benchMorale: 5,
     /** Aprobación que se pierde si el equipo de suplentes queda eliminado. */
-    exitApproval: 6,
+    exitApproval: 3,
   },
 } as const;
 

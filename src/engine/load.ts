@@ -39,6 +39,9 @@ export const recoverLoad = (p: Player, retention: number): void => setLoad(p, lo
 /** Multiplicador (≥ 1) del riesgo de lesión por el cansancio con el que se juega. */
 export const loadInjuryFactor = (p: Pick<Player, 'load'>): number => 1 + LOAD.injury.k * ramp(loadOf(p), LOAD.injury.from, LOAD.max);
 
+/** Multiplicador del riesgo de lesión por el pedido de rotación del club (la IA no lo cambia: 1). */
+export const rotationInjuryFactor = (c: Pick<Club, 'rotation'>): number => LOAD.rotation.options[c.rotation ?? LOAD.rotation.default].injury;
+
 /** Cuánto «descuenta» el DT a un jugador al elegir el once, según el pedido de rotación (no cambia su rendimiento). */
 export function restConcern(p: Pick<Player, 'load'>, rotation: Rotation): number {
   const r = LOAD.rotation.options[rotation];

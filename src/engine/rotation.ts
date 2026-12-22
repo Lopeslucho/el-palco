@@ -14,9 +14,9 @@ export const CUP_ROUNDS = ['Primera ronda', 'Segunda ronda', 'Tercera ronda', 'O
 export const ROTATION_LABEL: Record<Rotation, string> = { titulares: 'Siempre los mejores', equilibrado: 'Equilibrado', cuidar: 'Cuidar a los titulares' };
 
 const ROTATION_TEXT: Record<Rotation, string> = {
-  titulares: 'Juega el que más rinde hoy: el once más fuerte, con más cansancio y más lesiones.',
+  titulares: 'Juega el que más rinde hoy: el once más fuerte, con bastantes más lesiones.',
   equilibrado: 'El DT da descanso cuando el suplente está cerca del nivel del titular.',
-  cuidar: 'Descansos tempranos: llegan frescos, a cambio de un once algo más débil.',
+  cuidar: 'Más descansos y prácticas livianas: menos lesiones, a cambio de un once algo más débil.',
 };
 
 const ROTATIONS = Object.keys(LOAD.rotation.options) as Rotation[];
