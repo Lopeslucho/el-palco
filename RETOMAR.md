@@ -8,7 +8,7 @@ Archivo único de traspaso entre sesiones. Se lee primero y se actualiza (corto)
 2. Rama de trabajo: `claude/siguiente-paso` (sale de `main`). `claude/bloque5` ya no se usa.
 3. Seguir desde "Próximo paso". Respuestas breves y en español (ver `CLAUDE.md`).
 
-## Estado al 2026-12-21
+## Estado al 2026-12-22
 
 - **`main` (juego publicado):** Bloques 4 y 5, las 6 funciones nuevas, precios más bajos, más opciones en las elecciones y contrapesos del juego tardío (PR #1, OK del usuario: "Pasalo"). Candado: nada a `main` ni a Pages sin OK explícito.
 - **También en `main` desde el 2026-12-22** (OK del usuario: "Publicala"): la revisión de las elecciones con datos reales (abajo). Vista previa: https://claude.ai/artifact/Q5VT27UEpBAKz4UDFEw9JW.
@@ -38,12 +38,17 @@ Base común: solo sumar; constantes en `tiers.config.ts`; campos nuevos opcional
 3. **N6–N5 más activas (dilemas).** 14 plantillas nuevas de club chico (N6–N5, 4 opciones), ritmo propio en N6–N5 (9–11 por temporada, separación 2 semanas, tope 13) y primera temporada suave como hoy. Metas: en la primera temporada de N6, racha vacía máxima ≤ 6 fechas y ≤ 55 % de fechas sin nada (hoy 14 y 71 %), sin que los dilemas cambien el resultado económico anual en más de ±1 % del ingreso.
 4. **Campaña en la ciudad con 3 tipos (`cityCampaign.ts`).** «Sumar hinchas» (la actual; sirve lejos del techo), «Llenar la cancha» (más demanda de entrada suelta 8 semanas; sirve con lugares vacíos) y «Vender la marca» (camisetas y próxima oferta de sponsor; sirve con el estadio lleno y buen momento). Una por temporada. Metas: en ≥ 80 % de las temporadas hay un tipo que se paga en ≤ 3 temporadas; ninguno en menos de 1; ninguno es el mejor en más del 60 % de los casos; el tipo equivocado no se paga.
 
-- **Unido en `claude/siguiente-paso`:** agenda y campaña (716/716 en su rama) y N6–N5 (706/706 en la suya). N6–N5, primera temporada, 100 semillas: racha vacía máxima 11 → 4–5 (meta ≤ 6, cumplida); fechas sin nada 72 → 63 % (**meta ≤ 55 % NO cumplida**; se acepta: con 12–13 dilemas daba 57 % y cansaría, y la agenda, que no cuenta en esa medida, ofrece algo cada semana).
-- **En curso (retomado 2026-12-22 04:31 de Argentina):** `/home/user/w-m4-can` (`claude/m4-cansancio`) y `/home/user/w-m4-ui` (`claude/m4-ui`, sale de la agenda), con autosave. Falta después: pantalla de rotación en Plantel, unir y medir todo junto (al unir cansancio, revisar el golden de `masOpcionesMercado` y la racha de `dilemasClubChico`).
-- **Al retomar (criterio del coordinador):**
-  - *Cansancio (`f33e41d`, sin terminar):* no seguir moviendo `LOAD` hasta que pasen semillas sueltas: eso ajusta al azar, no al juego. Elegir `LOAD` por las metas y después mirar cada test que falla por lo que quiere probar. Golden de `masOpcionesMercado`: se puede regenerar (cambió la mecánica de todos los partidos) solo si se prueba aparte que las opciones nuevas siguen sin consumir `g.rng`. `premiosAscenso` y `canchaLlena`: buscar una semilla donde se dé la situación, sin aflojar lo que comprueban. `continentalCampeon`: simular la recuperación entre rondas. **Inv1 de `economy` (9 de 10):** comparar antes y después con ≥ 30 semillas; si empeora de verdad, corregir el motor; si es ruido, avisar al usuario antes de tocar el test. Falta medir las 3 rotaciones y las 3 opciones de copa.
-  - *Agenda y campaña (`4ddbf97`):* motor terminado, falta la suite completa y el build. Revisar «Llenar la cancha»: devuelve ~1,2× su costo en 8 semanas; si siempre que está disponible gana, le falta un costo real.
-- **Reparto:** A `claude/m4-cansancio` (2), B `claude/m4-agenda` (1 y 4), después C `claude/m4-n6` (3) y pantallas `claude/m4-ui`. El coordinador revisa, une, mide con datos reales y publica la vista previa.
+**Estado (2026-12-22): las 4 están terminadas y unidas en `claude/siguiente-paso`, con sus pantallas. Falta el OK del usuario para `main`.**
+
+- **Medido contra las metas:**
+  - *Agenda:* siempre la mejor +1,4 puntos, +1,2 % de ingreso, +2,4 de aprobación (cumple).
+  - *Campaña:* hay un tipo que se paga en ≤ 3 temporadas en 84 % (Sem 5) y 90 % (Sem 14) de los casos (cumple; N5 en Sem 5, 77 %).
+  - *N6–N5:* racha vacía máxima 11 → 4–5 fechas (cumple); fechas sin nada 72 → 63 % (**meta ≤ 55 % NO cumplida**; con 12–13 dilemas daba 57 % y cansaría; la agenda no cuenta en esa medida y ofrece algo cada semana).
+  - *Cansancio:* jugadores con 5+ partidos 12,2 → ~16 (en el piso de la meta 16–20); lesiones 5,0 → 5,6 por plantel.
+- **Corregido en la revisión del coordinador:** «Siempre los mejores» convenía siempre (+2 a +3 puntos): ahora +0,2 a +1,3 con 4 lesiones más. Club se desbordaba a 320×700 con aviso de quiebra. Frase rota en la opción «Suplentes» de la copa. Sueldo cortado en préstamos de N1.
+- **Pruebas que dependían de una sola semilla** (`instalaciones`, `canchaLlena`, `premiosAscenso`): ahora no. Construir todo cuesta lo mismo que antes a igual división (−437 mil contra −464 mil, 40 semillas).
+- **Sin decidir / a vigilar:** quiebras en N6 en la primera temporada 6,0 → 8,1 % (960 semillas, medido antes de la calibración final de la rotación; al límite del ruido).
+- Medición de pantallas: `auditoria/pantallas/README.md`. Las ramas `claude/m4-*` ya están unidas.
 
 ## Decisiones del usuario vigentes
 
