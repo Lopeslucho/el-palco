@@ -1232,13 +1232,14 @@ export const LOAD = {
    * Pedido al DT: desde qué cansancio empieza a preferir un suplente (`restFrom`), cuántos puntos de OVR le «descuenta»
    * al titular por cada punto de más (`restK`) y el máximo (`restCap`). Eso solo pesa al ELEGIR el once, no en el
    * rendimiento. `injury` multiplica el riesgo de lesión de todo el que juega (cuidar incluye prácticas más livianas).
-   * El canje: «titulares» rinde un poco más y se lesiona bastante más; «cuidar», al revés. La IA usa `default`.
+   * El canje: «titulares» rinde apenas más y se lesiona mucho más; «cuidar», al revés. La IA usa `default`.
+   * Si «equilibrado» descansa de más (`restFrom` más bajo o `restCap` más alto), «titulares» pasa a convenir siempre.
    */
   rotation: {
     options: {
-      titulares: { restFrom: 100, restK: 0, restCap: 0, injury: 1 },
-      equilibrado: { restFrom: 20, restK: 0.3, restCap: 6, injury: 1 },
-      cuidar: { restFrom: 20, restK: 0.4, restCap: 8, injury: 0.85 },
+      titulares: { restFrom: 100, restK: 0, restCap: 0, injury: 1.4 },
+      equilibrado: { restFrom: 23, restK: 0.3, restCap: 5, injury: 1 },
+      cuidar: { restFrom: 24, restK: 0.35, restCap: 6, injury: 0.7 },
     },
     default: 'equilibrado',
     /** Confianza del DT que cuesta cambiar el pedido (la paciencia del DT la escala). */

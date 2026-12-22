@@ -110,10 +110,13 @@ describe('Cansancio — reglas', () => {
     expect(facilityEffectText(c, 'training', 10)).toMatch(/recupera \+19 %/);
   });
 
-  it('el pedido de rotación mueve el riesgo de lesión: cuidar lo baja; la IA queda en el de siempre', () => {
+  it('el pedido de rotación mueve el riesgo de lesión: cuidar lo baja y «siempre los mejores» lo sube; la IA queda en el de siempre', () => {
     const careful: Club = { ...c, rotation: 'cuidar' };
     expect(injuryChance(careful, p, c)).toBeCloseTo(injuryChance(c, p, c) * LOAD.rotation.options.cuidar.injury, 12);
-    expect(injuryChance({ ...c, rotation: 'titulares' }, p, c)).toBeCloseTo(injuryChance(c, p, c), 12);
+    expect(injuryChance({ ...c, rotation: 'titulares' }, p, c)).toBeCloseTo(injuryChance(c, p, c) * LOAD.rotation.options.titulares.injury, 12);
+    // Sin este costo, pedir siempre los mejores convenía siempre (+2 a +3 puntos por temporada).
+    expect(LOAD.rotation.options.titulares.injury).toBeGreaterThanOrEqual(1.3);
+    expect(LOAD.rotation.options.cuidar.injury).toBeLessThan(1);
     expect(LOAD.rotation.options[LOAD.rotation.default].injury).toBe(1);
     expect(Object.values(g.clubs).every((x) => x.rotation === undefined)).toBe(true);
   });
