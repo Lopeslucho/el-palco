@@ -215,8 +215,8 @@ function smallClubDue(g: Game, rng: RngState, need: number, gap: number, maxSpac
   if (g.decisions.length > 0) return false;
   let left = 0;
   for (let w = g.week; w <= S.lastWeek; w++) if (dilemmaWeek(g, w)) left++;
-  const interval = Math.max(gap, left / need);
-  return chance(rng, clamp((since - gap + 1) / (interval - gap + 1), S.weeklyChance, 1));
+  // Intervalo medio = semanas útiles / faltantes (la parte decimal se sortea).
+  return chance(rng, clamp(since - Math.max(gap, left / need) + 1, 0, 1));
 }
 
 /** Objetivo de la temporada, sorteado con una sub-semilla aislada (nunca consume `g.rng`). */
@@ -294,7 +294,6 @@ export function dilemmaCandidates(g: Game, ignoreWhen = false): DilemmaCandidate
  * Se llama al final de la semana, así el dilema queda en la bandeja para la semana siguiente.
  */
 export function maybeDilemma(g: Game): Decision | null {
-  const S = SOUL.dilemmas;
   if (g.soul.dilemmaTargetSeason !== g.season) {
     g.soul.dilemmaTarget = seasonTarget(g);
     g.soul.dilemmaTargetSeason = g.season;
