@@ -78,7 +78,7 @@ export function ClubTab({ game, act, say, openFlow, openAlerts, openRescue }: Ta
           <JumpTile
             title={third.title}
             // Lo hecho en la agenda se lee entero: baja el cuerpo y pasa a dos renglones en vez de cortarse.
-            value={third.title === 'Agenda' ? <span className="block whitespace-normal text-[17px] leading-[1.1]">{third.value}</span> : third.value}
+            value={third.title === 'Agenda' ? <span className={`block whitespace-normal leading-[1.05] ${third.sub ? 'text-[15px]' : 'text-[17px]'}`}>{third.value}</span> : third.value}
             sub={third.sub}
             tone={third.tone}
             badge={third.badge}

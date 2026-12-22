@@ -164,3 +164,10 @@ Solo leen selectores del motor (`getCityCampaignQuote`, `getPromiseOptions`, `ge
 - La situación (`sub` de `Panel`) y el detalle de la opción se leen enteros: nada de «…» en el texto que hace falta para decidir.
 - Medir con decisiones reales del motor (los 50 dilemas y los demás tipos), con las fuentes cargadas, tocando cada opción, a 360×800 y 320×700.
 - Reacciones con número: el número va entre paréntesis («El DT acepta a disgusto (confianza −4)»), así `qualitative()` lo saca sin cortar la frase. Montos siempre con `fmtExact`.
+
+## Las 4 mejoras (UI): agenda semanal y campaña con 3 tipos
+
+- **Casilla de Club (`club/agendaView.ts`, `thirdTile`):** con pendientes, «Pendientes» como siempre; sin ellos, «Agenda» («Elegí 1 de N», o lo hecho: «Hablaste con el capitán»; «Se define al jugar» si es apuesta). Sin acciones, «Al día». La agenda es opcional: nunca insignia, aviso, tono de urgencia ni freno al avanzar.
+- **Agenda (`club/Agenda.tsx`):** `CompactList` (rótulo y costo; en el detalle pista, qué se gana, qué se arriesga y otros costos) + botón fijo. Hecha, cuenta qué pasó sin salir de la pantalla; debajo, «Tu última apuesta». Consejo `agenda` de `tips.ts` dentro de la subpantalla (no entra en la cola).
+- **Campaña (`club/Campaign.tsx`):** los 3 tipos de `getCityCampaignQuotes` en `CompactList`; el plazo del ingreso extra se dice siempre (por temporada / en las 8 semanas / hasta el cierre + 1 año de sponsor). Si ninguno se puede, lista apagada sin detalle y el motivo común una sola vez.
+- **Medir:** `auditoria/pantallas/estados-agenda.ts` + `medir-agenda.cjs` (estados reales, toca cada opción y confirma). Pendiente conocido, anterior a esto: a 320×700 Club rueda con la tarjeta de riesgo de quiebra y la línea de Copa en el próximo partido (+73 px en N1).

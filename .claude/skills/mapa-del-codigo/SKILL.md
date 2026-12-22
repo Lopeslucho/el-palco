@@ -47,7 +47,7 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 ## UI (`src/ui/`, React)
 
 - `App.tsx` arma el shell; `kit.tsx` componentes base y `COLORS`; `storage.ts` guardado/JSON/Gist.
-- `club/Campaign.tsx` (campaña en la ciudad), `guide/PromiseStory.tsx` (promesa y historia), `closing/Chronicle.tsx` (crónica).
+- `club/Campaign.tsx` (campaña en la ciudad, 3 tipos), `club/Agenda.tsx` (subpantalla Agenda de la semana) y `club/agendaView.ts` (casilla Pendientes / Agenda, lógica pura; test `ui-agenda`), `guide/PromiseStory.tsx` (promesa y historia), `closing/Chronicle.tsx` (crónica).
 - `shell/` (Header, BottomNav, PrimaryAction, NewsDrawer, Settings, StartScreen, GameOver), `tabs/` (las 5 pestañas), `decisions/` (DecisionCard con `CompactOptions`/`CompactList` para 4–5 opciones, DecisionFlow, `steps.tsx`, `flow.ts`, `impact.ts` línea de impacto), `club/` (`Expansion.tsx` pantalla Tribunas con las 4 ampliaciones y la obra en curso), `squad/` (incluye `ReadinessScreen.tsx`, Estado del equipo), `market/`, `finance/` (`format.ts` etiquetas de caja, `GateScreen.tsx` Taquilla por partido), `table/`, `match/` (partido en vivo), `closing/` (asistente de cierre), `guide/` (`tips.ts` consejos «Cómo funciona» y su lógica pura, `useGuide.ts`, `TipCard.tsx`, `Objective.tsx` línea/tarjeta/subpantalla del objetivo, `ClosingGate.tsx` consejo previo al cierre).
 
 ## Tests (`src/tests/`)
@@ -63,6 +63,7 @@ Si un archivo nuevo no figura acá, agregalo al cerrar la tarea (una línea).
 - Auditoría: `auditoriaFase3`, `auditoriaFase4`, `auditoriaFase6` (un test por punto del anexo).
 - Realismo: `realismo` (motor de partidos vs fútbol inglés real; datos en `tests/data/futbolInglesReal.json`, se regeneran con `scripts/futbol-real.py` sobre un clon de openfootball/england).
 - Siguiente paso (historia, periodista y crónica): `historiaPeriodistaCronica`.
+- Medir pantallas con estados reales: `auditoria/pantallas/` (`estados.ts` + `medir.cjs` para elecciones, `estados-agenda.ts` + `medir-agenda.cjs` para agenda y campaña).
 - Uno por bloque: `ui-opciones` (modo compacto de 4–5 opciones), `ui-bloque5-f2` (UI de la Fase 2 con datos falsos), `objetivo`, `guiaPrimerasVeces`, `abonos`, `asistenciaFuror`, `lesionesEstadio`, `dilemasContextuales`, `mercadoDt`, `pedidoDt`, `primerDt`, `quiebraAviso`, `rescates`, `ofertaUltimaSemana`…
 - Ojo: cambiar cuánto consume `g.rng` mueve trayectorias y puede voltear invariantes de muestra chica (Inv6). Para azar nuevo usar `soulRng(g, etiqueta)` o `createRng(hashSeed(...))`.
 
