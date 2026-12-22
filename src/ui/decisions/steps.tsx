@@ -36,6 +36,7 @@ const TITLE: Partial<Record<Decision['kind'], string>> = {
   sponsor: 'Camiseta',
   naming: 'Multianual',
   classicBonus: 'Premio de clásico',
+  cupLineup: 'Alineación',
   poaching: 'Robo de DT',
   managerPick: 'Cuerpo técnico',
   sponsorPoach: 'Camiseta',

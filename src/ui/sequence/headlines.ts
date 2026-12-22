@@ -4,7 +4,7 @@
  * resultado del partido, hito, lesión de un titular y fichaje o venta. Lo que sobra se agrupa en una sola tarjeta
  * «Otras novedades (N)». Una semana sin novedades devuelve una lista vacía: no cuesta ningún toque extra.
  */
-import { bestXI, getSolvencyForecast, soldOutInfo, userClub, type Crest, type Game, type SolvencyLevel, type WeekReport } from '../../engine';
+import { usualXI, getSolvencyForecast, soldOutInfo, userClub, type Crest, type Game, type SolvencyLevel, type WeekReport } from '../../engine';
 import { fmtExact } from '../match/money';
 import { liveGames, type LiveGame } from '../match/liveModel';
 
@@ -138,7 +138,7 @@ function milestones(prev: Game, next: Game, report: WeekReport, fresh: string[])
 /** Lesión de un titular (del XI antes de jugar): una tarjeta por titular. */
 function injuries(prev: Game, next: Game, fresh: string[]): Headline[] {
   const before = userClub(prev);
-  const xi = new Set(bestXI(before).flatMap((s) => (s.player ? [s.player.id] : [])));
+  const xi = new Set(usualXI(before).flatMap((s) => (s.player ? [s.player.id] : [])));
   const out: Headline[] = [];
   for (const p of userClub(next).squad) {
     const was = before.squad.find((x) => x.id === p.id);

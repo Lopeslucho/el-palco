@@ -42,3 +42,6 @@ export * from './textgen';
 export * from './pressTexts';
 export * from './story';
 export * from './press';
+// Cansancio y rotación.
+export * from './load';
+export * from './rotation';

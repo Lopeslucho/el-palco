@@ -3,7 +3,7 @@
  */
 import { TIER_LIST } from './tiers.config';
 import type { Club, ClubRecords, Game, Player, SeasonRecord, SoulState, Trophy } from './types';
-import { CALENDAR, CITY_CAMPAIGN, EXPANSION, PROMISE, FACILITIES, MERCH_SELLOUT, PITCH, SOUL, VENUES } from './tiers.config';
+import { CALENDAR, CITY_CAMPAIGN, EXPANSION, LOAD, PROMISE, FACILITIES, MERCH_SELLOUT, PITCH, SOUL, VENUES } from './tiers.config';
 import { TIERS } from './tiers.config';
 import { REAL_CLUBS, REAL_RIVALS } from './clubs.catalog';
 import { DILEMMA_BY_ID } from './dilemmas';
@@ -246,6 +246,23 @@ function migrateLoanLedger(c: Club): void {
   L.loanCapital = capital;
 }
 
+/** Cansancio y rotación: campos opcionales; un valor inválido se descarta (y el cansancio se recorta a 0–100). */
+function migrateLoad(c: Club): void {
+  for (const p of [...c.squad, ...(c.loanedOut ?? [])]) {
+    if (p.load === undefined) continue;
+    if (typeof p.load !== 'number' || !Number.isFinite(p.load) || p.load <= 0) delete p.load;
+    else p.load = Math.min(LOAD.max, p.load);
+  }
+  if (c.rotation !== undefined && !Object.prototype.hasOwnProperty.call(LOAD.rotation.options, c.rotation)) delete c.rotation;
+  const rc = c.rotationChange;
+  if (rc !== undefined && !(rc && Number.isFinite(rc.season) && Number.isFinite(rc.week))) delete c.rotationChange;
+}
+
+function migrateCupPlan(g: Game): void {
+  const plan = g.cupPlan;
+  if (plan !== undefined && !(plan && Number.isFinite(plan.season) && Number.isFinite(plan.week) && ['titulares', 'mixto', 'suplentes'].includes(plan.choice))) delete g.cupPlan;
+}
+
 export function migrateGame(raw: Game): Game {
   const g = raw as Game & { version: number };
   let missingRival = false;
@@ -299,6 +316,7 @@ export function migrateGame(raw: Game): Game {
     if (k.merchBoost !== undefined && !(typeof k.merchBoost === 'number' && Number.isFinite(k.merchBoost) && k.merchBoost > 0)) delete k.merchBoost;
     else if (k.merchBoost !== undefined) k.merchBoost = Math.min(MERCH_SELLOUT.maxBoost, k.merchBoost);
     migrateLoanLedger(k);
+    migrateLoad(k);
     // Campaña en la ciudad y promesa pública (solo el usuario; opcionales): un valor inválido se descarta.
     const cp = k.campaign as Partial<NonNullable<Club['campaign']>> | undefined;
     if (cp !== undefined && !(cp !== null && typeof cp === 'object' && Number.isInteger(cp.season) && Number.isInteger(cp.weeksLeft) && (cp.weeksLeft ?? -1) >= 0 && (cp.weeksLeft ?? 99) <= CITY_CAMPAIGN.weeks)) delete k.campaign;
@@ -360,6 +378,7 @@ export function migrateGame(raw: Game): Game {
   migrateManagerMarket(g);
   migrateStoryPress(g);
   g.version = 2;
+  migrateCupPlan(g);
   return g;
 }
 
