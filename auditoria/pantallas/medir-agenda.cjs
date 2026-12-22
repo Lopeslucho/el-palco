@@ -22,13 +22,25 @@ const probe = () => {
   // El botón fijo no puede quedar tapando contenido ni salirse de la pantalla.
   const dock = root.querySelector('[data-dock-button]');
   if (dock && dock.getBoundingClientRect().bottom > innerHeight) o.of = Math.max(o.of, 999);
+  // Texto cortado: cada renglón visible de texto tiene que caer dentro de todos sus ancestros que recortan.
   const scope = screens.length ? root : document.querySelector('main');
-  for (const e of scope.querySelectorAll('*')) {
-    if (!vis(e) || !e.innerText) continue;
-    const c = getComputedStyle(e);
-    const clamp = c.webkitLineClamp && c.webkitLineClamp !== 'none';
-    if ((c.overflowX !== 'visible' && !e.matches('[data-scroll-body]') && e.scrollWidth > e.clientWidth + 1) || (clamp && e.scrollHeight > e.clientHeight + 1))
-      o.cut.push(e.innerText.replace(/\s+/g, ' ').slice(0, 80));
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+    const el = t.parentElement;
+    if (!t.textContent.trim() || getComputedStyle(el).visibility === 'hidden' || el.closest('.sr-only')) continue;
+    const range = document.createRange();
+    range.selectNodeContents(t);
+    const rects = [...range.getClientRects()];
+    for (let a = el; a && a !== scope.parentElement; a = a.parentElement) {
+      if (a.matches('[data-scroll-body], main')) break;
+      const c = getComputedStyle(a);
+      if (c.overflowX === 'visible' && c.overflowY === 'visible') continue;
+      const box = a.getBoundingClientRect();
+      if (rects.some((r) => r.right > box.right + 1 || r.left < box.left - 1 || r.bottom > box.bottom + 3)) {
+        o.cut.push(t.textContent.replace(/\s+/g, ' ').slice(0, 80));
+        break;
+      }
+    }
   }
   return o;
 };
@@ -71,7 +83,7 @@ const probe = () => {
         if (e.view === 'agenda') {
           await shot('club');
           await tap(page.locator('main button', { hasText: /^Agenda/i }));
-          if (withTip) { await check('consejo'); await shot('consejo'); await tap(page.locator('[data-dock-button]:visible').last()); }
+          if (withTip) { await check('consejo'); await shot('consejo'); await tap(page.locator('[data-screen] [data-dock-button]').last()); }
         } else {
           await tap(page.locator('main button', { hasText: /Estadio y obras/i }));
           await tap(page.locator('[data-screen] button', { hasText: /^Comercial/i }).last());
@@ -93,7 +105,7 @@ const probe = () => {
         }
         // Confirmar de verdad (botón fijo) en los estados de oferta: se mide lo que queda después.
         if (last >= 0 && e.id.startsWith('oferta:')) {
-          await tap(page.locator('[data-screen]:visible [data-dock-button]').last());
+          await tap(page.locator('[data-screen] [data-dock-button]').last());
           if (e.view === 'agenda') { await check('confirmada'); await shot('confirmada'); await tap(page.locator('[data-screen] button', { hasText: /Club/ }).first()); await check('club-despues'); await shot('club-despues'); }
         }
         r.texts = await page.evaluate(() => document.body.innerText);
